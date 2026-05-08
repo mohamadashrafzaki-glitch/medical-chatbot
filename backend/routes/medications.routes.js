@@ -1,0 +1,56 @@
+const router = require('express').Router();
+const { query } = require('../config/database');
+const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
+
+router.use(authenticate);
+
+// GET /api/medications
+router.get('/', authorize('patient'), async (req, res, next) => {
+  try {
+    const result = await query('SELECT * FROM medications WHERE patient_id = $1 ORDER BY name', [req.user.id]);
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// POST /api/medications
+router.post('/', authorize('patient'), validate(schemas.addMedication), async (req, res, next) => {
+  try {
+    const { name, dosage, frequency, prescribingDoctor, stockDoses, totalDoses, price } = req.body;
+    const result = await query(
+      `INSERT INTO medications (patient_id, name, dosage, frequency, prescribing_doctor, stock_doses, total_doses, price)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [req.user.id, name, dosage, frequency, prescribingDoctor, stockDoses || 0, totalDoses || 0, price || 0]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/medications/:id/toggle-taken
+router.put('/:id/toggle-taken', authorize('patient'), async (req, res, next) => {
+  try {
+    const result = await query(
+      `UPDATE medications SET is_taken = NOT is_taken WHERE id = $1 AND patient_id = $2 RETURNING *`,
+      [req.params.id, req.user.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Medication not found' });
+
+    // Log the action
+    await query(
+      'INSERT INTO medication_logs (medication_id, patient_id, was_taken) VALUES ($1, $2, $3)',
+      [req.params.id, req.user.id, result.rows[0].is_taken]
+    );
+
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// DELETE /api/medications/:id
+router.delete('/:id', authorize('patient'), async (req, res, next) => {
+  try {
+    await query('DELETE FROM medications WHERE id = $1 AND patient_id = $2', [req.params.id, req.user.id]);
+    res.json({ message: 'Medication deleted' });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

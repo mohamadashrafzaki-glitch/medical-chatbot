@@ -1,0 +1,71 @@
+const router = require('express').Router();
+const { query } = require('../config/database');
+const { authenticate, authorize } = require('../middleware/auth');
+
+router.use(authenticate);
+
+// POST /api/refills/order
+router.post('/order', authorize('patient'), async (req, res, next) => {
+  try {
+    const { pharmacyId, medications } = req.body;
+    const pharmacy = await query('SELECT * FROM pharmacies WHERE id = $1', [pharmacyId]);
+    if (pharmacy.rows.length === 0) return res.status(404).json({ error: 'Pharmacy not found' });
+
+    // Get medication prices
+    const meds = await query('SELECT name, dosage, price FROM medications WHERE patient_id = $1 AND name = ANY($2)', [req.user.id, medications]);
+    const subtotal = meds.rows.reduce((sum, m) => sum + parseFloat(m.price), 0);
+    const deliveryFee = parseFloat(pharmacy.rows[0].delivery_fee);
+    const total = subtotal + deliveryFee;
+    const orderNumber = 'ORD-' + Math.floor(Math.random() * 100000 + 10000);
+
+    const order = await query(
+      `INSERT INTO refill_orders (patient_id, pharmacy_id, order_number, subtotal, delivery_fee, total, delivery_address, delivery_time)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [req.user.id, pharmacyId, orderNumber, subtotal, deliveryFee, total, pharmacy.rows[0].address, pharmacy.rows[0].delivery_time]
+    );
+
+    // Insert order items
+    for (const med of meds.rows) {
+      await query('INSERT INTO refill_order_items (order_id, medication_name, dosage, unit_price) VALUES ($1,$2,$3,$4)',
+        [order.rows[0].id, med.name, med.dosage, med.price]);
+    }
+
+    // Notify pharmacy
+    await query(`INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
+      VALUES ($1, 'alert', 'New Refill Order', $2, 'Pill', 'text-blue-600', 'bg-blue-50')`,
+      [pharmacy.rows[0].user_id, `New refill order #${orderNumber} received`]);
+
+    const io = req.app.get('io');
+    if (io) io.to(`user:${pharmacy.rows[0].user_id}`).emit('notification', { type: 'order', orderNumber });
+
+    res.status(201).json(order.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// GET /api/refills/orders
+router.get('/orders', async (req, res, next) => {
+  try {
+    let result;
+    if (req.user.role === 'patient') {
+      result = await query(`SELECT ro.*, ph.name as pharmacy_name FROM refill_orders ro
+        JOIN pharmacies ph ON ph.id = ro.pharmacy_id WHERE ro.patient_id = $1 ORDER BY ro.created_at DESC`, [req.user.id]);
+    } else if (req.user.role === 'pharmacy') {
+      const ph = await query('SELECT id FROM pharmacies WHERE user_id = $1', [req.user.id]);
+      if (ph.rows.length === 0) return res.status(403).json({ error: 'Not a pharmacy' });
+      result = await query(`SELECT ro.*, pp.first_name, pp.last_name FROM refill_orders ro
+        JOIN user_profiles pp ON pp.user_id = ro.patient_id WHERE ro.pharmacy_id = $1 ORDER BY ro.created_at DESC`, [ph.rows[0].id]);
+    }
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/refills/orders/:id/status
+router.put('/orders/:id/status', authorize('pharmacy', 'admin'), async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    res.json({ message: 'Order status updated' });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

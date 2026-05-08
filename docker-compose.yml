@@ -1,0 +1,96 @@
+version: '3.9'
+
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:16-alpine
+    container_name: medime-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: medime_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-medime_secure_pass}
+      POSTGRES_DB: medime_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medime_user -d medime_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Node.js Backend API
+  backend:
+    build: ./backend
+    container_name: medime-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      file-service:
+        condition: service_started
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      DATABASE_URL: postgresql://medime_user:${DB_PASSWORD:-medime_secure_pass}@db:5432/medime_db
+      DB_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-jwt-secret-key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-key}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      FILE_SERVICE_URL: http://file-service:8000
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-medime-files}
+      AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Python File Service (AES-256 + R2)
+  file-service:
+    build: ./file-service
+    container_name: medime-file-service
+    restart: unless-stopped
+    environment:
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-medime-files}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL}
+      AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY}
+      CORS_ORIGINS: http://localhost:3000,http://backend:3000
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Admin Website (Nginx)
+  website:
+    image: nginx:alpine
+    container_name: medime-website
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3001:80"
+    volumes:
+      - ./website:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  pgdata:
+    driver: local

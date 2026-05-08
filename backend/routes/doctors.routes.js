@@ -1,0 +1,98 @@
+const router = require('express').Router();
+const { query } = require('../config/database');
+const { authenticate } = require('../middleware/auth');
+
+router.use(authenticate);
+
+// GET /api/doctors - Search doctors
+router.get('/', async (req, res, next) => {
+  try {
+    const { specialty, city, country, area, search } = req.query;
+    let sql = `SELECT d.id, d.specialization, d.bio, d.consultation_price, d.currency,
+                      d.education, d.fellowship, d.experience_years, d.is_available_today, d.rating,
+                      p.first_name, p.last_name, p.avatar_url,
+                      dl.facility_name, dl.facility_type, dl.city, dl.country
+               FROM doctors d
+               JOIN users u ON u.id = d.user_id
+               JOIN user_profiles p ON p.user_id = u.id
+               LEFT JOIN doctor_locations dl ON dl.doctor_id = d.id AND dl.is_primary = true
+               WHERE d.license_verified = 'verified'`;
+    const params = [];
+    let idx = 1;
+
+    if (specialty) { sql += ` AND LOWER(d.specialization) = LOWER($${idx++})`; params.push(specialty); }
+    if (city) { sql += ` AND LOWER(dl.city) = LOWER($${idx++})`; params.push(city); }
+    if (country) { sql += ` AND LOWER(dl.country) = LOWER($${idx++})`; params.push(country); }
+    if (search) { sql += ` AND (LOWER(p.first_name || ' ' || p.last_name) LIKE $${idx++})`; params.push(`%${search.toLowerCase()}%`); }
+
+    sql += ' ORDER BY d.rating DESC';
+    const result = await query(sql, params);
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// GET /api/doctors/specialties
+router.get('/specialties', async (req, res, next) => {
+  try {
+    const result = await query('SELECT DISTINCT specialization FROM doctors WHERE license_verified = $1 ORDER BY specialization', ['verified']);
+    res.json(result.rows.map(r => r.specialization));
+  } catch (err) { next(err); }
+});
+
+// GET /api/doctors/:id
+router.get('/:id', async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT d.*, p.first_name, p.last_name, p.avatar_url, p.phone,
+              json_agg(DISTINCT jsonb_build_object('id', dl.id, 'name', dl.facility_name, 'type', dl.facility_type, 'city', dl.city)) as locations
+       FROM doctors d
+       JOIN users u ON u.id = d.user_id
+       JOIN user_profiles p ON p.user_id = u.id
+       LEFT JOIN doctor_locations dl ON dl.doctor_id = d.id
+       WHERE d.id = $1 GROUP BY d.id, p.first_name, p.last_name, p.avatar_url, p.phone`,
+      [req.params.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Doctor not found' });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// GET /api/doctors/:id/availability
+router.get('/:id/availability', async (req, res, next) => {
+  try {
+    const { date } = req.query;
+    const dayOfWeek = date ? new Date(date).getDay() : new Date().getDay();
+
+    const slots = await query(
+      `SELECT da.start_time, da.end_time, da.slot_duration_minutes
+       FROM doctor_availability da WHERE da.doctor_id = $1 AND da.day_of_week = $2 AND da.is_active = true`,
+      [req.params.id, dayOfWeek]
+    );
+
+    // Get booked slots
+    const booked = await query(
+      `SELECT start_time FROM appointments WHERE doctor_id = $1 AND appointment_date = $2 AND status != 'cancelled'`,
+      [req.params.id, date || new Date().toISOString().split('T')[0]]
+    );
+    const bookedTimes = booked.rows.map(r => r.start_time);
+
+    // Generate available time slots
+    const available = [];
+    for (const slot of slots.rows) {
+      let current = slot.start_time;
+      while (current < slot.end_time) {
+        if (!bookedTimes.includes(current)) {
+          available.push(current);
+        }
+        // Add slot_duration_minutes
+        const [h, m] = current.split(':').map(Number);
+        const total = h * 60 + m + slot.slot_duration_minutes;
+        current = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`;
+      }
+    }
+
+    res.json({ date: date || new Date().toISOString().split('T')[0], slots: available });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

@@ -1,0 +1,196 @@
+import '../../core/network/api_client.dart';
+
+class AuthRepository {
+  final ApiClient _api;
+  AuthRepository(this._api);
+
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    final response = await _api.post('/auth/login', data: {'email': email, 'password': password});
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
+    final response = await _api.post('/auth/register', data: data);
+    return response.data;
+  }
+
+  Future<void> logout() async {
+    try { await _api.post('/auth/logout'); } catch (_) {}
+  }
+
+  Future<Map<String, dynamic>> getProfile() async {
+    final response = await _api.get('/users/profile');
+    return response.data;
+  }
+}
+
+class UserRepository {
+  final ApiClient _api;
+  UserRepository(this._api);
+
+  Future<Map<String, dynamic>> getProfile() async {
+    final r = await _api.get('/users/profile');
+    return r.data;
+  }
+
+  Future<void> updateProfile(Map<String, dynamic> data) async {
+    await _api.put('/users/profile', data: data);
+  }
+
+  Future<List> getInsurance() async {
+    final r = await _api.get('/users/insurance');
+    return r.data;
+  }
+
+  Future<List> getPaymentMethods() async {
+    final r = await _api.get('/users/payment-methods');
+    return r.data;
+  }
+}
+
+class DoctorRepository {
+  final ApiClient _api;
+  DoctorRepository(this._api);
+
+  Future<List> searchDoctors({String? specialty, String? city, String? country}) async {
+    final r = await _api.get('/doctors', queryParams: {
+      if (specialty != null) 'specialty': specialty,
+      if (city != null) 'city': city,
+      if (country != null) 'country': country,
+    });
+    return r.data;
+  }
+
+  Future<List<String>> getSpecialties() async {
+    final r = await _api.get('/doctors/specialties');
+    return List<String>.from(r.data);
+  }
+
+  Future<Map<String, dynamic>> getDoctorDetail(String id) async {
+    final r = await _api.get('/doctors/$id');
+    return r.data;
+  }
+
+  Future<Map<String, dynamic>> getAvailability(String id, String date) async {
+    final r = await _api.get('/doctors/$id/availability', queryParams: {'date': date});
+    return r.data;
+  }
+}
+
+class MedicationRepository {
+  final ApiClient _api;
+  MedicationRepository(this._api);
+
+  Future<List> getMedications() async {
+    final r = await _api.get('/medications');
+    return r.data;
+  }
+
+  Future<Map<String, dynamic>> addMedication(Map<String, dynamic> data) async {
+    final r = await _api.post('/medications', data: data);
+    return r.data;
+  }
+
+  Future<void> toggleTaken(String id) async {
+    await _api.put('/medications/$id/toggle-taken');
+  }
+
+  Future<void> deleteMedication(String id) async {
+    await _api.delete('/medications/$id');
+  }
+}
+
+class ScheduleRepository {
+  final ApiClient _api;
+  ScheduleRepository(this._api);
+
+  Future<List> getSchedule({String? date}) async {
+    final r = await _api.get('/schedule', queryParams: {if (date != null) 'date': date});
+    return r.data;
+  }
+
+  Future<void> toggleItem(String id) async {
+    await _api.put('/schedule/$id/toggle');
+  }
+}
+
+class ChatRepository {
+  final ApiClient _api;
+  ChatRepository(this._api);
+
+  Future<Map<String, dynamic>> sendMessage(String message, {String? sessionId}) async {
+    final r = await _api.post('/chat/message', data: {'message': message, 'sessionId': sessionId});
+    return r.data;
+  }
+
+  Future<List> getSessions() async {
+    final r = await _api.get('/chat/sessions');
+    return r.data;
+  }
+
+  Future<List> getMessages(String sessionId) async {
+    final r = await _api.get('/chat/sessions/$sessionId/messages');
+    return r.data;
+  }
+
+  Future<List> getSummaries() async {
+    final r = await _api.get('/chat/summaries');
+    return r.data;
+  }
+}
+
+class FamilyRepository {
+  final ApiClient _api;
+  FamilyRepository(this._api);
+
+  Future<List> getMembers() async {
+    final r = await _api.get('/family/members');
+    return r.data;
+  }
+
+  Future<void> addMember(Map<String, dynamic> data) async {
+    await _api.post('/family/members', data: data);
+  }
+
+  Future<void> sendInvitation(String contact, String relationship) async {
+    await _api.post('/family/invite', data: {'contact': contact, 'relationship': relationship});
+  }
+}
+
+class ReportRepository {
+  final ApiClient _api;
+  ReportRepository(this._api);
+
+  Future<List> getReports() async {
+    final r = await _api.get('/reports');
+    return r.data;
+  }
+
+  Future<Map<String, dynamic>> getReportDetail(String id) async {
+    final r = await _api.get('/reports/$id');
+    return r.data;
+  }
+}
+
+class NotificationRepository {
+  final ApiClient _api;
+  NotificationRepository(this._api);
+
+  Future<List> getNotifications() async {
+    final r = await _api.get('/notifications');
+    return r.data;
+  }
+
+  Future<int> getUnreadCount() async {
+    final r = await _api.get('/notifications/unread-count');
+    return r.data['count'];
+  }
+
+  Future<void> markAsRead(String id) async {
+    await _api.put('/notifications/$id/read');
+  }
+
+  Future<void> markAllRead() async {
+    await _api.put('/notifications/mark-all-read');
+  }
+}

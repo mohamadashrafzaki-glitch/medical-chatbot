@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe Pharmacy Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar">
+    <div class="logo">🏥 MediMe</div>
+    <span class="role-badge">PHARMACY</span>
+    <nav>
+      <a href="#" class="active" data-tab="orders">📦 Incoming Orders</a>
+      <a href="#" data-tab="inventory">📋 Inventory (Premium)</a>
+      <a href="#" data-tab="sales">💰 Sales CRM (Premium)</a>
+      <a href="#" data-tab="profile">👤 Profile</a>
+      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <section id="tab-orders">
+      <h2 style="margin-bottom:20px">Incoming Refill Orders</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">📦</div><div><div class="value" id="stat-pending">-</div><div class="label">Pending</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-fulfilled">-</div><div class="label">Fulfilled</div></div></div>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Order #</th><th>Patient</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="orders-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="tab-inventory" style="display:none">
+      <h2 style="margin-bottom:20px">Inventory Management</h2>
+      <div class="card" id="inventory-content">
+        <div style="padding:24px;text-align:center;color:var(--text-secondary)">
+          <h3 style="color:var(--secondary)">🔒 Premium Feature</h3>
+          <p style="margin:12px 0">Manage your full medication inventory, track stock levels, and automate reorders.</p>
+          <button class="btn btn-secondary">Upgrade to Premium — $49.99/mo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-sales" style="display:none">
+      <h2 style="margin-bottom:20px">Sales & CRM</h2>
+      <div class="card">
+        <div style="padding:24px;text-align:center;color:var(--text-secondary)">
+          <h3 style="color:var(--secondary)">🔒 Premium Feature</h3>
+          <p style="margin:12px 0">Track walk-in sales, manage customer relationships, and view revenue analytics independent of the app.</p>
+          <button class="btn btn-secondary">Upgrade to Premium — $49.99/mo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-profile" style="display:none">
+      <h2 style="margin-bottom:20px">Pharmacy Profile</h2>
+      <div class="card"><p style="color:var(--text-secondary)">Edit your pharmacy information, delivery settings, and operating hours.</p></div>
+    </section>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  if (!api.isLoggedIn()) window.location.href = '../index.html';
+
+  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
+      a.classList.add('active');
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
+    });
+  });
+
+  async function loadOrders() {
+    try {
+      const data = await api.get('/pharmacy/orders');
+      document.getElementById('stat-pending').textContent = data.filter(o => o.status === 'pending').length;
+      document.getElementById('stat-fulfilled').textContent = data.filter(o => o.status === 'delivered').length;
+
+      const tbody = document.getElementById('orders-tbody');
+      tbody.innerHTML = data.map(o => {
+        const items = (o.items || []).map(i => `${i.name} (${i.dosage})`).join(', ');
+        return `<tr>
+          <td><strong>${o.order_number}</strong></td>
+          <td>${o.first_name || ''} ${o.last_name || ''}</td>
+          <td>${items}</td>
+          <td>$${parseFloat(o.total).toFixed(2)}</td>
+          <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${o.status}</span></td>
+          <td>
+            ${o.status === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','processing')">Process</button>` : ''}
+            ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','shipped')">Ship</button>` : ''}
+            ${o.status === 'shipped' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','delivered')">Delivered</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function fulfillOrder(id, status) {
+    await api.put(`/pharmacy/orders/${id}/fulfill`, { status });
+    loadOrders();
+    showToast(`Order ${status}`);
+  }
+
+  loadOrders();
+</script>
+</body>
+</html>

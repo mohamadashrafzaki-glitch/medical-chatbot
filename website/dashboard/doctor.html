@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe Doctor Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar">
+    <div class="logo">🏥 MediMe</div>
+    <span class="role-badge">DOCTOR</span>
+    <nav>
+      <a href="#" class="active" data-tab="overview">📊 Overview</a>
+      <a href="#" data-tab="appointments">📅 Appointments</a>
+      <a href="#" data-tab="patients">👥 My Patients</a>
+      <a href="#" data-tab="prescriptions">💊 Prescriptions</a>
+      <a href="#" data-tab="crm">📈 CRM (Premium)</a>
+      <a href="#" data-tab="profile">👤 Profile</a>
+      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <section id="tab-overview">
+      <h2 style="margin-bottom:20px">Welcome, Doctor</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">📅</div><div><div class="value" id="stat-today">-</div><div class="label">Today's Appointments</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-completed">-</div><div class="label">Completed</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="stat-pending">-</div><div class="label">Pending</div></div></div>
+      </div>
+      <div class="card"><div class="card-header"><h3>Today's Schedule</h3></div><div id="today-schedule">Loading...</div></div>
+    </section>
+
+    <section id="tab-appointments" style="display:none">
+      <h2 style="margin-bottom:20px">Appointments</h2>
+      <div class="tabs">
+        <div class="tab active" data-status="">All</div>
+        <div class="tab" data-status="pending">Pending</div>
+        <div class="tab" data-status="confirmed">Confirmed</div>
+        <div class="tab" data-status="completed">Completed</div>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Patient</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead><tbody id="appts-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="tab-patients" style="display:none">
+      <h2 style="margin-bottom:20px">My Patients</h2>
+      <div class="card"><p style="color:var(--text-secondary)">Patient records from app and in-office visits.</p></div>
+    </section>
+
+    <section id="tab-prescriptions" style="display:none">
+      <h2 style="margin-bottom:20px">Prescriptions</h2>
+      <button class="btn btn-primary btn-sm" style="margin-bottom:16px" onclick="showPrescriptionModal()">+ New Prescription</button>
+      <div class="card"><p style="color:var(--text-secondary)">Prescription history will appear here.</p></div>
+    </section>
+
+    <section id="tab-crm" style="display:none">
+      <h2 style="margin-bottom:20px">Revenue & Patient CRM</h2>
+      <div class="card">
+        <div style="padding:24px;text-align:center;color:var(--text-secondary)">
+          <h3 style="color:var(--secondary)">🔒 Premium Feature</h3>
+          <p style="margin:12px 0">Track revenue, manage your own patients, and get analytics beyond the app.</p>
+          <button class="btn btn-secondary">Upgrade to Premium — $49.99/mo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-profile" style="display:none">
+      <h2 style="margin-bottom:20px">Doctor Profile</h2>
+      <div class="card"><p style="color:var(--text-secondary)">Edit your professional profile, availability, and pricing.</p></div>
+    </section>
+  </main>
+</div>
+
+<!-- Prescription Modal -->
+<div class="modal-overlay" id="rx-modal">
+  <div class="modal">
+    <h3>New Prescription</h3>
+    <div class="form-group"><label>Patient ID</label><input id="rx-patient" placeholder="Patient UUID"></div>
+    <div class="form-group"><label>Diagnosis</label><textarea id="rx-diagnosis" rows="2"></textarea></div>
+    <div class="form-group"><label>Medications (one per line: name, dosage, frequency)</label><textarea id="rx-meds" rows="4" placeholder="Lisinopril, 10mg, Once Daily"></textarea></div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitPrescription()">Create</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  if (!api.isLoggedIn()) window.location.href = '../index.html';
+
+  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
+      a.classList.add('active');
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
+      if (a.dataset.tab === 'appointments') loadAppointments();
+    });
+  });
+
+  document.querySelectorAll('.tab').forEach(t => {
+    t.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      loadAppointments(t.dataset.status);
+    });
+  });
+
+  async function loadAppointments(status = '') {
+    try {
+      const q = status ? `?status=${status}` : '';
+      const data = await api.get(`/appointments${q}`);
+      const today = new Date().toISOString().split('T')[0];
+      const todayAppts = data.filter(a => a.appointment_date?.startsWith(today));
+
+      document.getElementById('stat-today').textContent = todayAppts.length;
+      document.getElementById('stat-completed').textContent = data.filter(a => a.status === 'completed').length;
+      document.getElementById('stat-pending').textContent = data.filter(a => a.status === 'pending' || a.status === 'confirmed').length;
+
+      const tbody = document.getElementById('appts-tbody');
+      tbody.innerHTML = data.map(a => `<tr>
+        <td>${a.patient_first || ''} ${a.patient_last || ''}</td>
+        <td>${formatDate(a.appointment_date)}</td>
+        <td>${a.start_time || ''}</td>
+        <td>${a.appointment_type || 'Consultation'}</td>
+        <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : a.status === 'completed' ? 'info' : 'error'}">${a.status}</span></td>
+        <td><button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button></td>
+      </tr>`).join('');
+
+      document.getElementById('today-schedule').innerHTML = todayAppts.length
+        ? todayAppts.map(a => `<p style="padding:8px 0;border-bottom:1px solid var(--border)"><strong>${a.start_time}</strong> — ${a.patient_first} ${a.patient_last} (${a.appointment_type || 'Consultation'})</p>`).join('')
+        : '<p style="color:var(--text-secondary)">No appointments today.</p>';
+    } catch (e) { console.error(e); }
+  }
+
+  async function cancelAppt(id) { await api.put(`/appointments/${id}/cancel`); loadAppointments(); showToast('Appointment cancelled'); }
+
+  function showPrescriptionModal() { document.getElementById('rx-modal').classList.add('show'); }
+  function hideModal() { document.getElementById('rx-modal').classList.remove('show'); }
+  async function submitPrescription() { showToast('Prescription created (mock)'); hideModal(); }
+
+  loadAppointments();
+</script>
+</body>
+</html>

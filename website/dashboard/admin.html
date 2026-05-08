@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<div class="dashboard">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">🏥 MediMe</div>
+    <span class="role-badge">ADMIN</span>
+    <nav>
+      <a href="#" class="active" data-tab="overview">📊 Overview</a>
+      <a href="#" data-tab="users">👥 Users</a>
+      <a href="#" data-tab="subscriptions">💳 Subscriptions</a>
+      <a href="#" data-tab="licenses">🔐 License Verification</a>
+      <a href="#" data-tab="audit">📋 Audit Logs</a>
+      <a href="#" data-tab="settings">⚙️ Settings</a>
+      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <!-- Overview -->
+    <section id="tab-overview">
+      <h2 style="margin-bottom:20px">Platform Overview</h2>
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">👥</div><div><div class="value" id="stat-users">-</div><div class="label">Total Users</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">🩺</div><div><div class="value" id="stat-doctors">-</div><div class="label">Doctors</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">📅</div><div><div class="value" id="stat-appointments">-</div><div class="label">Appointments</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#e0e7ff">💰</div><div><div class="value" id="stat-revenue">-</div><div class="label">Revenue</div></div></div>
+      </div>
+      <div class="card"><div class="card-header"><h3>Recent Activity</h3></div><div id="recent-activity">Loading...</div></div>
+    </section>
+
+    <!-- Users -->
+    <section id="tab-users" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>User Management</h2>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="user-search" placeholder="Search users..." style="padding:8px 16px;border:1px solid var(--border);border-radius:8px">
+          <select id="user-role-filter" style="padding:8px;border:1px solid var(--border);border-radius:8px"><option value="">All Roles</option><option value="patient">Patient</option><option value="doctor">Doctor</option><option value="pharmacy">Pharmacy</option><option value="hospital">Hospital</option></select>
+          <button class="btn btn-primary btn-sm" onclick="loadUsers()">Filter</button>
+        </div>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="users-tbody"></tbody></table></div></div>
+    </section>
+
+    <!-- Subscriptions -->
+    <section id="tab-subscriptions" style="display:none">
+      <h2 style="margin-bottom:20px">Subscription Management</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Tier</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="subs-tbody"></tbody></table></div></div>
+    </section>
+
+    <!-- Licenses -->
+    <section id="tab-licenses" style="display:none">
+      <h2 style="margin-bottom:20px">License Verification</h2>
+      <div class="card" id="license-list">Loading...</div>
+    </section>
+
+    <!-- Audit -->
+    <section id="tab-audit" style="display:none">
+      <h2 style="margin-bottom:20px">Audit Logs</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Resource</th><th>IP</th></tr></thead><tbody id="audit-tbody"></tbody></table></div></div>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" style="display:none">
+      <h2 style="margin-bottom:20px">System Settings</h2>
+      <div class="card"><p style="color:var(--text-secondary)">Platform configuration and environment settings will be displayed here. Contact your system administrator for changes.</p></div>
+    </section>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  if (!api.isLoggedIn()) window.location.href = '../index.html';
+  const user = api.getUser();
+  if (user && user.role !== 'admin') window.location.href = `${user.role}.html`;
+
+  // Tab switching
+  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
+      a.classList.add('active');
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
+      if (a.dataset.tab === 'users') loadUsers();
+      if (a.dataset.tab === 'subscriptions') loadSubscriptions();
+      if (a.dataset.tab === 'audit') loadAuditLogs();
+    });
+  });
+
+  // Load analytics
+  async function loadAnalytics() {
+    try {
+      const data = await api.get('/admin/analytics');
+      const userMap = {};
+      data.users.forEach(u => { userMap[u.role] = parseInt(u.count); });
+      const total = Object.values(userMap).reduce((a, b) => a + b, 0);
+      document.getElementById('stat-users').textContent = total;
+      document.getElementById('stat-doctors').textContent = userMap.doctor || 0;
+      const totalAppts = data.appointments.reduce((s, a) => s + parseInt(a.count), 0);
+      document.getElementById('stat-appointments').textContent = totalAppts;
+      document.getElementById('stat-revenue').textContent = `$${parseFloat(data.totalRevenue).toFixed(0)}`;
+      document.getElementById('recent-activity').innerHTML = '<p style="color:var(--text-secondary)">Analytics loaded successfully. All systems operational.</p>';
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadUsers() {
+    const search = document.getElementById('user-search').value;
+    const role = document.getElementById('user-role-filter').value;
+    try {
+      const data = await api.get(`/admin/users?search=${search}&role=${role}`);
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = data.users.map(u => `
+        <tr>
+          <td><strong>${u.first_name || ''} ${u.last_name || ''}</strong></td>
+          <td>${u.email}</td>
+          <td><span class="badge badge-info">${u.role}</span></td>
+          <td><span class="badge ${u.is_active ? 'badge-success' : 'badge-error'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+          <td>${formatDate(u.created_at)}</td>
+          <td><button class="btn btn-sm btn-outline" onclick="toggleUser('${u.id}')">${u.is_active ? 'Deactivate' : 'Activate'}</button></td>
+        </tr>
+      `).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function toggleUser(id) {
+    await api.put(`/admin/users/${id}/toggle-active`);
+    loadUsers();
+    showToast('User status updated');
+  }
+
+  async function loadSubscriptions() {
+    try {
+      const data = await api.get('/admin/subscriptions');
+      const tbody = document.getElementById('subs-tbody');
+      tbody.innerHTML = data.map(s => `
+        <tr>
+          <td>${s.first_name || ''} ${s.last_name || ''}</td>
+          <td><span class="badge badge-info">${s.role}</span></td>
+          <td><span class="badge ${s.tier === 'premium' ? 'badge-success' : 'badge-pending'}">${s.tier}</span></td>
+          <td>$${parseFloat(s.monthly_price).toFixed(2)}/mo</td>
+          <td><span class="badge ${s.is_active ? 'badge-success' : 'badge-error'}">${s.is_active ? 'Active' : 'Inactive'}</span></td>
+          <td><button class="btn btn-sm btn-outline" onclick="upgradeSub('${s.id}', '${s.tier}')">
+            ${s.tier === 'basic' ? 'Upgrade' : 'Downgrade'}</button></td>
+        </tr>
+      `).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function upgradeSub(id, currentTier) {
+    const newTier = currentTier === 'basic' ? 'premium' : 'basic';
+    const features = newTier === 'premium' ? { full_crm: true, inventory: true, revenue: true } : { receive_requests: true };
+    await api.put(`/admin/subscriptions/${id}`, { tier: newTier, features, monthlyPrice: newTier === 'premium' ? 49.99 : 0 });
+    loadSubscriptions();
+    showToast(`Subscription ${newTier === 'premium' ? 'upgraded' : 'downgraded'}`);
+  }
+
+  async function loadAuditLogs() {
+    try {
+      const data = await api.get('/admin/audit-logs');
+      const tbody = document.getElementById('audit-tbody');
+      tbody.innerHTML = data.map(l => `
+        <tr>
+          <td>${new Date(l.created_at).toLocaleString()}</td>
+          <td>${l.email || 'System'}</td>
+          <td>${l.action}</td>
+          <td>${l.resource_type || '-'}</td>
+          <td>${l.ip_address || '-'}</td>
+        </tr>
+      `).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  loadAnalytics();
+</script>
+</body>
+</html>

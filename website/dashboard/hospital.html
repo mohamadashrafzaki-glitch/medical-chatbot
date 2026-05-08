@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe Hospital Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar">
+    <div class="logo">🏥 MediMe</div>
+    <span class="role-badge">HOSPITAL</span>
+    <nav>
+      <a href="#" class="active" data-tab="overview">📊 Overview</a>
+      <a href="#" data-tab="appointments">📅 Appointments</a>
+      <a href="#" data-tab="departments">🏢 Departments</a>
+      <a href="#" data-tab="patients">👥 Patients</a>
+      <a href="#" data-tab="profile">👤 Profile</a>
+      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <section id="tab-overview">
+      <h2 style="margin-bottom:20px">Hospital Overview</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">📅</div><div><div class="value" id="stat-appts">-</div><div class="label">Total Appointments</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">👥</div><div><div class="value" id="stat-patients">-</div><div class="label">Patients</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#e0e7ff">🏢</div><div><div class="value" id="stat-depts">-</div><div class="label">Departments</div></div></div>
+      </div>
+    </section>
+
+    <section id="tab-appointments" style="display:none">
+      <h2 style="margin-bottom:20px">Hospital Appointments</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Specialty</th><th>Date</th><th>Status</th></tr></thead><tbody id="appts-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="tab-departments" style="display:none">
+      <h2 style="margin-bottom:20px">Departments</h2>
+      <button class="btn btn-primary btn-sm" style="margin-bottom:16px" onclick="addDepartment()">+ Add Department</button>
+      <div class="card" id="dept-list">Loading...</div>
+    </section>
+
+    <section id="tab-patients" style="display:none">
+      <h2 style="margin-bottom:20px">Patient Records</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Last Visit</th><th>Type</th><th>Status</th></tr></thead><tbody id="patients-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="tab-profile" style="display:none">
+      <h2 style="margin-bottom:20px">Hospital Profile</h2>
+      <div class="card"><p style="color:var(--text-secondary)">Edit hospital information, departments, and contact details.</p></div>
+    </section>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  if (!api.isLoggedIn()) window.location.href = '../index.html';
+
+  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
+      a.classList.add('active');
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
+      if (a.dataset.tab === 'appointments') loadHospitalAppointments();
+      if (a.dataset.tab === 'patients') loadHospitalPatients();
+      if (a.dataset.tab === 'departments') loadHospitalInfo();
+    });
+  });
+
+  async function loadHospitalInfo() {
+    try {
+      const data = await api.get('/hospital/info');
+      const depts = data.departments || [];
+      document.getElementById('stat-depts').textContent = depts.length;
+      document.getElementById('dept-list').innerHTML = depts.length
+        ? depts.map(d => `<p style="padding:8px 0;border-bottom:1px solid var(--border)">🏢 ${d.name}</p>`).join('')
+        : '<p style="color:var(--text-secondary)">No departments added.</p>';
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadHospitalAppointments() {
+    try {
+      const data = await api.get('/hospital/appointments');
+      document.getElementById('stat-appts').textContent = data.length;
+      document.getElementById('appts-tbody').innerHTML = data.map(a => `<tr>
+        <td>${a.patient_first || ''} ${a.patient_last || ''}</td>
+        <td>Dr. ${a.doctor_first || ''} ${a.doctor_last || ''}</td>
+        <td>${a.specialization || ''}</td>
+        <td>${formatDate(a.appointment_date)}</td>
+        <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}">${a.status}</span></td>
+      </tr>`).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadHospitalPatients() {
+    try {
+      const data = await api.get('/hospital/patients');
+      document.getElementById('stat-patients').textContent = data.length;
+      document.getElementById('patients-tbody').innerHTML = data.map(p => `<tr>
+        <td>${p.first_name || ''} ${p.last_name || ''}</td>
+        <td>${p.phone || '-'}</td>
+        <td>${formatDate(p.appointment_date)}</td>
+        <td>${p.appointment_type || 'Consultation'}</td>
+        <td><span class="badge badge-info">${p.status}</span></td>
+      </tr>`).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function addDepartment() {
+    const name = prompt('Department name:');
+    if (name) { await api.post('/hospital/departments', { name }); loadHospitalInfo(); showToast('Department added'); }
+  }
+
+  loadHospitalInfo();
+  loadHospitalAppointments();
+  loadHospitalPatients();
+</script>
+</body>
+</html>
