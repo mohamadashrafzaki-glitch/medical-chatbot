@@ -1,7 +1,9 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 const { auditLog } = require('../middleware/audit');
+const { sendPushToUser } = require('../utils/fcm');
 const axios = require('axios');
 
 router.use(authenticate);
@@ -32,22 +34,6 @@ router.get('/', auditLog('view', 'reports'), async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /api/reports/:id
-router.get('/:id', auditLog('view', 'report_detail'), async (req, res, next) => {
-  try {
-    const result = await query(
-      `SELECT r.*, json_agg(DISTINCT rm.medication_info) FILTER (WHERE rm.id IS NOT NULL) as medications,
-              json_agg(DISTINCT jsonb_build_object('id', ra.id, 'name', ra.file_name, 'type', ra.file_type, 'url', ra.file_url)) FILTER (WHERE ra.id IS NOT NULL) as attachments
-       FROM reports r LEFT JOIN report_medications rm ON rm.report_id = r.id
-       LEFT JOIN report_attachments ra ON ra.report_id = r.id
-       WHERE r.id = $1 GROUP BY r.id`,
-      [req.params.id]
-    );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Report not found' });
-    res.json(result.rows[0]);
-  } catch (err) { next(err); }
-});
-
 // POST /api/reports/upload
 router.post('/upload', authorize('patient', 'doctor'), async (req, res, next) => {
   try {
@@ -63,12 +49,102 @@ router.post('/upload', authorize('patient', 'doctor'), async (req, res, next) =>
   } catch (err) { next(err); }
 });
 
+// ─── Prescriptions — must be before /:id to avoid route shadowing ─────────────
+
+// POST /api/reports/prescriptions (doctor creates prescription)
+router.post('/prescriptions', authorize('doctor'), validate(schemas.prescription), async (req, res, next) => {
+  try {
+    const { patientId, diagnosis, symptoms, medications } = req.body;
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+
+    const patient = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [patientId, 'patient']);
+    if (patient.rows.length === 0) return res.status(404).json({ error: 'Patient not found' });
+
+    const rx = await query(
+      `INSERT INTO prescriptions (patient_id, doctor_id, diagnosis, symptoms)
+       VALUES ($1, $2, $3, $4) RETURNING *`,
+      [patientId, doc.rows[0].id, diagnosis, symptoms || null]
+    );
+
+    for (const med of medications) {
+      await query(
+        `INSERT INTO prescription_items (prescription_id, medication_name, dosage, frequency, duration, instructions)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [rx.rows[0].id, med.name, med.dosage || null, med.frequency || null, med.duration || null, med.instructions || null]
+      );
+    }
+
+    await query(
+      `INSERT INTO notifications (user_id, type, title, message, icon_name, bg_class, color_class)
+       VALUES ($1, 'medication', 'New Prescription', 'Your doctor has issued a new prescription. Check your medications.', 'Pill', 'bg-green-100', 'text-green-800')`,
+      [patientId]
+    );
+    sendPushToUser(patientId, 'New Prescription', 'Your doctor has issued a new prescription.').catch(() => {});
+
+    res.status(201).json(rx.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// GET /api/reports/prescriptions
+router.get('/prescriptions', async (req, res, next) => {
+  try {
+    let result;
+    if (req.user.role === 'patient') {
+      result = await query(
+        `SELECT pr.*, dp.first_name AS doctor_first, dp.last_name AS doctor_last, d.specialization,
+                json_agg(pi.*) FILTER (WHERE pi.id IS NOT NULL) AS items
+         FROM prescriptions pr
+         JOIN doctors d ON d.id = pr.doctor_id
+         JOIN user_profiles dp ON dp.user_id = d.user_id
+         LEFT JOIN prescription_items pi ON pi.prescription_id = pr.id
+         WHERE pr.patient_id = $1
+         GROUP BY pr.id, dp.first_name, dp.last_name, d.specialization
+         ORDER BY pr.prescribed_at DESC`,
+        [req.user.id]
+      );
+    } else if (req.user.role === 'doctor') {
+      const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+      if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+      result = await query(
+        `SELECT pr.*, pp.first_name AS patient_first, pp.last_name AS patient_last,
+                json_agg(pi.*) FILTER (WHERE pi.id IS NOT NULL) AS items
+         FROM prescriptions pr
+         JOIN user_profiles pp ON pp.user_id = pr.patient_id
+         LEFT JOIN prescription_items pi ON pi.prescription_id = pr.id
+         WHERE pr.doctor_id = $1
+         GROUP BY pr.id, pp.first_name, pp.last_name
+         ORDER BY pr.prescribed_at DESC`,
+        [doc.rows[0].id]
+      );
+    } else {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// GET /api/reports/:id — must be after all named sub-routes (/prescriptions, /upload)
+router.get('/:id', auditLog('view', 'report_detail'), async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT r.*, json_agg(DISTINCT rm.medication_info) FILTER (WHERE rm.id IS NOT NULL) as medications,
+              json_agg(DISTINCT jsonb_build_object('id', ra.id, 'name', ra.file_name, 'type', ra.file_type, 'url', ra.file_url)) FILTER (WHERE ra.id IS NOT NULL) as attachments
+       FROM reports r LEFT JOIN report_medications rm ON rm.report_id = r.id
+       LEFT JOIN report_attachments ra ON ra.report_id = r.id
+       WHERE r.id = $1 GROUP BY r.id`,
+      [req.params.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Report not found' });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
 // POST /api/reports/:id/attachments - Upload file via Python file service
 router.post('/:id/attachments', authorize('patient', 'doctor'), async (req, res, next) => {
   try {
-    const { fileName, fileType, fileData } = req.body; // fileData is base64
+    const { fileName, fileType, fileData } = req.body;
 
-    // Call Python file service for encryption + R2 upload
     const fileServiceUrl = process.env.FILE_SERVICE_URL || 'http://localhost:8000';
     const response = await axios.post(`${fileServiceUrl}/upload`, {
       file_name: fileName,

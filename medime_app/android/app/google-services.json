@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "2220960846",
+    "project_id": "medime-prod",
+    "storage_bucket": "medime-prod.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:2220960846:android:2f5bc4dd7cd9693bd1e71f",
+        "android_client_info": {
+          "package_name": "com.medime.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0NB7vmqa_2YqfaqZYN8gTwHbYtIc6F6U"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

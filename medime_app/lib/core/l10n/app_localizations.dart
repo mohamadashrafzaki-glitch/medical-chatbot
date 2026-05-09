@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 class AppLocalizations {
   final Locale locale;
@@ -9,9 +10,11 @@ class AppLocalizations {
         AppLocalizations(const Locale('en'));
   }
 
-  static const localizationsDelegates = [
-    _AppLocalizationsDelegate(),
-    // Add Flutter's built-in delegates here in the actual app
+  static List<LocalizationsDelegate<dynamic>> get localizationsDelegates => [
+    const _AppLocalizationsDelegate(),
+    GlobalMaterialLocalizations.delegate,
+    GlobalWidgetsLocalizations.delegate,
+    GlobalCupertinoLocalizations.delegate,
   ];
 
   static const _en = {
@@ -79,6 +82,29 @@ class AppLocalizations {
     'cancel': 'Cancel',
     'confirm': 'Confirm',
     'back': 'Back',
+    'labResults': 'Lab Results',
+    'labResultsDesc': 'View your released lab test results.',
+    'noUpcomingAppointments': 'No upcoming appointments',
+    'noLabResults': 'No lab results yet.',
+    'labResultsError': 'Failed to load lab results',
+    'doctorReportsTitle': 'Doctor Reports',
+    'familyCareTitle': 'Family Care',
+    'doctorBotTitle': 'DoctorBot',
+    'mySummaryTitle': 'My Summary',
+    'noActivities': 'No activities scheduled.',
+    'noReports': 'No reports found',
+    'inviteMember': 'Invite Family Member',
+    'phoneOrEmail': 'Phone or Email',
+    'relationship': 'Relationship',
+    'invitationSent': 'Invitation sent!',
+    'noSummaries': 'No summaries yet',
+    'chatFirstThenSummary': 'Chat with DoctorBot first, then summaries will appear here.',
+    'profileTitle': 'Profile',
+    'noInsurance': 'No insurance on file',
+    'personalInfo': 'Personal Info',
+    'orderMedications': 'Order Medications',
+    'orderMedicationsDesc': 'Order from local pharmacies.',
+    'noPharmacies': 'No pharmacies available yet.',
   };
 
   static const _ar = {
@@ -146,6 +172,29 @@ class AppLocalizations {
     'cancel': 'إلغاء',
     'confirm': 'تأكيد',
     'back': 'رجوع',
+    'labResults': 'نتائج المختبر',
+    'labResultsDesc': 'عرض نتائج اختبارات المختبر المُصدرة.',
+    'noUpcomingAppointments': 'لا توجد مواعيد قادمة',
+    'noLabResults': 'لا توجد نتائج مختبر بعد.',
+    'labResultsError': 'فشل تحميل نتائج المختبر',
+    'doctorReportsTitle': 'تقارير الطبيب',
+    'familyCareTitle': 'رعاية العائلة',
+    'doctorBotTitle': 'دكتور بوت',
+    'mySummaryTitle': 'ملخصي',
+    'noActivities': 'لا توجد أنشطة مجدولة.',
+    'noReports': 'لم يتم العثور على تقارير',
+    'inviteMember': 'دعوة فرد من العائلة',
+    'phoneOrEmail': 'الهاتف أو البريد الإلكتروني',
+    'relationship': 'العلاقة',
+    'invitationSent': 'تم إرسال الدعوة!',
+    'noSummaries': 'لا توجد ملخصات بعد',
+    'chatFirstThenSummary': 'تحدث مع دكتور بوت أولاً، ثم ستظهر الملخصات هنا.',
+    'profileTitle': 'الملف الشخصي',
+    'noInsurance': 'لا يوجد تأمين مسجل',
+    'personalInfo': 'المعلومات الشخصية',
+    'orderMedications': 'طلب الأدوية',
+    'orderMedicationsDesc': 'اطلب من الصيدليات المحلية.',
+    'noPharmacies': 'لا توجد صيدليات متاحة بعد.',
   };
 
   String t(String key) {

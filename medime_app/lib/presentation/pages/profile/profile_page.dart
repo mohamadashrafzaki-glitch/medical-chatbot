@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -30,8 +31,9 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
     final p = _profile ?? {};
+    final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(title: Text(l.t('profileTitle'))),
       body: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(children: [
         // Avatar
         CircleAvatar(radius: 48, backgroundColor: AppColors.primary,
@@ -43,20 +45,20 @@ class _ProfilePageState extends State<ProfilePage> {
         const SizedBox(height: 24),
 
         // Info cards
-        _ProfileSection(title: 'Insurance Information', icon: Icons.health_and_safety, children: [
+        _ProfileSection(title: l.t('insuranceInfo'), icon: Icons.health_and_safety, children: [
           if (_insurance.isNotEmpty) ...[
             _InfoTile(label: 'Provider', value: _insurance[0]['provider'] ?? ''),
             _InfoTile(label: 'Member ID', value: _insurance[0]['member_id'] ?? ''),
-          ] else const Text('No insurance on file'),
+          ] else Text(l.t('noInsurance')),
         ]),
         const SizedBox(height: 12),
 
-        _ProfileSection(title: 'Payment Methods', icon: Icons.payment, children: [
-          _InfoTile(label: 'Visa', value: '•••• 4242'),
+        _ProfileSection(title: l.t('paymentMethods'), icon: Icons.payment, children: [
+          const _InfoTile(label: 'Visa', value: '•••• 4242'),
         ]),
         const SizedBox(height: 12),
 
-        _ProfileSection(title: 'Personal Info', icon: Icons.person, children: [
+        _ProfileSection(title: l.t('personalInfo'), icon: Icons.person, children: [
           _InfoTile(label: 'Phone', value: p['phone'] ?? 'Not set'),
           _InfoTile(label: 'Blood Type', value: p['blood_type'] ?? 'Not set'),
           _InfoTile(label: 'City', value: p['city'] ?? 'Not set'),
@@ -69,7 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
             context.go('/login');
           },
           icon: const Icon(Icons.logout, color: AppColors.error),
-          label: const Text('Sign Out', style: TextStyle(color: AppColors.error)),
+          label: Text(l.t('signOut'), style: const TextStyle(color: AppColors.error)),
           style: OutlinedButton.styleFrom(side: BorderSide(color: AppColors.error.withOpacity(0.3)), padding: const EdgeInsets.symmetric(vertical: 14)),
         )),
       ])),

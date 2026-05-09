@@ -6,19 +6,23 @@ const compression = require('compression');
 const morgan = require('morgan');
 const hpp = require('hpp');
 const http = require('http');
+const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
 const { pool, testConnection } = require('./config/database');
 const { initAdmin } = require('./utils/initAdmin');
+const { initFirebase } = require('./utils/fcm');
+const { initMailer } = require('./utils/mailer');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 
 // Socket.IO for real-time notifications
 const io = new Server(server, {
   cors: {
-    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001'],
+    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001', 'http://localhost:3002'],
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -45,7 +49,7 @@ app.use(compression());
 
 // ── CORS ──
 app.use(cors({
-  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001'],
+  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001', 'http://localhost:3002'],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-ID']
@@ -85,10 +89,13 @@ app.use('/api/admin', require('./routes/admin.routes'));
 app.use('/api/pharmacy', require('./routes/pharmacy.routes'));
 app.use('/api/hospital', require('./routes/hospital.routes'));
 app.use('/api/schedule', require('./routes/schedule.routes'));
+app.use('/api/lab', require('./routes/lab.routes'));
+app.use('/api/gdpr', require('./routes/gdpr.routes'));
+app.use('/api/staff', require('./routes/staff.routes'));
 
 // ── Health Check ──
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '1.0.0' });
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0' });
 });
 
 // ── 404 Handler ──
@@ -99,14 +106,27 @@ app.use((req, res) => {
 // ── Error Handler ──
 app.use(errorHandler);
 
-// ── Socket.IO Connection ──
+// ── Socket.IO — Authenticated Connections Only ──
+io.use((socket, next) => {
+  const token = socket.handshake.auth?.token
+    || socket.handshake.headers?.authorization?.split(' ')[1];
+
+  if (!token) return next(new Error('Authentication required'));
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    socket.userId = decoded.userId;
+    socket.userRole = decoded.role;
+    next();
+  } catch {
+    next(new Error('Invalid or expired token'));
+  }
+});
+
 io.on('connection', (socket) => {
-  console.log(`Socket connected: ${socket.id}`);
-  
-  socket.on('join', (userId) => {
-    socket.join(`user:${userId}`);
-    console.log(`User ${userId} joined their room`);
-  });
+  // Auto-join the authenticated user's private room
+  socket.join(`user:${socket.userId}`);
+  console.log(`Socket connected: ${socket.id} (user: ${socket.userId})`);
 
   socket.on('disconnect', () => {
     console.log(`Socket disconnected: ${socket.id}`);
@@ -120,6 +140,8 @@ async function startServer() {
   try {
     await testConnection();
     await initAdmin();
+    initFirebase();
+    initMailer();
     server.listen(PORT, () => {
       console.log(`✅ MediMe API running on port ${PORT}`);
       console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);

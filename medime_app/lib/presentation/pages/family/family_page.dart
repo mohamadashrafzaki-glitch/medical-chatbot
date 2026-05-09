@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -22,8 +23,9 @@ class _FamilyPageState extends State<FamilyPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Family Care'), actions: [
+      appBar: AppBar(title: Text(l.t('familyCareTitle')), actions: [
         IconButton(icon: const Icon(Icons.person_add), onPressed: _showInviteDialog),
       ]),
       body: _loading ? const Center(child: CircularProgressIndicator())
@@ -56,22 +58,23 @@ class _FamilyPageState extends State<FamilyPage> {
   void _showInviteDialog() {
     final contactC = TextEditingController();
     String relationship = 'Spouse';
+    final l = AppLocalizations.of(context);
     showDialog(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Invite Family Member'), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text(l.t('inviteMember')), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        TextField(controller: contactC, decoration: const InputDecoration(labelText: 'Phone or Email')),
+        TextField(controller: contactC, decoration: InputDecoration(labelText: l.t('phoneOrEmail'))),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(value: relationship, decoration: const InputDecoration(labelText: 'Relationship'),
+        DropdownButtonFormField<String>(value: relationship, decoration: InputDecoration(labelText: l.t('relationship')),
           items: ['Spouse', 'Child', 'Parent', 'Sibling', 'Other'].map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
           onChanged: (v) => relationship = v!),
       ]),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.t('cancel'))),
         ElevatedButton(onPressed: () async {
           await _familyRepo.sendInvitation(contactC.text, relationship);
           Navigator.pop(ctx);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Invitation sent!')));
-        }, child: const Text('Send')),
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l.t('invitationSent'))));
+        }, child: Text(l.t('sendInvitation'))),
       ],
     ));
   }

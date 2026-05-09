@@ -2,7 +2,7 @@
 
 ## Overview
 
-The MediMe platform is now fully built across all 6 development phases. The project lives at:
+The MediMe platform is fully production-ready across 10 development phases. The project lives at:
 
 📁 `C:\Users\moham\.gemini\antigravity\scratch\medime\`
 
@@ -15,11 +15,16 @@ graph TB
     subgraph "Mobile App (Flutter)"
         APP[MediMe App]
     end
-    subgraph "Admin Website (HTML/CSS/JS)"
-        WEB[Admin Portal]
+    subgraph "Provider Portal (website-provider :3001)"
+        HOME[Public Homepage]
+        PROV[Doctor / Pharmacy / Lab / Hospital Dashboards]
+    end
+    subgraph "Admin Portal (website-admin :3002)"
+        ADMIN[Admin Dashboard — Restricted]
     end
     subgraph "Docker Stack"
-        NGINX[Nginx Reverse Proxy]
+        NGINX_P[Nginx Provider :3001]
+        NGINX_A[Nginx Admin :3002]
         API[Node.js Backend :3000]
         FS[Python File Service :8000]
         DB[(PostgreSQL :5432)]
@@ -31,7 +36,9 @@ graph TB
     end
 
     APP --> API
-    WEB --> NGINX --> API
+    HOME --> NGINX_P --> API
+    PROV --> NGINX_P
+    ADMIN --> NGINX_A --> API
     API --> DB
     API --> FS
     API --> GEMINI
@@ -43,41 +50,46 @@ graph TB
 
 ## Phase 1: Database
 
-#### [schema.sql](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/database/schema.sql)
-- **35+ tables** covering all entities: users, doctors, hospitals, pharmacies, appointments, prescriptions, medications, refill orders, family members, reports, chat sessions, schedule items, notifications, subscriptions, CRM data, and audit logs
-- **13 enum types** for type safety
-- **Encrypted fields** marked with `_encrypted` suffix on sensitive columns (emergency contacts, allergies, payment tokens)
+#### [schema.sql](database/schema.sql)
+- **45+ tables** covering all entities: users, doctors, hospitals, pharmacies, **labs**, appointments, prescriptions, medications, refill orders, family members, reports, chat sessions, schedule items, notifications, subscriptions, CRM data, audit logs, **lab orders/results**, **hospital staff assignments**, **user consents**, **data deletion requests**
+- **15 enum types** including `lab_order_status`, `lab_order_source`
+- `user_role` enum includes: `patient`, `doctor`, `hospital`, `pharmacy`, **`lab`**, `admin`
+- **Encrypted fields** marked with `_encrypted` suffix on sensitive columns
 - **Indexes** on all foreign keys and frequently queried columns
 - **Auto-update triggers** on `updated_at` timestamps
 
-#### [seed.sql](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/database/seed.sql)
-- **Note:** Demo users and placeholder data have been removed for security and to allow for a clean initialization.
-- The admin user is now automatically provisioned by the backend on startup using credentials from `.env`.
+#### [seed.sql](database/seed.sql)
+- **All demo accounts removed** — no hardcoded credentials anywhere
+- Admin is auto-provisioned on backend startup from `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars
 
 ---
 
 ## Phase 2: Backend API
 
-#### [server.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/server.js)
-Express server with Helmet, CORS, HPP, compression, Morgan logging, Socket.IO for real-time notifications, and graceful shutdown.
+#### [server.js](backend/server.js)
+Express server with Helmet, CORS, HPP, compression, Morgan logging, **Firebase Admin SDK init**, and **authenticated Socket.IO** (JWT middleware on every socket connection).
 
-#### 14 Route Modules:
+#### 17 Route Modules:
+
 | Route | File | Key Features |
 |-------|------|-------------|
-| Auth | [auth.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/auth.routes.js) | Register, login (with account locking), token refresh, logout |
-| Users | [users.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/users.routes.js) | Profile CRUD, insurance, payment methods, FCM token |
-| Doctors | [doctors.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/doctors.routes.js) | Search, filter, detail, availability slots |
-| Appointments | [appointments.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/appointments.routes.js) | Book, list, cancel with auto-scheduling and insurance calc |
-| Medications | [medications.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/medications.routes.js) | CRUD, toggle taken, medication logging |
-| Refills | [refills.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/refills.routes.js) | Order creation, pharmacy notifications via Socket.IO |
-| Family | [family.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/family.routes.js) | Members, invitations with secure tokens |
-| Reports | [reports.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/reports.routes.js) | List, detail, file upload via Python service |
-| Chat | [chat.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/chat.routes.js) | **Gemini 2.0 Flash** DoctorBot with medical system prompt, session management, AI summarization |
-| Notifications | [notifications.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/notifications.routes.js) | List, read, mark all, delete |
-| Schedule | [schedule.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/schedule.routes.js) | Daily schedule, toggle completion |
-| Admin | [admin.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/admin.routes.js) | User management, subscriptions, license verification, analytics, audit logs |
-| Pharmacy | [pharmacy.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/pharmacy.routes.js) | Orders (basic), inventory + sales CRM (premium) |
-| Hospital | [hospital.routes.js](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/backend/routes/hospital.routes.js) | Info, departments, appointments, patients |
+| Auth | [auth.routes.js](backend/routes/auth.routes.js) | Register (all 6 roles), login, token refresh, logout |
+| Users | [users.routes.js](backend/routes/users.routes.js) | Profile CRUD, insurance, payment methods, FCM token |
+| Doctors | [doctors.routes.js](backend/routes/doctors.routes.js) | Search, filter, detail, availability slots |
+| Appointments | [appointments.routes.js](backend/routes/appointments.routes.js) | Book, list, cancel, **doctor→lab referral** |
+| Medications | [medications.routes.js](backend/routes/medications.routes.js) | CRUD, toggle taken, medication logging |
+| Refills | [refills.routes.js](backend/routes/refills.routes.js) | Order creation, pharmacy notifications via Socket.IO + **FCM** |
+| Family | [family.routes.js](backend/routes/family.routes.js) | Members, invitations with secure tokens |
+| Reports | [reports.routes.js](backend/routes/reports.routes.js) | List, detail, file upload via Python service, **prescription CRUD** |
+| Chat | [chat.routes.js](backend/routes/chat.routes.js) | **Gemini 2.0 Flash** DoctorBot, session management, AI summarization |
+| Notifications | [notifications.routes.js](backend/routes/notifications.routes.js) | List, read, mark all, delete |
+| Schedule | [schedule.routes.js](backend/routes/schedule.routes.js) | Daily schedule, toggle completion |
+| Admin | [admin.routes.js](backend/routes/admin.routes.js) | User management, subscriptions/activate, license verification (all 4 types), **labs list**, **GDPR deletion**, audit logs |
+| Pharmacy | [pharmacy.routes.js](backend/routes/pharmacy.routes.js) | Orders, inventory + sales CRM (premium) |
+| Hospital | [hospital.routes.js](backend/routes/hospital.routes.js) | Info, departments, appointments, patients, **staff management** |
+| **Lab** | [lab.routes.js](backend/routes/lab.routes.js) | Orders (all sources), status workflow, results upload, patient release, test catalog, CRM (premium) |
+| **GDPR** | [gdpr.routes.js](backend/routes/gdpr.routes.js) | Consent logging, data export (Art.20), account deletion (Art.17) |
+| FCM Utility | [utils/fcm.js](backend/utils/fcm.js) | Firebase Admin SDK wrapper, fire-and-forget push, graceful no-op |
 
 #### Security Stack:
 - JWT + refresh tokens with SHA-256 hashing
@@ -86,17 +98,17 @@ Express server with Helmet, CORS, HPP, compression, Morgan logging, Socket.IO fo
 - Rate limiting (global, auth, chat)
 - RBAC middleware
 - Audit logging on sensitive operations
+- **Socket.IO JWT authentication** — every socket connection verified before joining rooms
+- **Admin cannot access medical records** — prescriptions, lab results, chat messages, reports excluded from all admin endpoints
 - Correlation IDs
-- **Automated Admin Initialization:** The `initAdmin.js` script securely provisions the superadmin account using `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables on server boot.
 
 ---
 
 ## Phase 3: Python File Service
 
-#### [main.py](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/file-service/main.py)
+#### [main.py](file-service/main.py)
 - **AES-256-CBC** encryption with PKCS7 padding
 - **Cloudflare R2** upload/download via S3-compatible boto3 client
-- Encrypted metadata stored alongside files (IV, original name)
 - Endpoints: `/upload`, `/download`, `/delete`
 
 ---
@@ -107,58 +119,87 @@ Express server with Helmet, CORS, HPP, compression, Morgan logging, Socket.IO fo
 - **State Management:** Flutter BLoC (auth, locale)
 - **Navigation:** GoRouter with ShellRoute for bottom nav
 - **DI:** GetIt service locator
-- **Networking:** Dio with JWT auto-refresh interceptor
+- **Networking:** Dio with JWT auto-refresh interceptor, **configurable baseUrl via `--dart-define`**
 - **Storage:** flutter_secure_storage for tokens
+- **Push Notifications:** Firebase Cloud Messaging + flutter_local_notifications
+- **Socket.IO:** Authenticated with JWT handshake auth token
 
-#### 13 Pages:
+#### 14 Pages:
+
 | Page | Description |
 |------|------------|
-| Login | Gradient background, demo credentials, BLoC integration |
+| Login | Gradient background, BLoC integration |
 | Register | 3-step wizard (type → credentials → personal info) |
-| Home | Dashboard with alert card, next appointment, 7-item colored action grid |
+| Home | Dashboard with alert card, next appointment, 8-item action grid (incl. Lab Results) |
 | Schedule | Horizontal day selector, colored schedule cards with toggle |
 | Medication | Stock progress bars, take/untake toggle, refill cart with bottom sheet |
-| DoctorBot | Chat bubbles, typing indicator, Gemini AI backend |
+| DoctorBot | Chat bubbles, **GDPR consent dialog** on first use, Gemini AI backend |
 | Booking | Specialty search, doctor cards with pricing and availability |
 | Doctor Detail | Profile, education, fellowship, book button |
 | Reports | List with colored left borders, detail with treatment plan |
+| **Lab Results** | Released results with color-coded flags (critical=red, low=orange, normal=green) |
 | Family | Member list with avatars, invitation dialog |
 | Notifications | Colored icons, dismiss-to-read, mark all |
 | Profile | Insurance, payment methods, personal info, sign out |
 | Summary | AI-generated chat summaries with symptoms/recommendations/alerts |
 
-#### Localization:
-Full **English** and **Arabic** translations with RTL support and persistent language preference.
+#### Firebase Setup:
+See [FIREBASE_SETUP.md](FIREBASE_SETUP.md) for complete step-by-step guide.
+Three files require manual generation after Firebase project creation:
+- `android/app/google-services.json`
+- `ios/Runner/GoogleService-Info.plist`
+- `lib/firebase_options.dart` (via `flutterfire configure`)
 
 ---
 
-## Phase 5: Admin Website
+## Phase 5: Two-Website Architecture
 
-#### 4 Role-Based Dashboards:
+### Provider Portal — `website-provider/` (port 3001)
+
+**Public homepage** (`index.html`) with:
+- Hero section with download CTAs
+- Feature cards (Patients / Doctors / Pharmacies / Labs & Hospitals)
+- How-it-works steps
+- Provider login button
+
+**Protected dashboards** (role-gated, admin blocked at login):
 
 | Dashboard | Features |
 |-----------|----------|
-| [Admin](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/website/dashboard/admin.html) | Analytics overview, user management (search/filter/activate/deactivate), subscription management (upgrade/downgrade), audit logs |
-| [Doctor](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/website/dashboard/doctor.html) | Today's schedule, appointment management with status tabs, prescription creation, Premium CRM upsell |
-| [Pharmacy](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/website/dashboard/pharmacy.html) | Order fulfillment pipeline (pending → processing → shipped → delivered), Premium inventory & sales CRM upsell |
-| [Hospital](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/website/dashboard/hospital.html) | Department management, appointment overview, patient records |
+| [Doctor](website-provider/dashboard/doctor.html) | Overview, appointments, patients, prescriptions, lab referrals, CRM (premium), profile |
+| [Pharmacy](website-provider/dashboard/pharmacy.html) | Overview, orders pipeline, inventory (premium), sales CRM (premium), profile |
+| [Lab](website-provider/dashboard/lab.html) | Orders (with workflow buttons), results upload + patient release, test catalog (premium), CRM (premium), profile |
+| [Hospital](website-provider/dashboard/hospital.html) | Overview, appointments, departments, patients, **staff management** (assign/toggle doctor/pharmacy/lab), profile |
 
-#### CRM Tier Logic:
-- **Basic (Free):** Receive app orders/requests only
-- **Premium ($49.99/mo):** Full CRM — inventory management, revenue tracking, patient management, sales analytics
+### Admin Portal — `website-admin/` (port 3002)
+
+Completely separate site — no register link, "Restricted Access" red banner:
+
+| Section | Features |
+|---------|---------|
+| Analytics | Total users by role, appointment counts, order counts, revenue |
+| Users | Search/filter/activate/deactivate all roles including lab |
+| Subscriptions | Activate/upgrade subscription for any user |
+| Labs | List all labs, license verification, subscription tier |
+| Licenses | Verify/reject doctor/hospital/pharmacy/lab licenses |
+| GDPR Requests | View deletion requests, execute anonymization with double-confirm |
+| Audit Logs | Full audit trail with pagination |
+
+**Admin never sees:** prescriptions, lab results, chat messages, reports content.
 
 ---
 
 ## Phase 6: Docker Deployment
 
-#### [docker-compose.yml](file:///C:/Users/moham/.gemini/antigravity/scratch/medime/docker-compose.yml)
+#### [docker-compose.yml](docker-compose.yml)
 
 | Service | Image | Port | Notes |
 |---------|-------|------|-------|
-| db | postgres:16-alpine | 5432 | Auto-initializes schema |
-| backend | Custom (Node 20) | 3000 | Health check on `/api/health`, builds with `npm install` |
-| file-service | Custom (Python 3.12) | 8000 | Health check on `/health` |
-| website | nginx:alpine | 3001 | Reverse proxy to backend |
+| db | postgres:16-alpine | 5432 | Auto-initializes schema + seed |
+| backend | Custom (Node 20) | 3000 | Firebase env vars, health check |
+| file-service | Custom (Python 3.12) | 8000 | R2 + AES-256 encryption |
+| **website-provider** | nginx:alpine | **3001** | Public homepage + provider dashboards |
+| **website-admin** | nginx:alpine | **3002** | Admin-only portal, stricter headers |
 
 ---
 
@@ -167,27 +208,47 @@ Full **English** and **Arabic** translations with RTL support and persistent lan
 ```bash
 # 1. Copy and configure environment
 cp .env.example .env
-# Edit .env with your Gemini API key, R2 credentials, ADMIN_EMAIL, and ADMIN_PASSWORD
+# Required: DB_PASSWORD, JWT_SECRET, JWT_REFRESH_SECRET, GEMINI_API_KEY
+# Required: ADMIN_EMAIL, ADMIN_PASSWORD
+# Required: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, AES_ENCRYPTION_KEY
+# Optional: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL (for push notifications)
 
 # 2. Start everything
 docker compose up -d --build
 
 # 3. Access
-# Website: http://localhost:3001
-# API: http://localhost:3000/api/health
-# File Service: http://localhost:8000/health
-# Login using the admin credentials defined in your .env file!
+# Provider Portal:  http://localhost:3001
+# Admin Portal:     http://localhost:3002
+# API:              http://localhost:3000/api/health
+# File Service:     http://localhost:8000/health
 
 # 4. Flutter app
 cd medime_app
 flutter pub get
-flutter run
+flutter run                                          # Android emulator (uses 10.0.2.2:3000)
+flutter run --dart-define=API_BASE_URL=http://localhost:3000/api  # iOS simulator
 ```
 
+**Admin credentials:** set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` — the backend provisions the admin account automatically on first startup. Login at `http://localhost:3002`.
+
+---
+
+## Additional Guides
+
+| Guide | Description |
+|-------|-------------|
+| [FIREBASE_SETUP.md](FIREBASE_SETUP.md) | Complete Firebase setup from zero — FCM push notifications |
+| [DOMAIN_SETUP.md](DOMAIN_SETUP.md) | Cheap domain registrars, Cloudflare CDN, HTTPS/Let's Encrypt |
+| [MOBILE_TESTING.md](MOBILE_TESTING.md) | Android APK/Play Store, iOS TestFlight, local dev URLs |
+
+---
+
 > [!IMPORTANT]
-> Before production deployment, you must:
-> 1. Generate secure JWT and AES keys (`openssl rand -hex 32`)
+> Before production deployment:
+> 1. Generate secure keys: `openssl rand -hex 32` for JWT_SECRET, AES_ENCRYPTION_KEY
 > 2. Configure real Cloudflare R2 credentials
-> 3. Set up a Gemini API key
-> 4. Enable TLS/HTTPS
-> 5. Perform a regional compliance audit (HIPAA/GDPR)
+> 3. Set up Gemini API key
+> 4. Configure Firebase (see FIREBASE_SETUP.md)
+> 5. Enable HTTPS (see DOMAIN_SETUP.md)
+> 6. Restrict admin portal to office/VPN IPs (nginx-admin.conf)
+> 7. Run regional compliance audit (HIPAA for US patients, GDPR for EU patients)

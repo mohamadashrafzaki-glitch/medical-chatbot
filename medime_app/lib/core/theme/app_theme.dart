@@ -56,7 +56,7 @@ class AppTheme {
           fontSize: 20, fontWeight: FontWeight.w600, color: AppColors.textPrimary,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.surface,
         elevation: 2,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),

@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe – Lab Dashboard</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="icon" href="../img/logo-icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --sidebar-width: 260px;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --info: #0891b2;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --border: #e2e8f0;
+      --sidebar-bg: #1e293b;
+      --sidebar-text: #cbd5e1;
+      --sidebar-hover: #334155;
+      --sidebar-active: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+    .dashboard { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: var(--sidebar-width);
+      height: 100vh; background: var(--sidebar-bg); display: flex;
+      flex-direction: column; padding: 24px 0; overflow-y: auto; z-index: 100;
+    }
+    .sidebar .logo {
+      font-size: 22px; font-weight: 700; color: #fff;
+      padding: 0 24px 8px; letter-spacing: -0.5px;
+    }
+    .sidebar .role-badge {
+      display: inline-block; background: var(--primary); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px;
+      margin: 0 24px 20px; letter-spacing: 1px;
+    }
+    .sidebar nav { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
+    .sidebar nav a {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      border-radius: 8px; color: var(--sidebar-text); text-decoration: none;
+      font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s;
+    }
+    .sidebar nav a:hover { background: var(--sidebar-hover); color: #fff; }
+    .sidebar nav a.active { background: var(--sidebar-active); color: #fff; }
+
+    .main-content {
+      margin-left: var(--sidebar-width); flex: 1; padding: 32px;
+      min-height: 100vh;
+    }
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 24px; font-weight: 700; color: var(--text); }
+    .page-header p { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--card-bg); border-radius: 12px; padding: 20px;
+      border: 1px solid var(--border); text-align: center;
+    }
+    .stat-card .stat-value { font-size: 32px; font-weight: 700; color: var(--primary); }
+    .stat-card .stat-label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+    .card {
+      background: var(--card-bg); border-radius: 12px;
+      border: 1px solid var(--border); padding: 24px; margin-bottom: 24px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .card-header h3 { font-size: 16px; font-weight: 600; }
+
+    .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 24px; }
+    .tab {
+      padding: 10px 18px; font-size: 14px; font-weight: 500; cursor: pointer;
+      color: var(--text-secondary); border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: color 0.15s, border-color 0.15s;
+    }
+    .tab.active, .tab:hover { color: var(--primary); border-bottom-color: var(--primary); }
+
+    section[id^="tab-"] { display: none; }
+    section[id^="tab-"].active { display: block; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      background: var(--bg); padding: 10px 14px; text-align: left;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 10px;
+      border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-warning { background: #fff7ed; color: #c2410c; }
+    .badge-info { background: #e0f2fe; color: #0369a1; }
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-error { background: #fee2e2; color: #991b1b; }
+    .badge-referral { background: #ede9fe; color: #5b21b6; }
+    .badge-walkin { background: #e0f2fe; color: #0369a1; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px; font-size: 14px;
+      font-weight: 500; cursor: pointer; border: none; transition: all 0.15s;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-info { background: var(--info); color: #fff; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; color: var(--text);
+      background: var(--card-bg); transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { outline: none; border-color: var(--primary); }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--card-bg); border-radius: 16px; padding: 28px;
+      width: 520px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+    .result-item-row {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1.5fr 1fr auto;
+      gap: 8px; align-items: end; margin-bottom: 10px;
+    }
+    .result-item-row .form-group { margin-bottom: 0; }
+
+    .upgrade-banner {
+      text-align: center; padding: 48px 24px;
+    }
+    .upgrade-banner h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .upgrade-banner p { color: var(--text-secondary); margin-bottom: 20px; }
+
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--text); color: #fff; padding: 12px 18px; border-radius: 8px;
+      font-size: 14px; font-weight: 500; min-width: 220px;
+      animation: slideIn 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--error); }
+    .toast.warning { background: var(--warning); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    .empty-state { text-align: center; padding: 40px; color: var(--text-secondary); font-size: 14px; }
+
+    .toggle-btn {
+      position: relative; display: inline-flex; width: 40px; height: 22px;
+      cursor: pointer;
+    }
+    .toggle-btn input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0; background: #cbd5e1; border-radius: 22px;
+      transition: background 0.2s;
+    }
+    .toggle-slider:before {
+      content: ''; position: absolute; height: 16px; width: 16px;
+      left: 3px; bottom: 3px; background: #fff; border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle-btn input:checked + .toggle-slider { background: var(--primary); }
+    .toggle-btn input:checked + .toggle-slider:before { transform: translateX(18px); }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+
+<div class="dashboard">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo" style="line-height:1">
+      <img src="../img/logo.svg" alt="MediMe" style="height:52px;display:block">
+    </div>
+    <span class="role-badge">LAB</span>
+    <div style="padding:10px 20px 14px;border-bottom:1px solid var(--border)">
+      <div id="sidebar-name" style="font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+      <div id="sidebar-email" style="font-size:11px;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    </div>
+    <nav>
+      <a href="#" class="active" data-tab="orders">📋 Orders</a>
+      <a href="#" data-tab="results">🧪 Results</a>
+      <a href="#" data-tab="tests">📊 Test Catalog</a>
+      <a href="#" data-tab="crm">📈 CRM (Premium)</a>
+      <a href="#" data-tab="staff">👥 Staff</a>
+      <a href="#" data-tab="profile">👤 Profile</a>
+      <a href="#" onclick="api.logout(); return false;">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- ORDERS TAB -->
+    <section id="tab-orders" class="active">
+      <div class="page-header">
+        <h1>Lab Orders</h1>
+        <p>Manage incoming lab orders and update statuses</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-pending">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-processing">—</div>
+          <div class="stat-label">Processing</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-results">—</div>
+          <div class="stat-label">Unreleased Results</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>All Orders</h3>
+          <button class="btn btn-outline btn-sm" onclick="loadOrders()">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Patient</th>
+                <th>Source</th>
+                <th>Tests</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="orders-tbody">
+              <tr><td colspan="6" class="empty-state">Loading orders…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS TAB -->
+    <section id="tab-results">
+      <div class="page-header">
+        <h1>Test Results</h1>
+        <p>View and release uploaded test results</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>All Results</h3>
+          <button class="btn btn-outline btn-sm" onclick="loadResults()">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order #</th>
+                <th>Patient</th>
+                <th>Date</th>
+                <th>Tests</th>
+                <th>Released</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody">
+              <tr><td colspan="6" class="empty-state">Loading results…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEST CATALOG TAB -->
+    <section id="tab-tests">
+      <div class="page-header">
+        <h1>Test Catalog</h1>
+        <p>Manage the tests your lab offers</p>
+      </div>
+      <div id="tests-content">
+        <div class="card">
+          <div class="card-header">
+            <h3>Available Tests</h3>
+            <button class="btn btn-primary btn-sm" id="add-test-btn" onclick="openAddTestModal()">+ Add Test</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Test Name</th>
+                  <th>Code</th>
+                  <th>Price</th>
+                  <th>Turnaround</th>
+                  <th>Available</th>
+                </tr>
+              </thead>
+              <tbody id="tests-tbody">
+                <tr><td colspan="5" class="empty-state">Loading test catalog…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRM TAB -->
+    <section id="tab-crm">
+      <div class="page-header">
+        <h1>CRM</h1>
+        <p>Customer relationship management and analytics</p>
+      </div>
+      <div class="card">
+        <div class="upgrade-banner">
+          <h3>📈 Premium Feature</h3>
+          <p>Upgrade to MediMe Premium to access CRM tools including referral tracking, patient analytics, and revenue insights.</p>
+          <button class="btn btn-primary" onclick="showToast('Contact sales@medime.com to upgrade', 'info')">Upgrade to Premium</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAFF TAB -->
+    <section id="tab-staff">
+      <div class="page-header" style="margin-bottom:24px">
+        <h2>Staff Management</h2>
+        <p style="color:var(--text-secondary,#64748b);font-size:14px">Add staff members who can log in and help run your lab.</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>Your Team</h3>
+          <button class="btn btn-primary btn-sm" onclick="openAddStaffModal()">+ Add Staff</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Permissions</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="lab-staff-tbody"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE TAB -->
+    <section id="tab-profile">
+      <div class="page-header">
+        <h1>Lab Profile</h1>
+        <p>Manage your lab information</p>
+      </div>
+      <div class="card" style="max-width:600px;margin-bottom:16px">
+        <div class="card-header"><h3>Personal Information</h3></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="acct-first" placeholder="First name">
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="acct-last" placeholder="Last name">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="acct-phone" placeholder="+1 555 000 0000">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="acct-email" placeholder="Email" disabled style="opacity:0.6;cursor:not-allowed">
+        </div>
+        <button class="btn btn-primary" onclick="savePersonalInfo()">Save Personal Info</button>
+      </div>
+
+      <div class="card" style="max-width:600px">
+        <div class="card-header"><h3>Lab Information</h3></div>
+        <form id="profile-form" onsubmit="saveProfile(event)">
+          <div class="form-group">
+            <label>Lab Name</label>
+            <input type="text" id="prof-name" placeholder="Lab name">
+          </div>
+          <div class="form-group">
+            <label>Address</label>
+            <input type="text" id="prof-address" placeholder="Street address">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>City</label>
+              <input type="text" id="prof-city" placeholder="City">
+            </div>
+            <div class="form-group">
+              <label>Country</label>
+              <input type="text" id="prof-country" placeholder="Country">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="prof-phone" placeholder="+1 555 000 0000">
+          </div>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+      </div>
+
+      <div class="card" style="max-width:600px;margin-top:16px">
+        <div class="card-header"><h3>Available Services</h3></div>
+        <p style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">Select all services your lab offers.</p>
+        <div id="services-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:20px"></div>
+        <button class="btn btn-primary" onclick="saveServices()">Save Services</button>
+      </div>
+
+      <div class="card" style="max-width:600px;margin-top:16px">
+        <div class="card-header"><h3>Change Password</h3></div>
+        <div class="form-group">
+          <label>Current Password</label>
+          <input type="password" id="pw-current" placeholder="Enter current password">
+        </div>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="pw-new" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input type="password" id="pw-confirm" placeholder="Repeat new password">
+        </div>
+        <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- RESULTS UPLOAD MODAL -->
+<div class="modal-overlay" id="results-modal">
+  <div class="modal">
+    <h3>Upload Test Results</h3>
+    <div class="form-group" id="results-date">
+      <label>Result Date</label>
+      <input type="date" id="res-date">
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="res-notes" rows="2" placeholder="Optional clinical notes…"></textarea>
+    </div>
+    <div id="result-items-container"></div>
+    <button class="btn btn-outline btn-sm" onclick="addResultItem()" style="margin-bottom:12px">+ Add Test Result</button>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeResultsModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitResults()">Upload Results</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD TEST MODAL -->
+<div class="modal-overlay" id="add-test-modal">
+  <div class="modal">
+    <h3>Add Test to Catalog</h3>
+    <div class="form-group">
+      <label>Test Name</label>
+      <input type="text" id="test-name" placeholder="e.g., Complete Blood Count">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Test Code</label>
+        <input type="text" id="test-code" placeholder="CBC">
+      </div>
+      <div class="form-group">
+        <label>Price ($)</label>
+        <input type="number" id="test-price" min="0" step="0.01" placeholder="25.00">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Turnaround Time</label>
+      <input type="text" id="test-turnaround" placeholder="e.g., 2-4 hours">
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeAddTestModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitAddTest()">Add Test</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+// ─── ROLE GUARD ───────────────────────────────────────────────────────────────
+if (!api.isLoggedIn()) window.location.href = '../login.html';
+const _user = api.getUser();
+if (_user && _user.role !== 'lab') window.location.href = `${_user.role}.html`;
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'default') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const date = new Date(d);
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let allOrders = [];
+let allResults = [];
+let currentUploadOrderId = null;
+let currentUploadOrder = null;
+let isPremium = false;
+let _currentTab = 'orders';
+let _refreshTimer = null;
+
+function refreshCurrentTab() {
+  if (_currentTab === 'orders') loadOrders();
+  else if (_currentTab === 'results') loadResults();
+  else if (_currentTab === 'tests') loadProfile().then(() => loadTests());
+  else if (_currentTab === 'staff') loadStaff();
+  else if (_currentTab === 'profile') loadProfile();
+}
+
+function startAutoRefresh() {
+  if (_refreshTimer) clearInterval(_refreshTimer);
+  _refreshTimer = setInterval(refreshCurrentTab, 30000);
+}
+
+// ─── TAB SWITCHING ────────────────────────────────────────────────────────────
+document.querySelectorAll('.sidebar nav a[data-tab]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const tab = link.dataset.tab;
+    _currentTab = tab;
+    document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+    link.classList.add('active');
+    document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.remove('active'));
+    document.getElementById(`tab-${tab}`).classList.add('active');
+    refreshCurrentTab();
+    startAutoRefresh();
+  });
+});
+
+// ─── ORDERS ───────────────────────────────────────────────────────────────────
+async function loadOrders() {
+  try {
+    const data = await api.get('/lab/orders');
+    allOrders = Array.isArray(data) ? data : (data.orders || []);
+    renderOrders();
+    updateStats();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('orders-tbody').innerHTML =
+      '<tr><td colspan="6" class="empty-state">Failed to load orders.</td></tr>';
+  }
+}
+
+function updateStats() {
+  const pending = allOrders.filter(o => o.status === 'pending').length;
+  const processing = allOrders.filter(o => o.status === 'processing').length;
+  const unreleasedCount = allResults.filter(r => !r.released && !r.is_released).length;
+  document.getElementById('stat-pending').textContent = pending;
+  document.getElementById('stat-processing').textContent = processing;
+  document.getElementById('stat-results').textContent = unreleasedCount;
+}
+
+function statusBadgeClass(status) {
+  const map = {
+    pending: 'badge-pending',
+    sample_collected: 'badge-warning',
+    processing: 'badge-info',
+    results_ready: 'badge-success',
+    delivered: 'badge-success',
+    completed: 'badge-success',
+    cancelled: 'badge-error',
+  };
+  return map[status] || 'badge-info';
+}
+
+function renderOrders() {
+  const tbody = document.getElementById('orders-tbody');
+  if (!allOrders.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No orders found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = allOrders.map(order => {
+    const tests = Array.isArray(order.tests)
+      ? order.tests.map(t => t.name || t.test_name || t).join(', ')
+      : (order.test_names || order.tests || '—');
+    const patientName = order.patient_name || `${order.patient_first_name || ''} ${order.patient_last_name || ''}`.trim() || '—';
+    const source = order.source || order.order_source || 'Walk-in';
+    const sourceBadge = source.toLowerCase().includes('referral')
+      ? `<span class="badge badge-referral">Referral</span>`
+      : `<span class="badge badge-walkin">Walk-in</span>`;
+    const statusBadge = `<span class="badge ${statusBadgeClass(order.status)}">${order.status || '—'}</span>`;
+    const actionBtn = getOrderActionButton(order);
+    return `<tr>
+      <td>#${order.id || order.order_id || '—'}</td>
+      <td>${patientName}</td>
+      <td>${sourceBadge}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${tests}</td>
+      <td>${statusBadge}</td>
+      <td>${actionBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+function getOrderActionButton(order) {
+  const id = order.id || order.order_id;
+  switch (order.status) {
+    case 'pending':
+      return `<button class="btn btn-sm btn-warning" onclick="updateOrderStatus(${id},'sample_collected')">Collect Sample</button>`;
+    case 'sample_collected':
+      return `<button class="btn btn-sm btn-info" onclick="updateOrderStatus(${id},'processing')">Start Processing</button>`;
+    case 'processing':
+      return `<button class="btn btn-sm btn-primary" onclick="openResultsModal(${id})">Upload Results</button>`;
+    case 'results_ready': {
+      const result = allResults.find(r => (r.order_id || r.orderId) == id);
+      const resultId = result ? (result.id || result.result_id) : null;
+      return resultId
+        ? `<button class="btn btn-sm btn-success" onclick="releaseResult(${resultId})">Release</button>`
+        : `<span class="badge badge-success">Ready</span>`;
+    }
+    case 'delivered':
+    case 'completed':
+      return `<span class="badge badge-success">Done</span>`;
+    default:
+      return '—';
+  }
+}
+
+async function updateOrderStatus(orderId, status) {
+  try {
+    await api.put(`/lab/orders/${orderId}/status`, { status });
+    showToast(`Order updated to "${status}"`, 'success');
+    await loadOrders();
+  } catch (err) {
+    showToast('Failed to update order status', 'error');
+    console.error(err);
+  }
+}
+
+// ─── RESULTS MODAL ────────────────────────────────────────────────────────────
+let resultItemCount = 0;
+
+function openResultsModal(orderId) {
+  currentUploadOrderId = orderId;
+  currentUploadOrder = allOrders.find(o => (o.id || o.order_id) == orderId);
+  resultItemCount = 0;
+  document.getElementById('result-items-container').innerHTML = '';
+  document.getElementById('res-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('res-notes').value = '';
+
+  // Pre-populate one item per test in the order
+  const tests = currentUploadOrder && Array.isArray(currentUploadOrder.tests)
+    ? currentUploadOrder.tests
+    : [];
+  if (tests.length > 0) {
+    tests.forEach(t => {
+      addResultItem(typeof t === 'string' ? t : (t.name || t.test_name || ''));
+    });
+  } else {
+    addResultItem();
+  }
+  document.getElementById('results-modal').classList.add('show');
+}
+
+function closeResultsModal() {
+  document.getElementById('results-modal').classList.remove('show');
+  currentUploadOrderId = null;
+}
+
+function addResultItem(testNamePrefill = '') {
+  const idx = resultItemCount++;
+  const container = document.getElementById('result-items-container');
+  const div = document.createElement('div');
+  div.className = 'result-item-row';
+  div.id = `result-item-${idx}`;
+  div.innerHTML = `
+    <div class="form-group">
+      <label>Test Name</label>
+      <input type="text" id="ri-name-${idx}" placeholder="CBC" value="${testNamePrefill}">
+    </div>
+    <div class="form-group">
+      <label>Value</label>
+      <input type="text" id="ri-value-${idx}" placeholder="5.2">
+    </div>
+    <div class="form-group">
+      <label>Unit</label>
+      <input type="text" id="ri-unit-${idx}" placeholder="g/dL">
+    </div>
+    <div class="form-group">
+      <label>Ref. Range</label>
+      <input type="text" id="ri-ref-${idx}" placeholder="4.5–5.9">
+    </div>
+    <div class="form-group">
+      <label>Flag</label>
+      <select id="ri-flag-${idx}">
+        <option value="normal">Normal</option>
+        <option value="high">High</option>
+        <option value="low">Low</option>
+        <option value="critical">Critical</option>
+      </select>
+    </div>
+    <div class="form-group" style="display:flex;align-items:flex-end">
+      <button class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border:none;cursor:pointer"
+        onclick="document.getElementById('result-item-${idx}').remove()">✕</button>
+    </div>
+  `;
+  container.appendChild(div);
+}
+
+async function submitResults() {
+  if (!currentUploadOrderId) return;
+  const date = document.getElementById('res-date').value;
+  const notes = document.getElementById('res-notes').value;
+
+  const items = [];
+  for (let i = 0; i < resultItemCount; i++) {
+    const nameEl = document.getElementById(`ri-name-${i}`);
+    if (!nameEl) continue;
+    items.push({
+      test_name: nameEl.value,
+      value: document.getElementById(`ri-value-${i}`).value,
+      unit: document.getElementById(`ri-unit-${i}`).value,
+      reference_range: document.getElementById(`ri-ref-${i}`).value,
+      flag: document.getElementById(`ri-flag-${i}`).value,
+    });
+  }
+
+  if (!items.length) { showToast('Add at least one test result', 'warning'); return; }
+  if (!date) { showToast('Please set the result date', 'warning'); return; }
+
+  try {
+    await api.post(`/lab/results`, {
+      order_id: currentUploadOrderId,
+      result_date: date,
+      notes,
+      results: items,
+    });
+    showToast('Results uploaded successfully', 'success');
+    closeResultsModal();
+    await loadOrders();
+    await loadResults();
+  } catch (err) {
+    showToast('Failed to upload results', 'error');
+    console.error(err);
+  }
+}
+
+// ─── RESULTS TAB ─────────────────────────────────────────────────────────────
+async function loadResults() {
+  try {
+    const data = await api.get('/lab/results');
+    allResults = Array.isArray(data) ? data : (data.results || []);
+    renderResults();
+    updateStats();
+  } catch (err) {
+    console.error(err);
+    document.getElementById('results-tbody').innerHTML =
+      '<tr><td colspan="6" class="empty-state">Failed to load results.</td></tr>';
+  }
+}
+
+function renderResults() {
+  const tbody = document.getElementById('results-tbody');
+  if (!allResults.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No results found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = allResults.map(r => {
+    const patientName = r.patient_name || '—';
+    const isReleased = r.released || r.is_released;
+    const testsCount = Array.isArray(r.results) ? r.results.length : (r.tests_count || '—');
+    const resultId = r.id || r.result_id;
+    const releaseBtn = !isReleased
+      ? `<button class="btn btn-sm btn-success" onclick="releaseResult(${resultId})">Release</button>`
+      : `<span class="badge badge-success">Released</span>`;
+    return `<tr>
+      <td>#${r.order_id || '—'}</td>
+      <td>${patientName}</td>
+      <td>${formatDate(r.result_date || r.created_at)}</td>
+      <td>${testsCount}</td>
+      <td>${isReleased
+        ? '<span class="badge badge-success">Yes</span>'
+        : '<span class="badge badge-pending">No</span>'}</td>
+      <td>${releaseBtn}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function releaseResult(resultId) {
+  try {
+    await api.put(`/lab/results/${resultId}/release`);
+    showToast('Result released to patient', 'success');
+    await loadResults();
+    await loadOrders();
+  } catch (err) {
+    showToast('Failed to release result', 'error');
+    console.error(err);
+  }
+}
+
+// ─── TEST CATALOG ─────────────────────────────────────────────────────────────
+async function loadTests() {
+  try {
+    const data = await api.get('/lab/tests');
+    const tests = Array.isArray(data) ? data : (data.tests || []);
+    renderTests(tests);
+  } catch (err) {
+    console.error(err);
+    document.getElementById('tests-tbody').innerHTML =
+      '<tr><td colspan="5" class="empty-state">Failed to load test catalog.</td></tr>';
+  }
+}
+
+function renderTests(tests) {
+  const tbody = document.getElementById('tests-tbody');
+  if (!tests.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No tests in catalog.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = tests.map(t => {
+    const isAvail = t.available !== false && t.is_available !== false;
+    return `<tr>
+      <td>${t.name || t.test_name || '—'}</td>
+      <td><code>${t.code || t.test_code || '—'}</code></td>
+      <td>$${parseFloat(t.price || 0).toFixed(2)}</td>
+      <td>${t.turnaround || t.turnaround_time || '—'}</td>
+      <td>
+        <label class="toggle-btn">
+          <input type="checkbox" ${isAvail ? 'checked' : ''}
+            onchange="toggleTestAvailability(${t.id || t.test_id}, this.checked)">
+          <span class="toggle-slider"></span>
+        </label>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function toggleTestAvailability(testId, available) {
+  try {
+    await api.put(`/lab/tests/${testId}`, { available });
+    showToast(`Test ${available ? 'enabled' : 'disabled'}`, 'success');
+  } catch (err) {
+    showToast('Failed to update test', 'error');
+    console.error(err);
+  }
+}
+
+function openAddTestModal() {
+  if (!isPremium) {
+    showToast('This feature requires a Premium plan', 'warning');
+    return;
+  }
+  document.getElementById('test-name').value = '';
+  document.getElementById('test-code').value = '';
+  document.getElementById('test-price').value = '';
+  document.getElementById('test-turnaround').value = '';
+  document.getElementById('add-test-modal').classList.add('show');
+}
+
+function closeAddTestModal() {
+  document.getElementById('add-test-modal').classList.remove('show');
+}
+
+async function submitAddTest() {
+  const name = document.getElementById('test-name').value.trim();
+  const code = document.getElementById('test-code').value.trim();
+  const price = document.getElementById('test-price').value;
+  const turnaround = document.getElementById('test-turnaround').value.trim();
+  if (!name || !code) { showToast('Name and code are required', 'warning'); return; }
+  try {
+    await api.post('/lab/tests', { name, code, price: parseFloat(price) || 0, turnaround });
+    showToast('Test added to catalog', 'success');
+    closeAddTestModal();
+    loadTests();
+  } catch (err) {
+    showToast('Failed to add test', 'error');
+    console.error(err);
+  }
+}
+
+// ─── PROFILE ──────────────────────────────────────────────────────────────────
+async function loadUserSidebar() {
+  try {
+    const data = await api.get('/users/profile');
+    const name = [data.first_name, data.last_name].filter(Boolean).join(' ') || data.email;
+    const el = document.getElementById('sidebar-name');
+    if (el) el.textContent = name;
+    const elE = document.getElementById('sidebar-email');
+    if (elE) elE.textContent = data.email || '';
+    const ef = document.getElementById('acct-first');
+    if (ef) ef.value = data.first_name || '';
+    const el2 = document.getElementById('acct-last');
+    if (el2) el2.value = data.last_name || '';
+    const ep = document.getElementById('acct-phone');
+    if (ep) ep.value = data.phone || '';
+    const ee = document.getElementById('acct-email');
+    if (ee) ee.value = data.email || '';
+  } catch (_) {}
+}
+
+async function savePersonalInfo() {
+  try {
+    await api.put('/users/profile', {
+      firstName: document.getElementById('acct-first').value,
+      lastName: document.getElementById('acct-last').value,
+      phone: document.getElementById('acct-phone').value,
+    });
+    showToast('Personal info saved', 'success');
+    loadUserSidebar();
+  } catch (e) { showToast(e.message || 'Failed to save', 'error'); }
+}
+
+async function changePassword() {
+  const current = document.getElementById('pw-current').value;
+  const newPw = document.getElementById('pw-new').value;
+  const confirm = document.getElementById('pw-confirm').value;
+  if (!current || !newPw || !confirm) { showToast('Please fill all password fields', 'error'); return; }
+  if (newPw.length < 8) { showToast('New password must be at least 8 characters', 'error'); return; }
+  if (newPw !== confirm) { showToast('Passwords do not match', 'error'); return; }
+  try {
+    await api.put('/users/change-password', { currentPassword: current, newPassword: newPw });
+    showToast('Password updated successfully');
+    document.getElementById('pw-current').value = '';
+    document.getElementById('pw-new').value = '';
+    document.getElementById('pw-confirm').value = '';
+  } catch (e) { showToast(e.message || 'Failed to update password', 'error'); }
+}
+
+const LAB_SERVICES = [
+  'Hematology (CBC, Blood Smear)', 'Complete Blood Count', 'Blood Typing & Cross-match',
+  'Blood Chemistry', 'Lipid Panel', 'Blood Glucose / HbA1c',
+  'Liver Function Tests', 'Kidney Function Tests', 'Thyroid Function Tests',
+  'Hormonal Tests', 'Cardiac Markers (Troponin, CK-MB)', 'Coagulation & Clotting',
+  'Vitamins & Minerals (B12, D, Iron)', 'Tumor Markers / Oncology', 'Allergy Testing',
+  'Urine Analysis', 'Stool Analysis & Culture', 'Microbiology & Sensitivity',
+  'COVID-19 / PCR Testing', 'Genetic Testing', 'Drug Level Monitoring',
+  'X-Ray', 'Ultrasound', 'CT Scan', 'MRI', 'Mammography',
+  'Pathology & Biopsy', 'Toxicology Screening',
+];
+
+function renderServicesGrid(checked = []) {
+  const grid = document.getElementById('services-grid');
+  if (!grid) return;
+  grid.innerHTML = LAB_SERVICES.map(s =>
+    `<label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+      <input type="checkbox" class="svc-check" value="${s}" ${checked.includes(s) ? 'checked' : ''} style="width:auto;margin:0;cursor:pointer"> ${s}
+    </label>`
+  ).join('');
+}
+
+async function saveServices() {
+  const selected = [...document.querySelectorAll('.svc-check:checked')].map(el => el.value);
+  try {
+    await api.put('/lab/info', { availableServices: selected });
+    showToast('Services updated', 'success');
+  } catch (e) { showToast(e.message || 'Failed to save services', 'error'); }
+}
+
+async function loadProfile() {
+  try {
+    const data = await api.get('/lab/info');
+    const info = data.lab || data;
+    document.getElementById('prof-name').value = info.name || info.lab_name || '';
+    document.getElementById('prof-address').value = info.address || '';
+    document.getElementById('prof-city').value = info.city || '';
+    document.getElementById('prof-country').value = info.country || '';
+    document.getElementById('prof-phone').value = info.phone || '';
+    isPremium = info.subscription_tier === 'premium';
+    renderServicesGrid(info.available_services || []);
+  } catch (err) {
+    showToast('Failed to load profile', 'error');
+    console.error(err);
+  }
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('prof-name').value,
+    address: document.getElementById('prof-address').value,
+    city: document.getElementById('prof-city').value,
+    country: document.getElementById('prof-country').value,
+    phone: document.getElementById('prof-phone').value,
+  };
+  try {
+    await api.put('/lab/info', payload);
+    showToast('Profile saved', 'success');
+  } catch (err) {
+    showToast('Failed to save profile', 'error');
+    console.error(err);
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+(async function init() {
+  await loadOrders();
+  // Pre-load results so stats are accurate
+  try {
+    const data = await api.get('/lab/results');
+    allResults = Array.isArray(data) ? data : (data.results || []);
+    updateStats();
+  } catch (_) {}
+  // Try to detect premium status
+  try {
+    await loadProfile();
+  } catch (_) {}
+  loadUserSidebar();
+  startAutoRefresh();
+})();
+
+// ─── STAFF MANAGEMENT ────────────────────────────────────────────────────────
+function escHtml(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function loadStaff() {
+  const tbody = document.getElementById('lab-staff-tbody');
+  try {
+    const data = await api.get('/staff/team');
+    const staff = Array.isArray(data) ? data : [];
+    if (!staff.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No staff members yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = staff.map(s => {
+      const perms = Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]');
+      const chips = perms.slice(0,3).map(p=>`<span style="background:#dbeafe;color:#1e40af;padding:2px 6px;border-radius:4px;font-size:11px;display:inline-block;margin:1px">${p.replace(/_/g,' ')}</span>`).join('') + (perms.length>3?`<span style="font-size:11px;color:var(--text-secondary)"> +${perms.length-3}</span>`:'');
+      const safeS = JSON.stringify(s).replace(/"/g,'&quot;');
+      return `<tr>
+        <td style="font-weight:500">${escHtml(s.staff_name||'—')}</td>
+        <td style="font-size:13px">${escHtml(s.staff_email||'—')}</td>
+        <td>${escHtml(s.role_name||'—')}</td>
+        <td>${chips||'<span style="color:var(--text-secondary);font-size:12px">None</span>'}</td>
+        <td>${s.is_active!==false?'<span style="color:var(--success,#10b981);font-weight:600">Active</span>':'<span style="color:var(--error,#dc2626);font-weight:600">Inactive</span>'}</td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-sm" style="border:1px solid var(--border,#e5e7eb);background:#fff;cursor:pointer" onclick="openEditStaffModal(${safeS})">Edit</button>
+          <button class="btn btn-sm" style="background:#fee2e2;color:#991b1b;border:none;cursor:pointer" onclick="removeLabStaff('${escHtml(s.id||'')}')">Remove</button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state" style="color:var(--error,#dc2626)">${escHtml(e.message)}</td></tr>`;
+  }
+}
+
+function openAddStaffModal() {
+  document.getElementById('lab-staff-modal-title').textContent = 'Add Staff Member';
+  document.getElementById('lab-staff-edit-id').value = '';
+  document.getElementById('lab-staff-name').value = '';
+  document.getElementById('lab-staff-email').value = '';
+  document.getElementById('lab-staff-email').readOnly = false;
+  document.getElementById('lab-staff-role').value = '';
+  document.getElementById('lab-staff-notes').value = '';
+  document.querySelectorAll('.lab-staff-perm').forEach(cb => cb.checked = false);
+  const note = document.getElementById('lab-staff-email-note');
+  if (note) note.style.display = '';
+  document.getElementById('lab-staff-modal').classList.add('show');
+}
+
+function openEditStaffModal(s) {
+  document.getElementById('lab-staff-modal-title').textContent = 'Edit Staff Member';
+  document.getElementById('lab-staff-edit-id').value = s.id || '';
+  document.getElementById('lab-staff-name').value = s.staff_name || '';
+  document.getElementById('lab-staff-email').value = s.staff_email || '';
+  document.getElementById('lab-staff-email').readOnly = true;
+  document.getElementById('lab-staff-role').value = s.role_name || '';
+  document.getElementById('lab-staff-notes').value = s.notes || '';
+  const perms = Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions||'[]');
+  document.querySelectorAll('.lab-staff-perm').forEach(cb => cb.checked = perms.includes(cb.value));
+  const note = document.getElementById('lab-staff-email-note');
+  if (note) note.style.display = 'none';
+  document.getElementById('lab-staff-modal').classList.add('show');
+}
+
+async function submitLabStaff() {
+  const id        = document.getElementById('lab-staff-edit-id').value;
+  const staffName = document.getElementById('lab-staff-name').value.trim();
+  const staffEmail = document.getElementById('lab-staff-email').value.trim();
+  const roleName  = document.getElementById('lab-staff-role').value.trim();
+  const notes     = document.getElementById('lab-staff-notes').value.trim();
+  if (!staffName || !roleName) { showToast('Name and Position are required', 'warning'); return; }
+  if (!id && !staffEmail) { showToast('Email is required', 'warning'); return; }
+  const permissions = [...document.querySelectorAll('.lab-staff-perm:checked')].map(cb => cb.value);
+  try {
+    if (id) {
+      await api.put(`/staff/team/${id}`, { staffName, roleName, permissions, notes });
+      showToast('Staff member updated', 'success');
+      document.getElementById('lab-staff-modal').classList.remove('show');
+      loadStaff();
+    } else {
+      const result = await api.post('/staff/team', { staffName, staffEmail, roleName, permissions, notes });
+      document.getElementById('lab-staff-modal').classList.remove('show');
+      document.getElementById('lab-creds-email').textContent = staffEmail;
+      document.getElementById('lab-creds-pw').textContent = result.tempPassword || '';
+      document.getElementById('lab-creds-modal').classList.add('show');
+      loadStaff();
+    }
+  } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+}
+
+async function removeLabStaff(staffId) {
+  if (!confirm('Deactivate this staff member?')) return;
+  try {
+    await api.del(`/staff/team/${staffId}`);
+    showToast('Staff member deactivated', 'success');
+    loadStaff();
+  } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+}
+
+function copyLabCreds() {
+  const email = document.getElementById('lab-creds-email').textContent;
+  const pw = document.getElementById('lab-creds-pw').textContent;
+  navigator.clipboard?.writeText(`Email: ${email}\nPassword: ${pw}`)
+    .then(() => showToast('Credentials copied', 'success'))
+    .catch(() => showToast('Select text manually to copy', 'error'));
+}
+</script>
+
+<!-- STAFF CREDENTIALS MODAL -->
+<div class="modal-overlay" id="lab-creds-modal">
+  <div class="modal">
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="width:52px;height:52px;border-radius:50%;background:#d1fae5;display:inline-flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:10px">✓</div>
+      <h3 style="color:#065f46">Staff Account Created</h3>
+      <p style="color:var(--text-secondary,#64748b);font-size:13px;margin-top:4px">Share these credentials. Password cannot be retrieved later.</p>
+    </div>
+    <div style="background:#f8fafc;border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:16px;font-family:monospace">
+      <div style="margin-bottom:10px"><span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-secondary,#6b7280)">Email</span>
+        <div style="font-size:15px;margin-top:3px" id="lab-creds-email">—</div></div>
+      <div><span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-secondary,#6b7280)">Temporary Password</span>
+        <div style="font-size:18px;font-weight:700;letter-spacing:2px;color:var(--primary,#0d9488);margin-top:3px" id="lab-creds-pw">—</div></div>
+    </div>
+    <p style="font-size:12px;color:#92400e;background:#fef3c7;border-radius:8px;padding:10px 12px;margin-top:12px">Staff should change their password on first login.</p>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-sm" style="flex:1;border:1px solid var(--border,#e5e7eb);background:#fff;cursor:pointer" onclick="copyLabCreds()">📋 Copy</button>
+      <button class="btn btn-primary btn-sm" style="flex:1" onclick="document.getElementById('lab-creds-modal').classList.remove('show')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- STAFF ADD/EDIT MODAL -->
+<div class="modal-overlay" id="lab-staff-modal">
+  <div class="modal">
+    <h3 id="lab-staff-modal-title">Add Staff Member</h3>
+    <input type="hidden" id="lab-staff-edit-id">
+    <div class="form-group"><label>Full Name *</label><input type="text" id="lab-staff-name" placeholder="e.g. Sara Ahmed"></div>
+    <div class="form-group">
+      <label>Email * <span id="lab-staff-email-note" style="font-size:11px;color:var(--error,#dc2626)">(creates login account)</span></label>
+      <input type="email" id="lab-staff-email" placeholder="staff@example.com">
+    </div>
+    <div class="form-group"><label>Position / Role *</label><input type="text" id="lab-staff-role" placeholder="e.g. Lab Technician, Phlebotomist, Receptionist"></div>
+    <div class="form-group">
+      <label>Access Permissions</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="lab-staff-perm" value="view_appointments"> View Appointments</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="lab-staff-perm" value="process_orders"> Process Orders</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="lab-staff-perm" value="manage_patients"> Manage Patients</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="lab-staff-perm" value="view_reports"> View Reports</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="lab-staff-perm" value="billing"> Billing</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" class="lab-staff-perm" value="full_access"> Full Access</label>
+      </div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="lab-staff-notes" rows="2" placeholder="Optional (shift, department…)"></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:16px">
+      <button class="btn btn-sm" style="flex:1;border:1px solid var(--border,#e5e7eb);background:#fff;cursor:pointer" onclick="document.getElementById('lab-staff-modal').classList.remove('show')">Cancel</button>
+      <button class="btn btn-primary btn-sm" style="flex:1" onclick="submitLabStaff()">Save</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../../core/theme/app_theme.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/l10n/app_localizations.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class ChatbotPage extends StatefulWidget {
@@ -10,19 +14,80 @@ class ChatbotPage extends StatefulWidget {
 
 class _ChatbotPageState extends State<ChatbotPage> {
   final _chatRepo = getIt<ChatRepository>();
+  final _api = getIt<ApiClient>();
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   final List<Map<String, String>> _messages = [];
   String? _sessionId;
   bool _isLoading = false;
+  bool _consentGranted = false;
 
   @override
   void initState() {
     super.initState();
     _messages.add({'role': 'assistant', 'content': 'Hello! I am DoctorBot, your AI health assistant. Please remember I am not a substitute for a licensed medical professional. How can I help you today?\n\n**Try asking:** *What are common symptoms of the flu?* or *How can I manage seasonal allergies?*'});
+    _checkConsent();
+  }
+
+  Future<void> _checkConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+    final granted = prefs.getBool('ai_consent_granted');
+    if (granted == true) {
+      setState(() => _consentGranted = true);
+    } else if (granted == false) {
+      if (mounted) context.pop();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showConsentDialog());
+    }
+  }
+
+  Future<void> _showConsentDialog() async {
+    if (!mounted) return;
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('AI Data Sharing Consent'),
+        content: const Text(
+          'DoctorBot is powered by Google Gemini AI. Your health questions '
+          'will be processed by Google\'s servers.\n\n'
+          'We do not share your personal identity — only your questions.\n\n'
+          'Do you consent to this data sharing?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Decline', style: TextStyle(color: Colors.red)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Accept'),
+          ),
+        ],
+      ),
+    );
+
+    final prefs = await SharedPreferences.getInstance();
+    if (result == true) {
+      await prefs.setBool('ai_consent_granted', true);
+      try {
+        await _api.post('/gdpr/consent', data: {
+          'consentType': 'ai_data_sharing',
+          'granted': true,
+        });
+      } catch (_) {}
+      if (mounted) setState(() => _consentGranted = true);
+    } else {
+      await prefs.setBool('ai_consent_granted', false);
+      if (mounted) context.pop();
+    }
   }
 
   Future<void> _sendMessage() async {
+    if (!_consentGranted) {
+      _showConsentDialog();
+      return;
+    }
     final text = _controller.text.trim();
     if (text.isEmpty) return;
     _controller.clear();
@@ -55,7 +120,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
           Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: AppColors.cardPink, borderRadius: BorderRadius.circular(8)),
             child: const Icon(Icons.smart_toy, color: Colors.white, size: 20)),
           const SizedBox(width: 10),
-          const Text('DoctorBot'),
+          Text(AppLocalizations.of(context).t('doctorBotTitle')),
         ]),
       ),
       body: Column(children: [
@@ -106,7 +171,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
               controller: _controller, textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendMessage(),
               decoration: InputDecoration(
-                hintText: 'Ask DoctorBot a health question...',
+                hintText: AppLocalizations.of(context).t('askDoctorBot'),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                 filled: true, fillColor: AppColors.background,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

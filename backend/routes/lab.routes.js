@@ -1,0 +1,406 @@
+const router = require('express').Router();
+const { query } = require('../config/database');
+const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
+const { sendPushToUser } = require('../utils/fcm');
+
+router.use(authenticate);
+
+// Helper: get lab record by logged-in user
+const getLabByUser = async (userId) => {
+  const r = await query('SELECT id, name, subscription_tier FROM labs WHERE user_id = $1', [userId]);
+  return r.rows[0] || null;
+};
+
+// GET /api/lab/directory — public list of labs (any authenticated user, used by doctors for referrals)
+router.get('/directory', async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT l.id, l.name, l.city, l.address, l.phone
+       FROM labs l JOIN users u ON u.id = l.user_id
+       WHERE u.is_active = true ORDER BY l.name`
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// ─── Lab Self-Management ────────────────────────────────────────────────────
+
+// GET /api/lab/info
+router.get('/info', authorize('lab', 'admin'), async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT l.*, p.first_name, p.last_name, u.email
+       FROM labs l
+       JOIN users u ON u.id = l.user_id
+       LEFT JOIN user_profiles p ON p.user_id = l.user_id
+       WHERE l.user_id = $1`,
+      [req.user.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/lab/info
+router.put('/info', authorize('lab'), async (req, res, next) => {
+  try {
+    const { name, address, city, country, phone, description, availableServices } = req.body;
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+
+    await query(
+      `UPDATE labs SET name=COALESCE($1,name), address=COALESCE($2,address), city=COALESCE($3,city),
+       country=COALESCE($4,country), phone=COALESCE($5,phone), description=COALESCE($6,description),
+       available_services=COALESCE($7,available_services)
+       WHERE id=$8`,
+      [name, address, city, country, phone, description,
+       Array.isArray(availableServices) ? availableServices : null, lab.id]
+    );
+    res.json({ message: 'Lab info updated' });
+  } catch (err) { next(err); }
+});
+
+// ─── Lab Orders (incoming) ───────────────────────────────────────────────────
+
+// GET /api/lab/orders
+router.get('/orders', authorize('lab', 'admin'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+
+    const { status } = req.query;
+    const params = [lab.id];
+    const statusClause = status ? 'AND lo.status = $2' : '';
+    if (status) params.push(status);
+
+    const result = await query(
+      `SELECT lo.*, p.first_name AS patient_first, p.last_name AS patient_last,
+              dp.first_name AS doctor_first, dp.last_name AS doctor_last,
+              json_agg(loi.*) FILTER (WHERE loi.id IS NOT NULL) AS items
+       FROM lab_orders lo
+       JOIN users u ON u.id = lo.patient_id
+       JOIN user_profiles p ON p.user_id = lo.patient_id
+       LEFT JOIN doctors d ON d.id = lo.referring_doctor_id
+       LEFT JOIN user_profiles dp ON dp.user_id = d.user_id
+       LEFT JOIN lab_order_items loi ON loi.order_id = lo.id
+       WHERE lo.lab_id = $1 ${statusClause}
+       GROUP BY lo.id, p.first_name, p.last_name, dp.first_name, dp.last_name
+       ORDER BY lo.created_at DESC`,
+      params
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/lab/orders/:id/status
+router.put('/orders/:id/status', authorize('lab', 'admin'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+
+    const { status } = req.body;
+    const validStatuses = ['sample_collected', 'processing', 'results_ready', 'delivered', 'cancelled'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
+    }
+
+    const order = await query(
+      'SELECT * FROM lab_orders WHERE id = $1 AND lab_id = $2',
+      [req.params.id, lab.id]
+    );
+    if (order.rows.length === 0) return res.status(404).json({ error: 'Order not found' });
+
+    await query('UPDATE lab_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+
+    // Notify patient
+    const patientId = order.rows[0].patient_id;
+    const statusLabel = status.replace(/_/g, ' ');
+    await query(
+      `INSERT INTO notifications (user_id, type, title, message)
+       VALUES ($1, 'update', 'Lab Order Update', $2)`,
+      [patientId, `Your lab order #${order.rows[0].order_number} status: ${statusLabel}`]
+    );
+    sendPushToUser(patientId, 'Lab Order Update', `Status: ${statusLabel}`).catch(() => {});
+
+    res.json({ message: 'Status updated', status });
+  } catch (err) { next(err); }
+});
+
+// POST /api/lab/orders/:id/results
+router.post('/orders/:id/results', authorize('lab'), validate(schemas.labResult), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+
+    const order = await query(
+      'SELECT * FROM lab_orders WHERE id = $1 AND lab_id = $2',
+      [req.params.id, lab.id]
+    );
+    if (order.rows.length === 0) return res.status(404).json({ error: 'Order not found' });
+
+    const { resultDate, notes, items } = req.body;
+    const patientId = order.rows[0].patient_id;
+
+    const resultRow = await query(
+      `INSERT INTO lab_results (order_id, patient_id, lab_id, result_date, notes)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [req.params.id, patientId, lab.id, resultDate, notes]
+    );
+    const resultId = resultRow.rows[0].id;
+
+    for (const item of items) {
+      await query(
+        `INSERT INTO lab_result_items (result_id, test_name, value, unit, reference_range, flag)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [resultId, item.testName, item.value, item.unit, item.referenceRange, item.flag || 'normal']
+      );
+    }
+
+    // Update order status
+    await query('UPDATE lab_orders SET status = $1 WHERE id = $2', ['results_ready', req.params.id]);
+
+    res.status(201).json({ id: resultId, message: 'Results uploaded' });
+  } catch (err) { next(err); }
+});
+
+// PUT /api/lab/results/:id/release
+router.put('/results/:id/release', authorize('lab'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+
+    const result = await query(
+      'SELECT * FROM lab_results WHERE id = $1 AND lab_id = $2',
+      [req.params.id, lab.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Result not found' });
+    if (result.rows[0].is_released) {
+      return res.status(409).json({ error: 'Already released' });
+    }
+
+    await query(
+      'UPDATE lab_results SET is_released = true, released_at = NOW() WHERE id = $1',
+      [req.params.id]
+    );
+
+    // Update order status to delivered
+    await query('UPDATE lab_orders SET status = $1 WHERE id = $2', ['delivered', result.rows[0].order_id]);
+
+    // Notify patient
+    const patientId = result.rows[0].patient_id;
+    await query(
+      `INSERT INTO notifications (user_id, type, title, message, icon_name, bg_class, color_class)
+       VALUES ($1, 'update', 'Lab Results Ready', $2, 'Science', 'bg-teal-100', 'text-teal-800')`,
+      [patientId, `Your lab results from ${lab.name} are ready. Tap to view.`]
+    );
+    sendPushToUser(patientId, 'Lab Results Ready', `Results from ${lab.name} are available.`).catch(() => {});
+
+    res.json({ message: 'Results released to patient' });
+  } catch (err) { next(err); }
+});
+
+// ─── Lab Results (for lab to review what was issued) ───────────────────────
+
+// GET /api/lab/results
+router.get('/results', authorize('lab', 'admin'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+
+    const result = await query(
+      `SELECT lr.*, lo.order_number, p.first_name, p.last_name,
+              json_agg(lri.*) FILTER (WHERE lri.id IS NOT NULL) AS items
+       FROM lab_results lr
+       JOIN lab_orders lo ON lo.id = lr.order_id
+       JOIN user_profiles p ON p.user_id = lr.patient_id
+       LEFT JOIN lab_result_items lri ON lri.result_id = lr.id
+       WHERE lr.lab_id = $1
+       GROUP BY lr.id, lo.order_number, p.first_name, p.last_name
+       ORDER BY lr.created_at DESC`,
+      [lab.id]
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// ─── Test Catalog ────────────────────────────────────────────────────────────
+
+// GET /api/lab/tests
+router.get('/tests', async (req, res, next) => {
+  try {
+    const { labId } = req.query;
+    if (!labId) {
+      // Return tests for the authenticated lab
+      const lab = await getLabByUser(req.user.id);
+      if (!lab) return res.status(404).json({ error: 'Lab not found' });
+      const result = await query(
+        'SELECT * FROM lab_tests WHERE lab_id = $1 ORDER BY test_name',
+        [lab.id]
+      );
+      return res.json(result.rows);
+    }
+    const result = await query(
+      'SELECT * FROM lab_tests WHERE lab_id = $1 AND is_available = true ORDER BY test_name',
+      [labId]
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// POST /api/lab/tests (lab premium or admin)
+router.post('/tests', authorize('lab', 'admin'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+    if (lab.subscription_tier !== 'premium') {
+      return res.status(403).json({ error: 'Premium subscription required for test catalog management' });
+    }
+
+    const { testName, testCode, description, price, turnaroundHours } = req.body;
+    const result = await query(
+      `INSERT INTO lab_tests (lab_id, test_name, test_code, description, price, turnaround_hours)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [lab.id, testName, testCode, description, price || 0, turnaroundHours || 24]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/lab/tests/:id
+router.put('/tests/:id', authorize('lab'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+    const { testName, price, turnaroundHours, isAvailable } = req.body;
+    await query(
+      `UPDATE lab_tests SET
+         test_name=COALESCE($1,test_name), price=COALESCE($2,price),
+         turnaround_hours=COALESCE($3,turnaround_hours), is_available=COALESCE($4,is_available)
+       WHERE id=$5 AND lab_id=$6`,
+      [testName, price, turnaroundHours, isAvailable, req.params.id, lab.id]
+    );
+    res.json({ message: 'Test updated' });
+  } catch (err) { next(err); }
+});
+
+// ─── Patient Routes ──────────────────────────────────────────────────────────
+
+// GET /api/lab/my-results (any authenticated user — views their own results)
+router.get('/my-results', async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT lr.id, lr.result_date, lr.notes, lr.is_released, lr.released_at,
+              lo.order_number, lo.source, l.name AS lab_name,
+              json_agg(json_build_object(
+                'testName', lri.test_name, 'value', lri.value, 'unit', lri.unit,
+                'referenceRange', lri.reference_range, 'flag', lri.flag
+              )) FILTER (WHERE lri.id IS NOT NULL) AS items
+       FROM lab_results lr
+       JOIN lab_orders lo ON lo.id = lr.order_id
+       JOIN labs l ON l.id = lr.lab_id
+       LEFT JOIN lab_result_items lri ON lri.result_id = lr.id
+       WHERE lr.patient_id = $1 AND lr.is_released = true
+       GROUP BY lr.id, lo.order_number, lo.source, l.name
+       ORDER BY lr.result_date DESC`,
+      [req.user.id]
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// POST /api/lab/book (any authenticated user can book a lab test)
+router.post('/book', validate(schemas.labOrder), async (req, res, next) => {
+  try {
+    const { labId, tests, notes, scheduledDate, scheduledTime } = req.body;
+
+    const labExists = await query('SELECT id FROM labs WHERE id = $1', [labId]);
+    if (labExists.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
+
+    const orderNum = 'LAB-' + Date.now().toString(36).toUpperCase();
+    const total = tests.reduce((sum, t) => sum + (t.unitPrice || 0), 0);
+
+    const orderRow = await query(
+      `INSERT INTO lab_orders (patient_id, lab_id, order_number, source, notes, scheduled_date, scheduled_time, total)
+       VALUES ($1, $2, $3, 'walk_in', $4, $5, $6, $7) RETURNING id`,
+      [req.user.id, labId, orderNum, notes, scheduledDate || null, scheduledTime || null, total]
+    );
+    const orderId = orderRow.rows[0].id;
+
+    for (const t of tests) {
+      await query(
+        'INSERT INTO lab_order_items (order_id, test_name, test_code, unit_price) VALUES ($1, $2, $3, $4)',
+        [orderId, t.testName, t.testCode || null, t.unitPrice || 0]
+      );
+    }
+
+    // Get lab user_id to notify the lab
+    const labUser = await query('SELECT user_id FROM labs WHERE id = $1', [labId]);
+    if (labUser.rows.length > 0) {
+      const labUserId = labUser.rows[0].user_id;
+      await query(
+        `INSERT INTO notifications (user_id, type, title, message)
+         VALUES ($1, 'update', 'New Lab Order', $2)`,
+        [labUserId, `New walk-in order #${orderNum} received`]
+      );
+      sendPushToUser(labUserId, 'New Lab Order', `Walk-in order #${orderNum} received`).catch(() => {});
+    }
+
+    res.status(201).json({ id: orderId, orderNumber: orderNum, message: 'Lab order created' });
+  } catch (err) { next(err); }
+});
+
+// GET /api/lab/my-orders (any authenticated user — list their own lab orders)
+router.get('/my-orders', async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT lo.*, l.name AS lab_name,
+              json_agg(loi.*) FILTER (WHERE loi.id IS NOT NULL) AS items,
+              lr.id AS result_id, lr.is_released
+       FROM lab_orders lo
+       JOIN labs l ON l.id = lo.lab_id
+       LEFT JOIN lab_order_items loi ON loi.order_id = lo.id
+       LEFT JOIN lab_results lr ON lr.order_id = lo.id
+       WHERE lo.patient_id = $1
+       GROUP BY lo.id, l.name, lr.id, lr.is_released
+       ORDER BY lo.created_at DESC`,
+      [req.user.id]
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// ─── CRM (Premium) ──────────────────────────────────────────────────────────
+
+// GET /api/lab/crm/patients
+router.get('/crm/patients', authorize('lab'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+    if (lab.subscription_tier !== 'premium') {
+      return res.status(403).json({ error: 'Premium subscription required' });
+    }
+    const result = await query('SELECT * FROM lab_crm_patients WHERE lab_id = $1 ORDER BY created_at DESC', [lab.id]);
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// POST /api/lab/crm/patients
+router.post('/crm/patients', authorize('lab'), async (req, res, next) => {
+  try {
+    const lab = await getLabByUser(req.user.id);
+    if (!lab) return res.status(404).json({ error: 'Lab not found' });
+    if (lab.subscription_tier !== 'premium') {
+      return res.status(403).json({ error: 'Premium subscription required' });
+    }
+    const { patientName, patientPhone, patientEmail, notes, appUserId } = req.body;
+    const result = await query(
+      `INSERT INTO lab_crm_patients (lab_id, patient_name, patient_phone, patient_email, notes, app_user_id)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [lab.id, patientName, patientPhone, patientEmail, notes, appUserId || null]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

@@ -1,11 +1,12 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { sendPushToUser } = require('../utils/fcm');
 
 router.use(authenticate);
 
 // POST /api/refills/order
-router.post('/order', authorize('patient'), async (req, res, next) => {
+router.post('/order', async (req, res, next) => {
   try {
     const { pharmacyId, medications } = req.body;
     const pharmacy = await query('SELECT * FROM pharmacies WHERE id = $1', [pharmacyId]);
@@ -37,6 +38,7 @@ router.post('/order', authorize('patient'), async (req, res, next) => {
 
     const io = req.app.get('io');
     if (io) io.to(`user:${pharmacy.rows[0].user_id}`).emit('notification', { type: 'order', orderNumber });
+    sendPushToUser(pharmacy.rows[0].user_id, 'New Refill Order', `Order #${orderNumber} received`).catch(() => {});
 
     res.status(201).json(order.rows[0]);
   } catch (err) { next(err); }
@@ -46,14 +48,15 @@ router.post('/order', authorize('patient'), async (req, res, next) => {
 router.get('/orders', async (req, res, next) => {
   try {
     let result;
-    if (req.user.role === 'patient') {
-      result = await query(`SELECT ro.*, ph.name as pharmacy_name FROM refill_orders ro
-        JOIN pharmacies ph ON ph.id = ro.pharmacy_id WHERE ro.patient_id = $1 ORDER BY ro.created_at DESC`, [req.user.id]);
-    } else if (req.user.role === 'pharmacy') {
+    if (req.user.role === 'pharmacy') {
       const ph = await query('SELECT id FROM pharmacies WHERE user_id = $1', [req.user.id]);
       if (ph.rows.length === 0) return res.status(403).json({ error: 'Not a pharmacy' });
       result = await query(`SELECT ro.*, pp.first_name, pp.last_name FROM refill_orders ro
         JOIN user_profiles pp ON pp.user_id = ro.patient_id WHERE ro.pharmacy_id = $1 ORDER BY ro.created_at DESC`, [ph.rows[0].id]);
+    } else {
+      // patient, doctor, admin, hospital, lab — see their own orders as a patient
+      result = await query(`SELECT ro.*, ph.name as pharmacy_name FROM refill_orders ro
+        JOIN pharmacies ph ON ph.id = ro.pharmacy_id WHERE ro.patient_id = $1 ORDER BY ro.created_at DESC`, [req.user.id]);
     }
     res.json(result.rows);
   } catch (err) { next(err); }

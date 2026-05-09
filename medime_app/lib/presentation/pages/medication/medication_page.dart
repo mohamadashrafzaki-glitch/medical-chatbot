@@ -31,7 +31,7 @@ class _MedicationPageState extends State<MedicationPage> {
       appBar: AppBar(title: Text(l.t('medicationManager')), actions: [
         if (_cart.isNotEmpty) Badge(label: Text('${_cart.length}'), child:
           IconButton(icon: const Icon(Icons.shopping_cart), onPressed: _showCart)),
-        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () {}),
+        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: _showAddMedDialog),
       ]),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _meds.length,
@@ -42,6 +42,54 @@ class _MedicationPageState extends State<MedicationPage> {
             }),
           )),
     );
+  }
+
+  Future<void> _showAddMedDialog() async {
+    final nameC = TextEditingController();
+    final dosageC = TextEditingController();
+    final freqC = TextEditingController();
+    final totalC = TextEditingController(text: '30');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Medication'),
+        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: nameC, decoration: const InputDecoration(labelText: 'Medication Name')),
+          const SizedBox(height: 12),
+          TextField(controller: dosageC, decoration: const InputDecoration(labelText: 'Dosage (e.g. 500mg)')),
+          const SizedBox(height: 12),
+          TextField(controller: freqC, decoration: const InputDecoration(labelText: 'Frequency (e.g. Once daily)')),
+          const SizedBox(height: 12),
+          TextField(controller: totalC, keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Total doses')),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            onPressed: () async {
+              if (nameC.text.trim().isEmpty) return;
+              Navigator.pop(ctx);
+              try {
+                final total = int.tryParse(totalC.text) ?? 30;
+                await _medRepo.addMedication({
+                  'name': nameC.text.trim(),
+                  'dosage': dosageC.text.trim(),
+                  'frequency': freqC.text.trim(),
+                  'totalDoses': total,
+                  'stockDoses': total,
+                });
+                _load();
+              } catch (e) {
+                if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Failed to add medication: $e'), backgroundColor: Colors.red));
+              }
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+    // Controllers are local to this call; GC handles cleanup after dialog exit animation completes
   }
 
   void _showCart() {

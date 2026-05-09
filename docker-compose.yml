@@ -39,6 +39,8 @@ services:
       DB_SSL: "false"
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-jwt-secret-key}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-key}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       FILE_SERVICE_URL: http://file-service:8000
       R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
@@ -46,9 +48,16 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
       R2_BUCKET_NAME: ${R2_BUCKET_NAME:-medime-files}
       AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY}
-      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:8080}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3001,http://localhost:3002,http://localhost:8080}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Firebase Cloud Messaging (FCM)
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      FIREBASE_PRIVATE_KEY: ${FIREBASE_PRIVATE_KEY}
+      FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL}
+      # Email via Resend HTTP API (not blocked by DigitalOcean unlike SMTP)
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      SMTP_FROM: ${SMTP_FROM}
     ports:
       - "3000:3000"
     healthcheck:
@@ -78,19 +87,55 @@ services:
       timeout: 10s
       retries: 3
 
-  # Admin Website (Nginx)
-  website:
+  # Provider Portal — public homepage + Doctor/Pharmacy/Lab/Hospital dashboards
+  website-provider:
     image: nginx:alpine
-    container_name: medime-website
+    container_name: medime-website-provider
     restart: unless-stopped
     depends_on:
       - backend
     ports:
       - "3001:80"
     volumes:
-      - ./website:/usr/share/nginx/html:ro
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./website-provider:/usr/share/nginx/html:ro
+      - ./nginx-provider.conf:/etc/nginx/conf.d/default.conf:ro
+
+  # Admin Portal — restricted, admin-only
+  website-admin:
+    image: nginx:alpine
+    container_name: medime-website-admin
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3002:80"
+    volumes:
+      - ./website-admin:/usr/share/nginx/html:ro
+      - ./nginx-admin.conf:/etc/nginx/conf.d/default.conf:ro
+
+  # Caddy — production TLS reverse proxy (automatic Let's Encrypt)
+  # Only starts with: docker compose --profile production up -d
+  caddy:
+    image: caddy:2-alpine
+    container_name: medime-caddy
+    restart: unless-stopped
+    profiles: ["production"]
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - website-provider
+      - website-admin
 
 volumes:
   pgdata:
+    driver: local
+  caddy_data:
+    driver: local
+  caddy_config:
     driver: local

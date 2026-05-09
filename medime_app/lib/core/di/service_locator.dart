@@ -1,5 +1,6 @@
 import 'package:get_it/get_it.dart';
 import '../network/api_client.dart';
+import '../network/socket_service.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../data/repositories/doctor_repository.dart';
@@ -17,6 +18,7 @@ final getIt = GetIt.instance;
 Future<void> setupServiceLocator() async {
   // Core
   getIt.registerLazySingleton(() => ApiClient());
+  getIt.registerLazySingleton(() => SocketService());
 
   // Repositories
   getIt.registerLazySingleton(() => AuthRepository(getIt()));

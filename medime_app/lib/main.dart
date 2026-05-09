@@ -1,15 +1,34 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'firebase_options.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'core/theme/app_theme.dart';
 import 'core/di/service_locator.dart';
-import 'core/router/app_router.dart';
 import 'core/l10n/app_localizations.dart';
+import 'core/network/api_client.dart';
+import 'core/router/app_router.dart';
+import 'core/services/fcm_service.dart';
+import 'core/theme/app_theme.dart';
 import 'presentation/blocs/auth/auth_bloc.dart';
 import 'presentation/blocs/locale/locale_bloc.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Firebase init — requires google-services.json (Android) and
+  // GoogleService-Info.plist (iOS). See FIREBASE_SETUP.md.
+  // Wrapped in try/catch so the app runs without Firebase during dev.
+  try {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  } catch (e) {
+    debugPrint('Firebase init skipped: $e');
+  }
+
   await setupServiceLocator();
+
+  // Register FCM token + wire foreground notifications.
+  // Silently no-ops if Firebase is not yet configured.
+  await FcmService.initialize(getIt<ApiClient>());
+
   runApp(const MediMeApp());
 }
 

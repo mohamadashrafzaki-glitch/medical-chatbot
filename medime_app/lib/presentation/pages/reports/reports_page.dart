@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -22,12 +23,11 @@ class _ReportsPageState extends State<ReportsPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Doctor Reports'), actions: [
-        IconButton(icon: const Icon(Icons.upload_file), onPressed: () {}),
-      ]),
+      appBar: AppBar(title: Text(l.t('doctorReportsTitle'))),
       body: _loading ? const Center(child: CircularProgressIndicator())
-        : _reports.isEmpty ? const Center(child: Text('No reports found'))
+        : _reports.isEmpty ? Center(child: Text(l.t('noReports')))
         : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _reports.length,
           itemBuilder: (_, i) {
             final r = _reports[i];
@@ -94,7 +94,6 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
           )),
         ],
         const SizedBox(height: 20),
-        SizedBox(width: double.infinity, child: OutlinedButton.icon(icon: const Icon(Icons.share), label: const Text('Share Report'), onPressed: () {})),
       ])),
     );
   }

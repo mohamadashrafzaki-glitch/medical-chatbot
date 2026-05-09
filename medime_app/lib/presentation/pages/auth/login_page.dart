@@ -126,7 +126,7 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(l.t('dontHaveAccount'), style: TextStyle(color: AppColors.textSecondary)),
+                        Flexible(child: Text(l.t('dontHaveAccount'), style: TextStyle(color: AppColors.textSecondary))),
                         TextButton(
                           onPressed: () => context.go('/register'),
                           child: Text(l.t('createAccount'), style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),

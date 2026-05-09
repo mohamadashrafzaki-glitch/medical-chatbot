@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe – Hospital Dashboard</title>
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="icon" href="../img/logo-icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --sidebar-width: 260px;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --info: #0891b2;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --border: #e2e8f0;
+      --sidebar-bg: #1e1b4b;
+      --sidebar-text: #c7d2fe;
+      --sidebar-hover: #312e81;
+      --sidebar-active: #4f46e5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+    .dashboard { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; width: var(--sidebar-width);
+      height: 100vh; background: var(--sidebar-bg); display: flex;
+      flex-direction: column; padding: 24px 0; overflow-y: auto; z-index: 100;
+    }
+    .sidebar .logo {
+      font-size: 22px; font-weight: 700; color: #fff;
+      padding: 0 24px 8px; letter-spacing: -0.5px;
+    }
+    .sidebar .role-badge {
+      display: inline-block; background: var(--sidebar-active); color: #fff;
+      font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 20px;
+      margin: 0 24px 20px; letter-spacing: 1px;
+    }
+    .sidebar nav { display: flex; flex-direction: column; gap: 2px; padding: 0 12px; }
+    .sidebar nav a {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      border-radius: 8px; color: var(--sidebar-text); text-decoration: none;
+      font-size: 14px; font-weight: 500; transition: background 0.15s, color 0.15s;
+    }
+    .sidebar nav a:hover { background: var(--sidebar-hover); color: #fff; }
+    .sidebar nav a.active { background: var(--sidebar-active); color: #fff; }
+
+    .main-content {
+      margin-left: var(--sidebar-width); flex: 1; padding: 32px;
+      min-height: 100vh;
+    }
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 24px; font-weight: 700; color: var(--text); }
+    .page-header p { color: var(--text-secondary); font-size: 14px; margin-top: 4px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--card-bg); border-radius: 12px; padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .stat-card .stat-value { font-size: 32px; font-weight: 700; color: var(--primary); }
+    .stat-card .stat-label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+    /* Staff section stat-cards are inline text */
+    #tab-staff .stat-card { text-align: center; font-size: 15px; color: var(--text-secondary); }
+    #tab-staff .stat-card span { display: block; font-size: 28px; font-weight: 700; color: var(--primary); }
+
+    .card {
+      background: var(--card-bg); border-radius: 12px;
+      border: 1px solid var(--border); padding: 24px; margin-bottom: 24px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .card-header h3 { font-size: 16px; font-weight: 600; }
+
+    .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--border); margin-bottom: 24px; flex-wrap: wrap; }
+    .tab {
+      padding: 10px 18px; font-size: 14px; font-weight: 500; cursor: pointer;
+      color: var(--text-secondary); border-bottom: 2px solid transparent;
+      margin-bottom: -2px; transition: color 0.15s, border-color 0.15s; user-select: none;
+    }
+    .tab.active, .tab:hover { color: var(--primary); border-bottom-color: var(--primary); }
+
+    section[id^="tab-"] { display: none; }
+    section[id^="tab-"].active { display: block; }
+
+    .filter-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .filter-tab {
+      padding: 6px 14px; border-radius: 20px; font-size: 13px;
+      font-weight: 500; cursor: pointer; background: var(--bg);
+      border: 1px solid var(--border); color: var(--text-secondary);
+      transition: all 0.15s;
+    }
+    .filter-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead th {
+      background: var(--bg); padding: 10px 14px; text-align: left;
+      font-size: 12px; font-weight: 600; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge {
+      display: inline-flex; align-items: center; padding: 3px 10px;
+      border-radius: 20px; font-size: 12px; font-weight: 600;
+    }
+    .badge-pending { background: #fef3c7; color: #92400e; }
+    .badge-warning { background: #fff7ed; color: #c2410c; }
+    .badge-info { background: #e0f2fe; color: #0369a1; }
+    .badge-success { background: #dcfce7; color: #166534; }
+    .badge-error { background: #fee2e2; color: #991b1b; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: 8px; font-size: 14px;
+      font-weight: 500; cursor: pointer; border: none; transition: all 0.15s;
+      text-decoration: none; white-space: nowrap;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-sm { padding: 5px 12px; font-size: 13px; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 14px; color: var(--text);
+      background: var(--card-bg); transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { outline: none; border-color: var(--primary); }
+    .form-group small { display: block; margin-top: 4px; font-size: 12px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 200;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--card-bg); border-radius: 16px; padding: 28px;
+      width: 480px; max-width: 95vw; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .modal h3 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+    .toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+    .toast {
+      background: var(--text); color: #fff; padding: 12px 18px; border-radius: 8px;
+      font-size: 14px; font-weight: 500; min-width: 220px;
+      animation: slideIn 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--error); }
+    .toast.warning { background: var(--warning); }
+    .toast.info { background: var(--info); }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    .empty-state { text-align: center; padding: 40px; color: var(--text-secondary); font-size: 14px; }
+  </style>
+</head>
+<body>
+<div id="toast-container" class="toast-container"></div>
+
+<div class="dashboard">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo" style="line-height:1">
+      <img src="../img/logo.svg" alt="MediMe" style="height:52px;display:block">
+    </div>
+    <span class="role-badge">HOSPITAL</span>
+    <div style="padding:10px 20px 14px;border-bottom:1px solid var(--border)">
+      <div id="sidebar-name" style="font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+      <div id="sidebar-email" style="font-size:11px;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    </div>
+    <nav>
+      <a href="#" class="active" data-tab="overview">🏠 Overview</a>
+      <a href="#" data-tab="appointments">📅 Appointments</a>
+      <a href="#" data-tab="departments">🏥 Departments</a>
+      <a href="#" data-tab="patients">🧑 Patients</a>
+      <a href="#" data-tab="staff">👥 Staff</a>
+      <a href="#" data-tab="profile">👤 Profile</a>
+      <a href="#" onclick="api.logout(); return false;">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="active">
+      <div class="page-header">
+        <h1 id="hosp-welcome">Hospital Dashboard</h1>
+        <p>Welcome back! Here's your hospital at a glance.</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="ov-appointments">—</div>
+          <div class="stat-label">Total Appointments</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="ov-patients">—</div>
+          <div class="stat-label">Total Patients</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="ov-departments">—</div>
+          <div class="stat-label">Departments</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="ov-staff">—</div>
+          <div class="stat-label">Assigned Staff</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Upcoming Appointments</h3>
+          <button class="btn btn-outline btn-sm" onclick="activateTab('appointments')">View All</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th></tr>
+            </thead>
+            <tbody id="ov-appt-tbody">
+              <tr><td colspan="6" class="empty-state">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- APPOINTMENTS TAB -->
+    <section id="tab-appointments">
+      <div class="page-header">
+        <h1>Appointments</h1>
+        <p>Manage all hospital appointments</p>
+      </div>
+
+      <div class="filter-tabs" id="appt-filter-tabs">
+        <div class="filter-tab active" data-filter="all">All</div>
+        <div class="filter-tab" data-filter="pending">Pending</div>
+        <div class="filter-tab" data-filter="confirmed">Confirmed</div>
+        <div class="filter-tab" data-filter="completed">Completed</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Appointments</h3>
+          <button class="btn btn-outline btn-sm" onclick="loadAppointments()">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="appt-tbody">
+              <tr><td colspan="6" class="empty-state">Loading appointments…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEPARTMENTS TAB -->
+    <section id="tab-departments">
+      <div class="page-header">
+        <h1>Departments</h1>
+        <p>Manage hospital departments</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>All Departments</h3>
+          <button class="btn btn-primary btn-sm" onclick="openDeptModal()">+ Add Department</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Department Name</th><th>Head Doctor</th></tr>
+            </thead>
+            <tbody id="dept-tbody">
+              <tr><td colspan="2" class="empty-state">Loading departments…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PATIENTS TAB -->
+    <section id="tab-patients">
+      <div class="page-header">
+        <h1>Patients</h1>
+        <p>Patient registry and history</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>All Patients</h3>
+          <button class="btn btn-outline btn-sm" onclick="loadPatients()">↻ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Phone</th><th>Last Visit</th><th>Doctor</th><th>Status</th></tr>
+            </thead>
+            <tbody id="patients-tbody">
+              <tr><td colspan="5" class="empty-state">Loading patients…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAFF TAB -->
+    <section id="tab-staff">
+      <div class="page-header">
+        <h1>Staff Management</h1>
+        <p>Assign and manage doctors, pharmacies, and labs</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          Doctors<span id="staff-doc-count">0</span>
+        </div>
+        <div class="stat-card">
+          Pharmacies<span id="staff-ph-count">0</span>
+        </div>
+        <div class="stat-card">
+          Labs<span id="staff-lab-count">0</span>
+        </div>
+      </div>
+
+      <div class="tabs" id="staff-type-tabs">
+        <div class="tab active" data-staff="doctors">Doctors</div>
+        <div class="tab" data-staff="pharmacies">Pharmacies</div>
+        <div class="tab" data-staff="labs">Labs</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 id="staff-list-title">Assigned Doctors</h3>
+          <button class="btn btn-primary btn-sm" onclick="openAssignModal()">+ Assign</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Details</th>
+                <th>Verified</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="staff-tbody">
+              <tr><td colspan="5" class="empty-state">Loading staff…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROFILE TAB -->
+    <section id="tab-profile">
+      <div class="page-header">
+        <h1>Hospital Profile</h1>
+        <p>Manage your hospital information</p>
+      </div>
+      <div class="card" style="max-width:640px;margin-bottom:16px">
+        <div class="card-header"><h3>Personal Information</h3></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>First Name</label>
+            <input type="text" id="acct-first" placeholder="First name">
+          </div>
+          <div class="form-group">
+            <label>Last Name</label>
+            <input type="text" id="acct-last" placeholder="Last name">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="acct-phone" placeholder="+1 555 000 0000">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="acct-email" placeholder="Email" disabled style="opacity:0.6;cursor:not-allowed">
+        </div>
+        <button class="btn btn-primary" onclick="savePersonalInfo()">Save Personal Info</button>
+      </div>
+
+      <div class="card" style="max-width:640px">
+        <div class="card-header"><h3>Hospital Information</h3></div>
+        <form id="profile-form" onsubmit="saveProfile(event)">
+          <div class="form-group">
+            <label>Hospital Name</label>
+            <input type="text" id="prof-name" placeholder="Hospital name">
+          </div>
+          <div class="form-group">
+            <label>Address</label>
+            <input type="text" id="prof-address" placeholder="Street address">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>City</label>
+              <input type="text" id="prof-city" placeholder="City">
+            </div>
+            <div class="form-group">
+              <label>Country</label>
+              <input type="text" id="prof-country" placeholder="Country">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Phone</label>
+            <input type="tel" id="prof-phone" placeholder="+1 555 000 0000">
+          </div>
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="prof-description" rows="3" placeholder="Brief description of your hospital…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+      </div>
+
+      <div class="card" style="max-width:640px;margin-top:16px">
+        <div class="card-header"><h3>Change Password</h3></div>
+        <div class="form-group">
+          <label>Current Password</label>
+          <input type="password" id="pw-current" placeholder="Enter current password">
+        </div>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="pw-new" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input type="password" id="pw-confirm" placeholder="Repeat new password">
+        </div>
+        <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ADD DEPARTMENT MODAL -->
+<div class="modal-overlay" id="dept-modal">
+  <div class="modal">
+    <h3>Add Department</h3>
+    <div class="form-group">
+      <label>Department Name</label>
+      <input type="text" id="dept-name" placeholder="e.g., Cardiology">
+    </div>
+    <div class="form-group">
+      <label>Head Doctor (optional)</label>
+      <input type="text" id="dept-head" placeholder="Dr. Smith">
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeDeptModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitDept()">Add Department</button>
+    </div>
+  </div>
+</div>
+
+<!-- ASSIGN STAFF MODAL -->
+<div class="modal-overlay" id="assign-modal">
+  <div class="modal">
+    <h3>Assign Staff Member</h3>
+    <input type="hidden" id="assign-type" value="doctor">
+    <div class="form-group">
+      <label>Staff Member Email</label>
+      <input type="email" id="assign-email" placeholder="their-account@email.com">
+      <small style="color:var(--text-secondary)">The person must already have a registered MediMe account</small>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="document.getElementById('assign-modal').classList.remove('show')">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitAssign()">Assign</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+// ─── ROLE GUARD ───────────────────────────────────────────────────────────────
+if (!api.isLoggedIn()) window.location.href = '../login.html';
+const _user = api.getUser();
+if (_user && _user.role !== 'hospital') window.location.href = `${_user.role}.html`;
+
+// ─── TOAST ────────────────────────────────────────────────────────────────────
+function showToast(msg, type = 'default') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function formatDate(d) {
+  if (!d) return '—';
+  const date = new Date(d);
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let allAppointments = [];
+let currentApptFilter = 'all';
+let currentStaffType = 'doctors';
+let staffData = { doctors: [], pharmacies: [], labs: [] };
+let _currentTab = 'overview';
+let _refreshTimer = null;
+
+function refreshCurrentTab() {
+  if (_currentTab === 'overview') loadOverview();
+  else if (_currentTab === 'appointments') loadAppointments();
+  else if (_currentTab === 'departments') loadDepartments();
+  else if (_currentTab === 'patients') loadPatients();
+  else if (_currentTab === 'staff') loadStaff();
+  else if (_currentTab === 'profile') loadProfile();
+}
+
+function startAutoRefresh() {
+  if (_refreshTimer) clearInterval(_refreshTimer);
+  _refreshTimer = setInterval(refreshCurrentTab, 30000);
+}
+
+// ─── MAIN TAB SWITCHING ───────────────────────────────────────────────────────
+function activateTab(tab) {
+  _currentTab = tab;
+  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => a.classList.remove('active'));
+  const link = document.querySelector(`.sidebar nav a[data-tab="${tab}"]`);
+  if (link) link.classList.add('active');
+  document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.remove('active'));
+  const section = document.getElementById(`tab-${tab}`);
+  if (section) section.classList.add('active');
+  refreshCurrentTab();
+  startAutoRefresh();
+}
+
+document.querySelectorAll('.sidebar nav a[data-tab]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    activateTab(link.dataset.tab);
+  });
+});
+
+// ─── OVERVIEW ────────────────────────────────────────────────────────────────
+async function loadOverview() {
+  try {
+    const [apptData, patientData, hospInfo, staffInfo] = await Promise.allSettled([
+      api.get('/hospital/appointments'),
+      api.get('/hospital/patients'),
+      api.get('/hospital/info'),
+      api.get('/hospital/staff'),
+    ]);
+
+    if (apptData.status === 'fulfilled') {
+      const appointments = Array.isArray(apptData.value)
+        ? apptData.value
+        : (apptData.value.appointments || []);
+      allAppointments = appointments;
+      document.getElementById('ov-appointments').textContent = appointments.length;
+      renderAppointmentsTable('ov-appt-tbody', appointments.slice(0, 5));
+    }
+
+    if (patientData.status === 'fulfilled') {
+      const patients = Array.isArray(patientData.value)
+        ? patientData.value
+        : (patientData.value.patients || []);
+      document.getElementById('ov-patients').textContent = patients.length;
+    }
+
+    if (hospInfo.status === 'fulfilled') {
+      const info = hospInfo.value.hospital || hospInfo.value;
+      const depts = info.departments || [];
+      document.getElementById('ov-departments').textContent = depts.length;
+      if (info.name || info.hospital_name) {
+        document.getElementById('hosp-welcome').textContent = info.name || info.hospital_name;
+      }
+      // Pre-fill profile form
+      document.getElementById('prof-name').value = info.name || info.hospital_name || '';
+      document.getElementById('prof-address').value = info.address || '';
+      document.getElementById('prof-city').value = info.city || '';
+      document.getElementById('prof-country').value = info.country || '';
+      document.getElementById('prof-phone').value = info.phone || '';
+      document.getElementById('prof-description').value = info.description || '';
+      renderDepartments(depts);
+    }
+
+    if (staffInfo.status === 'fulfilled') {
+      const data = staffInfo.value;
+      staffData = {
+        doctors: data.doctors || [],
+        pharmacies: data.pharmacies || [],
+        labs: data.labs || [],
+      };
+      const total = staffData.doctors.length + staffData.pharmacies.length + staffData.labs.length;
+      document.getElementById('ov-staff').textContent = total;
+    }
+  } catch (err) {
+    console.error('Overview load error', err);
+  }
+}
+
+// ─── APPOINTMENTS ────────────────────────────────────────────────────────────
+async function loadAppointments() {
+  try {
+    const data = await api.get('/hospital/appointments');
+    allAppointments = Array.isArray(data) ? data : (data.appointments || []);
+    applyApptFilter(currentApptFilter);
+  } catch (err) {
+    console.error(err);
+    document.getElementById('appt-tbody').innerHTML =
+      '<tr><td colspan="6" class="empty-state">Failed to load appointments.</td></tr>';
+  }
+}
+
+function applyApptFilter(filter) {
+  currentApptFilter = filter;
+  document.querySelectorAll('#appt-filter-tabs .filter-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.filter === filter);
+  });
+  const filtered = filter === 'all'
+    ? allAppointments
+    : allAppointments.filter(a => (a.status || '').toLowerCase() === filter);
+  renderAppointmentsTable('appt-tbody', filtered);
+}
+
+document.querySelectorAll('#appt-filter-tabs .filter-tab').forEach(tab => {
+  tab.addEventListener('click', () => applyApptFilter(tab.dataset.filter));
+});
+
+function apptStatusBadge(status) {
+  const map = {
+    pending: 'badge-pending',
+    confirmed: 'badge-info',
+    completed: 'badge-success',
+    cancelled: 'badge-error',
+    no_show: 'badge-warning',
+  };
+  return `<span class="badge ${map[(status || '').toLowerCase()] || 'badge-info'}">${status || '—'}</span>`;
+}
+
+function renderAppointmentsTable(tbodyId, appointments) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  if (!appointments.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No appointments found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = appointments.map(a => {
+    const patient = a.patient_name || `${a.patient_first_name || ''} ${a.patient_last_name || ''}`.trim() || '—';
+    const doctor = a.doctor_name || `${a.doctor_first_name || ''} ${a.doctor_last_name || ''}`.trim() || '—';
+    return `<tr>
+      <td>${patient}</td>
+      <td>${doctor}</td>
+      <td>${formatDate(a.date || a.appointment_date)}</td>
+      <td>${a.time || a.appointment_time || '—'}</td>
+      <td>${a.type || a.appointment_type || '—'}</td>
+      <td>${apptStatusBadge(a.status)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── DEPARTMENTS ──────────────────────────────────────────────────────────────
+async function loadDepartments() {
+  try {
+    const data = await api.get('/hospital/info');
+    const info = data.hospital || data;
+    const depts = info.departments || [];
+    renderDepartments(depts);
+    document.getElementById('ov-departments').textContent = depts.length;
+  } catch (err) {
+    console.error(err);
+    document.getElementById('dept-tbody').innerHTML =
+      '<tr><td colspan="2" class="empty-state">Failed to load departments.</td></tr>';
+  }
+}
+
+function renderDepartments(depts) {
+  const tbody = document.getElementById('dept-tbody');
+  if (!tbody) return;
+  if (!depts.length) {
+    tbody.innerHTML = '<tr><td colspan="2" class="empty-state">No departments found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = depts.map(d => `<tr>
+    <td>${d.name || d.department_name || '—'}</td>
+    <td>${d.head_doctor || d.head || '—'}</td>
+  </tr>`).join('');
+}
+
+function openDeptModal() {
+  document.getElementById('dept-name').value = '';
+  document.getElementById('dept-head').value = '';
+  document.getElementById('dept-modal').classList.add('show');
+}
+
+function closeDeptModal() {
+  document.getElementById('dept-modal').classList.remove('show');
+}
+
+async function submitDept() {
+  const name = document.getElementById('dept-name').value.trim();
+  if (!name) { showToast('Department name is required', 'warning'); return; }
+  const payload = {
+    name,
+    head_doctor: document.getElementById('dept-head').value.trim() || undefined,
+  };
+  try {
+    await api.post('/hospital/departments', payload);
+    showToast('Department added', 'success');
+    closeDeptModal();
+    loadDepartments();
+  } catch (err) {
+    showToast('Failed to add department', 'error');
+    console.error(err);
+  }
+}
+
+// ─── PATIENTS ────────────────────────────────────────────────────────────────
+async function loadPatients() {
+  try {
+    const data = await api.get('/hospital/patients');
+    const patients = Array.isArray(data) ? data : (data.patients || []);
+    document.getElementById('ov-patients').textContent = patients.length;
+    renderPatients(patients);
+  } catch (err) {
+    console.error(err);
+    document.getElementById('patients-tbody').innerHTML =
+      '<tr><td colspan="5" class="empty-state">Failed to load patients.</td></tr>';
+  }
+}
+
+function renderPatients(patients) {
+  const tbody = document.getElementById('patients-tbody');
+  if (!patients.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No patients found.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = patients.map(p => {
+    const name = p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim() || '—';
+    const isActive = p.is_active !== false && p.status !== 'inactive';
+    return `<tr>
+      <td>${name}</td>
+      <td>${p.phone || '—'}</td>
+      <td>${formatDate(p.last_visit || p.updated_at)}</td>
+      <td>${p.doctor_name || '—'}</td>
+      <td><span class="badge ${isActive ? 'badge-success' : 'badge-error'}">${isActive ? 'Active' : 'Inactive'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── STAFF ────────────────────────────────────────────────────────────────────
+async function loadStaff() {
+  try {
+    const data = await api.get('/hospital/staff');
+    staffData = {
+      doctors: data.doctors || [],
+      pharmacies: data.pharmacies || [],
+      labs: data.labs || [],
+    };
+    document.getElementById('staff-doc-count').textContent = staffData.doctors.length;
+    document.getElementById('staff-ph-count').textContent = staffData.pharmacies.length;
+    document.getElementById('staff-lab-count').textContent = staffData.labs.length;
+    const total = staffData.doctors.length + staffData.pharmacies.length + staffData.labs.length;
+    document.getElementById('ov-staff').textContent = total;
+    renderStaffTab(currentStaffType);
+  } catch (err) {
+    console.error(err);
+    document.getElementById('staff-tbody').innerHTML =
+      '<tr><td colspan="5" class="empty-state">Failed to load staff data.</td></tr>';
+  }
+}
+
+function renderStaffTab(type) {
+  currentStaffType = type;
+
+  // Update tab highlights
+  document.querySelectorAll('#staff-type-tabs .tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.staff === type);
+  });
+
+  const titles = { doctors: 'Assigned Doctors', pharmacies: 'Assigned Pharmacies', labs: 'Assigned Labs' };
+  document.getElementById('staff-list-title').textContent = titles[type] || 'Staff';
+
+  const tbody = document.getElementById('staff-tbody');
+  const items = staffData[type] || [];
+
+  if (!items.length) {
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No ${type} assigned yet.</td></tr>`;
+    return;
+  }
+
+  if (type === 'doctors') {
+    tbody.innerHTML = items.map(d => `<tr>
+      <td>${d.first_name || ''} ${d.last_name || ''}</td>
+      <td>${d.specialization || '—'}</td>
+      <td><span class="badge badge-${d.license_verified === 'verified' ? 'success' : 'warning'}">${d.license_verified || '—'}</span></td>
+      <td><span class="badge badge-${d.is_active ? 'success' : 'error'}">${d.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td><button class="btn btn-sm btn-outline" onclick="toggleStaff('doctor','${d.assignment_id}')">Toggle</button></td>
+    </tr>`).join('');
+  } else if (type === 'pharmacies') {
+    tbody.innerHTML = items.map(p => `<tr>
+      <td>${p.name || '—'}</td>
+      <td>${p.city || '—'}</td>
+      <td><span class="badge badge-${p.license_verified === 'verified' ? 'success' : 'warning'}">${p.license_verified || '—'}</span></td>
+      <td><span class="badge badge-${p.is_active ? 'success' : 'error'}">${p.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td><button class="btn btn-sm btn-outline" onclick="toggleStaff('pharmacy','${p.assignment_id}')">Toggle</button></td>
+    </tr>`).join('');
+  } else {
+    tbody.innerHTML = items.map(l => `<tr>
+      <td>${l.name || '—'}</td>
+      <td>${l.city || '—'}</td>
+      <td><span class="badge badge-${l.license_verified === 'verified' ? 'success' : 'warning'}">${l.license_verified || '—'}</span></td>
+      <td><span class="badge badge-${l.is_active ? 'success' : 'error'}">${l.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td><button class="btn btn-sm btn-outline" onclick="toggleStaff('lab','${l.assignment_id}')">Toggle</button></td>
+    </tr>`).join('');
+  }
+}
+
+// Staff type sub-tab switching
+document.querySelectorAll('#staff-type-tabs .tab').forEach(tab => {
+  tab.addEventListener('click', () => renderStaffTab(tab.dataset.staff));
+});
+
+async function toggleStaff(type, assignmentId) {
+  try {
+    await api.put(`/hospital/staff/toggle/${type}/${assignmentId}`);
+    showToast('Assignment status updated', 'success');
+    loadStaff();
+  } catch (err) {
+    showToast('Failed to toggle assignment', 'error');
+    console.error(err);
+  }
+}
+
+function openAssignModal() {
+  // Remove trailing 's' to get singular type
+  document.getElementById('assign-type').value = currentStaffType.slice(0, -1);
+  document.getElementById('assign-email').value = '';
+  document.getElementById('assign-modal').classList.add('show');
+}
+
+async function submitAssign() {
+  const type = document.getElementById('assign-type').value;
+  const email = document.getElementById('assign-email').value.trim();
+  if (!email) { showToast('Email is required', 'warning'); return; }
+
+  const emailKey = type === 'doctor'
+    ? 'doctorEmail'
+    : type === 'pharmacy'
+      ? 'pharmacyEmail'
+      : 'labEmail';
+
+  try {
+    await api.post(`/hospital/assign/${type}`, { [emailKey]: email });
+    document.getElementById('assign-modal').classList.remove('show');
+    showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} assigned successfully`, 'success');
+    loadStaff();
+  } catch (err) {
+    showToast(`Failed to assign ${type}`, 'error');
+    console.error(err);
+  }
+}
+
+// ─── PROFILE ──────────────────────────────────────────────────────────────────
+async function loadUserSidebar() {
+  try {
+    const data = await api.get('/users/profile');
+    const name = [data.first_name, data.last_name].filter(Boolean).join(' ') || data.email;
+    const el = document.getElementById('sidebar-name');
+    if (el) el.textContent = name;
+    const elE = document.getElementById('sidebar-email');
+    if (elE) elE.textContent = data.email || '';
+    const ef = document.getElementById('acct-first');
+    if (ef) ef.value = data.first_name || '';
+    const el2 = document.getElementById('acct-last');
+    if (el2) el2.value = data.last_name || '';
+    const ep = document.getElementById('acct-phone');
+    if (ep) ep.value = data.phone || '';
+    const ee = document.getElementById('acct-email');
+    if (ee) ee.value = data.email || '';
+  } catch (_) {}
+}
+
+async function savePersonalInfo() {
+  try {
+    await api.put('/users/profile', {
+      firstName: document.getElementById('acct-first').value,
+      lastName: document.getElementById('acct-last').value,
+      phone: document.getElementById('acct-phone').value,
+    });
+    showToast('Personal info saved', 'success');
+    loadUserSidebar();
+  } catch (e) { showToast(e.message || 'Failed to save', 'error'); }
+}
+
+async function changePassword() {
+  const current = document.getElementById('pw-current').value;
+  const newPw = document.getElementById('pw-new').value;
+  const confirm = document.getElementById('pw-confirm').value;
+  if (!current || !newPw || !confirm) { showToast('Please fill all password fields', 'error'); return; }
+  if (newPw.length < 8) { showToast('New password must be at least 8 characters', 'error'); return; }
+  if (newPw !== confirm) { showToast('Passwords do not match', 'error'); return; }
+  try {
+    await api.put('/users/change-password', { currentPassword: current, newPassword: newPw });
+    showToast('Password updated successfully');
+    document.getElementById('pw-current').value = '';
+    document.getElementById('pw-new').value = '';
+    document.getElementById('pw-confirm').value = '';
+  } catch (e) { showToast(e.message || 'Failed to update password', 'error'); }
+}
+
+async function loadProfile() {
+  try {
+    const data = await api.get('/hospital/info');
+    const info = data.hospital || data;
+    document.getElementById('prof-name').value = info.name || info.hospital_name || '';
+    document.getElementById('prof-address').value = info.address || '';
+    document.getElementById('prof-city').value = info.city || '';
+    document.getElementById('prof-country').value = info.country || '';
+    document.getElementById('prof-phone').value = info.phone || '';
+    document.getElementById('prof-description').value = info.description || '';
+    if (info.name || info.hospital_name) {
+      document.getElementById('hosp-welcome').textContent = info.name || info.hospital_name;
+    }
+  } catch (err) {
+    showToast('Failed to load profile', 'error');
+    console.error(err);
+  }
+}
+
+async function saveProfile(e) {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('prof-name').value,
+    address: document.getElementById('prof-address').value,
+    city: document.getElementById('prof-city').value,
+    country: document.getElementById('prof-country').value,
+    phone: document.getElementById('prof-phone').value,
+    description: document.getElementById('prof-description').value,
+  };
+  try {
+    await api.put('/hospital/info', payload);
+    showToast('Profile saved', 'success');
+    document.getElementById('hosp-welcome').textContent = payload.name || 'Hospital Dashboard';
+  } catch (err) {
+    showToast('Failed to save profile', 'error');
+    console.error(err);
+  }
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+(async function init() {
+  await loadOverview();
+  loadUserSidebar();
+  startAutoRefresh();
+})();
+</script>
+</body>
+</html>

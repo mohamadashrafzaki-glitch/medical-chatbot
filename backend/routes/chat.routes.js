@@ -5,7 +5,6 @@ const { chatRateLimiter } = require('../middleware/rateLimiter');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 router.use(authenticate);
-router.use(authorize('patient'));
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
@@ -82,11 +81,11 @@ router.post('/message', chatRateLimiter, async (req, res, next) => {
     res.json({ sessionId: currentSessionId, response: aiResponse });
   } catch (err) {
     console.error('Chat error:', err.message);
-    // Fallback response if AI fails
-    res.json({
-      sessionId: req.body.sessionId,
-      response: 'I apologize, but I am experiencing a temporary issue. Please try again in a moment, or if this is urgent, please call emergency services or visit your nearest hospital.'
-    });
+    const isQuota = err.message?.includes('429') || err.message?.includes('quota') || err.message?.includes('RESOURCE_EXHAUSTED');
+    const response = isQuota
+      ? 'DoctorBot is temporarily unavailable due to high usage (AI quota limit reached). Please try again later. For urgent medical concerns, contact your doctor or call emergency services.'
+      : 'I apologize, but I am experiencing a temporary issue. Please try again in a moment, or if this is urgent, please call emergency services or visit your nearest hospital.';
+    res.json({ sessionId: req.body.sessionId, response });
   }
 });
 

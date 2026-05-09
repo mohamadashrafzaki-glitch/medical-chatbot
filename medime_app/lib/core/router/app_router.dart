@@ -13,6 +13,8 @@ import '../../presentation/pages/reports/report_detail_page.dart';
 import '../../presentation/pages/chatbot/chatbot_page.dart';
 import '../../presentation/pages/summary/summary_page.dart';
 import '../../presentation/pages/notifications/notifications_page.dart';
+import '../../presentation/pages/lab/lab_results_page.dart';
+import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/shell/app_shell.dart';
 
@@ -43,6 +45,8 @@ class AppRouter {
           GoRoute(path: '/summary', builder: (_, __) => const SummaryPage()),
           GoRoute(path: '/notifications', builder: (_, __) => const NotificationsPage()),
           GoRoute(path: '/profile', builder: (_, __) => const ProfilePage()),
+          GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
+          GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
         ],
       ),
     ],

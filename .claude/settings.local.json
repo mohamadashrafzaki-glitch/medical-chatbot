@@ -1,0 +1,27 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\" -Force)",
+      "Bash(Select-Object Name, PSIsContainer)",
+      "Bash(Format-Table)",
+      "Bash(Select-Object Name, Mode)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\" -Force)",
+      "Bash(Format-Table -AutoSize)",
+      "PowerShell([System.IO.Directory]::GetFileSystemEntries\\(\"c:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\\\\medime_app\"\\) | Select-Object -First 30)",
+      "PowerShell([System.IO.Directory]::GetFileSystemEntries\\(\"c:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\\\\medime_app\\\\lib\"\\) | Select-Object)",
+      "PowerShell([System.IO.Directory]::GetFileSystemEntries\\(\"c:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\\\\website\\\\dashboard\"\\) | Select-Object)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\\\\website-provider\" -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })",
+      "PowerShell(New-Item -ItemType Directory -Path \"C:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\\\\medime_app\\\\android\\\\app\" -Force)",
+      "PowerShell($j = Get-Content \"C:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\\\\medime_app\\\\android\\\\app\\\\google-services.json\" | ConvertFrom-Json; $j.project_info)",
+      "PowerShell($env:ANDROID_HOME)",
+      "PowerShell($env:ANDROID_SDK_ROOT)",
+      "PowerShell(C:\\\\Users\\\\moham\\\\flutter\\\\bin\\\\flutter.bat doctor 2>&1)",
+      "PowerShell(Get-ChildItem \"C:\\\\Program Files\\\\Android\" -ErrorAction SilentlyContinue | Select-Object Name; Get-ChildItem \"$env:LOCALAPPDATA\\\\Android\" -ErrorAction SilentlyContinue | Select-Object Name; Test-Path \"C:\\\\Program Files\\\\Android Studio\")",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\moham\\\\.gemini\\\\antigravity\\\\scratch\\\\medime\" -Recurse -File)",
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(Sort-Object)",
+      "PowerShell($env:ANDROID_HOME; Get-ChildItem \"$env:LOCALAPPDATA\\\\Android\\\\Sdk\" -Directory | Select-Object Name)",
+      "PowerShell(C:\\\\Users\\\\moham\\\\flutter\\\\bin\\\\flutter.bat doctor --android-licenses 2>&1)"
+    ]
+  }
+}

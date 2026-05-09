@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe - Provider Login</title>
+  <meta name="description" content="Login to the MediMe provider portal for doctors, pharmacies, labs, and hospitals.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="icon" href="img/logo-icon.svg" type="image/svg+xml">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <!-- Back to homepage -->
+      <div style="margin-bottom:20px">
+        <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);font-weight:500">
+          <span style="font-size:16px">&larr;</span> Back to homepage
+        </a>
+      </div>
+
+      <div style="text-align:center;margin-bottom:4px">
+        <img src="img/logo.svg" alt="MediMe" style="height:90px;display:inline-block">
+      </div>
+      <p class="subtitle">Provider Portal</p>
+
+      <div id="login-form">
+        <h2>Welcome Back</h2>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="your@email.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="current-password">
+        </div>
+        <div style="text-align:right;margin-top:-8px;margin-bottom:16px">
+          <a href="forgot-password.html" style="font-size:13px;color:var(--primary)">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary btn-block" id="login-btn" onclick="handleLogin()">Sign In</button>
+
+        <p style="text-align:center;margin-top:20px;color:var(--text-secondary);font-size:14px">
+          Don't have an account? <a href="register.html">Register here</a>
+        </p>
+
+        <div style="margin-top:16px;padding:14px 16px;background:#fef3c7;border-radius:var(--radius);font-size:13px;color:#92400e;text-align:center;line-height:1.5">
+          This portal is for healthcare providers only.<br>Doctors, Pharmacies, Labs, and Hospitals.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // If already logged in as a valid provider or staff, redirect to their dashboard
+    if (api.isLoggedIn()) {
+      const user = api.getUser();
+      if (user && ['doctor', 'pharmacy', 'hospital', 'lab', 'staff'].includes(user.role)) {
+        window.location.href = `dashboard/${user.role}.html`;
+      } else if (user) {
+        // Logged in as non-provider (e.g. admin) — clear and stay on login
+        api.logout();
+      }
+    }
+
+    document.getElementById('password').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleLogin();
+    });
+
+    async function handleLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!email || !password) {
+        showToast('Please enter your email and password.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('login-btn');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+
+      try {
+        const data = await api.login(email, password);
+        const role = data.user.role;
+
+        if (role === 'admin') {
+          // Clear the session — admin must use the admin portal
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user');
+          showToast('Admin access requires the Admin Portal. Please use admin.yoursite.com', 'error');
+          btn.textContent = 'Sign In';
+          btn.disabled = false;
+          return;
+        }
+
+        if (!['doctor', 'pharmacy', 'hospital', 'lab', 'staff'].includes(role)) {
+          // Unknown role — clear session and reject
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user');
+          showToast('This portal is for healthcare providers only.', 'error');
+          btn.textContent = 'Sign In';
+          btn.disabled = false;
+          return;
+        }
+
+        // Valid provider/staff role — redirect to their dashboard
+        window.location.href = `dashboard/${role}.html`;
+
+      } catch (e) {
+        showToast(e.message || 'Login failed. Please check your credentials.', 'error');
+        btn.textContent = 'Sign In';
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

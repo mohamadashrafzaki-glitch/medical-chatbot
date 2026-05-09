@@ -95,4 +95,143 @@ router.get('/appointments', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ─── Staff Management ────────────────────────────────────────────────────────
+
+// GET /api/hospital/staff
+router.get('/staff', async (req, res, next) => {
+  try {
+    const hospital = await getHospitalId(req.user.id);
+    if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
+
+    const [doctors, pharmacies, labs] = await Promise.all([
+      query(
+        `SELECT hd.id AS assignment_id, hd.is_active, hd.assigned_at,
+                d.id AS doctor_id, dp.first_name, dp.last_name,
+                d.specialization, d.license_verified, d.consultation_price
+         FROM hospital_doctors hd
+         JOIN doctors d ON d.id = hd.doctor_id
+         JOIN user_profiles dp ON dp.user_id = d.user_id
+         WHERE hd.hospital_id = $1
+         ORDER BY hd.assigned_at DESC`,
+        [hospital.id]
+      ),
+      query(
+        `SELECT hp.id AS assignment_id, hp.is_active, hp.assigned_at,
+                ph.id AS pharmacy_id, ph.name, ph.city, ph.license_verified, ph.delivery_available
+         FROM hospital_pharmacies hp
+         JOIN pharmacies ph ON ph.id = hp.pharmacy_id
+         WHERE hp.hospital_id = $1
+         ORDER BY hp.assigned_at DESC`,
+        [hospital.id]
+      ),
+      query(
+        `SELECT hl.id AS assignment_id, hl.is_active, hl.assigned_at,
+                l.id AS lab_id, l.name, l.city, l.license_verified
+         FROM hospital_labs hl
+         JOIN labs l ON l.id = hl.lab_id
+         WHERE hl.hospital_id = $1
+         ORDER BY hl.assigned_at DESC`,
+        [hospital.id]
+      )
+    ]);
+
+    res.json({
+      doctors: doctors.rows,
+      pharmacies: pharmacies.rows,
+      labs: labs.rows
+    });
+  } catch (err) { next(err); }
+});
+
+// POST /api/hospital/assign/doctor
+router.post('/assign/doctor', async (req, res, next) => {
+  try {
+    const hospital = await getHospitalId(req.user.id);
+    if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
+
+    const { doctorEmail } = req.body;
+    if (!doctorEmail) return res.status(400).json({ error: 'doctorEmail required' });
+
+    const user = await query('SELECT id FROM users WHERE email = $1 AND role = $2', [doctorEmail, 'doctor']);
+    if (user.rows.length === 0) return res.status(404).json({ error: 'Doctor not found' });
+
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [user.rows[0].id]);
+    if (doc.rows.length === 0) return res.status(404).json({ error: 'Doctor profile not found' });
+
+    await query(
+      `INSERT INTO hospital_doctors (hospital_id, doctor_id)
+       VALUES ($1, $2) ON CONFLICT (hospital_id, doctor_id) DO UPDATE SET is_active = true`,
+      [hospital.id, doc.rows[0].id]
+    );
+    res.json({ message: 'Doctor assigned to hospital' });
+  } catch (err) { next(err); }
+});
+
+// POST /api/hospital/assign/pharmacy
+router.post('/assign/pharmacy', async (req, res, next) => {
+  try {
+    const hospital = await getHospitalId(req.user.id);
+    if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
+
+    const { pharmacyEmail } = req.body;
+    if (!pharmacyEmail) return res.status(400).json({ error: 'pharmacyEmail required' });
+
+    const user = await query('SELECT id FROM users WHERE email = $1 AND role = $2', [pharmacyEmail, 'pharmacy']);
+    if (user.rows.length === 0) return res.status(404).json({ error: 'Pharmacy not found' });
+
+    const ph = await query('SELECT id FROM pharmacies WHERE user_id = $1', [user.rows[0].id]);
+    if (ph.rows.length === 0) return res.status(404).json({ error: 'Pharmacy profile not found' });
+
+    await query(
+      `INSERT INTO hospital_pharmacies (hospital_id, pharmacy_id)
+       VALUES ($1, $2) ON CONFLICT (hospital_id, pharmacy_id) DO UPDATE SET is_active = true`,
+      [hospital.id, ph.rows[0].id]
+    );
+    res.json({ message: 'Pharmacy assigned to hospital' });
+  } catch (err) { next(err); }
+});
+
+// POST /api/hospital/assign/lab
+router.post('/assign/lab', async (req, res, next) => {
+  try {
+    const hospital = await getHospitalId(req.user.id);
+    if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
+
+    const { labEmail } = req.body;
+    if (!labEmail) return res.status(400).json({ error: 'labEmail required' });
+
+    const user = await query('SELECT id FROM users WHERE email = $1 AND role = $2', [labEmail, 'lab']);
+    if (user.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
+
+    const lab = await query('SELECT id FROM labs WHERE user_id = $1', [user.rows[0].id]);
+    if (lab.rows.length === 0) return res.status(404).json({ error: 'Lab profile not found' });
+
+    await query(
+      `INSERT INTO hospital_labs (hospital_id, lab_id)
+       VALUES ($1, $2) ON CONFLICT (hospital_id, lab_id) DO UPDATE SET is_active = true`,
+      [hospital.id, lab.rows[0].id]
+    );
+    res.json({ message: 'Lab assigned to hospital' });
+  } catch (err) { next(err); }
+});
+
+// PUT /api/hospital/staff/toggle/:assignmentType/:id
+router.put('/staff/toggle/:assignmentType/:id', async (req, res, next) => {
+  try {
+    const hospital = await getHospitalId(req.user.id);
+    if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
+
+    const { assignmentType, id } = req.params;
+    const tableMap = { doctor: 'hospital_doctors', pharmacy: 'hospital_pharmacies', lab: 'hospital_labs' };
+    const table = tableMap[assignmentType];
+    if (!table) return res.status(400).json({ error: 'Invalid assignment type' });
+
+    await query(
+      `UPDATE ${table} SET is_active = NOT is_active WHERE id = $1 AND hospital_id = $2`,
+      [id, hospital.id]
+    );
+    res.json({ message: 'Staff assignment toggled' });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;

@@ -2,7 +2,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
-CREATE TYPE user_role AS ENUM ('patient','doctor','hospital','pharmacy','admin');
+CREATE TYPE user_role AS ENUM ('patient','doctor','hospital','pharmacy','lab','staff','admin');
 CREATE TYPE appointment_status AS ENUM ('pending','confirmed','completed','cancelled','no_show');
 CREATE TYPE order_status AS ENUM ('pending','processing','shipped','delivered','cancelled');
 CREATE TYPE notification_type AS ENUM ('alert','appointment','medication','update','invitation','system');
@@ -75,6 +75,7 @@ CREATE TABLE doctors (
     bio TEXT,
     license_number VARCHAR(100) NOT NULL,
     license_verified verification_status DEFAULT 'pending',
+    license_expires_at TIMESTAMPTZ,
     education TEXT,
     fellowship TEXT,
     experience_years INTEGER DEFAULT 0,
@@ -116,6 +117,7 @@ CREATE TABLE hospitals (
     name VARCHAR(255) NOT NULL,
     license_number VARCHAR(100) NOT NULL,
     license_verified verification_status DEFAULT 'pending',
+    license_expires_at TIMESTAMPTZ,
     address TEXT, city VARCHAR(100), country VARCHAR(100),
     phone VARCHAR(20), description TEXT,
     subscription_tier subscription_tier DEFAULT 'basic',
@@ -138,6 +140,7 @@ CREATE TABLE pharmacies (
     name VARCHAR(255) NOT NULL,
     license_number VARCHAR(100) NOT NULL,
     license_verified verification_status DEFAULT 'pending',
+    license_expires_at TIMESTAMPTZ,
     address TEXT, city VARCHAR(100), country VARCHAR(100),
     phone VARCHAR(20),
     delivery_available BOOLEAN DEFAULT true,
@@ -202,6 +205,7 @@ CREATE TABLE referrals (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     from_doctor_id UUID NOT NULL REFERENCES doctors(id),
     to_doctor_id UUID REFERENCES doctors(id),
+    to_lab_id UUID,
     patient_id UUID NOT NULL REFERENCES users(id),
     reason TEXT NOT NULL, urgency VARCHAR(20) DEFAULT 'normal',
     status VARCHAR(20) DEFAULT 'pending',
@@ -412,6 +416,144 @@ CREATE TABLE pharmacy_crm_sales (
     sale_date TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- LABS
+CREATE TYPE lab_order_status AS ENUM ('pending','sample_collected','processing','results_ready','delivered','cancelled');
+CREATE TYPE lab_order_source AS ENUM ('doctor_referral','walk_in');
+
+CREATE TABLE labs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name VARCHAR(255) NOT NULL,
+    license_number VARCHAR(100) NOT NULL,
+    license_verified verification_status DEFAULT 'pending',
+    license_expires_at TIMESTAMPTZ,
+    address TEXT, city VARCHAR(100), country VARCHAR(100),
+    phone VARCHAR(20), description TEXT,
+    available_services TEXT[] DEFAULT '{}',
+    subscription_tier subscription_tier DEFAULT 'basic',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE lab_tests (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    lab_id UUID NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+    test_name VARCHAR(255) NOT NULL,
+    test_code VARCHAR(50),
+    description TEXT,
+    price DECIMAL(10,2) DEFAULT 0,
+    turnaround_hours INTEGER DEFAULT 24,
+    is_available BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE lab_orders (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    patient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    lab_id UUID NOT NULL REFERENCES labs(id),
+    referring_doctor_id UUID REFERENCES doctors(id),
+    order_number VARCHAR(20) UNIQUE NOT NULL,
+    source lab_order_source DEFAULT 'walk_in',
+    status lab_order_status DEFAULT 'pending',
+    notes TEXT,
+    scheduled_date DATE,
+    scheduled_time TIME,
+    total DECIMAL(10,2) DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE lab_order_items (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    order_id UUID NOT NULL REFERENCES lab_orders(id) ON DELETE CASCADE,
+    test_name VARCHAR(255) NOT NULL,
+    test_code VARCHAR(50),
+    unit_price DECIMAL(10,2) DEFAULT 0
+);
+
+CREATE TABLE lab_results (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    order_id UUID NOT NULL REFERENCES lab_orders(id) ON DELETE CASCADE,
+    patient_id UUID NOT NULL REFERENCES users(id),
+    lab_id UUID NOT NULL REFERENCES labs(id),
+    result_date DATE NOT NULL,
+    notes TEXT,
+    file_url TEXT,
+    encryption_key_id VARCHAR(100),
+    iv TEXT,
+    is_released BOOLEAN DEFAULT false,
+    released_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE lab_result_items (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    result_id UUID NOT NULL REFERENCES lab_results(id) ON DELETE CASCADE,
+    test_name VARCHAR(255) NOT NULL,
+    value TEXT,
+    unit VARCHAR(50),
+    reference_range VARCHAR(100),
+    flag VARCHAR(20) DEFAULT 'normal'
+);
+
+CREATE TABLE lab_crm_patients (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    lab_id UUID NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+    patient_name VARCHAR(255) NOT NULL,
+    patient_phone VARCHAR(20), patient_email VARCHAR(255),
+    notes TEXT,
+    app_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- HOSPITAL SUB-ENTITY ASSIGNMENTS
+CREATE TABLE hospital_doctors (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
+    doctor_id UUID NOT NULL REFERENCES doctors(id) ON DELETE CASCADE,
+    assigned_at TIMESTAMPTZ DEFAULT NOW(),
+    is_active BOOLEAN DEFAULT true,
+    UNIQUE(hospital_id, doctor_id)
+);
+
+CREATE TABLE hospital_pharmacies (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
+    pharmacy_id UUID NOT NULL REFERENCES pharmacies(id) ON DELETE CASCADE,
+    assigned_at TIMESTAMPTZ DEFAULT NOW(),
+    is_active BOOLEAN DEFAULT true,
+    UNIQUE(hospital_id, pharmacy_id)
+);
+
+CREATE TABLE hospital_labs (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    hospital_id UUID NOT NULL REFERENCES hospitals(id) ON DELETE CASCADE,
+    lab_id UUID NOT NULL REFERENCES labs(id) ON DELETE CASCADE,
+    assigned_at TIMESTAMPTZ DEFAULT NOW(),
+    is_active BOOLEAN DEFAULT true,
+    UNIQUE(hospital_id, lab_id)
+);
+
+-- GDPR COMPLIANCE
+CREATE TABLE user_consents (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    consent_type VARCHAR(100) NOT NULL,
+    granted BOOLEAN NOT NULL,
+    ip_address INET,
+    user_agent TEXT,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE data_deletion_requests (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id),
+    requested_at TIMESTAMPTZ DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    status VARCHAR(20) DEFAULT 'pending',
+    requested_by_ip INET
+);
+
 -- AUDIT LOGS
 CREATE TABLE audit_logs (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -437,6 +579,24 @@ CREATE INDEX idx_notifications_user ON notifications(user_id);
 CREATE INDEX idx_audit_logs_user ON audit_logs(user_id);
 CREATE INDEX idx_doctors_spec ON doctors(specialization);
 
+-- Lab FK back-reference (labs table must exist before referrals can reference it)
+ALTER TABLE referrals ADD CONSTRAINT fk_referrals_to_lab FOREIGN KEY (to_lab_id) REFERENCES labs(id) ON DELETE SET NULL;
+
+-- New indexes
+CREATE INDEX idx_labs_user ON labs(user_id);
+CREATE INDEX idx_lab_orders_patient ON lab_orders(patient_id);
+CREATE INDEX idx_lab_orders_lab ON lab_orders(lab_id);
+CREATE INDEX idx_lab_orders_status ON lab_orders(status);
+CREATE INDEX idx_lab_results_patient ON lab_results(patient_id);
+CREATE INDEX idx_lab_results_order ON lab_results(order_id);
+CREATE INDEX idx_lab_results_released ON lab_results(is_released);
+CREATE INDEX idx_hospital_doctors_hospital ON hospital_doctors(hospital_id);
+CREATE INDEX idx_hospital_pharmacies_hospital ON hospital_pharmacies(hospital_id);
+CREATE INDEX idx_hospital_labs_hospital ON hospital_labs(hospital_id);
+CREATE INDEX idx_user_consents_user ON user_consents(user_id);
+CREATE INDEX idx_deletion_requests_user ON data_deletion_requests(user_id);
+CREATE INDEX idx_deletion_requests_status ON data_deletion_requests(status);
+
 -- AUTO-UPDATE TRIGGER
 CREATE OR REPLACE FUNCTION update_updated_at()
 RETURNS TRIGGER AS $$ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ LANGUAGE plpgsql;
@@ -444,6 +604,40 @@ RETURNS TRIGGER AS $$ BEGIN NEW.updated_at = NOW(); RETURN NEW; END; $$ LANGUAGE
 CREATE TRIGGER trg_users BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_profiles BEFORE UPDATE ON user_profiles FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_doctors BEFORE UPDATE ON doctors FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+CREATE TRIGGER trg_hospitals BEFORE UPDATE ON hospitals FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+CREATE TRIGGER trg_pharmacies BEFORE UPDATE ON pharmacies FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+CREATE TRIGGER trg_labs BEFORE UPDATE ON labs FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_appointments BEFORE UPDATE ON appointments FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_medications BEFORE UPDATE ON medications FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+CREATE TRIGGER trg_lab_orders BEFORE UPDATE ON lab_orders FOR EACH ROW EXECUTE FUNCTION update_updated_at();
 CREATE TRIGGER trg_schedule BEFORE UPDATE ON schedule_items FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- ENTITY STAFF — staff members belonging to any provider entity (doctor/pharmacy/hospital/lab)
+CREATE TABLE IF NOT EXISTS entity_staff (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    entity_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    staff_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    staff_name VARCHAR(200) NOT NULL,
+    staff_email VARCHAR(255),
+    role_name VARCHAR(100) NOT NULL,
+    permissions JSONB DEFAULT '[]',
+    is_active BOOLEAN DEFAULT true,
+    notes TEXT,
+    created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_entity_staff_entity ON entity_staff(entity_user_id);
+CREATE TRIGGER trg_entity_staff BEFORE UPDATE ON entity_staff FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- PASSWORD RESET TOKENS
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    used_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_prt_token ON password_reset_tokens(token_hash);
+CREATE INDEX IF NOT EXISTS idx_prt_user  ON password_reset_tokens(user_id);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
@@ -32,7 +33,7 @@ class _SchedulePageState extends State<SchedulePage> {
     final l = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(l.t('dailySchedule')), actions: [
-        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () {}),
+        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => context.go('/booking')),
       ]),
       body: Column(children: [
         // Day selector
@@ -64,7 +65,7 @@ class _SchedulePageState extends State<SchedulePage> {
         Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-            ? Center(child: Text('No activities scheduled.', style: TextStyle(color: AppColors.textSecondary)))
+            ? Center(child: Text(l.t('noActivities'), style: TextStyle(color: AppColors.textSecondary)))
             : ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _items.length,
@@ -81,7 +82,10 @@ class _SchedulePageState extends State<SchedulePage> {
   String _weekday(int day) {
     try {
       final d = DateTime(DateTime.now().year, DateTime.now().month, day);
-      return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.weekday % 7];
+      final isAr = Localizations.localeOf(context).languageCode == 'ar';
+      final en = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+      final ar = ['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
+      return (isAr ? ar : en)[d.weekday % 7];
     } catch (_) { return ''; }
   }
 }

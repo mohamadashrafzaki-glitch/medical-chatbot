@@ -1,0 +1,80 @@
+import 'dart:io';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import '../network/api_client.dart';
+
+@pragma('vm:entry-point')
+Future<void> _onBackgroundMessage(RemoteMessage message) async {}
+
+class FcmService {
+  static final _messaging = FirebaseMessaging.instance;
+  static final _localNotifications = FlutterLocalNotificationsPlugin();
+  static const _channelId = 'medime_notifications';
+  static const _channelName = 'MediMe Notifications';
+
+  static Future<void> initialize(ApiClient apiClient) async {
+    try {
+      final settings = await _messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+
+      FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
+
+      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const iosInit = DarwinInitializationSettings();
+      await _localNotifications.initialize(
+        const InitializationSettings(android: androidInit, iOS: iosInit),
+      );
+
+      if (!kIsWeb && Platform.isAndroid) {
+        const channel = AndroidNotificationChannel(
+          _channelId,
+          _channelName,
+          importance: Importance.high,
+        );
+        await _localNotifications
+            .resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>()
+            ?.createNotificationChannel(channel);
+      }
+
+      // Show local notification for foreground messages
+      FirebaseMessaging.onMessage.listen((message) {
+        final notification = message.notification;
+        if (notification == null) return;
+        _localNotifications.show(
+          notification.hashCode,
+          notification.title,
+          notification.body,
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              _channelId,
+              _channelName,
+              importance: Importance.high,
+              priority: Priority.high,
+            ),
+            iOS: const DarwinNotificationDetails(),
+          ),
+        );
+      });
+
+      await _registerToken(apiClient);
+      _messaging.onTokenRefresh.listen((_) => _registerToken(apiClient));
+    } catch (e) {
+      // Graceful degradation if Firebase is not yet configured
+      debugPrint('FCM init skipped: $e');
+    }
+  }
+
+  static Future<void> _registerToken(ApiClient apiClient) async {
+    try {
+      final token = await _messaging.getToken();
+      if (token == null) return;
+      await apiClient.put('/users/fcm-token', data: {'fcmToken': token});
+    } catch (_) {}
+  }
+}

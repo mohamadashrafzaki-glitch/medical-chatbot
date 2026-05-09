@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -21,16 +22,17 @@ class _SummaryPageState extends State<SummaryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('My Summary')),
+      appBar: AppBar(title: Text(l.t('mySummaryTitle'))),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : _summaries.isEmpty
           ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.summarize, size: 64, color: AppColors.textLight),
               const SizedBox(height: 16),
-              const Text('No summaries yet', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+              Text(l.t('noSummaries'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
-              Text('Chat with DoctorBot first, then summaries will appear here.',
+              Text(l.t('chatFirstThenSummary'),
                 style: TextStyle(color: AppColors.textSecondary), textAlign: TextAlign.center),
             ])))
           : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _summaries.length,

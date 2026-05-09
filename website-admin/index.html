@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe - Admin Portal</title>
+  <meta name="description" content="MediMe Administration Portal — restricted access.">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="icon" href="img/logo-icon.svg" type="image/svg+xml">
+  <style>
+    .auth-wrapper { background: linear-gradient(135deg, #ede9fe, #f5f3ff, #fff); }
+    .auth-card h1 { color: var(--secondary); }
+    .restricted-banner {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: #fee2e2; border: 1px solid #fca5a5; border-radius: var(--radius);
+      padding: 14px 16px; margin-bottom: 24px;
+    }
+    .restricted-banner .icon { font-size: 20px; line-height: 1; flex-shrink: 0; margin-top: 1px; }
+    .restricted-banner .text { font-size: 13px; color: #7f1d1d; line-height: 1.6; }
+    .restricted-banner .text strong { display: block; margin-bottom: 2px; font-size: 14px; }
+    .btn-admin { background: var(--secondary); }
+    .btn-admin:hover { background: #6d28d9; }
+  </style>
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <div style="text-align:center;margin-bottom:4px">
+        <img src="img/logo.svg" alt="MediMe" style="height:90px;display:inline-block">
+      </div>
+      <p class="subtitle">Administration Portal</p>
+
+      <div class="restricted-banner">
+        <div class="icon">🔒</div>
+        <div class="text">
+          <strong>Restricted Access</strong>
+          This portal is for authorized MediMe administrators only.
+          Unauthorized access attempts are logged and monitored.
+        </div>
+      </div>
+
+      <div id="error-banner" style="display:none;background:#fee2e2;border:1px solid #fca5a5;border-radius:var(--radius);padding:12px 16px;margin-bottom:16px;font-size:13px;color:#7f1d1d;text-align:center"></div>
+
+      <h2>Admin Sign In</h2>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" placeholder="admin@medime.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;" autocomplete="current-password">
+      </div>
+      <div style="text-align:right;margin-top:-8px;margin-bottom:16px">
+        <a href="forgot-password.html" style="font-size:13px;color:var(--secondary)">Forgot password?</a>
+      </div>
+      <button class="btn btn-secondary btn-block btn-admin" id="login-btn" onclick="handleAdminLogin()">
+        Sign In to Admin Portal
+      </button>
+
+      <p style="text-align:center;margin-top:20px;font-size:12px;color:var(--text-secondary);line-height:1.6">
+        This system is for authorized personnel only.<br>
+        All activity is logged and subject to audit.
+      </p>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    // If already logged in as admin, go straight to dashboard
+    if (api.isLoggedIn()) {
+      const u = api.getUser();
+      if (u && u.role === 'admin') {
+        window.location.href = 'dashboard/admin.html';
+      } else if (u) {
+        // Logged in as non-admin — clear session
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('user');
+      }
+    }
+
+    document.getElementById('password').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleAdminLogin();
+    });
+
+    function showError(msg) {
+      const el = document.getElementById('error-banner');
+      el.textContent = msg;
+      el.style.display = '';
+    }
+
+    async function handleAdminLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      document.getElementById('error-banner').style.display = 'none';
+
+      if (!email || !password) {
+        showError('Please enter your email and password.');
+        return;
+      }
+
+      const btn = document.getElementById('login-btn');
+      btn.textContent = 'Signing in…';
+      btn.disabled = true;
+
+      try {
+        const data = await api.login(email, password);
+        const role = data.user && data.user.role;
+
+        if (role !== 'admin') {
+          // Not an admin — immediately clear session
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user');
+          api.token = null;
+          api.refreshToken = null;
+          showError('Access denied. This portal is for administrators only.');
+          btn.textContent = 'Sign In to Admin Portal';
+          btn.disabled = false;
+          return;
+        }
+
+        // Valid admin — redirect to dashboard
+        window.location.href = 'dashboard/admin.html';
+
+      } catch (e) {
+        showError(e.message || 'Login failed. Please check your credentials.');
+        btn.textContent = 'Sign In to Admin Portal';
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe - Admin Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="icon" href="../img/logo-icon.svg" type="image/svg+xml">
+  <style>
+    .modal-wide { max-width: 800px; width: 96vw; max-height: 90vh; overflow-y: auto; }
+    .profile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .profile-field { display: flex; flex-direction: column; gap: 4px; }
+    .profile-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-secondary); letter-spacing: .5px; }
+    .profile-field span { font-size: 14px; color: var(--text); }
+    .ptabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .ptab { padding: 7px 14px; border-radius: 6px 6px 0 0; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-secondary); border: none; background: none; }
+    .ptab.active { color: var(--secondary); background: rgba(139,92,246,.08); }
+    .staff-perm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .staff-perm-grid label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+    .perm-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: var(--bg); color: var(--secondary); margin: 2px; }
+  </style>
+</head>
+<body>
+
+<!-- ===== PATIENT EDIT MODAL ===== -->
+<div class="modal-overlay" id="patient-edit-modal">
+  <div class="modal modal-wide" style="max-width:560px">
+    <h3>Edit Patient Profile</h3>
+    <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin-bottom:12px">Basic Info</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>First Name</label><input id="pe-first" placeholder="First name"></div>
+      <div class="form-group"><label>Last Name</label><input id="pe-last" placeholder="Last name"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>Phone</label><input id="pe-phone" placeholder="+1 234 567 8900"></div>
+      <div class="form-group"><label>Date of Birth</label><input type="date" id="pe-dob"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+      <div class="form-group"><label>Gender</label>
+        <select id="pe-gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select>
+      </div>
+      <div class="form-group"><label>Blood Type</label>
+        <select id="pe-blood"><option value="">—</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select>
+      </div>
+      <div class="form-group"><label>City</label><input id="pe-city" placeholder="City"></div>
+    </div>
+    <div class="form-group"><label>Country</label><input id="pe-country" placeholder="Country"></div>
+    <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin:16px 0 12px">Medical Information</p>
+    <div class="form-group">
+      <label>Allergies</label>
+      <textarea id="pe-allergies" placeholder="e.g. Penicillin, Peanuts, Latex…" style="height:80px;resize:vertical"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Chronic Diseases</label>
+      <textarea id="pe-chronic" placeholder="e.g. Type 2 Diabetes, Hypertension, Asthma…" style="height:80px;resize:vertical"></textarea>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:8px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('patient-edit-modal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitPatientEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CREATE USER MODAL ===== -->
+<div class="modal-overlay" id="create-user-modal">
+  <div class="modal modal-wide" style="max-width:640px">
+    <h3>Create Account</h3>
+
+    <!-- Role selector -->
+    <div class="form-group">
+      <label>Role</label>
+      <select id="cu-role" onchange="updateCreateUserFields()">
+        <option value="doctor">Doctor</option>
+        <option value="pharmacy">Pharmacy</option>
+        <option value="hospital">Hospital / Clinic</option>
+        <option value="lab">Lab / Diagnostic Center</option>
+        <option value="admin" id="cu-admin-option" style="display:none">Admin</option>
+      </select>
+    </div>
+
+    <!-- Common: Account Details -->
+    <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin:16px 0 10px">Account Details</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group"><label>First Name <span style="color:var(--danger)">*</span></label><input id="cu-first" placeholder="First name"></div>
+      <div class="form-group"><label>Last Name <span style="color:var(--danger)">*</span></label><input id="cu-last" placeholder="Last name"></div>
+    </div>
+    <div class="form-group"><label>Email <span style="color:var(--danger)">*</span></label><input type="email" id="cu-email" placeholder="user@example.com"></div>
+    <div class="form-group"><label>Phone <span style="color:var(--text-secondary);font-weight:400;font-size:11px">(optional)</span></label><input id="cu-phone" placeholder="+1 234 567 8900"></div>
+    <p style="font-size:12px;color:var(--text-secondary);background:#f8fafc;border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:4px">
+      🔒 A secure password is generated automatically and sent only to the user's email.
+    </p>
+
+    <!-- Dynamic entity-specific fields -->
+    <div id="cu-extra-fields"></div>
+
+    <p style="font-size:12px;color:var(--text-secondary);margin:16px 0 16px">
+      A welcome email with login credentials will be sent to the user automatically.
+    </p>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('create-user-modal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitCreateUser()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STAFF CREDENTIALS MODAL ===== -->
+<div class="modal-overlay" id="creds-modal">
+  <div class="modal">
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="width:56px;height:56px;border-radius:50%;background:#d1fae5;display:inline-flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:12px">✓</div>
+      <h3 style="margin:0;color:#065f46">Staff Account Created</h3>
+      <p style="color:var(--text-secondary);font-size:13px;margin-top:6px">Share these one-time credentials with the staff member. The password cannot be retrieved later.</p>
+    </div>
+    <div style="background:#f8fafc;border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-family:monospace">
+      <div style="margin-bottom:10px">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-secondary);letter-spacing:.5px">Email</span>
+        <div style="font-size:15px;margin-top:3px;color:var(--text)" id="creds-email">—</div>
+      </div>
+      <div>
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-secondary);letter-spacing:.5px">Temporary Password</span>
+        <div style="font-size:18px;margin-top:3px;color:var(--secondary);font-weight:700;letter-spacing:2px" id="creds-password">—</div>
+      </div>
+    </div>
+    <p style="font-size:12px;color:#b45309;background:#fef3c7;border-radius:var(--radius);padding:10px 12px;margin-top:12px">
+      Staff should change their password on first login. This dialog will not show the password again.
+    </p>
+    <div style="margin-top:16px;display:flex;gap:8px">
+      <button class="btn btn-outline" style="flex:1" onclick="copyCredentials()">📋 Copy</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="closeModal('creds-modal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== EDIT APPOINTMENT MODAL ===== -->
+<div class="modal-overlay" id="appt-edit-modal">
+  <div class="modal">
+    <h3>Edit Appointment</h3>
+    <input type="hidden" id="appt-edit-id">
+    <div class="form-group">
+      <label>Status</label>
+      <select id="appt-edit-status">
+        <option value="confirmed">Confirmed</option>
+        <option value="completed">Completed</option>
+        <option value="pending">Pending</option>
+        <option value="cancelled">Cancelled</option>
+        <option value="no_show">No Show</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="appt-edit-date">
+    </div>
+    <div class="form-group">
+      <label>Time</label>
+      <input type="time" id="appt-edit-time">
+    </div>
+    <div class="form-group">
+      <label>Type</label>
+      <input type="text" id="appt-edit-type" placeholder="e.g. Consultation, Follow-up">
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="appt-edit-notes" rows="3" placeholder="Optional notes"></textarea>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('appt-edit-modal')">Cancel</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="submitEditAppointment()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LICENSE MANAGE MODAL ===== -->
+<div class="modal-overlay" id="license-modal">
+  <div class="modal">
+    <h3>Manage License</h3>
+    <input type="hidden" id="lic-user-id">
+    <input type="hidden" id="lic-entity-type">
+    <div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">Entity: <strong id="lic-entity-label">—</strong></div>
+    <div class="form-group">
+      <label>Verification Status</label>
+      <select id="lic-status">
+        <option value="pending">Pending</option>
+        <option value="verified">Verified</option>
+        <option value="rejected">Rejected</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>License Expiry Date (optional)</label>
+      <input type="date" id="lic-expiry">
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('license-modal')">Cancel</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="submitLicenseUpdate()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SUBSCRIPTION MODAL ===== -->
+<div class="modal-overlay" id="sub-modal">
+  <div class="modal">
+    <h3>Activate / Upgrade Subscription</h3>
+    <input type="hidden" id="sub-user-id">
+    <div style="margin-bottom:12px;font-size:13px;color:var(--text-secondary)">User: <strong id="sub-user-email">—</strong></div>
+    <div class="form-group">
+      <label>Tier</label>
+      <select id="sub-tier"><option value="basic">Basic</option><option value="premium">Premium</option></select>
+    </div>
+    <div class="form-group">
+      <label>Monthly Price ($)</label>
+      <input type="number" id="sub-price" placeholder="e.g. 49.99" step="0.01" min="0">
+    </div>
+    <div class="form-group">
+      <label>Features</label>
+      <div class="check-list">
+        <label><input type="checkbox" id="feat-receive" value="receive_requests"> Receive Requests</label>
+        <label><input type="checkbox" id="feat-inventory" value="inventory_management"> Inventory Management</label>
+        <label><input type="checkbox" id="feat-crm" value="crm"> CRM</label>
+        <label><input type="checkbox" id="feat-analytics" value="analytics"> Analytics</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Expiry Date (optional)</label>
+      <input type="date" id="sub-expiry">
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('sub-modal')">Cancel</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="submitSubscription()">Activate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== STAFF MODAL ===== -->
+<div class="modal-overlay" id="staff-modal">
+  <div class="modal">
+    <h3 id="staff-modal-title">Add Staff Member</h3>
+    <input type="hidden" id="staff-entity-user-id">
+    <input type="hidden" id="staff-id">
+    <div class="form-group">
+      <label>Full Name *</label>
+      <input type="text" id="staff-name" placeholder="e.g. Ahmed Hassan">
+    </div>
+    <div class="form-group">
+      <label>Email <span id="staff-email-hint" style="color:var(--error);font-size:11px">* Required (creates login account)</span></label>
+      <input type="email" id="staff-email" placeholder="staff@example.com">
+    </div>
+    <div class="form-group">
+      <label>Role / Position *</label>
+      <input type="text" id="staff-role" placeholder="e.g. Receptionist, Nurse, Pharmacist, Cashier">
+    </div>
+    <div class="form-group">
+      <label>Access Permissions</label>
+      <div class="staff-perm-grid">
+        <label><input type="checkbox" class="staff-perm" value="view_appointments"> View Appointments</label>
+        <label><input type="checkbox" class="staff-perm" value="manage_schedule"> Manage Schedule</label>
+        <label><input type="checkbox" class="staff-perm" value="manage_patients"> Manage Patients</label>
+        <label><input type="checkbox" class="staff-perm" value="manage_inventory"> Manage Inventory</label>
+        <label><input type="checkbox" class="staff-perm" value="process_orders"> Process Orders</label>
+        <label><input type="checkbox" class="staff-perm" value="view_reports"> View Reports</label>
+        <label><input type="checkbox" class="staff-perm" value="billing"> Billing & Payments</label>
+        <label><input type="checkbox" class="staff-perm" value="full_access"> Full Access (All)</label>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Notes</label>
+      <textarea id="staff-notes" rows="2" placeholder="Optional notes (shift, department, etc.)"></textarea>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:16px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeModal('staff-modal')">Cancel</button>
+      <button class="btn btn-secondary" style="flex:1" onclick="saveStaff()">Save Staff</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROFILE MODAL ===== -->
+<div class="modal-overlay" id="profile-modal">
+  <div class="modal modal-wide">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 id="profile-modal-title">Entity Profile</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('profile-modal')">✕ Close</button>
+    </div>
+    <div class="ptabs" id="profile-tabs">
+      <button class="ptab active" data-ptab="info" onclick="switchPTab('info')">ℹ️ Info</button>
+      <button class="ptab" data-ptab="entity" onclick="switchPTab('entity')">🏷️ Entity</button>
+      <button class="ptab" data-ptab="subscription" onclick="switchPTab('subscription')">💰 Subscription</button>
+      <button class="ptab" data-ptab="appointments" onclick="switchPTab('appointments')">📅 Appointments</button>
+      <button class="ptab" data-ptab="staff" onclick="switchPTab('staff')">👥 Staff</button>
+    </div>
+    <div id="ptab-info"></div>
+    <div id="ptab-entity" style="display:none"></div>
+    <div id="ptab-subscription" style="display:none"></div>
+    <div id="ptab-appointments" style="display:none"></div>
+    <div id="ptab-staff" style="display:none"></div>
+  </div>
+</div>
+
+<div class="dashboard">
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar">
+    <div class="logo" style="line-height:1">
+      <img src="../img/logo.svg" alt="MediMe" style="height:52px;display:block">
+      <span style="font-size:11px;font-weight:700;color:var(--secondary);text-transform:uppercase;letter-spacing:.08em;margin-top:2px;display:block">Admin Portal</span>
+    </div>
+    <span class="role-badge" style="background:var(--secondary)">ADMIN</span>
+    <div style="padding:10px 20px 14px;border-bottom:1px solid var(--border)">
+      <div id="sidebar-name" style="font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">—</div>
+      <div id="sidebar-email" style="font-size:11px;color:var(--text-secondary);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+    </div>
+    <nav>
+      <a href="#" class="active" data-tab="analytics">📊 Analytics</a>
+      <a href="#" data-tab="users">👥 Users</a>
+      <a href="#" data-tab="appointments">📅 Appointments</a>
+      <a href="#" data-tab="subscriptions">💰 Subscriptions</a>
+      <a href="#" data-tab="labs">🔬 Labs</a>
+      <a href="#" data-tab="licenses">✅ Licenses</a>
+      <a href="#" data-tab="gdpr">🗑️ GDPR Requests</a>
+      <a href="#" data-tab="audit">📋 Audit Logs</a>
+      <a href="#" data-tab="account">👤 My Account</a>
+      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main-content">
+
+    <!-- ===== ANALYTICS TAB ===== -->
+    <div id="tab-analytics" class="tab-content">
+      <h2 style="margin-bottom:20px">Platform Analytics</h2>
+      <div class="stats-grid" id="analytics-stats">
+        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">👤</div><div><div class="value" id="stat-patients">—</div><div class="label">Patients</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">🩺</div><div><div class="value" id="stat-doctors">—</div><div class="label">Doctors</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fce7f3">💊</div><div><div class="value" id="stat-pharmacies">—</div><div class="label">Pharmacies</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">🔬</div><div><div class="value" id="stat-labs">—</div><div class="label">Labs</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#ede9fe">🏥</div><div><div class="value" id="stat-hospitals">—</div><div class="label">Hospitals</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">📅</div><div><div class="value" id="stat-appointments">—</div><div class="label">Total Appointments</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fce7f3">💰</div><div><div class="value" id="stat-revenue">—</div><div class="label">Total Revenue</div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Summary</h3></div>
+        <div id="analytics-summary" style="color:var(--text-secondary);padding:20px 0;text-align:center">Loading analytics…</div>
+      </div>
+    </div>
+
+    <!-- ===== USERS TAB ===== -->
+    <div id="tab-users" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <h2>User Management</h2>
+        <button class="btn btn-primary btn-sm" onclick="openCreateUserModal()">+ Create Account</button>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="user-search" placeholder="Search by name or email…" onkeydown="if(event.key==='Enter')searchUsers()">
+        <select id="user-role-filter">
+          <option value="">All Roles</option>
+          <option value="patient">Patient</option>
+          <option value="doctor">Doctor</option>
+          <option value="pharmacy">Pharmacy</option>
+          <option value="lab">Lab</option>
+          <option value="hospital">Hospital</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" onclick="searchUsers()">Search</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email / Name</th>
+                <th>Role</th>
+                <th>License</th>
+                <th>Verified</th>
+                <th>Subscription</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="users-pagination"></div>
+      </div>
+    </div>
+
+    <!-- ===== APPOINTMENTS TAB ===== -->
+    <div id="tab-appointments" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>All Appointments</h2></div>
+      <div class="search-bar">
+        <select id="appt-status-filter">
+          <option value="">All Statuses</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="completed">Completed</option>
+          <option value="pending">Pending</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="no_show">No Show</option>
+        </select>
+        <input type="date" id="appt-from">
+        <input type="date" id="appt-to">
+        <button class="btn btn-secondary btn-sm" onclick="loadAppointments(1)">Filter</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Confirmation</th>
+                <th>Patient</th>
+                <th>Doctor</th>
+                <th>Specialty</th>
+                <th>Date / Time</th>
+                <th>Type</th>
+                <th>Fee</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="appts-tbody">
+              <tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="appts-pagination"></div>
+      </div>
+    </div>
+
+    <!-- ===== SUBSCRIPTIONS TAB ===== -->
+    <div id="tab-subscriptions" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>Subscriptions</h2></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>User Email</th><th>Role</th><th>Tier</th><th>Price/mo</th><th>Started</th><th>Expires</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="subs-tbody">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LABS TAB ===== -->
+    <div id="tab-labs" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>Labs</h2></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Lab Name</th><th>City</th><th>License #</th><th>Verified</th><th>Subscription</th><th>Active</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="labs-tbody">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== LICENSES TAB ===== -->
+    <div id="tab-licenses" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>License Verifications</h2></div>
+      <div class="tabs" id="license-filter-tabs">
+        <span class="tab active" data-entity="doctors">Doctors</span>
+        <span class="tab" data-entity="hospitals">Hospitals</span>
+        <span class="tab" data-entity="pharmacies">Pharmacies</span>
+        <span class="tab" data-entity="labs">Labs</span>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Name / Email</th><th>Entity Type</th><th>License #</th><th>Status</th><th>Expires</th><th>Subscription</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="licenses-tbody">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== GDPR REQUESTS TAB ===== -->
+    <div id="tab-gdpr" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>GDPR Deletion Requests</h2></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Email</th><th>Requested At</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="gdpr-tbody">
+              <tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== AUDIT LOGS TAB ===== -->
+    <div id="tab-audit" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>Audit Logs</h2></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Time</th><th>User Email</th><th>Action</th><th>Resource Type</th><th>Resource ID</th><th>IP Address</th></tr>
+            </thead>
+            <tbody id="audit-tbody">
+              <tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="audit-pagination"></div>
+      </div>
+    </div>
+
+    <!-- MY ACCOUNT TAB -->
+    <div id="tab-account" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>My Account</h2></div>
+
+      <div class="card" style="max-width:560px;margin-bottom:16px">
+        <h3 style="font-size:15px;color:var(--text-secondary);margin-bottom:20px">Personal Information</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="form-group" style="margin:0">
+            <label>First Name</label>
+            <input type="text" id="acct-first" placeholder="First name">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label>Last Name</label>
+            <input type="text" id="acct-last" placeholder="Last name">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Phone</label>
+          <input type="tel" id="acct-phone" placeholder="+1 555 000 0000">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="acct-email" placeholder="Email" disabled style="opacity:0.6;cursor:not-allowed">
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <input type="text" value="Administrator" disabled style="opacity:0.6;cursor:not-allowed">
+        </div>
+        <button class="btn btn-secondary" onclick="saveMyAccount()" style="background:var(--secondary)">Save Changes</button>
+      </div>
+
+      <div class="card" style="max-width:560px">
+        <h3 style="font-size:15px;color:var(--text-secondary);margin-bottom:20px">Change Password</h3>
+        <div class="form-group">
+          <label>Current Password</label>
+          <input type="password" id="pw-current" placeholder="Enter current password">
+        </div>
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="pw-new" placeholder="Minimum 8 characters">
+        </div>
+        <div class="form-group">
+          <label>Confirm New Password</label>
+          <input type="password" id="pw-confirm" placeholder="Repeat new password">
+        </div>
+        <button class="btn btn-secondary" onclick="changePassword()" style="background:var(--secondary)">Update Password</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  // ===== ROLE GUARD =====
+  if (!api.isLoggedIn()) window.location.href = '../index.html';
+  const _user = api.getUser();
+  if (_user && _user.role !== 'admin') { api.logout(); window.location.href = '../index.html'; }
+
+  // ===== STATE =====
+  let usersPage = 1, auditPage = 1, apptsPage = 1;
+  const PAGE_SIZE = 20;
+  let currentLicenseEntity = 'doctors';
+  let currentTab = 'analytics';
+  let _profileUserId = null, _profileRole = null, _profileData = null;
+  let _refreshTimer = null;
+
+  // ===== INIT =====
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshCurrentTab();
+    loadUserSidebar();
+    startAutoRefresh();
+    document.querySelectorAll('.sidebar nav a[data-tab]').forEach(link => {
+      link.addEventListener('click', e => { e.preventDefault(); switchTab(link.dataset.tab); });
+    });
+    document.querySelectorAll('#license-filter-tabs .tab').forEach(t => {
+      t.addEventListener('click', () => {
+        document.querySelectorAll('#license-filter-tabs .tab').forEach(x => x.classList.remove('active'));
+        t.classList.add('active');
+        currentLicenseEntity = t.dataset.entity;
+        loadLicenses(currentLicenseEntity);
+      });
+    });
+  });
+
+  // ===== TAB SWITCHING =====
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
+    document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+    const el = document.getElementById('tab-' + tab);
+    if (el) el.style.display = '';
+    refreshCurrentTab();
+    startAutoRefresh();
+  }
+
+  function refreshCurrentTab() {
+    if (currentTab === 'analytics')     loadAnalytics();
+    else if (currentTab === 'users')         loadUsers();
+    else if (currentTab === 'appointments')  loadAppointments();
+    else if (currentTab === 'subscriptions') loadSubscriptions();
+    else if (currentTab === 'labs')          loadLabs();
+    else if (currentTab === 'licenses')      loadLicenses(currentLicenseEntity);
+    else if (currentTab === 'gdpr')          loadGDPR();
+    else if (currentTab === 'audit')         loadAuditLogs();
+    else if (currentTab === 'account')       loadMyAccount();
+  }
+
+  function startAutoRefresh() {
+    if (_refreshTimer) clearInterval(_refreshTimer);
+    _refreshTimer = setInterval(refreshCurrentTab, 30000);
+  }
+
+  // ===== MY ACCOUNT =====
+  async function loadUserSidebar() {
+    try {
+      const data = await api.get('/users/profile');
+      const name = [data.first_name, data.last_name].filter(Boolean).join(' ') || data.email;
+      const el = document.getElementById('sidebar-name');
+      if (el) el.textContent = name;
+      const elE = document.getElementById('sidebar-email');
+      if (elE) elE.textContent = data.email || '';
+    } catch (_) {}
+  }
+
+  async function loadMyAccount() {
+    try {
+      const data = await api.get('/users/profile');
+      document.getElementById('acct-first').value = data.first_name || '';
+      document.getElementById('acct-last').value = data.last_name || '';
+      document.getElementById('acct-phone').value = data.phone || '';
+      document.getElementById('acct-email').value = data.email || '';
+    } catch (e) { showToast('Failed to load account', 'error'); }
+  }
+
+  async function saveMyAccount() {
+    try {
+      await api.put('/users/profile', {
+        firstName: document.getElementById('acct-first').value,
+        lastName: document.getElementById('acct-last').value,
+        phone: document.getElementById('acct-phone').value,
+      });
+      showToast('Account updated');
+      loadUserSidebar();
+    } catch (e) { showToast(e.message || 'Failed to save', 'error'); }
+  }
+
+  async function changePassword() {
+    const current = document.getElementById('pw-current').value;
+    const newPw = document.getElementById('pw-new').value;
+    const confirm = document.getElementById('pw-confirm').value;
+    if (!current || !newPw || !confirm) { showToast('Please fill all password fields', 'error'); return; }
+    if (newPw.length < 8) { showToast('New password must be at least 8 characters', 'error'); return; }
+    if (newPw !== confirm) { showToast('Passwords do not match', 'error'); return; }
+    try {
+      await api.put('/users/change-password', { currentPassword: current, newPassword: newPw });
+      showToast('Password updated successfully');
+      document.getElementById('pw-current').value = '';
+      document.getElementById('pw-new').value = '';
+      document.getElementById('pw-confirm').value = '';
+    } catch (e) { showToast(e.message || 'Failed to update password', 'error'); }
+  }
+
+  // ===== ANALYTICS =====
+  async function loadAnalytics() {
+    try {
+      const data = await api.get('/admin/analytics');
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val != null ? val : '—'; };
+      const usersRaw = data.users || [];
+      const users = {};
+      usersRaw.forEach(r => { users[r.role] = parseInt(r.count) || 0; });
+      const apptRaw = data.appointments || [];
+      const totalAppts = apptRaw.reduce((s, r) => s + (parseInt(r.count) || 0), 0);
+      set('stat-patients',    users.patient   || 0);
+      set('stat-doctors',     users.doctor    || 0);
+      set('stat-pharmacies',  users.pharmacy  || 0);
+      set('stat-labs',        users.lab       || 0);
+      set('stat-hospitals',   users.hospital  || 0);
+      set('stat-appointments', totalAppts);
+      const rev = data.total_revenue || data.totalRevenue;
+      set('stat-revenue', rev != null ? '$' + Number(rev).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}) : '$0.00');
+      document.getElementById('analytics-summary').innerHTML =
+        `<div style="color:var(--text);font-size:14px;text-align:left;max-width:600px">
+          <p>Platform data as of <strong>${new Date().toLocaleString()}</strong>.</p>
+          <p style="color:var(--text-secondary);font-size:13px;margin-top:8px">Use sidebar tabs to manage users, appointments, subscriptions, lab verifications, license reviews, GDPR requests, and audit logs.</p>
+        </div>`;
+    } catch (e) {
+      document.getElementById('analytics-summary').innerHTML = `<p style="color:var(--error)">Failed to load analytics: ${escHtml(e.message)}</p>`;
+    }
+  }
+
+  // ===== USERS =====
+  async function loadUsers(page) {
+    if (page) usersPage = page;
+    const search = document.getElementById('user-search').value.trim();
+    const role = document.getElementById('user-role-filter').value;
+    let url = `/admin/users?page=${usersPage}&limit=${PAGE_SIZE}`;
+    if (role) url += `&role=${encodeURIComponent(role)}`;
+    if (search) url += `&search=${encodeURIComponent(search)}`;
+    const tbody = document.getElementById('users-tbody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get(url);
+      const users = Array.isArray(data) ? data : (data.users || []);
+      const total = data.total || users.length;
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">No users found.</td></tr>';
+        document.getElementById('users-pagination').innerHTML = '';
+        return;
+      }
+      tbody.innerHTML = users.map(u => {
+        const isActive = u.is_active !== false;
+        const name = [u.first_name || u.firstName, u.last_name || u.lastName].filter(Boolean).join(' ') || '—';
+        const licenseNum = u.license_number || '—';
+        const verStatus = u.verification_status || (u.license_number ? 'pending' : '—');
+        const tier = u.subscription_tier || 'basic';
+        return `<tr>
+          <td>
+            <div style="font-weight:500">${escHtml(u.email || '—')}</div>
+            <div style="font-size:12px;color:var(--text-secondary)">${escHtml(name)}</div>
+          </td>
+          <td>${roleBadge(u.role)}</td>
+          <td style="font-family:monospace;font-size:12px">${escHtml(licenseNum)}</td>
+          <td>${u.license_number ? verificationBadge(verStatus) : '<span style="color:var(--text-secondary);font-size:12px">N/A</span>'}</td>
+          <td>${u.role === 'admin' ? '<span style="color:var(--text-secondary);font-size:12px">N/A</span>' : tierBadge(tier)}</td>
+          <td>${isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn btn-sm" style="background:var(--secondary);color:#fff;border:none"
+              onclick="openProfile('${escHtml(u.id)}', '${escHtml(u.email || '')}', '${escHtml(u.role || '')}')">Profile</button>
+            ${u.role !== 'admin' ? `<button class="btn btn-sm btn-secondary"
+              onclick="openSubModal('${escHtml(u.id)}', '${escHtml(u.email || '')}', '${tier}')">Sub</button>` : ''}
+            <button class="btn btn-sm ${isActive ? 'btn-danger' : 'btn-success'}"
+              onclick="toggleUserActive('${escHtml(u.id)}', ${isActive})">${isActive ? 'Deact.' : 'Activate'}</button>
+            <button class="btn btn-sm" style="background:#111;color:#fff;border:none"
+              onclick="deleteUser('${escHtml(u.id)}', '${escHtml(u.email || '')}')">Delete</button>
+          </td>
+        </tr>`;
+      }).join('');
+      renderPagination('users-pagination', usersPage, Math.ceil(total / PAGE_SIZE), (p) => loadUsers(p));
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function searchUsers() { usersPage = 1; loadUsers(); }
+
+  const OPT = '<span style="color:var(--text-secondary);font-weight:400;font-size:11px">(optional)</span>';
+  const REQ = '<span style="color:var(--danger)">*</span>';
+
+  function g(id) { return document.getElementById(id)?.value?.trim() || null; }
+  function gb(id) { const el = document.getElementById(id); return el ? el.checked : true; }
+
+  function openCreateUserModal() {
+    ['cu-first','cu-last','cu-email','cu-phone'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('cu-role').value = 'doctor';
+    const isSuperAdmin = _user?.email === 'moussa03mohamed@gmail.com';
+    document.getElementById('cu-admin-option').style.display = isSuperAdmin ? '' : 'none';
+    updateCreateUserFields();
+    document.getElementById('create-user-modal').classList.add('show');
+  }
+
+  function updateCreateUserFields() {
+    const role = document.getElementById('cu-role').value;
+    const el = document.getElementById('cu-extra-fields');
+    const sep = (label) => `<p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin:16px 0 10px">${label}</p>`;
+    const grid2 = (...fields) => `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${fields.join('')}</div>`;
+    const field = (id, label, placeholder, type='text', req=false) =>
+      `<div class="form-group"><label>${label} ${req ? REQ : OPT}</label><input id="${id}" type="${type}" placeholder="${placeholder}"></div>`;
+
+    if (role === 'doctor') {
+      el.innerHTML = sep('Professional Details') +
+        grid2(`<div class="form-group"><label>Specialization <span style="color:var(--danger)">*</span></label><select id="cu-spec">
+                <optgroup label="Primary Care">
+                  <option value="General Practice">General Practice (GP)</option>
+                  <option value="Family Medicine">Family Medicine</option>
+                  <option value="Internal Medicine">Internal Medicine</option>
+                  <option value="Emergency Medicine">Emergency Medicine</option>
+                </optgroup>
+                <optgroup label="Medicine Specialties">
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Dermatology">Dermatology</option>
+                  <option value="Endocrinology">Endocrinology</option>
+                  <option value="Gastroenterology">Gastroenterology</option>
+                  <option value="Hematology">Hematology</option>
+                  <option value="Infectious Disease">Infectious Disease</option>
+                  <option value="Nephrology">Nephrology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Oncology">Oncology</option>
+                  <option value="Pulmonology">Pulmonology</option>
+                  <option value="Rheumatology">Rheumatology</option>
+                  <option value="Allergy &amp; Immunology">Allergy &amp; Immunology</option>
+                  <option value="Geriatrics">Geriatrics</option>
+                  <option value="Pain Management">Pain Management</option>
+                  <option value="Palliative Care">Palliative Care</option>
+                </optgroup>
+                <optgroup label="Surgery">
+                  <option value="General Surgery">General Surgery</option>
+                  <option value="Cardiothoracic Surgery">Cardiothoracic Surgery</option>
+                  <option value="Neurosurgery">Neurosurgery</option>
+                  <option value="Orthopedic Surgery">Orthopedic Surgery</option>
+                  <option value="Plastic Surgery">Plastic Surgery</option>
+                  <option value="Vascular Surgery">Vascular Surgery</option>
+                  <option value="Oral &amp; Maxillofacial Surgery">Oral &amp; Maxillofacial Surgery</option>
+                  <option value="Pediatric Surgery">Pediatric Surgery</option>
+                  <option value="Urology">Urology</option>
+                </optgroup>
+                <optgroup label="Women &amp; Children">
+                  <option value="Obstetrics &amp; Gynecology">Obstetrics &amp; Gynecology</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                  <option value="Neonatology">Neonatology</option>
+                </optgroup>
+                <optgroup label="Diagnostics &amp; Support">
+                  <option value="Radiology">Radiology</option>
+                  <option value="Pathology">Pathology</option>
+                  <option value="Anesthesiology">Anesthesiology</option>
+                  <option value="Critical Care">Critical Care / ICU</option>
+                  <option value="Nuclear Medicine">Nuclear Medicine</option>
+                </optgroup>
+                <optgroup label="Sensory &amp; Head">
+                  <option value="Ophthalmology">Ophthalmology</option>
+                  <option value="Otolaryngology">Otolaryngology (ENT)</option>
+                  <option value="Dentistry">Dentistry</option>
+                </optgroup>
+                <optgroup label="Mental Health &amp; Rehab">
+                  <option value="Psychiatry">Psychiatry</option>
+                  <option value="Psychology">Psychology</option>
+                  <option value="Physical Medicine &amp; Rehabilitation">Physical Medicine &amp; Rehabilitation</option>
+                  <option value="Sports Medicine">Sports Medicine</option>
+                  <option value="Occupational Medicine">Occupational Medicine</option>
+                </optgroup>
+                <optgroup label="Allied Health">
+                  <option value="Nutrition &amp; Dietetics">Nutrition &amp; Dietetics</option>
+                  <option value="Physiotherapy">Physiotherapy</option>
+                </optgroup>
+              </select></div>`,
+              field('cu-license','License Number', 'Registration number', 'text', true)) +
+        grid2(field('cu-license-exp', 'License Expiry', '', 'date'),
+              field('cu-exp-years', 'Experience (years)', '0')) +
+        grid2(field('cu-price', 'Consultation Price', '0.00'),
+              `<div class="form-group"><label>Currency</label><select id="cu-currency">
+                <option value="USD">USD — US Dollar</option>
+                <option value="EUR">EUR — Euro</option>
+                <option value="GBP">GBP — British Pound</option>
+                <option value="EGP">EGP — Egyptian Pound</option>
+                <option value="AED">AED — UAE Dirham</option>
+                <option value="SAR">SAR — Saudi Riyal</option>
+                <option value="KWD">KWD — Kuwaiti Dinar</option>
+                <option value="QAR">QAR — Qatari Riyal</option>
+                <option value="BHD">BHD — Bahraini Dinar</option>
+                <option value="OMR">OMR — Omani Rial</option>
+                <option value="JOD">JOD — Jordanian Dinar</option>
+                <option value="LBP">LBP — Lebanese Pound</option>
+                <option value="MAD">MAD — Moroccan Dirham</option>
+                <option value="TND">TND — Tunisian Dinar</option>
+                <option value="CAD">CAD — Canadian Dollar</option>
+                <option value="AUD">AUD — Australian Dollar</option>
+                <option value="CHF">CHF — Swiss Franc</option>
+                <option value="TRY">TRY — Turkish Lira</option>
+                <option value="INR">INR — Indian Rupee</option>
+                <option value="NGN">NGN — Nigerian Naira</option>
+                <option value="ZAR">ZAR — South African Rand</option>
+              </select></div>`) +
+        sep('Subscription') +
+        `<div class="form-group"><label>Tier</label><select id="cu-tier"><option value="basic">Basic</option><option value="premium">Premium</option></select></div>` +
+        sep('Optional') +
+        `<div class="form-group"><label>Bio ${OPT}</label><textarea id="cu-bio" placeholder="Short professional bio..." style="height:70px;resize:vertical"></textarea></div>`;
+
+    } else if (role === 'hospital') {
+      el.innerHTML = sep('Hospital Details') +
+        field('cu-entity-name', 'Hospital / Clinic Name', 'Hospital name', 'text', true) +
+        grid2(field('cu-license', 'License Number', 'Registration number', 'text', true),
+              field('cu-license-exp', 'License Expiry', '', 'date')) +
+        sep('Location & Contact') +
+        `<div class="form-group"><label>Address ${OPT}</label><input id="cu-address" placeholder="Street address"></div>` +
+        grid2(field('cu-city', 'City', 'City'),
+              field('cu-country', 'Country', 'Country')) +
+        field('cu-entity-phone', 'Hospital Phone', '+1 234 567 8900') +
+        sep('Subscription') +
+        `<div class="form-group"><label>Tier</label><select id="cu-tier"><option value="basic">Basic</option><option value="premium">Premium</option></select></div>`;
+
+    } else if (role === 'pharmacy') {
+      el.innerHTML = sep('Pharmacy Details') +
+        field('cu-entity-name', 'Pharmacy Name', 'Pharmacy name', 'text', true) +
+        grid2(field('cu-license', 'License Number', 'Registration number', 'text', true),
+              field('cu-license-exp', 'License Expiry', '', 'date')) +
+        sep('Location & Contact') +
+        `<div class="form-group"><label>Address ${OPT}</label><input id="cu-address" placeholder="Street address"></div>` +
+        grid2(field('cu-city', 'City', 'City'),
+              field('cu-country', 'Country', 'Country')) +
+        field('cu-entity-phone', 'Pharmacy Phone', '+1 234 567 8900') +
+        sep('Delivery') +
+        `<div class="form-group" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="cu-delivery" checked style="width:auto;margin:0"><label for="cu-delivery" style="margin:0;cursor:pointer">Delivery Available</label></div>` +
+        grid2(field('cu-delivery-fee', 'Delivery Fee (USD)', '0.00'),
+              field('cu-delivery-time', 'Delivery Time', 'e.g. 30-45 min')) +
+        sep('Subscription') +
+        `<div class="form-group"><label>Tier</label><select id="cu-tier"><option value="basic">Basic</option><option value="premium">Premium</option></select></div>`;
+
+    } else if (role === 'lab') {
+      const LAB_SERVICES = [
+        ['Hematology (CBC, Blood Smear)', 'Complete Blood Count', 'Blood Typing & Cross-match'],
+        ['Blood Chemistry', 'Lipid Panel', 'Blood Glucose / HbA1c'],
+        ['Liver Function Tests', 'Kidney Function Tests', 'Thyroid Function Tests'],
+        ['Hormonal Tests', 'Cardiac Markers (Troponin, CK-MB)', 'Coagulation & Clotting'],
+        ['Vitamins & Minerals (B12, D, Iron)', 'Tumor Markers / Oncology', 'Allergy Testing'],
+        ['Urine Analysis', 'Stool Analysis & Culture', 'Microbiology & Sensitivity'],
+        ['COVID-19 / PCR Testing', 'Genetic Testing', 'Drug Level Monitoring'],
+        ['X-Ray', 'Ultrasound', 'CT Scan', 'MRI', 'Mammography'],
+        ['Pathology & Biopsy', 'Toxicology', 'Toxicology Screening'],
+      ].flat().filter((v,i,a) => a.indexOf(v) === i);
+      el.innerHTML = sep('Lab Details') +
+        field('cu-entity-name', 'Lab / Diagnostic Center Name', 'Lab name', 'text', true) +
+        grid2(field('cu-license', 'License Number', 'Registration number', 'text', true),
+              field('cu-license-exp', 'License Expiry', '', 'date')) +
+        sep('Location & Contact') +
+        `<div class="form-group"><label>Address ${OPT}</label><input id="cu-address" placeholder="Street address"></div>` +
+        grid2(field('cu-city', 'City', 'City'),
+              field('cu-country', 'Country', 'Country')) +
+        field('cu-entity-phone', 'Lab Phone', '+1 234 567 8900') +
+        `<div class="form-group"><label>Description ${OPT}</label><textarea id="cu-description" placeholder="Brief description..." style="height:60px;resize:vertical"></textarea></div>` +
+        sep('Available Services') +
+        `<div id="cu-services-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-bottom:4px">` +
+        LAB_SERVICES.map(s =>
+          `<label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400;cursor:pointer">
+            <input type="checkbox" class="cu-service" value="${s}" style="width:auto;margin:0;cursor:pointer"> ${s}
+          </label>`
+        ).join('') +
+        `</div>` +
+        sep('Subscription') +
+        `<div class="form-group"><label>Tier</label><select id="cu-tier"><option value="basic">Basic</option><option value="premium">Premium</option></select></div>`;
+
+    } else {
+      el.innerHTML = ''; // admin — no extra fields
+    }
+  }
+
+  async function submitCreateUser() {
+    const role      = document.getElementById('cu-role').value;
+    const firstName = g('cu-first');
+    const lastName  = g('cu-last');
+    const email     = g('cu-email');
+    const phone     = g('cu-phone');
+
+    if (!firstName || !lastName || !email) {
+      showToast('First name, last name, and email are required.', 'error'); return;
+    }
+
+    const payload = { role, firstName, lastName, email, phone,
+      city: g('cu-city'), country: g('cu-country') };
+
+    if (role === 'doctor') {
+      Object.assign(payload, {
+        specialization: g('cu-spec'), licenseNumber: g('cu-license'),
+        licenseExpiresAt: g('cu-license-exp'), experienceYears: g('cu-exp-years'),
+        consultationPrice: g('cu-price'), bio: g('cu-bio'),
+        subscriptionTier: g('cu-tier'),
+      });
+      if (!payload.specialization || !payload.licenseNumber) { showToast('Specialization and License Number are required.', 'error'); return; }
+    } else if (role === 'hospital') {
+      Object.assign(payload, {
+        entityName: g('cu-entity-name'), licenseNumber: g('cu-license'),
+        licenseExpiresAt: g('cu-license-exp'), address: g('cu-address'),
+        entityPhone: g('cu-entity-phone'), subscriptionTier: g('cu-tier'),
+      });
+      if (!payload.entityName || !payload.licenseNumber) { showToast('Hospital name and License Number are required.', 'error'); return; }
+    } else if (role === 'pharmacy') {
+      Object.assign(payload, {
+        entityName: g('cu-entity-name'), licenseNumber: g('cu-license'),
+        licenseExpiresAt: g('cu-license-exp'), address: g('cu-address'),
+        entityPhone: g('cu-entity-phone'), deliveryAvailable: gb('cu-delivery'),
+        deliveryFee: g('cu-delivery-fee'), deliveryTime: g('cu-delivery-time'),
+        subscriptionTier: g('cu-tier'),
+      });
+      if (!payload.entityName || !payload.licenseNumber) { showToast('Pharmacy name and License Number are required.', 'error'); return; }
+    } else if (role === 'lab') {
+      const checkedServices = [...document.querySelectorAll('.cu-service:checked')].map(el => el.value);
+      Object.assign(payload, {
+        entityName: g('cu-entity-name'), licenseNumber: g('cu-license'),
+        licenseExpiresAt: g('cu-license-exp'), address: g('cu-address'),
+        entityPhone: g('cu-entity-phone'), description: g('cu-description'),
+        availableServices: checkedServices,
+        subscriptionTier: g('cu-tier'),
+      });
+      if (!payload.entityName || !payload.licenseNumber) { showToast('Lab name and License Number are required.', 'error'); return; }
+    } else if (role === 'patient') {
+      Object.assign(payload, {
+        dateOfBirth: g('cu-dob'), gender: g('cu-gender'), bloodType: g('cu-blood'),
+      });
+    }
+
+    try {
+      await api.post('/admin/create-user', payload);
+      showToast(`Account created for ${email}. Welcome email sent.`, 'success');
+      closeModal('create-user-modal');
+      loadUsers();
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+  }
+
+  async function deleteUser(userId, email) {
+    if (!confirm(`⚠️ PERMANENT DELETE\n\nThis will completely remove "${email}" and ALL their data.\n\nThis cannot be undone. Are you absolutely sure?`)) return;
+    if (!confirm(`Final confirmation: permanently delete "${email}"?`)) return;
+    try {
+      await api.del(`/admin/users/${userId}`);
+      showToast(`User "${email}" permanently deleted.`);
+      loadUsers();
+    } catch (e) { showToast('Delete failed: ' + e.message, 'error'); }
+  }
+
+  async function toggleUserActive(userId, currentlyActive) {
+    const action = currentlyActive ? 'deactivate' : 'activate';
+    if (!confirm(`Are you sure you want to ${action} this user?`)) return;
+    try {
+      await api.put(`/admin/users/${userId}/toggle-active`, {});
+      showToast(`User ${action}d successfully`);
+      loadUsers();
+    } catch (e) { showToast('Action failed: ' + e.message, 'error'); }
+  }
+
+  // ===== APPOINTMENTS =====
+  async function loadAppointments(page) {
+    if (page) apptsPage = page;
+    const status = document.getElementById('appt-status-filter').value;
+    const from   = document.getElementById('appt-from').value;
+    const to     = document.getElementById('appt-to').value;
+    let url = `/admin/appointments?page=${apptsPage}&limit=${PAGE_SIZE}`;
+    if (status) url += `&status=${encodeURIComponent(status)}`;
+    if (from)   url += `&from=${encodeURIComponent(from)}`;
+    if (to)     url += `&to=${encodeURIComponent(to)}`;
+    const tbody = document.getElementById('appts-tbody');
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get(url);
+      const appts = data.appointments || data || [];
+      const total = data.total || appts.length;
+      if (appts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-secondary);padding:40px">No appointments found.</td></tr>';
+        document.getElementById('appts-pagination').innerHTML = '';
+        return;
+      }
+      const statusColors = { confirmed:'badge-info', completed:'badge-success', pending:'badge-warning', cancelled:'badge-error', no_show:'badge-error' };
+      tbody.innerHTML = appts.map(a => {
+        const patient = [a.patient_first, a.patient_last].filter(Boolean).join(' ') || a.patient_email || '—';
+        const doctor  = [a.doctor_first,  a.doctor_last ].filter(Boolean).join(' ') || '—';
+        const timeVal = (a.start_time || '').slice(0, 5);
+        return `<tr>
+          <td style="font-family:monospace;font-size:12px">${escHtml(a.confirmation_id || a.id?.slice(0,8) || '—')}</td>
+          <td>${escHtml(patient)}</td>
+          <td>${escHtml(doctor)}</td>
+          <td style="font-size:12px;color:var(--text-secondary)">${escHtml(a.specialization || '—')}</td>
+          <td style="white-space:nowrap;font-size:13px">${escHtml(a.appointment_date || '—')} ${escHtml(timeVal)}</td>
+          <td style="font-size:12px">${escHtml(a.appointment_type || '—')}</td>
+          <td>$${Number(a.total_due || 0).toFixed(2)}</td>
+          <td><span class="badge ${statusColors[(a.status||'').toLowerCase()] || 'badge-pending'}">${escHtml(a.status || '—')}</span></td>
+          <td><button class="btn btn-sm" style="background:var(--secondary);color:#fff;border:none"
+            onclick="openEditAppointment('${escHtml(a.id||'')}','${escHtml(a.status||'')}','${escHtml(a.appointment_date||'')}','${escHtml(timeVal)}','${escHtml(a.appointment_type||'')}',${JSON.stringify(a.notes||'')})">Edit</button></td>
+        </tr>`;
+      }).join('');
+      renderPagination('appts-pagination', apptsPage, Math.ceil(total / PAGE_SIZE), (p) => loadAppointments(p));
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function openEditAppointment(id, status, date, time, type, notes) {
+    document.getElementById('appt-edit-id').value = id;
+    document.getElementById('appt-edit-status').value = status || 'confirmed';
+    document.getElementById('appt-edit-date').value = date || '';
+    document.getElementById('appt-edit-time').value = time || '';
+    document.getElementById('appt-edit-type').value = type || '';
+    document.getElementById('appt-edit-notes').value = notes || '';
+    document.getElementById('appt-edit-modal').classList.add('show');
+  }
+
+  async function submitEditAppointment() {
+    const id     = document.getElementById('appt-edit-id').value;
+    const status = document.getElementById('appt-edit-status').value;
+    const date   = document.getElementById('appt-edit-date').value;
+    const time   = document.getElementById('appt-edit-time').value;
+    const type   = document.getElementById('appt-edit-type').value.trim();
+    const notes  = document.getElementById('appt-edit-notes').value.trim();
+    const payload = {};
+    if (status) payload.status = status;
+    if (date)   payload.appointmentDate = date;
+    if (time)   payload.startTime = time + ':00';
+    if (type)   payload.appointmentType = type;
+    payload.notes = notes;
+    try {
+      await api.put(`/admin/appointments/${id}`, payload);
+      closeModal('appt-edit-modal');
+      showToast('Appointment updated');
+      loadAppointments();
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+  }
+
+  // ===== SUBSCRIPTIONS =====
+  async function loadSubscriptions() {
+    const tbody = document.getElementById('subs-tbody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get('/admin/subscriptions');
+      const subs = Array.isArray(data) ? data : (data.subscriptions || []);
+      if (subs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">No subscriptions found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = subs.map(s => {
+        const tier = (s.tier || 'basic').toLowerCase();
+        const price = s.monthly_price;
+        return `<tr>
+          <td>${escHtml(s.email || '—')}</td>
+          <td>${roleBadge(s.role)}</td>
+          <td>${tierBadge(tier)}</td>
+          <td>${price != null ? '$' + Number(price).toFixed(2) : '—'}</td>
+          <td>${s.started_at ? formatDate(s.started_at) : '—'}</td>
+          <td>${s.expires_at ? formatDate(s.expires_at) : 'No expiry'}</td>
+          <td>
+            <button class="btn btn-secondary btn-sm"
+              onclick="openSubModal('${escHtml(s.user_id || '')}', '${escHtml(s.email || '')}', '${tier}')">
+              Activate/Upgrade
+            </button>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function openSubModal(userId, email, currentTier) {
+    document.getElementById('sub-user-id').value = userId;
+    document.getElementById('sub-user-email').textContent = email || '—';
+    document.getElementById('sub-tier').value = currentTier || 'basic';
+    document.getElementById('sub-price').value = '';
+    document.getElementById('sub-expiry').value = '';
+    ['feat-receive','feat-inventory','feat-crm','feat-analytics'].forEach(id => { document.getElementById(id).checked = false; });
+    document.getElementById('sub-modal').classList.add('show');
+  }
+
+  async function submitSubscription() {
+    const userId = document.getElementById('sub-user-id').value;
+    const tier   = document.getElementById('sub-tier').value;
+    const price  = document.getElementById('sub-price').value;
+    const expiry = document.getElementById('sub-expiry').value;
+    const features = [];
+    if (document.getElementById('feat-receive').checked)   features.push('receive_requests');
+    if (document.getElementById('feat-inventory').checked) features.push('inventory_management');
+    if (document.getElementById('feat-crm').checked)       features.push('crm');
+    if (document.getElementById('feat-analytics').checked) features.push('analytics');
+    const payload = { userId, tier, features };
+    if (price)  payload.monthlyPrice = parseFloat(price);
+    if (expiry) payload.expiresAt = expiry;
+    try {
+      await api.post('/admin/subscriptions/activate', payload);
+      closeModal('sub-modal');
+      showToast('Subscription activated');
+      loadSubscriptions();
+      if (currentTab === 'labs')    loadLabs();
+      if (currentTab === 'licenses') loadLicenses(currentLicenseEntity);
+      if (_profileUserId) openProfile(_profileUserId);
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+  }
+
+  // ===== LABS =====
+  async function loadLabs() {
+    const tbody = document.getElementById('labs-tbody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get('/admin/labs');
+      const labs = Array.isArray(data) ? data : (data.labs || []);
+      if (labs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">No labs found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = labs.map(lab => {
+        const verified = lab.verification_status || lab.license_verified || 'pending';
+        const isActive = lab.is_active !== false;
+        const tier = (lab.subscription_tier || 'basic').toLowerCase();
+        const isPending = ['pending','unverified'].includes(verified.toLowerCase());
+        return `<tr>
+          <td>${escHtml(lab.name || '—')}</td>
+          <td>${escHtml(lab.city || '—')}</td>
+          <td style="font-family:monospace;font-size:12px">${escHtml(lab.license_number || '—')}</td>
+          <td>${verificationBadge(verified)}</td>
+          <td>${tierBadge(tier)}</td>
+          <td>${isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn btn-sm" style="background:var(--secondary);color:#fff;border:none"
+              onclick="openProfile('${escHtml(lab.user_id || lab.id)}', '${escHtml(lab.email || '')}', 'lab')">Profile</button>
+            <button class="btn btn-secondary btn-sm"
+              onclick="openSubModal('${escHtml(lab.user_id || '')}', '${escHtml(lab.email || '')}', '${tier}')">Sub</button>
+            <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;border:none"
+              onclick="openLicenseModal('${escHtml(lab.user_id||lab.id)}','lab','${escHtml((lab.name||'')+ ' — '+(lab.email||''))}','${escHtml(verified)}','')">Manage License</button>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function openLicenseModal(userId, entityType, entityLabel, currentStatus, currentExpiry) {
+    document.getElementById('lic-user-id').value = userId;
+    document.getElementById('lic-entity-type').value = entityType;
+    document.getElementById('lic-entity-label').textContent = entityLabel || userId;
+    document.getElementById('lic-status').value = currentStatus || 'pending';
+    document.getElementById('lic-expiry').value = currentExpiry ? currentExpiry.split('T')[0] : '';
+    document.getElementById('license-modal').classList.add('show');
+  }
+
+  async function submitLicenseUpdate() {
+    const userId     = document.getElementById('lic-user-id').value;
+    const entityType = document.getElementById('lic-entity-type').value;
+    const status     = document.getElementById('lic-status').value;
+    const expiry     = document.getElementById('lic-expiry').value;
+    const payload    = { status, entityType };
+    if (expiry) payload.licenseExpiresAt = expiry;
+    try {
+      await api.put(`/admin/verify-license/${userId}`, payload);
+      closeModal('license-modal');
+      showToast(`License updated to "${status}"`);
+      loadLabs();
+      loadLicenses(currentLicenseEntity);
+      if (_profileUserId === userId) openProfile(_profileUserId);
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+  }
+
+  // kept for backward compat calls from profile entity tab
+  async function verifyLicense(userId, status, entityType) {
+    openLicenseModal(userId, entityType, userId, status);
+  }
+
+  // ===== LICENSES =====
+  async function loadLicenses(entity) {
+    const tbody = document.getElementById('licenses-tbody');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    const roleMap = { doctors: 'doctor', hospitals: 'hospital', pharmacies: 'pharmacy', labs: 'lab' };
+    const entityType = roleMap[entity] || entity.slice(0,-1);
+    try {
+      const data = await api.get(`/admin/users?role=${entityType}`);
+      const users = Array.isArray(data) ? data : (data.users || []);
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">No records found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(u => {
+        const name = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.entity_name || u.email || '—';
+        const licenseNum = u.license_number || '—';
+        const status = u.verification_status || (u.license_number ? 'pending' : '—');
+        const tier = u.subscription_tier || 'basic';
+        const isPending = ['pending','unverified'].includes((status || '').toLowerCase());
+        return `<tr>
+          <td>
+            <div style="font-weight:500">${escHtml(name)}</div>
+            <div style="font-size:12px;color:var(--text-secondary)">${escHtml(u.email || '')}</div>
+          </td>
+          <td>${roleBadge(entityType)}</td>
+          <td style="font-family:monospace;font-size:13px">${escHtml(licenseNum)}</td>
+          <td>${verificationBadge(status)}</td>
+          <td style="font-size:12px;color:var(--text-secondary)">${u.license_expires_at ? formatDate(u.license_expires_at) : '—'}</td>
+          <td>${tierBadge(tier)}</td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap">
+            <button class="btn btn-sm" style="background:var(--secondary);color:#fff;border:none"
+              onclick="openProfile('${escHtml(u.id)}', '${escHtml(u.email || '')}', '${entityType}')">Profile</button>
+            <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;border:none"
+              onclick="openLicenseModal('${escHtml(u.id)}','${entityType}','${escHtml(name + ' — ' + (u.email||''))}','${escHtml(status)}','${escHtml(u.license_expires_at||'')}')">Manage License</button>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  // ===== PROFILE MODAL =====
+  async function openProfile(userId, email, role) {
+    _profileUserId = userId;
+    if (role) _profileRole = role;
+    const effectiveRole = role || _profileRole;
+    document.getElementById('profile-modal-title').textContent = `Profile: ${email || userId}`;
+    document.getElementById('profile-modal').classList.add('show');
+    switchPTab('info');
+    const subTabBtn = document.querySelector('.ptab[data-ptab="subscription"]');
+    if (subTabBtn) subTabBtn.style.display = effectiveRole === 'admin' ? 'none' : '';
+    ['ptab-info','ptab-entity','ptab-subscription','ptab-appointments','ptab-staff'].forEach(id => {
+      document.getElementById(id).innerHTML = '<p style="color:var(--text-secondary);padding:20px 0">Loading…</p>';
+    });
+    try {
+      const d = await api.get(`/admin/entity-profile/${userId}`);
+      _profileData = d;
+      renderProfileInfo(d);
+      renderProfileEntity(d);
+      renderProfileSubscription(d);
+      renderProfileAppointments(d);
+      renderProfileStaff(d);
+    } catch (e) {
+      document.getElementById('ptab-info').innerHTML = `<p style="color:var(--error)">Failed to load profile: ${escHtml(e.message)}</p>`;
+    }
+  }
+
+  function switchPTab(tab) {
+    document.querySelectorAll('.ptab').forEach(b => b.classList.toggle('active', b.dataset.ptab === tab));
+    ['info','entity','subscription','appointments','staff'].forEach(t => {
+      document.getElementById('ptab-' + t).style.display = t === tab ? '' : 'none';
+    });
+  }
+
+  function renderProfileInfo(d) {
+    const u = d.user || {};
+    const isPatient = u.role === 'patient';
+    const medicalSection = isPatient ? `
+      <div style="margin-top:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <p style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--text-secondary);margin:0">Medical Information</p>
+          <button class="btn btn-secondary btn-sm" onclick="openPatientEditModal()">Edit</button>
+        </div>
+        <div class="profile-grid">
+          <div class="profile-field" style="grid-column:1/-1">
+            <label>Allergies</label>
+            <span style="white-space:pre-wrap">${escHtml(u.allergies || '—')}</span>
+          </div>
+          <div class="profile-field" style="grid-column:1/-1">
+            <label>Chronic Diseases</label>
+            <span style="white-space:pre-wrap">${escHtml(u.chronic_diseases || '—')}</span>
+          </div>
+        </div>
+      </div>` : '';
+
+    document.getElementById('ptab-info').innerHTML = `
+      <div class="profile-grid">
+        <div class="profile-field"><label>Email</label><span>${escHtml(u.email || '—')}</span></div>
+        <div class="profile-field"><label>Role</label><span>${roleBadge(u.role)}</span></div>
+        <div class="profile-field"><label>Full Name</label><span>${escHtml([u.first_name,u.last_name].filter(Boolean).join(' ') || '—')}</span></div>
+        <div class="profile-field"><label>Status</label><span>${u.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</span></div>
+        <div class="profile-field"><label>Phone</label><span>${escHtml(u.phone || '—')}</span></div>
+        <div class="profile-field"><label>City / Country</label><span>${escHtml([u.city, u.country].filter(Boolean).join(', ') || '—')}</span></div>
+        <div class="profile-field"><label>Date of Birth</label><span>${u.date_of_birth ? formatDate(u.date_of_birth) : '—'}</span></div>
+        <div class="profile-field"><label>Gender</label><span>${escHtml(u.gender || '—')}</span></div>
+        <div class="profile-field"><label>Blood Type</label><span>${escHtml(u.blood_type || '—')}</span></div>
+        <div class="profile-field"><label>Registered</label><span>${u.created_at ? formatDate(u.created_at) : '—'}</span></div>
+        <div class="profile-field"><label>Last Login</label><span>${u.last_login_at ? formatDate(u.last_login_at) : 'Never'}</span></div>
+      </div>
+      ${medicalSection}
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap">
+        ${!isPatient ? `<button class="btn btn-secondary btn-sm" onclick="openSubModal('${escHtml(u.id||'')}','${escHtml(u.email||'')}','basic')">Activate Subscription</button>` : ''}
+        <button class="btn btn-sm ${u.is_active ? 'btn-danger':'btn-success'}" onclick="toggleUserActive('${escHtml(u.id||'')}',${u.is_active});openProfile('${escHtml(u.id||'')}')">
+          ${u.is_active ? 'Deactivate' : 'Activate'} Account</button>
+      </div>`;
+  }
+
+  function openPatientEditModal() {
+    const u = (_profileData || {}).user || {};
+    document.getElementById('pe-first').value    = u.first_name || '';
+    document.getElementById('pe-last').value     = u.last_name || '';
+    document.getElementById('pe-phone').value    = u.phone || '';
+    document.getElementById('pe-dob').value      = (u.date_of_birth || '').substring(0, 10);
+    document.getElementById('pe-gender').value   = u.gender || '';
+    document.getElementById('pe-blood').value    = u.blood_type || '';
+    document.getElementById('pe-city').value     = u.city || '';
+    document.getElementById('pe-country').value  = u.country || '';
+    document.getElementById('pe-allergies').value       = u.allergies || '';
+    document.getElementById('pe-chronic').value         = u.chronic_diseases || '';
+    document.getElementById('patient-edit-modal').classList.add('show');
+  }
+
+  async function submitPatientEdit() {
+    const payload = {
+      firstName:       document.getElementById('pe-first').value.trim() || undefined,
+      lastName:        document.getElementById('pe-last').value.trim() || undefined,
+      phone:           document.getElementById('pe-phone').value.trim() || undefined,
+      dateOfBirth:     document.getElementById('pe-dob').value || undefined,
+      gender:          document.getElementById('pe-gender').value || undefined,
+      bloodType:       document.getElementById('pe-blood').value || undefined,
+      city:            document.getElementById('pe-city').value.trim() || undefined,
+      country:         document.getElementById('pe-country').value.trim() || undefined,
+      allergies:       document.getElementById('pe-allergies').value.trim() || undefined,
+      chronicDiseases: document.getElementById('pe-chronic').value.trim() || undefined,
+    };
+    try {
+      await api.put(`/admin/users/${_profileUserId}/profile`, payload);
+      showToast('Patient profile updated', 'success');
+      closeModal('patient-edit-modal');
+      openProfile(_profileUserId);
+    } catch (e) { showToast('Update failed: ' + e.message, 'error'); }
+  }
+
+  function renderProfileEntity(d) {
+    const e = d.entity;
+    const u = d.user || {};
+    if (!e) {
+      document.getElementById('ptab-entity').innerHTML = '<p style="color:var(--text-secondary);padding:20px 0">No entity profile (patient account).</p>';
+      return;
+    }
+    const verStatus = e.verification_status || e.license_verified || 'pending';
+    const fieldsHtml = Object.entries(e)
+      .filter(([k]) => !['id','user_id','created_at','updated_at','password_hash','verification_status'].includes(k))
+      .map(([k, v]) => {
+        if (v == null || v === '') return '';
+        const label = k.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+        const display = typeof v === 'object' ? JSON.stringify(v) : String(v);
+        return `<div class="profile-field"><label>${escHtml(label)}</label><span style="font-size:13px">${escHtml(display)}</span></div>`;
+      }).join('');
+    document.getElementById('ptab-entity').innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <div>${verificationBadge(verStatus)}</div>
+        <button class="btn btn-sm" style="background:#0ea5e9;color:#fff;border:none"
+          onclick="openLicenseModal('${escHtml(u.id||'')}','${escHtml(u.role||'')}','${escHtml(u.email||'')}','${escHtml(verStatus)}','${escHtml(e.license_expires_at||'')}')">Manage License</button>
+      </div>
+      <div class="profile-grid">${fieldsHtml}</div>`;
+  }
+
+  function renderProfileSubscription(d) {
+    const s = d.subscription;
+    const u = d.user || {};
+    if (!s) {
+      document.getElementById('ptab-subscription').innerHTML = `
+        <p style="color:var(--text-secondary);margin-bottom:16px">No active subscription found.</p>
+        <button class="btn btn-secondary" onclick="openSubModal('${escHtml(u.id||'')}','${escHtml(u.email||'')}','basic')">Activate Subscription</button>`;
+      return;
+    }
+    const features = Array.isArray(s.features) ? s.features : (typeof s.features === 'string' ? JSON.parse(s.features || '[]') : []);
+    document.getElementById('ptab-subscription').innerHTML = `
+      <div class="profile-grid" style="margin-bottom:16px">
+        <div class="profile-field"><label>Tier</label><span>${tierBadge(s.tier)}</span></div>
+        <div class="profile-field"><label>Monthly Price</label><span>$${Number(s.monthly_price||0).toFixed(2)}</span></div>
+        <div class="profile-field"><label>Started</label><span>${s.started_at ? formatDate(s.started_at) : '—'}</span></div>
+        <div class="profile-field"><label>Expires</label><span>${s.expires_at ? formatDate(s.expires_at) : 'No expiry'}</span></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <label style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary)">Features</label>
+        <div style="margin-top:6px">${features.length ? features.map(f => `<span class="perm-tag">${escHtml(f)}</span>`).join('') : '<span style="color:var(--text-secondary);font-size:13px">None</span>'}</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" onclick="openSubModal('${escHtml(u.id||'')}','${escHtml(u.email||'')}','${s.tier||'basic'}')">Upgrade / Modify</button>`;
+  }
+
+  function renderProfileAppointments(d) {
+    const appts = d.appointments || [];
+    if (appts.length === 0) {
+      document.getElementById('ptab-appointments').innerHTML = '<p style="color:var(--text-secondary);padding:20px 0">No appointments on record.</p>';
+      return;
+    }
+    const statusColors = { confirmed:'badge-info', completed:'badge-success', pending:'badge-warning', cancelled:'badge-error', no_show:'badge-error' };
+    document.getElementById('ptab-appointments').innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Time</th><th>${d.user?.role==='doctor'?'Patient':'Doctor'}</th><th>Status</th><th>Amount</th></tr></thead>
+          <tbody>
+            ${appts.map(a => {
+              const other = d.user?.role === 'doctor'
+                ? [a.patient_first, a.patient_last].filter(Boolean).join(' ')
+                : [a.doctor_first, a.doctor_last].filter(Boolean).join(' ') + (a.specialization ? ` (${a.specialization})` : '');
+              return `<tr>
+                <td>${escHtml(a.appointment_date||'—')}</td>
+                <td>${escHtml(a.start_time?.slice(0,5)||'—')}</td>
+                <td>${escHtml(other||'—')}</td>
+                <td><span class="badge ${statusColors[(a.status||'').toLowerCase()]||'badge-pending'}">${escHtml(a.status||'—')}</span></td>
+                <td>$${Number(a.total_due||0).toFixed(2)}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderProfileStaff(d) {
+    const staff = d.staff || [];
+    const u = d.user || {};
+    const canHaveStaff = ['doctor','pharmacy','hospital','lab'].includes(u.role);
+    if (!canHaveStaff) {
+      document.getElementById('ptab-staff').innerHTML = '<p style="color:var(--text-secondary);padding:20px 0">Staff management is available for provider accounts only.</p>';
+      return;
+    }
+    document.getElementById('ptab-staff').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h4 style="margin:0">Staff Members (${staff.length})</h4>
+        <button class="btn btn-secondary btn-sm" onclick="openAddStaff('${escHtml(u.id||'')}')">+ Add Staff</button>
+      </div>
+      ${staff.length === 0
+        ? '<p style="color:var(--text-secondary);font-size:14px">No staff members added yet.</p>'
+        : `<div class="table-wrap"><table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Permissions</th><th>Active</th><th>Actions</th></tr></thead>
+            <tbody>
+              ${staff.map(s => {
+                const perms = Array.isArray(s.permissions) ? s.permissions : (JSON.parse(s.permissions || '[]'));
+                return `<tr>
+                  <td style="font-weight:500">${escHtml(s.staff_name||'—')}</td>
+                  <td style="font-size:12px">${escHtml(s.staff_email||'—')}</td>
+                  <td>${escHtml(s.role_name||'—')}</td>
+                  <td>${perms.map(p => `<span class="perm-tag">${escHtml(p)}</span>`).join('')||'—'}</td>
+                  <td>${s.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</td>
+                  <td style="display:flex;gap:4px">
+                    <button class="btn btn-sm" onclick="openEditStaff(${JSON.stringify(s).replace(/"/g,'&quot;')})">Edit</button>
+                    <button class="btn btn-danger btn-sm" onclick="removeStaff('${escHtml(s.id||'')}')">Remove</button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table></div>`}`;
+  }
+
+  // ===== STAFF MANAGEMENT =====
+  function openAddStaff(entityUserId) {
+    document.getElementById('staff-modal-title').textContent = 'Add Staff Member';
+    document.getElementById('staff-entity-user-id').value = entityUserId;
+    document.getElementById('staff-id').value = '';
+    document.getElementById('staff-name').value = '';
+    document.getElementById('staff-email').value = '';
+    document.getElementById('staff-role').value = '';
+    document.getElementById('staff-notes').value = '';
+    document.querySelectorAll('.staff-perm').forEach(cb => { cb.checked = false; });
+    const hint = document.getElementById('staff-email-hint');
+    if (hint) hint.style.display = '';
+    document.getElementById('staff-email').readOnly = false;
+    document.getElementById('staff-modal').classList.add('show');
+  }
+
+  function openEditStaff(s) {
+    document.getElementById('staff-modal-title').textContent = 'Edit Staff Member';
+    document.getElementById('staff-entity-user-id').value = s.entity_user_id || '';
+    document.getElementById('staff-id').value = s.id || '';
+    document.getElementById('staff-name').value = s.staff_name || '';
+    document.getElementById('staff-email').value = s.staff_email || '';
+    document.getElementById('staff-role').value = s.role_name || '';
+    document.getElementById('staff-notes').value = s.notes || '';
+    const perms = Array.isArray(s.permissions) ? s.permissions : (JSON.parse(s.permissions || '[]'));
+    document.querySelectorAll('.staff-perm').forEach(cb => { cb.checked = perms.includes(cb.value); });
+    const hint = document.getElementById('staff-email-hint');
+    if (hint) hint.style.display = 'none';
+    document.getElementById('staff-email').readOnly = true;
+    document.getElementById('staff-modal').classList.add('show');
+  }
+
+  async function saveStaff() {
+    const staffId    = document.getElementById('staff-id').value;
+    const entityId   = document.getElementById('staff-entity-user-id').value;
+    const staffName  = document.getElementById('staff-name').value.trim();
+    const staffEmail = document.getElementById('staff-email').value.trim();
+    const roleName   = document.getElementById('staff-role').value.trim();
+    const notes      = document.getElementById('staff-notes').value.trim();
+    if (!staffName || !roleName) { showToast('Name and Role are required', 'error'); return; }
+    if (!staffId && !staffEmail) { showToast('Email is required to create a staff account', 'error'); return; }
+    const permissions = [...document.querySelectorAll('.staff-perm:checked')].map(cb => cb.value);
+    try {
+      if (staffId) {
+        await api.put(`/admin/entity-staff/${staffId}`, { staffName, staffEmail, roleName, permissions, notes, isActive: true });
+        showToast('Staff member updated');
+        closeModal('staff-modal');
+        if (_profileUserId) openProfile(_profileUserId);
+      } else {
+        const result = await api.post('/admin/entity-staff', { entityUserId: entityId, staffName, staffEmail, roleName, permissions, notes });
+        closeModal('staff-modal');
+        // Show credentials modal
+        document.getElementById('creds-email').textContent = staffEmail;
+        document.getElementById('creds-password').textContent = result.tempPassword || '(see console)';
+        document.getElementById('creds-modal').classList.add('show');
+        if (_profileUserId) openProfile(_profileUserId);
+      }
+    } catch (e) {
+      showToast('Failed: ' + (e.message || 'Unknown error'), 'error');
+    }
+  }
+
+  function copyCredentials() {
+    const email    = document.getElementById('creds-email').textContent;
+    const password = document.getElementById('creds-password').textContent;
+    navigator.clipboard?.writeText(`Email: ${email}\nPassword: ${password}`)
+      .then(() => showToast('Credentials copied to clipboard'))
+      .catch(() => showToast('Copy failed — select text manually', 'error'));
+  }
+
+  async function removeStaff(staffId) {
+    if (!confirm('Remove this staff member?')) return;
+    try {
+      await api.del(`/admin/entity-staff/${staffId}`);
+      showToast('Staff member removed');
+      if (_profileUserId) openProfile(_profileUserId);
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+  }
+
+  // ===== GDPR =====
+  async function loadGDPR() {
+    const tbody = document.getElementById('gdpr-tbody');
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get('/admin/deletion-requests');
+      const requests = Array.isArray(data) ? data : (data.requests || []);
+      if (requests.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-secondary);padding:40px">No deletion requests found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = requests.map(r => {
+        const status = (r.status || 'pending').toLowerCase();
+        return `<tr>
+          <td>${escHtml(r.email || '—')}</td>
+          <td>${r.requested_at ? formatDate(r.requested_at) : '—'}</td>
+          <td>${gdprStatusBadge(status)}</td>
+          <td>${status === 'pending'
+            ? `<button class="btn btn-danger btn-sm" onclick="executeGDPR('${escHtml(r.id)}', '${escHtml(r.email||'')}')">Execute Deletion</button>`
+            : '<span style="color:var(--text-secondary);font-size:13px">—</span>'}
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  async function executeGDPR(id, email) {
+    if (!confirm(`WARNING: Permanently delete all data for "${email}"?\n\nThis cannot be undone.`)) return;
+    if (!confirm(`Final confirmation: Delete all data for "${email}"?`)) return;
+    try {
+      await api.post(`/admin/deletion-requests/${id}/execute`, {});
+      showToast('Deletion executed successfully');
+      loadGDPR();
+    } catch (e) { showToast('Deletion failed: ' + e.message, 'error'); }
+  }
+
+  // ===== AUDIT LOGS =====
+  async function loadAuditLogs(page) {
+    if (page) auditPage = page;
+    const tbody = document.getElementById('audit-tbody');
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get(`/admin/audit-logs?page=${auditPage}&limit=${PAGE_SIZE}`);
+      const logs = Array.isArray(data) ? data : (data.logs || []);
+      const total = data.total || logs.length;
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-secondary);padding:40px">No audit logs found.</td></tr>';
+        document.getElementById('audit-pagination').innerHTML = '';
+        return;
+      }
+      tbody.innerHTML = logs.map(l => `<tr>
+        <td style="white-space:nowrap;font-size:13px">${l.created_at ? new Date(l.created_at).toLocaleString('en-US') : '—'}</td>
+        <td>${escHtml(l.email || '—')}</td>
+        <td><code style="font-size:12px;background:var(--bg);padding:2px 6px;border-radius:4px">${escHtml(l.action || '—')}</code></td>
+        <td>${escHtml(l.resource_type || '—')}</td>
+        <td style="font-size:12px;color:var(--text-secondary);font-family:monospace">${escHtml(l.resource_id || '—')}</td>
+        <td style="font-family:monospace;font-size:12px">${escHtml(l.ip_address || '—')}</td>
+      </tr>`).join('');
+      renderPagination('audit-pagination', auditPage, Math.ceil(total / PAGE_SIZE), (p) => loadAuditLogs(p));
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  // ===== PAGINATION =====
+  function renderPagination(containerId, currentPage, totalPages, onPageClick) {
+    const el = document.getElementById(containerId);
+    if (!el || totalPages <= 1) { if (el) el.innerHTML = ''; return; }
+    let html = `<button ${currentPage === 1 ? 'disabled' : ''} onclick="(${onPageClick.toString()})(${currentPage - 1})">&laquo; Prev</button>`;
+    const range = [];
+    for (let i = 1; i <= totalPages; i++) {
+      if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) range.push(i);
+      else if (range[range.length - 1] !== '…') range.push('…');
+    }
+    range.forEach(p => {
+      if (p === '…') html += '<button disabled style="cursor:default">…</button>';
+      else html += `<button class="${p === currentPage ? 'active' : ''}" onclick="(${onPageClick.toString()})(${p})">${p}</button>`;
+    });
+    html += `<button ${currentPage === totalPages ? 'disabled' : ''} onclick="(${onPageClick.toString()})(${currentPage + 1})">Next &raquo;</button>`;
+    el.innerHTML = html;
+  }
+
+  // ===== HELPERS =====
+  function escHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function roleBadge(role) {
+    const map = { patient:'badge-info', doctor:'badge-success', pharmacy:'badge-warning', lab:'badge-purple', hospital:'badge-pending', admin:'badge-error' };
+    return `<span class="badge ${map[(role||'').toLowerCase()]||'badge-pending'}">${escHtml(role||'—')}</span>`;
+  }
+  function tierBadge(tier) {
+    const t = (tier||'').toLowerCase();
+    return `<span class="badge ${t==='premium'?'badge-success':'badge-pending'}">${escHtml(tier||'basic')}</span>`;
+  }
+  function verificationBadge(status) {
+    const s = (status||'').toLowerCase();
+    const map = { verified:'badge-success', rejected:'badge-error', pending:'badge-warning', unverified:'badge-warning' };
+    return `<span class="badge ${map[s]||'badge-pending'}">${escHtml(status||'Unknown')}</span>`;
+  }
+  function gdprStatusBadge(status) {
+    const map = { pending:'badge-warning', executed:'badge-success', completed:'badge-success', rejected:'badge-error' };
+    return `<span class="badge ${map[status]||'badge-pending'}">${escHtml(status)}</span>`;
+  }
+  function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('show'); });
+  });
+</script>
+</body>
+</html>
