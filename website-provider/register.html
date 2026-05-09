@@ -3,15 +3,56 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MediMe - Join as a Provider</title>
-  <meta name="description" content="Join MediMe as a healthcare provider — doctors, hospitals, pharmacies, and labs.">
+  <title>MediMe - Create Provider Account</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css">
   <link rel="icon" href="img/logo-icon.svg" type="image/svg+xml">
+  <style>
+    .role-cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:22px; }
+    .role-card {
+      padding:14px 12px; border:2px solid var(--border); border-radius:10px;
+      cursor:pointer; text-align:center; transition:all .15s; user-select:none;
+      font-size:13px; font-weight:500; color:var(--text-secondary);
+    }
+    .role-card:hover { border-color:var(--primary); color:var(--primary); }
+    .role-card.selected { border-color:var(--primary); background:#f0fdfa; color:var(--primary); font-weight:600; }
+    .role-card .icon { font-size:22px; display:block; margin-bottom:4px; }
+    .role-section { display:none; }
+    .role-section.active { display:block; }
+    .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+    .services-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:8px;
+      max-height:260px; overflow-y:auto; padding:4px 0;
+    }
+    .service-item {
+      display:flex; align-items:center; gap:8px; padding:8px 10px;
+      border:1px solid var(--border); border-radius:8px; cursor:pointer;
+      font-size:12px; font-weight:500; transition:all .15s;
+    }
+    .service-item:hover { border-color:var(--primary); background:#f0fdfa; }
+    .service-item input[type=checkbox] { accent-color:var(--primary); width:14px; height:14px; flex-shrink:0; }
+    .service-item.checked { border-color:var(--primary); background:#f0fdfa; }
+    .pw-row { position:relative; }
+    .pw-toggle {
+      position:absolute; right:12px; top:50%; transform:translateY(-50%);
+      background:none; border:none; cursor:pointer; color:var(--text-secondary);
+      font-size:13px; padding:0; line-height:1;
+    }
+    .step-indicator {
+      display:flex; align-items:center; gap:8px; margin-bottom:24px;
+      font-size:12px; color:var(--text-secondary);
+    }
+    .step-dot {
+      width:8px; height:8px; border-radius:50%; background:var(--border); flex-shrink:0;
+    }
+    .step-dot.active { background:var(--primary); }
+    .strength-bar { height:4px; border-radius:2px; background:var(--border); margin-top:6px; overflow:hidden; }
+    .strength-fill { height:100%; border-radius:2px; transition:all .3s; width:0; }
+  </style>
 </head>
 <body>
   <div class="auth-wrapper">
-    <div class="auth-card" style="max-width:520px">
+    <div class="auth-card" style="max-width:540px">
 
       <div style="margin-bottom:20px">
         <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-secondary);font-weight:500">
@@ -22,43 +63,379 @@
       <div style="text-align:center;margin-bottom:4px">
         <img src="img/logo.svg" alt="MediMe" style="height:90px;display:inline-block">
       </div>
-      <p class="subtitle">Join as a Healthcare Provider</p>
+      <p class="subtitle">Create a Provider Account</p>
 
-      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:20px;margin-bottom:28px">
-        <p style="margin:0;color:#1e40af;font-size:14px;line-height:1.6">
-          Provider accounts are set up by the MediMe team to ensure quality and compliance.
-          We'll get back to you within <strong>24 hours</strong>.
-        </p>
-      </div>
+      <div id="toast" style="display:none;padding:12px 16px;border-radius:8px;font-size:14px;margin-bottom:16px;font-weight:500"></div>
 
-      <!-- Who can apply -->
-      <div style="margin-bottom:28px">
-        <p style="font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">We onboard</p>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div style="padding:14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500">🩺 Doctors</div>
-          <div style="padding:14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500">🏥 Hospitals & Clinics</div>
-          <div style="padding:14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500">💊 Pharmacies</div>
-          <div style="padding:14px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-weight:500">🧪 Labs & Diagnostics</div>
+      <form id="reg-form" novalidate>
+
+        <!-- Step 1: Role -->
+        <div id="step-1">
+          <p style="font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin-bottom:12px">
+            I am a…
+          </p>
+          <div class="role-cards">
+            <div class="role-card" data-role="doctor">
+              <span class="icon">🩺</span>Doctor
+            </div>
+            <div class="role-card" data-role="hospital">
+              <span class="icon">🏥</span>Hospital / Clinic
+            </div>
+            <div class="role-card" data-role="pharmacy">
+              <span class="icon">💊</span>Pharmacy
+            </div>
+            <div class="role-card" data-role="lab">
+              <span class="icon">🧪</span>Lab / Diagnostics
+            </div>
+          </div>
+
+          <button type="button" id="btn-next" class="btn btn-primary btn-block" disabled onclick="goStep(2)">
+            Continue &rarr;
+          </button>
         </div>
-      </div>
 
-      <!-- CTA -->
-      <a href="mailto:sales@medime.dev?subject=Provider Account Request&body=Hi MediMe team,%0D%0A%0D%0AI would like to join as a provider.%0D%0A%0D%0AName: %0D%0ARole: (Doctor / Hospital / Pharmacy / Lab)%0D%0ALicense Number: %0D%0APhone: %0D%0A%0D%0AThank you."
-         class="btn btn-primary btn-block" style="text-decoration:none;text-align:center;margin-bottom:16px">
-        ✉ Email sales@medime.dev
-      </a>
+        <!-- Step 2: Details -->
+        <div id="step-2" style="display:none">
+          <div class="step-indicator">
+            <div class="step-dot"></div>
+            <div class="step-dot active"></div>
+            <div style="flex:1;height:1px;background:var(--border)"></div>
+            <span>Step 2 of 2</span>
+          </div>
 
-      <p style="text-align:center;color:var(--text-secondary);font-size:13px;margin-bottom:24px">
-        Or copy our email: <strong>sales@medime.dev</strong>
-      </p>
+          <!-- Common fields -->
+          <div class="form-row" style="margin-bottom:14px">
+            <div class="form-group" style="margin:0">
+              <label class="form-label">First Name *</label>
+              <input id="firstName" class="form-input" type="text" placeholder="Sara" required>
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Last Name *</label>
+              <input id="lastName" class="form-input" type="text" placeholder="Hassan" required>
+            </div>
+          </div>
 
-      <hr style="border:none;border-top:1px solid var(--border);margin-bottom:20px">
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input id="email" class="form-input" type="email" placeholder="you@clinic.com" required>
+          </div>
 
-      <p style="text-align:center;color:var(--text-secondary);font-size:14px">
-        Already have an account? <a href="login.html">Sign in</a>
-      </p>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input id="phone" class="form-input" type="tel" placeholder="+20 10 xxxx xxxx">
+          </div>
 
+          <div class="form-group">
+            <label class="form-label">Password *</label>
+            <div class="pw-row">
+              <input id="password" class="form-input" type="password" placeholder="Min. 8 characters" style="padding-right:44px" required>
+              <button type="button" class="pw-toggle" onclick="togglePw('password',this)">👁</button>
+            </div>
+            <div class="strength-bar"><div class="strength-fill" id="strength-fill"></div></div>
+            <div id="strength-label" style="font-size:11px;color:var(--text-secondary);margin-top:3px"></div>
+          </div>
+
+          <!-- Doctor-specific -->
+          <div id="section-doctor" class="role-section">
+            <div class="form-group">
+              <label class="form-label">License Number *</label>
+              <input id="doc-license" class="form-input" type="text" placeholder="e.g. MD-12345">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Specialization *</label>
+              <select id="doc-spec" class="form-input">
+                <option value="">— Select specialization —</option>
+                <optgroup label="Primary Care">
+                  <option>General Practice</option>
+                  <option>Family Medicine</option>
+                  <option>Internal Medicine</option>
+                  <option>Geriatrics</option>
+                </optgroup>
+                <optgroup label="Surgery">
+                  <option>General Surgery</option>
+                  <option>Orthopedic Surgery</option>
+                  <option>Cardiothoracic Surgery</option>
+                  <option>Neurosurgery</option>
+                  <option>Plastic & Reconstructive Surgery</option>
+                  <option>Vascular Surgery</option>
+                  <option>Pediatric Surgery</option>
+                  <option>Urologic Surgery</option>
+                </optgroup>
+                <optgroup label="Medicine Specialties">
+                  <option>Cardiology</option>
+                  <option>Pulmonology</option>
+                  <option>Gastroenterology</option>
+                  <option>Nephrology</option>
+                  <option>Endocrinology</option>
+                  <option>Rheumatology</option>
+                  <option>Hematology</option>
+                  <option>Oncology</option>
+                  <option>Infectious Disease</option>
+                  <option>Allergy & Immunology</option>
+                </optgroup>
+                <optgroup label="Neurology & Psychiatry">
+                  <option>Neurology</option>
+                  <option>Psychiatry</option>
+                  <option>Psychology</option>
+                </optgroup>
+                <optgroup label="Women & Children">
+                  <option>Obstetrics & Gynecology</option>
+                  <option>Pediatrics</option>
+                  <option>Neonatology</option>
+                  <option>Reproductive Medicine</option>
+                </optgroup>
+                <optgroup label="Diagnostics & Support">
+                  <option>Radiology</option>
+                  <option>Pathology</option>
+                  <option>Anesthesiology</option>
+                  <option>Emergency Medicine</option>
+                  <option>Critical Care Medicine</option>
+                  <option>Nuclear Medicine</option>
+                </optgroup>
+                <optgroup label="Other">
+                  <option>Ophthalmology</option>
+                  <option>Otolaryngology (ENT)</option>
+                  <option>Dermatology</option>
+                  <option>Urology</option>
+                  <option>Dentistry</option>
+                  <option>Orthodontics</option>
+                  <option>Sports Medicine</option>
+                  <option>Physical Medicine & Rehabilitation</option>
+                  <option>Occupational Medicine</option>
+                  <option>Palliative Care</option>
+                  <option>Nutrition & Dietetics</option>
+                  <option>Other</option>
+                </optgroup>
+              </select>
+            </div>
+          </div>
+
+          <!-- Hospital-specific -->
+          <div id="section-hospital" class="role-section">
+            <div class="form-group">
+              <label class="form-label">Hospital / Clinic Name *</label>
+              <input id="hospital-name" class="form-input" type="text" placeholder="e.g. Al Nour Medical Center">
+            </div>
+            <div class="form-group">
+              <label class="form-label">License Number *</label>
+              <input id="hospital-license" class="form-input" type="text" placeholder="e.g. HOSP-67890">
+            </div>
+          </div>
+
+          <!-- Pharmacy-specific -->
+          <div id="section-pharmacy" class="role-section">
+            <div class="form-group">
+              <label class="form-label">Pharmacy Name *</label>
+              <input id="pharmacy-name" class="form-input" type="text" placeholder="e.g. Elezaby Pharmacy">
+            </div>
+            <div class="form-group">
+              <label class="form-label">License Number *</label>
+              <input id="pharmacy-license" class="form-input" type="text" placeholder="e.g. PH-33210">
+            </div>
+          </div>
+
+          <!-- Lab-specific -->
+          <div id="section-lab" class="role-section">
+            <div class="form-group">
+              <label class="form-label">Lab Name *</label>
+              <input id="lab-name" class="form-input" type="text" placeholder="e.g. City Diagnostics Lab">
+            </div>
+            <div class="form-group">
+              <label class="form-label">License Number *</label>
+              <input id="lab-license" class="form-input" type="text" placeholder="e.g. LAB-00421">
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="margin-bottom:10px">Available Services</label>
+              <div class="services-grid" id="reg-services-grid"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:8px">
+            <button type="button" class="btn btn-outline" style="flex:1" onclick="goStep(1)">&larr; Back</button>
+            <button type="submit" id="btn-submit" class="btn btn-primary" style="flex:2">
+              Create Account
+            </button>
+          </div>
+
+          <p style="text-align:center;color:var(--text-secondary);font-size:13px;margin-top:20px">
+            Already have an account? <a href="login.html">Sign in</a>
+          </p>
+        </div>
+
+      </form>
     </div>
   </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    const LAB_SERVICES = [
+      'Complete Blood Count (CBC)',
+      'Blood Chemistry Panel',
+      'Lipid Profile',
+      'Thyroid Function Tests',
+      'Liver Function Tests (LFT)',
+      'Kidney Function Tests (KFT)',
+      'HbA1c / Diabetes Panel',
+      'Blood Glucose (Fasting & PP)',
+      'Urine Analysis',
+      'Urine Culture & Sensitivity',
+      'Stool Analysis',
+      'Blood Culture',
+      'COVID-19 PCR / Antigen',
+      'Hepatitis B & C Screening',
+      'HIV Screening',
+      'STI / STD Panel',
+      'Hormonal Panel (FSH, LH, E2)',
+      'Testosterone / DHEA',
+      'Pregnancy Test (Beta-hCG)',
+      'Vitamin D & B12 Levels',
+      'Iron Studies (Ferritin, TIBC)',
+      'Tumor Markers (PSA, CA-125…)',
+      'Allergy Panel',
+      'Autoimmune Markers (ANA, RF…)',
+      'ECG / EKG',
+      'X-Ray',
+      'Ultrasound'
+    ];
+
+    let selectedRole = null;
+
+    // Render services checkboxes
+    const grid = document.getElementById('reg-services-grid');
+    LAB_SERVICES.forEach(svc => {
+      const label = document.createElement('label');
+      label.className = 'service-item';
+      label.innerHTML = `<input type="checkbox" class="reg-service" value="${svc}"> ${svc}`;
+      label.querySelector('input').addEventListener('change', function() {
+        label.classList.toggle('checked', this.checked);
+      });
+      grid.appendChild(label);
+    });
+
+    // Role card selection
+    document.querySelectorAll('.role-card').forEach(card => {
+      card.addEventListener('click', () => {
+        document.querySelectorAll('.role-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedRole = card.dataset.role;
+        document.getElementById('btn-next').disabled = false;
+      });
+    });
+
+    function goStep(n) {
+      document.getElementById('step-1').style.display = n === 1 ? '' : 'none';
+      document.getElementById('step-2').style.display = n === 2 ? '' : 'none';
+      if (n === 2) showRoleSection();
+    }
+
+    function showRoleSection() {
+      document.querySelectorAll('.role-section').forEach(s => s.classList.remove('active'));
+      const s = document.getElementById('section-' + selectedRole);
+      if (s) s.classList.add('active');
+    }
+
+    function togglePw(id, btn) {
+      const inp = document.getElementById(id);
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+    }
+
+    document.getElementById('password').addEventListener('input', function() {
+      const v = this.value;
+      let score = 0;
+      if (v.length >= 8) score++;
+      if (/[A-Z]/.test(v)) score++;
+      if (/[0-9]/.test(v)) score++;
+      if (/[^A-Za-z0-9]/.test(v)) score++;
+      const colors = ['#ef4444','#f97316','#eab308','#22c55e'];
+      const labels = ['Weak','Fair','Good','Strong'];
+      const fill = document.getElementById('strength-fill');
+      const lbl = document.getElementById('strength-label');
+      if (v.length === 0) { fill.style.width = '0'; lbl.textContent = ''; return; }
+      fill.style.width = (score * 25) + '%';
+      fill.style.background = colors[score - 1] || '#ef4444';
+      lbl.textContent = labels[score - 1] || 'Weak';
+    });
+
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      t.style.background = type === 'error' ? '#fee2e2' : '#dcfce7';
+      t.style.color = type === 'error' ? '#991b1b' : '#166534';
+      t.style.border = '1px solid ' + (type === 'error' ? '#fca5a5' : '#86efac');
+      t.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    document.getElementById('reg-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit');
+      btn.disabled = true;
+      btn.textContent = 'Creating account…';
+
+      const firstName = document.getElementById('firstName').value.trim();
+      const lastName  = document.getElementById('lastName').value.trim();
+      const email     = document.getElementById('email').value.trim();
+      const phone     = document.getElementById('phone').value.trim();
+      const password  = document.getElementById('password').value;
+
+      if (!firstName || !lastName || !email || !password) {
+        showToast('Please fill in all required fields.', 'error');
+        btn.disabled = false; btn.textContent = 'Create Account'; return;
+      }
+      if (password.length < 8) {
+        showToast('Password must be at least 8 characters.', 'error');
+        btn.disabled = false; btn.textContent = 'Create Account'; return;
+      }
+
+      const payload = { firstName, lastName, email, password, role: selectedRole };
+      if (phone) payload.phone = phone;
+
+      if (selectedRole === 'doctor') {
+        payload.licenseNumber = document.getElementById('doc-license').value.trim();
+        payload.specialization = document.getElementById('doc-spec').value.trim();
+        if (!payload.licenseNumber || !payload.specialization) {
+          showToast('Please fill in your license number and specialization.', 'error');
+          btn.disabled = false; btn.textContent = 'Create Account'; return;
+        }
+      } else if (selectedRole === 'hospital') {
+        payload.hospitalName  = document.getElementById('hospital-name').value.trim();
+        payload.licenseNumber = document.getElementById('hospital-license').value.trim();
+        if (!payload.hospitalName || !payload.licenseNumber) {
+          showToast('Please fill in your hospital name and license number.', 'error');
+          btn.disabled = false; btn.textContent = 'Create Account'; return;
+        }
+      } else if (selectedRole === 'pharmacy') {
+        payload.pharmacyName  = document.getElementById('pharmacy-name').value.trim();
+        payload.licenseNumber = document.getElementById('pharmacy-license').value.trim();
+        if (!payload.pharmacyName || !payload.licenseNumber) {
+          showToast('Please fill in your pharmacy name and license number.', 'error');
+          btn.disabled = false; btn.textContent = 'Create Account'; return;
+        }
+      } else if (selectedRole === 'lab') {
+        payload.labName       = document.getElementById('lab-name').value.trim();
+        payload.licenseNumber = document.getElementById('lab-license').value.trim();
+        payload.availableServices = [...document.querySelectorAll('.reg-service:checked')].map(el => el.value);
+        if (!payload.labName || !payload.licenseNumber) {
+          showToast('Please fill in your lab name and license number.', 'error');
+          btn.disabled = false; btn.textContent = 'Create Account'; return;
+        }
+      }
+
+      try {
+        const data = await api.post('/auth/register', payload);
+        if (data.accessToken) {
+          api.saveAuth(data);
+          window.location.href = `dashboard/${selectedRole}.html`;
+        } else {
+          showToast(data.error || 'Registration failed. Please try again.', 'error');
+          btn.disabled = false; btn.textContent = 'Create Account';
+        }
+      } catch (err) {
+        showToast(err.message || 'Registration failed. Please try again.', 'error');
+        btn.disabled = false; btn.textContent = 'Create Account';
+      }
+    });
+  </script>
 </body>
 </html>

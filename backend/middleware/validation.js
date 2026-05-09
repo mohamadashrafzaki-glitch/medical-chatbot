@@ -29,7 +29,8 @@ const schemas = {
     // Pharmacy-specific
     pharmacyName: Joi.string().max(255).when('role', { is: 'pharmacy', then: Joi.required() }),
     // Lab-specific
-    labName: Joi.string().max(255).when('role', { is: 'lab', then: Joi.required() })
+    labName: Joi.string().max(255).when('role', { is: 'lab', then: Joi.required() }),
+    availableServices: Joi.array().items(Joi.string().max(100)).max(50).default([])
   }),
 
   login: Joi.object({

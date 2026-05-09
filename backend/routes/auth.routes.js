@@ -12,14 +12,8 @@ const jwt = require('jsonwebtoken');
 router.post('/register', authRateLimiter, validate(schemas.register), async (req, res, next) => {
   try {
     const { email, password, role, firstName, lastName, phone, language,
-            specialization, licenseNumber, hospitalName, pharmacyName, labName } = req.body;
-
-    // Only patients can self-register; providers are created by the admin team
-    if (role !== 'patient') {
-      return res.status(403).json({
-        error: 'Provider accounts are set up by the MediMe team. Contact sales@medime.dev to get started.'
-      });
-    }
+            specialization, licenseNumber, hospitalName, pharmacyName, labName,
+            availableServices } = req.body;
 
     // Check if email exists
     const existing = await query('SELECT id FROM users WHERE email = $1', [email]);
@@ -62,8 +56,8 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       );
     } else if (role === 'lab') {
       await query(
-        `INSERT INTO labs (user_id, name, license_number) VALUES ($1, $2, $3)`,
-        [user.id, labName, licenseNumber]
+        `INSERT INTO labs (user_id, name, license_number, available_services) VALUES ($1, $2, $3, $4)`,
+        [user.id, labName, licenseNumber, Array.isArray(availableServices) ? availableServices : []]
       );
     }
 

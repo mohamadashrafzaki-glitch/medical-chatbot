@@ -309,6 +309,7 @@
     <nav>
       <a href="#" class="active" data-tab="analytics">📊 Analytics</a>
       <a href="#" data-tab="users">👥 Users</a>
+      <a href="#" data-tab="admins" id="admins-nav-link" style="display:none">👑 Admins</a>
       <a href="#" data-tab="appointments">📅 Appointments</a>
       <a href="#" data-tab="subscriptions">💰 Subscriptions</a>
       <a href="#" data-tab="labs">🔬 Labs</a>
@@ -356,7 +357,6 @@
           <option value="pharmacy">Pharmacy</option>
           <option value="lab">Lab</option>
           <option value="hospital">Hospital</option>
-          <option value="admin">Admin</option>
         </select>
         <button class="btn btn-secondary btn-sm" onclick="searchUsers()">Search</button>
       </div>
@@ -380,6 +380,32 @@
           </table>
         </div>
         <div class="pagination" id="users-pagination"></div>
+      </div>
+    </div>
+
+    <!-- ===== ADMINS TAB ===== -->
+    <div id="tab-admins" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <h2>Admin Accounts</h2>
+        <button class="btn btn-primary btn-sm" onclick="openCreateAdminModal()">+ Create Admin</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email / Name</th>
+                <th>Status</th>
+                <th>Last Login</th>
+                <th>Created</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admins-tbody">
+              <tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -584,7 +610,10 @@
   let _refreshTimer = null;
 
   // ===== INIT =====
+  const isSuperAdmin = _user?.email === 'moussa03mohamed@gmail.com';
+
   document.addEventListener('DOMContentLoaded', () => {
+    if (isSuperAdmin) document.getElementById('admins-nav-link').style.display = '';
     refreshCurrentTab();
     loadUserSidebar();
     startAutoRefresh();
@@ -615,6 +644,7 @@
   function refreshCurrentTab() {
     if (currentTab === 'analytics')     loadAnalytics();
     else if (currentTab === 'users')         loadUsers();
+    else if (currentTab === 'admins')        loadAdmins();
     else if (currentTab === 'appointments')  loadAppointments();
     else if (currentTab === 'subscriptions') loadSubscriptions();
     else if (currentTab === 'labs')          loadLabs();
@@ -719,7 +749,8 @@
     tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
     try {
       const data = await api.get(url);
-      const users = Array.isArray(data) ? data : (data.users || []);
+      let users = Array.isArray(data) ? data : (data.users || []);
+      users = users.filter(u => u.role !== 'admin');
       const total = data.total || users.length;
       if (users.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-secondary);padding:40px">No users found.</td></tr>';
@@ -762,6 +793,55 @@
 
   function searchUsers() { usersPage = 1; loadUsers(); }
 
+  // ===== ADMINS =====
+  async function loadAdmins() {
+    const tbody = document.getElementById('admins-tbody');
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const data = await api.get('/admin/users?role=admin&limit=100');
+      const admins = (Array.isArray(data) ? data : (data.users || [])).filter(u => u.role === 'admin');
+      if (admins.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-secondary);padding:40px">No admin accounts found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = admins.map(u => {
+        const isActive = u.is_active !== false;
+        const name = [u.first_name || u.firstName, u.last_name || u.lastName].filter(Boolean).join(' ') || '—';
+        const lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never';
+        const created   = u.created_at  ? new Date(u.created_at).toLocaleDateString()  : '—';
+        const isSelf = u.email === _user?.email;
+        return `<tr>
+          <td>
+            <div style="font-weight:500">${escHtml(u.email || '—')}${isSelf ? ' <span style="font-size:11px;background:#ede9fe;color:var(--secondary);padding:2px 6px;border-radius:10px;font-weight:600">You</span>' : ''}</div>
+            <div style="font-size:12px;color:var(--text-secondary)">${escHtml(name)}</div>
+          </td>
+          <td>${isActive ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</td>
+          <td style="font-size:13px;color:var(--text-secondary)">${escHtml(lastLogin)}</td>
+          <td style="font-size:13px;color:var(--text-secondary)">${escHtml(created)}</td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap">
+            ${!isSelf ? `<button class="btn btn-sm ${isActive ? 'btn-danger' : 'btn-success'}"
+              onclick="toggleUserActive('${escHtml(u.id)}', ${isActive})">${isActive ? 'Deactivate' : 'Activate'}</button>` : ''}
+            ${!isSelf ? `<button class="btn btn-sm" style="background:#111;color:#fff;border:none"
+              onclick="deleteUser('${escHtml(u.id)}', '${escHtml(u.email || '')}')">Delete</button>` : ''}
+            ${isSelf ? '<span style="font-size:12px;color:var(--text-secondary)">Current session</span>' : ''}
+          </td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function openCreateAdminModal() {
+    ['cu-first','cu-last','cu-email','cu-phone'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('cu-role').value = 'admin';
+    document.getElementById('cu-admin-option').style.display = '';
+    updateCreateUserFields();
+    const modal = document.getElementById('create-user-modal');
+    modal.querySelector('h3').textContent = 'Create Admin Account';
+    modal.classList.add('show');
+  }
+
   const OPT = '<span style="color:var(--text-secondary);font-weight:400;font-size:11px">(optional)</span>';
   const REQ = '<span style="color:var(--danger)">*</span>';
 
@@ -771,10 +851,11 @@
   function openCreateUserModal() {
     ['cu-first','cu-last','cu-email','cu-phone'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     document.getElementById('cu-role').value = 'doctor';
-    const isSuperAdmin = _user?.email === 'moussa03mohamed@gmail.com';
     document.getElementById('cu-admin-option').style.display = isSuperAdmin ? '' : 'none';
     updateCreateUserFields();
-    document.getElementById('create-user-modal').classList.add('show');
+    const modal = document.getElementById('create-user-modal');
+    modal.querySelector('h3').textContent = 'Create Account';
+    modal.classList.add('show');
   }
 
   function updateCreateUserFields() {
@@ -1009,7 +1090,8 @@
       await api.post('/admin/create-user', payload);
       showToast(`Account created for ${email}. Welcome email sent.`, 'success');
       closeModal('create-user-modal');
-      loadUsers();
+      document.getElementById('create-user-modal').querySelector('h3').textContent = 'Create Account';
+      if (role === 'admin') loadAdmins(); else loadUsers();
     } catch (e) { showToast('Failed: ' + e.message, 'error'); }
   }
 
