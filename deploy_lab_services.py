@@ -46,26 +46,25 @@ upload_file(sftp,
 
 sftp.close()
 
-# 3. Run DB migration
+# 3. Run DB migration (correct user: medime_user)
 print("\n--- Running DB migration ---")
 ssh_run(client,
-    'cd /opt/medime && docker compose exec -T db psql -U medime -d medime_db -c '
+    'cd /opt/medime && docker compose exec -T db psql -U medime_user -d medime_db -c '
     '"ALTER TABLE labs ADD COLUMN IF NOT EXISTS available_services TEXT[] DEFAULT \'{}\';"',
     60)
 
-# 4. Rebuild and restart backend only
-print("\n--- Rebuilding backend ---")
+# 4. Wait for backend to be healthy (it was just rebuilt)
+print("\n--- Waiting for backend health ---")
 ssh_run(client,
-    'cd /opt/medime && docker compose up -d --build backend 2>&1 | tail -20',
-    300)
+    'for i in $(seq 1 20); do '
+    '  curl -sf http://localhost:3000/api/health && echo " healthy" && break; '
+    '  echo "attempt $i..."; sleep 3; '
+    'done',
+    90)
 
 # 5. Status
 print("\n--- Container status ---")
 ssh_run(client, 'cd /opt/medime && docker compose ps')
-
-# 6. Quick smoke test
-print("\n--- Health check ---")
-ssh_run(client, 'curl -sf http://localhost:3000/api/health || echo "Health check failed"', 15)
 
 print("\nDone!")
 client.close()
