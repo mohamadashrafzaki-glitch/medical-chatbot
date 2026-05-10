@@ -48,8 +48,21 @@ app.use(hpp());
 app.use(compression());
 
 // ── CORS ──
+// Allow the configured production origins plus ANY localhost port — needed for
+// Flutter web dev server, integration tests, and admin/provider portals running
+// locally. The localhost regex is safe because no public domain can match it.
+const _staticOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',')
+  : ['http://localhost:3001', 'http://localhost:3002'];
 app.use(cors({
-  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001', 'http://localhost:3002'],
+  origin: (origin, cb) => {
+    // Allow non-browser requests (curl, mobile apps) which send no Origin header
+    if (!origin) return cb(null, true);
+    if (_staticOrigins.includes(origin)) return cb(null, true);
+    // Match http://localhost:<port> and http://127.0.0.1:<port>
+    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
+    return cb(new Error('Not allowed by CORS'), false);
+  },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Correlation-ID']

@@ -229,14 +229,32 @@ router.delete('/users/:id', async (req, res, next) => {
   if (targetUser.rows[0].role === 'admin') return res.status(403).json({ error: 'Admin accounts cannot be deleted.' });
   try {
     await query('BEGIN');
+
+    // Patient-side cleanups (every role)
     await query('UPDATE audit_logs SET user_id = NULL WHERE user_id = $1', [targetId]);
     await query('DELETE FROM data_deletion_requests WHERE user_id = $1', [targetId]);
     await query('DELETE FROM chat_summaries WHERE patient_id = $1', [targetId]);
     await query('DELETE FROM medication_logs WHERE patient_id = $1', [targetId]);
     await query('DELETE FROM lab_results WHERE patient_id = $1', [targetId]);
     await query('DELETE FROM referrals WHERE patient_id = $1', [targetId]);
-    await query('DELETE FROM referrals WHERE from_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+
+    // Doctor-side: every table that references doctors.id without CASCADE.
+    // The doctors row itself cascades via users → doctors FK.
+    await query('DELETE FROM prescriptions WHERE doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await query('DELETE FROM referrals    WHERE from_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
     await query('UPDATE referrals SET to_doctor_id = NULL WHERE to_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await query('UPDATE lab_orders SET referring_doctor_id = NULL WHERE referring_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await query('UPDATE hospital_departments SET head_doctor_id = NULL WHERE head_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+
+    // Pharmacy-side
+    await query('DELETE FROM refill_orders WHERE pharmacy_id IN (SELECT id FROM pharmacies WHERE user_id = $1)', [targetId]);
+
+    // Lab-side
+    await query('DELETE FROM lab_results WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
+    await query('DELETE FROM lab_orders  WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
+    await query('UPDATE referrals SET to_lab_id = NULL WHERE to_lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
+
+    // Finally remove the user (entity rows cascade via users FK)
     await query('DELETE FROM users WHERE id = $1', [targetId]);
     await query('COMMIT');
     res.json({ message: 'User permanently deleted.' });

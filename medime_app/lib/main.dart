@@ -27,7 +27,12 @@ void main() async {
 
   // Register FCM token + wire foreground notifications.
   // Silently no-ops if Firebase is not yet configured.
-  await FcmService.initialize(getIt<ApiClient>());
+  // Integration tests pass --dart-define=SKIP_FCM=true to avoid the
+  // POST_NOTIFICATIONS runtime permission dialog blocking the test.
+  const skipFcm = bool.fromEnvironment('SKIP_FCM', defaultValue: false);
+  if (!skipFcm) {
+    await FcmService.initialize(getIt<ApiClient>());
+  }
 
   runApp(const MediMeApp());
 }

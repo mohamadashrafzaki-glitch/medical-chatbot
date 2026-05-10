@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { chatRateLimiter } = require('../middleware/rateLimiter');
+const { validate, schemas } = require('../middleware/validation');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 router.use(authenticate);
@@ -25,7 +26,7 @@ CRITICAL RULES:
 You are a trusted, caring health companion. Be warm but professional.`;
 
 // POST /api/chat/message
-router.post('/message', chatRateLimiter, async (req, res, next) => {
+router.post('/message', chatRateLimiter, validate(schemas.chatMessage), async (req, res, next) => {
   try {
     const { sessionId, message } = req.body;
     let currentSessionId = sessionId;
