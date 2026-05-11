@@ -187,6 +187,24 @@ router.post('/create-user', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ─── PUT /api/admin/users/:id/password ───────────────────────────────────────
+// Admin can force-reset any user's password (no current-password required).
+router.put('/users/:id/password', async (req, res, next) => {
+  try {
+    const { newPassword } = req.body;
+    if (!newPassword || newPassword.length < 8) {
+      return res.status(400).json({ error: 'newPassword must be at least 8 characters' });
+    }
+    const exists = await query('SELECT id FROM users WHERE id = $1', [req.params.id]);
+    if (!exists.rows.length) return res.status(404).json({ error: 'User not found' });
+    const { hashPassword } = require('../utils/jwt');
+    const hash = await hashPassword(newPassword);
+    await query('UPDATE users SET password_hash = $1, failed_login_attempts = 0, locked_until = NULL WHERE id = $2',
+                [hash, req.params.id]);
+    res.json({ message: 'Password updated' });
+  } catch (err) { next(err); }
+});
+
 // ─── PUT /api/admin/users/:id/profile ────────────────────────────────────────
 // Allows admin to edit any patient's medical profile fields.
 router.put('/users/:id/profile', async (req, res, next) => {

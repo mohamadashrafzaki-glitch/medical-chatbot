@@ -1,0 +1,54 @@
+========================================================================
+  MediMe — Test Accounts
+  Generated: 2026-05-12
+  API: https://medime.dev/api
+  Provider portal: https://medime.dev
+  Admin portal:    https://medime.dev:3002
+========================================================================
+
+  ── PATIENTS  (login via Flutter app) ───────
+  NAME                           EMAIL                                         PASSWORD                  STATUS
+  ---------------------------- ------------------------------------------- ----------------------- ------
+  Alice Johnson                  alice.johnson@medime-test.com                 Alice@12345               already exists
+  Bob Martinez                   bob.martinez@medime-test.com                  Bob@12345                 already exists
+  Carol White                    carol.white@medime-test.com                   Carol@12345               already exists
+
+  ── DOCTORS   (login via https://medime.dev/login.html) 
+  NAME                           EMAIL                                         PASSWORD                  STATUS
+  ---------------------------- ------------------------------------------- ----------------------- ------
+  Adam Smith                     dr.adam.smith@medime-test.com                 MediMe@Test2024!          existing (pw reset)
+  Sarah Lee                      dr.sarah.lee@medime-test.com                  MediMe@Test2024!          existing (pw reset)
+  James Patel                    dr.james.patel@medime-test.com                MediMe@Test2024!          existing (pw reset)
+
+  ── PHARMACIES (login via https://medime.dev/login.html) 
+  NAME                           EMAIL                                         PASSWORD                  STATUS
+  ---------------------------- ------------------------------------------- ----------------------- ------
+  Metro Pharmacy                 metro.pharmacy@medime-test.com                MediMe@Test2024!          existing (pw reset)
+  Health Plus                    healthplus.pharmacy@medime-test.com           MediMe@Test2024!          existing (pw reset)
+  MedCare Pharmacy               medcare.pharmacy@medime-test.com              MediMe@Test2024!          existing (pw reset)
+
+  ── LABS      (login via https://medime.dev/login.html) 
+  NAME                           EMAIL                                         PASSWORD                  STATUS
+  ---------------------------- ------------------------------------------- ----------------------- ------
+  City Lab                       citylab@medime-test.com                       MediMe@Test2024!          existing (pw reset)
+  Precision Lab                  precisionlab@medime-test.com                  MediMe@Test2024!          existing (pw reset)
+  QuickTest Lab                  quicktest.lab@medime-test.com                 MediMe@Test2024!          existing (pw reset)
+
+  ── HOSPITALS (login via https://medime.dev/login.html) 
+  NAME                           EMAIL                                         PASSWORD                  STATUS
+  ---------------------------- ------------------------------------------- ----------------------- ------
+  Green Valley Hospital          greenvalley.hospital@medime-test.com          MediMe@Test2024!          existing (pw reset)
+  Sunrise Hospital               sunrise.hospital@medime-test.com              MediMe@Test2024!          existing (pw reset)
+  Metropolitan Hospital          metropolitan.hospital@medime-test.com         MediMe@Test2024!          existing (pw reset)
+
+  ── ADMINS    (login via https://medime.dev:3002) 
+  NAME                           EMAIL                                         PASSWORD                  STATUS
+  ---------------------------- ------------------------------------------- ----------------------- ------
+  Ops Admin                      admin.ops@medime-test.com                     MediMe@Test2024!          existing (pw reset)
+  Support Admin                  admin.support@medime-test.com                 MediMe@Test2024!          existing (pw reset)
+
+========================================================================
+
+NOTE: Provider accounts with 'see welcome email' were created
+      with a system-generated password. Check the welcome email
+      sent to that address or use the admin portal to reset.
