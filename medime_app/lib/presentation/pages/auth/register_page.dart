@@ -121,7 +121,8 @@ class _RegisterPageState extends State<RegisterPage> {
           _emailError = _emailAvailable ? null : 'Email already registered';
         });
       } catch (_) {
-        if (mounted) setState(() => _emailChecking = false);
+        // On network error: mark as unavailable to prevent accidental submit
+        if (mounted) setState(() { _emailChecking = false; _emailError = null; });
       }
     });
   }

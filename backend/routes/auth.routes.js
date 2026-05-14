@@ -28,10 +28,85 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
             gender, dateOfBirth, bloodType, city, country, maritalStatus,
             chronicDiseases, previousOperations, transplants, organDonor } = req.body;
 
-    // Check if email exists
-    const existing = await query('SELECT id FROM users WHERE email = $1', [email]);
+    // Check if email exists (case-insensitive)
+    const existing = await query(
+      'SELECT id, role, roles, is_email_verified FROM users WHERE LOWER(email) = LOWER($1)',
+      [email.trim()]
+    );
+
     if (existing.rows.length > 0) {
-      return res.status(409).json({ error: 'Email already registered' });
+      const exUser = existing.rows[0];
+      const userRoles = exUser.roles || [];
+
+      // Already a patient
+      if (exUser.role === 'patient' || userRoles.includes('patient')) {
+        return res.status(409).json({ error: 'You already have a patient account. Please log in.' });
+      }
+
+      // Existing user without patient role — add patient role and profile
+      await query(
+        `UPDATE users SET roles = array_append(COALESCE(roles, '{}'), 'patient') WHERE id = $1`,
+        [exUser.id]
+      );
+      // Upsert profile with patient data
+      await query(
+        `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, date_of_birth,
+           blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+         ON CONFLICT (user_id) DO UPDATE SET
+           first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
+           phone = COALESCE(EXCLUDED.phone, user_profiles.phone),
+           gender = COALESCE(EXCLUDED.gender, user_profiles.gender),
+           date_of_birth = COALESCE(EXCLUDED.date_of_birth, user_profiles.date_of_birth),
+           blood_type = COALESCE(EXCLUDED.blood_type, user_profiles.blood_type),
+           city = COALESCE(EXCLUDED.city, user_profiles.city),
+           country = COALESCE(EXCLUDED.country, user_profiles.country),
+           marital_status = COALESCE(EXCLUDED.marital_status, user_profiles.marital_status),
+           chronic_diseases = COALESCE(EXCLUDED.chronic_diseases, user_profiles.chronic_diseases),
+           previous_operations = COALESCE(EXCLUDED.previous_operations, user_profiles.previous_operations),
+           transplants = COALESCE(EXCLUDED.transplants, user_profiles.transplants),
+           organ_donor = EXCLUDED.organ_donor`,
+        [exUser.id, firstName, lastName, phone || null, gender || null, dateOfBirth || null,
+         bloodType || null, city || null, country || null, maritalStatus || null,
+         chronicDiseases || null, previousOperations || null, transplants || null,
+         organDonor === true || organDonor === 'true']
+      );
+
+      if (exUser.is_email_verified) {
+        // Already verified — issue tokens with patient role for this session
+        const accessToken = generateAccessToken(exUser.id, 'patient');
+        const refreshToken = generateRefreshToken(exUser.id);
+        const tokenHash = hashToken(refreshToken);
+        const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+        await query(
+          'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES ($1, $2, $3)',
+          [exUser.id, tokenHash, expiresAt]
+        );
+        return res.status(200).json({
+          accessToken,
+          refreshToken,
+          user: { id: exUser.id, email, role: 'patient', roles: [...userRoles, 'patient'] },
+        });
+      }
+
+      // Not yet verified — re-send OTP
+      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const verificationExpires = new Date(Date.now() + 15 * 60 * 1000);
+      await query(
+        'UPDATE users SET email_verification_code=$1, email_verification_expires_at=$2 WHERE id=$3',
+        [verificationCode, verificationExpires, exUser.id]
+      );
+      sendMail({
+        to: email,
+        subject: 'MediMe — Verify Your Email',
+        html: `<div style="font-family:Inter,Arial,sans-serif;padding:32px;max-width:520px;margin:0 auto">
+          <h2 style="color:#2563eb">MediMe</h2>
+          <p>Your verification code:</p>
+          <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#2563eb;text-align:center;padding:24px;background:#f0f9ff;border-radius:12px">${verificationCode}</div>
+          <p style="color:#94a3b8;font-size:13px">Expires in 15 minutes.</p></div>`,
+        text: `Your MediMe verification code: ${verificationCode}`,
+      }).catch(e => console.error('[MAILER]', e.message));
+      return res.status(201).json({ requiresEmailVerification: true, email });
     }
 
     const passwordHash = await hashPassword(password);
