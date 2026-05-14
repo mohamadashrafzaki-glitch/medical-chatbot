@@ -1,6 +1,5 @@
 import Flutter
 import UIKit
 
-class SceneDelegate: FlutterSceneDelegate {
-
-}
+// Scene lifecycle disabled — app uses FlutterAppDelegate directly.
+class SceneDelegate: FlutterSceneDelegate {}

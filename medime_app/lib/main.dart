@@ -27,7 +27,6 @@ void main() async {
     await setupServiceLocator();
   } catch (e) {
     debugPrint('Service locator init error: $e');
-    rethrow;
   }
 
   // Register FCM token + wire foreground notifications.
