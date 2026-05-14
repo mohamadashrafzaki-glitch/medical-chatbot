@@ -28,9 +28,9 @@ class _FamilyPageState extends State<FamilyPage> {
     setState(() => _loading = true);
     await Future.wait([
       () async { try { _self = await _userRepo.getProfile(); } catch (_) {} }(),
-      () async { try { _members = (await _familyRepo.getMembers()) as List; } catch (_) {} }(),
-      () async { try { _pendingInvitations = (await _familyRepo.getReceivedInvitations()) as List; } catch (_) {} }(),
-      () async { try { _sentInvitations = (await _familyRepo.getSentInvitations()) as List; } catch (_) {} }(),
+      () async { try { _members = await _familyRepo.getMembers(); } catch (_) {} }(),
+      () async { try { _pendingInvitations = await _familyRepo.getReceivedInvitations(); } catch (_) {} }(),
+      () async { try { _sentInvitations = await _familyRepo.getSentInvitations(); } catch (_) {} }(),
     ]);
     if (mounted) setState(() => _loading = false);
   }

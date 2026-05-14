@@ -11,9 +11,11 @@ const String email = String.fromEnvironment('TEST_EMAIL',
 const String pass = String.fromEnvironment('TEST_PASS',
     defaultValue: 'TestPass!@#123');
 
-Future<void> _settle(WidgetTester t, {int seconds = 4}) async {
-  for (var i = 0; i < seconds * 4; i++) {
+/// Pumps until [f] has at least one match or [maxSeconds] elapses.
+Future<void> _waitFor(WidgetTester t, Finder f, {int maxSeconds = 20}) async {
+  for (var i = 0; i < maxSeconds * 4; i++) {
     await t.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isNotEmpty) return;
   }
 }
 
@@ -24,41 +26,40 @@ void main() {
       (tester) async {
     await const FlutterSecureStorage().deleteAll();
     app.main();
-    await _settle(tester, seconds: 6);
+
+    // Wait for login page (Firebase init + BLoC startup)
+    await _waitFor(tester, find.byType(TextField), maxSeconds: 20);
 
     await tester.enterText(find.byType(TextField).first, email);
     await tester.enterText(find.byType(TextField).at(1), pass);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In').first);
-    await _settle(tester, seconds: 10);
 
-    // Open lab results via a notification deep link is not feasible here;
-    // we rely on the router being able to push the page from a test hook,
-    // which the home page exposes via the Lab Results card.
+    // Wait for home shell to appear
+    await _waitFor(tester, find.byType(BottomNavigationBar), maxSeconds: 30);
+
+    // Navigate to lab results via home card or icon
     final labCard = find.textContaining('Lab Results', findRichText: true);
     if (labCard.evaluate().isEmpty) {
-      // Try by icon — the home page renders a science icon on the card.
       final sciIcon = find.byIcon(Icons.science_outlined);
       if (sciIcon.evaluate().isEmpty) {
-        // Acceptable: nothing on home links to lab results. Test exits as pass.
+        // No lab card on home — nothing to navigate to; skip nav assertions.
         return;
       }
       await tester.tap(sciIcon.first);
     } else {
       await tester.tap(labCard.first);
     }
-    await _settle(tester, seconds: 5);
+    await _waitFor(tester, find.byType(TabBar), maxSeconds: 10);
 
-    // Either tab should be visible — assert the TabBar exists.
     expect(find.byType(TabBar).evaluate().isNotEmpty, true,
         reason: 'lab results page should display a 2-tab bar');
 
-    // Switch to second tab and back
     final tabs = find.byType(Tab);
     if (tabs.evaluate().length >= 2) {
       await tester.tap(tabs.at(1));
-      await _settle(tester, seconds: 3);
+      await _waitFor(tester, find.byType(Tab), maxSeconds: 5);
       await tester.tap(tabs.at(0));
-      await _settle(tester, seconds: 3);
+      await _waitFor(tester, find.byType(Tab), maxSeconds: 5);
     }
   }, timeout: const Timeout(Duration(minutes: 3)));
 }

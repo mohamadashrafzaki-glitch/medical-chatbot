@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -444,7 +443,7 @@ class _ToggleRow extends StatelessWidget {
       Icon(icon, size: 20, color: value ? Colors.red : AppColors.textSecondary),
       const SizedBox(width: 10),
       Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15))),
-      Switch(value: value, onChanged: onChanged, activeColor: Colors.red),
+      Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.red),
     ]),
   );
 }

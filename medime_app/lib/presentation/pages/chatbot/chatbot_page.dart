@@ -100,6 +100,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
       setState(() => _isListening = false);
       return;
     }
+    final localeId = Localizations.localeOf(context).languageCode == 'ar' ? 'ar_SA' : 'en_US';
     final available = await _stt.initialize(
       onError: (_) => setState(() => _isListening = false),
     );
@@ -119,7 +120,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
           if (_controller.text.trim().isNotEmpty) _sendMessage();
         }
       },
-      localeId: Localizations.localeOf(context).languageCode == 'ar' ? 'ar_SA' : 'en_US',
+      localeId: localeId,
       cancelOnError: true,
     );
   }

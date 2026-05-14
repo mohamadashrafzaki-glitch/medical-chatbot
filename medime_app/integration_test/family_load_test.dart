@@ -12,9 +12,11 @@ const String email = String.fromEnvironment('TEST_EMAIL',
 const String pass = String.fromEnvironment('TEST_PASS',
     defaultValue: 'TestPass!@#123');
 
-Future<void> _settle(WidgetTester t, {int seconds = 4}) async {
-  for (var i = 0; i < seconds * 4; i++) {
+/// Pumps until [f] has at least one match or [maxSeconds] elapses.
+Future<void> _waitFor(WidgetTester t, Finder f, {int maxSeconds = 20}) async {
+  for (var i = 0; i < maxSeconds * 4; i++) {
     await t.pump(const Duration(milliseconds: 250));
+    if (f.evaluate().isNotEmpty) return;
   }
 }
 
@@ -25,20 +27,21 @@ void main() {
       (tester) async {
     await const FlutterSecureStorage().deleteAll();
     app.main();
-    await _settle(tester, seconds: 6);
 
-    // login
+    // Wait for login page (Firebase init + BLoC startup)
+    await _waitFor(tester, find.byType(TextField), maxSeconds: 20);
+
     await tester.enterText(find.byType(TextField).first, email);
     await tester.enterText(find.byType(TextField).at(1), pass);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In').first);
-    await _settle(tester, seconds: 10);
 
-    // Navigate to Family tab via bottom nav
+    // Wait for home shell nav bar
+    await _waitFor(tester, find.byIcon(Icons.people_rounded), maxSeconds: 30);
+
     final familyIcon = find.byIcon(Icons.people_rounded);
     expect(familyIcon.evaluate().isNotEmpty, true,
         reason: 'family bottom-nav icon must be present');
     await tester.tap(familyIcon.first);
-    await _settle(tester, seconds: 4);
 
     // Wait up to 20s for the spinner to go away. Bug repro: it never did.
     var loaded = false;
