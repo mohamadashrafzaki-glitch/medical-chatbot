@@ -24,22 +24,80 @@ app = FastAPI(title="MediMe File Service", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:3000").split(","),
+    allow_origins=os.getenv("CORS_ORIGINS", "http://backend:3000").split(","),
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# ── R2 Client (S3-compatible) ──
-s3_client = boto3.client(
-    "s3",
-    endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
-    aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
-    aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
-    config=Config(signature_version="s3v4"),
-    region_name="auto",
-)
+# ── Storage Backend Selector ──
+# STORAGE_BACKEND=r2 (default, production) or "local" (tests — writes to LOCAL_STORE_DIR).
+# The local backend implements the same put_object/get_object/delete_object surface that
+# the upload/download/delete handlers call, so the rest of this file stays untouched.
+STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "r2").lower()
+LOCAL_STORE_DIR = os.getenv("LOCAL_STORE_DIR", "/tmp/medime-uploads")
 BUCKET = os.getenv("R2_BUCKET_NAME", "medime-files")
 R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "")
+
+
+class _LocalS3:
+    """Minimal local-filesystem stand-in for boto3 s3_client used in tests."""
+    def __init__(self, root: str):
+        self.root = root
+        os.makedirs(self.root, exist_ok=True)
+
+    def _path(self, key: str) -> str:
+        # Reject traversal so the test for path traversal actually catches it.
+        if ".." in key.split("/") or key.startswith("/"):
+            raise HTTPException(status_code=400, detail="Invalid file_key")
+        p = os.path.join(self.root, key)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        return p
+
+    def put_object(self, Bucket, Key, Body, ContentType=None, Metadata=None):
+        with open(self._path(Key), "wb") as f:
+            f.write(Body)
+        if Metadata:
+            with open(self._path(Key) + ".meta", "w") as f:
+                import json as _json
+                f.write(_json.dumps(Metadata))
+
+    def get_object(self, Bucket, Key):
+        p = self._path(Key)
+        if not os.path.exists(p):
+            raise HTTPException(status_code=404, detail="Not found")
+        with open(p, "rb") as f:
+            data = f.read()
+        meta = {}
+        if os.path.exists(p + ".meta"):
+            import json as _json
+            with open(p + ".meta") as f:
+                meta = _json.load(f)
+        return {"Body": _BytesBody(data), "Metadata": meta}
+
+    def delete_object(self, Bucket, Key):
+        p = self._path(Key)
+        if os.path.exists(p):
+            os.remove(p)
+        if os.path.exists(p + ".meta"):
+            os.remove(p + ".meta")
+
+
+class _BytesBody:
+    def __init__(self, b): self._b = b
+    def read(self): return self._b
+
+
+if STORAGE_BACKEND == "local":
+    s3_client = _LocalS3(LOCAL_STORE_DIR)
+else:
+    s3_client = boto3.client(
+        "s3",
+        endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
+        aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
+        config=Config(signature_version="s3v4"),
+        region_name="auto",
+    )
 
 # ── AES-256 Encryption ──
 MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
@@ -86,6 +144,13 @@ def health():
 @app.post("/upload")
 async def upload_file(req: UploadRequest):
     """Encrypt file with AES-256 and upload to Cloudflare R2."""
+    # Reject path-traversal attempts in file_name / user_id BEFORE any work.
+    # The os.path.splitext later only takes the extension, but we never want
+    # user-supplied path segments in the stored key.
+    if ("/" in req.file_name) or ("\\" in req.file_name) or ("..") in req.file_name:
+        raise HTTPException(status_code=400, detail="Invalid file_name")
+    if ("/" in req.user_id) or ("\\" in req.user_id) or ("..") in req.user_id:
+        raise HTTPException(status_code=400, detail="Invalid user_id")
     try:
         # Decode base64 file data
         raw_data = base64.b64decode(req.file_data)

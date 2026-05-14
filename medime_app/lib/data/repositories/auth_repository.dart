@@ -18,6 +18,13 @@ class AuthRepository {
     try { await _api.post('/auth/logout'); } catch (_) {}
   }
 
+  Future<void> forgotPassword(String email) async {
+    await _api.post('/auth/forgot-password', data: {
+      'email': email,
+      'portalUrl': 'https://medime.dev',
+    });
+  }
+
   Future<Map<String, dynamic>> getProfile() async {
     final response = await _api.get('/users/profile');
     return response.data;
@@ -44,6 +51,23 @@ class UserRepository {
 
   Future<List> getPaymentMethods() async {
     final r = await _api.get('/users/payment-methods');
+    return r.data;
+  }
+
+  Future<void> changePassword(String current, String newPw) async {
+    await _api.put('/users/change-password',
+        data: {'currentPassword': current, 'newPassword': newPw});
+  }
+
+  Future<List> getAppointments({String? status}) async {
+    final r = await _api.get('/appointments', queryParams: {
+      if (status != null) 'status': status,
+    });
+    return r.data;
+  }
+
+  Future<List> getReports() async {
+    final r = await _api.get('/reports');
     return r.data;
   }
 }
@@ -95,6 +119,10 @@ class MedicationRepository {
     await _api.put('/medications/$id/toggle-taken');
   }
 
+  Future<void> updateMedicationDoses(String id, int stockDoses, int totalDoses) async {
+    await _api.put('/medications/$id', data: {'stockDoses': stockDoses, 'totalDoses': totalDoses});
+  }
+
   Future<void> deleteMedication(String id) async {
     await _api.delete('/medications/$id');
   }
@@ -119,7 +147,10 @@ class ChatRepository {
   ChatRepository(this._api);
 
   Future<Map<String, dynamic>> sendMessage(String message, {String? sessionId}) async {
-    final r = await _api.post('/chat/message', data: {'message': message, 'sessionId': sessionId});
+    final r = await _api.post('/chat/message', data: {
+      'message': message,
+      if (sessionId != null) 'sessionId': sessionId,
+    });
     return r.data;
   }
 
@@ -154,6 +185,28 @@ class FamilyRepository {
 
   Future<void> sendInvitation(String contact, String relationship) async {
     await _api.post('/family/invite', data: {'contact': contact, 'relationship': relationship});
+  }
+
+  Future<List> getReceivedInvitations() async {
+    final r = await _api.get('/family/invitations/received');
+    return r.data;
+  }
+
+  Future<void> acceptInvitation(String token) async {
+    await _api.post('/family/accept-invitation', data: {'token': token});
+  }
+
+  Future<void> declineInvitation(String token) async {
+    await _api.post('/family/decline-invitation', data: {'token': token});
+  }
+
+  Future<List> getSentInvitations() async {
+    final r = await _api.get('/family/invitations/sent');
+    return r.data;
+  }
+
+  Future<void> cancelInvitation(String id) async {
+    await _api.delete('/family/invitations/$id/cancel');
   }
 }
 

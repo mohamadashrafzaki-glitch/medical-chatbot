@@ -1,8 +1,109 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { auditLog } = require('../middleware/audit');
+const { validate, schemas } = require('../middleware/validation');
+const { encrypt } = require('../utils/crypto');
 
 router.use(authenticate);
+
+// Resolve the pharmacy.id the caller is allowed to act on for inventory writes.
+// Returns { pharmacyId, subscriptionTier } or null if access is denied.
+//   - pharmacy: own pharmacy row
+//   - staff:    pharmacy linked via active entity_staff with 'inventory:write' permission
+//   - admin:    any pharmacy that owns the given inventory item
+async function resolveInventoryPharmacy(user, inventoryId) {
+  if (user.role === 'pharmacy') {
+    const r = await query(
+      `SELECT ph.id, ph.subscription_tier
+         FROM pharmacies ph
+         JOIN pharmacy_inventory pi ON pi.pharmacy_id = ph.id
+        WHERE ph.user_id = $1 AND pi.id = $2`,
+      [user.id, inventoryId]
+    );
+    return r.rows[0] ? { pharmacyId: r.rows[0].id, subscriptionTier: r.rows[0].subscription_tier } : null;
+  }
+
+  if (user.role === 'staff') {
+    const r = await query(
+      `SELECT ph.id, ph.subscription_tier, es.permissions
+         FROM entity_staff es
+         JOIN users u  ON u.id = es.entity_user_id AND u.role = 'pharmacy'
+         JOIN pharmacies ph ON ph.user_id = es.entity_user_id
+         JOIN pharmacy_inventory pi ON pi.pharmacy_id = ph.id
+        WHERE es.staff_user_id = $1 AND es.is_active = true AND pi.id = $2`,
+      [user.id, inventoryId]
+    );
+    if (!r.rows[0]) return null;
+    const perms = Array.isArray(r.rows[0].permissions)
+      ? r.rows[0].permissions
+      : JSON.parse(r.rows[0].permissions || '[]');
+    if (!perms.includes('inventory:write')) return null;
+    return { pharmacyId: r.rows[0].id, subscriptionTier: r.rows[0].subscription_tier };
+  }
+
+  if (user.role === 'admin') {
+    const r = await query(
+      `SELECT ph.id, ph.subscription_tier
+         FROM pharmacies ph
+         JOIN pharmacy_inventory pi ON pi.pharmacy_id = ph.id
+        WHERE pi.id = $1`,
+      [inventoryId]
+    );
+    return r.rows[0] ? { pharmacyId: r.rows[0].id, subscriptionTier: r.rows[0].subscription_tier } : null;
+  }
+
+  return null;
+}
+
+// PUT /api/pharmacy/inventory/:id — pharmacy owner, admin, or staff with 'inventory:write'
+// Sensitive fields (batchNumber, supplierNotes) are AES-256-CBC encrypted before storage.
+router.put('/inventory/:id',
+  authorize('pharmacy', 'admin', 'staff'),
+  validate(schemas.pharmacyInventory),
+  auditLog('inventory.update', 'pharmacy_inventory'),
+  async (req, res, next) => {
+    try {
+      const access = await resolveInventoryPharmacy(req.user, req.params.id);
+      // 404 (not 403) on access denial to avoid leaking inventory IDs.
+      if (!access) return res.status(404).json({ error: 'Inventory item not found' });
+
+      // Premium gate (admins bypass)
+      if (req.user.role !== 'admin' && access.subscriptionTier !== 'premium') {
+        return res.status(403).json({ error: 'Premium subscription required' });
+      }
+
+      const {
+        quantityInStock, unitPrice, reorderLevel, expiryDate,
+        batchNumber, supplierNotes
+      } = req.body;
+
+      await query(
+        `UPDATE pharmacy_inventory SET
+           quantity_in_stock        = COALESCE($1, quantity_in_stock),
+           unit_price               = COALESCE($2, unit_price),
+           reorder_level            = COALESCE($3, reorder_level),
+           expiry_date              = COALESCE($4, expiry_date),
+           batch_number_encrypted   = COALESCE($5, batch_number_encrypted),
+           supplier_notes_encrypted = COALESCE($6, supplier_notes_encrypted),
+           updated_at               = NOW()
+         WHERE id = $7 AND pharmacy_id = $8`,
+        [
+          quantityInStock ?? null,
+          unitPrice ?? null,
+          reorderLevel ?? null,
+          expiryDate || null,
+          batchNumber !== undefined ? encrypt(batchNumber) : null,
+          supplierNotes !== undefined ? encrypt(supplierNotes) : null,
+          req.params.id,
+          access.pharmacyId
+        ]
+      );
+
+      res.json({ message: 'Inventory updated' });
+    } catch (err) { next(err); }
+  }
+);
 
 // ── PATIENT-FACING ENDPOINTS (before pharmacy-only authorize) ──
 
@@ -40,9 +141,9 @@ router.post('/patient-order', authorize('patient'), async (req, res, next) => {
     const total = items.reduce((sum, i) => sum + ((i.price || 0) * (i.quantity || 1)), 0);
 
     const orderRow = await query(
-      `INSERT INTO refill_orders (patient_id, pharmacy_id, order_number, status, total_amount, delivery_address, notes)
-       VALUES ($1, $2, $3, 'pending', $4, $5, $6) RETURNING id`,
-      [req.user.id, pharmacyId, orderNum, total, deliveryAddress || '', notes || '']
+      `INSERT INTO refill_orders (patient_id, pharmacy_id, order_number, status, total, delivery_address)
+       VALUES ($1, $2, $3, 'pending', $4, $5) RETURNING id`,
+      [req.user.id, pharmacyId, orderNum, total, deliveryAddress || '']
     );
     const orderId = orderRow.rows[0].id;
 
@@ -190,15 +291,6 @@ router.post('/inventory', async (req, res, next) => {
       [pharmacy.id, medicationName, dosage, quantityInStock, unitPrice, reorderLevel || 10, expiryDate]
     );
     res.status(201).json(result.rows[0]);
-  } catch (err) { next(err); }
-});
-
-// PUT /api/pharmacy/inventory/:id
-router.put('/inventory/:id', async (req, res, next) => {
-  try {
-    const { quantityInStock, unitPrice } = req.body;
-    await query('UPDATE pharmacy_inventory SET quantity_in_stock = $1, unit_price = $2 WHERE id = $3', [quantityInStock, unitPrice, req.params.id]);
-    res.json({ message: 'Inventory updated' });
   } catch (err) { next(err); }
 });
 

@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/di/service_locator.dart';
+import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/register_page.dart';
+import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
@@ -18,12 +22,42 @@ import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/shell/app_shell.dart';
 
+/// Adapts an Auth BLoC stream into a [Listenable] for [GoRouter.refreshListenable].
+/// go_router 13.x removed the built-in GoRouterRefreshStream; this is the
+/// standard replacement.
+class _RefreshStream extends ChangeNotifier {
+  late final StreamSubscription<dynamic> _sub;
+  _RefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _sub = stream.listen((_) => notifyListeners());
+  }
+  @override
+  void dispose() {
+    _sub.cancel();
+    super.dispose();
+  }
+}
+
 class AppRouter {
   static final router = GoRouter(
     initialLocation: '/login',
+    refreshListenable: _RefreshStream(getIt<AuthBloc>().stream),
+    redirect: (context, state) {
+      final auth = getIt<AuthBloc>().state;
+      final loggedIn = auth is Authenticated;
+      final pending = auth is AuthInitial || auth is AuthLoading;
+      final onAuthPage = state.matchedLocation == '/login' ||
+          state.matchedLocation == '/register' ||
+          state.matchedLocation == '/forgot-password';
+      if (pending) return null;
+      if (!loggedIn && !onAuthPage) return '/login';
+      if (loggedIn && onAuthPage) return '/';
+      return null;
+    },
     routes: [
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
+      GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
       ShellRoute(
         builder: (_, state, child) => AppShell(child: child),
         routes: [

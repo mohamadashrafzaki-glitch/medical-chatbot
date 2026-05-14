@@ -635,16 +635,16 @@ function getOrderActionButton(order) {
   const id = order.id || order.order_id;
   switch (order.status) {
     case 'pending':
-      return `<button class="btn btn-sm btn-warning" onclick="updateOrderStatus(${id},'sample_collected')">Collect Sample</button>`;
+      return `<button class="btn btn-sm btn-warning" onclick="updateOrderStatus('${id}','sample_collected')">Collect Sample</button>`;
     case 'sample_collected':
-      return `<button class="btn btn-sm btn-info" onclick="updateOrderStatus(${id},'processing')">Start Processing</button>`;
+      return `<button class="btn btn-sm btn-info" onclick="updateOrderStatus('${id}','processing')">Start Processing</button>`;
     case 'processing':
-      return `<button class="btn btn-sm btn-primary" onclick="openResultsModal(${id})">Upload Results</button>`;
+      return `<button class="btn btn-sm btn-primary" onclick="openResultsModal('${id}')">Upload Results</button>`;
     case 'results_ready': {
       const result = allResults.find(r => (r.order_id || r.orderId) == id);
       const resultId = result ? (result.id || result.result_id) : null;
       return resultId
-        ? `<button class="btn btn-sm btn-success" onclick="releaseResult(${resultId})">Release</button>`
+        ? `<button class="btn btn-sm btn-success" onclick="releaseResult('${resultId}')">Release</button>`
         : `<span class="badge badge-success">Ready</span>`;
     }
     case 'delivered':
@@ -746,10 +746,10 @@ async function submitResults() {
     const nameEl = document.getElementById(`ri-name-${i}`);
     if (!nameEl) continue;
     items.push({
-      test_name: nameEl.value,
+      testName: nameEl.value,
       value: document.getElementById(`ri-value-${i}`).value,
       unit: document.getElementById(`ri-unit-${i}`).value,
-      reference_range: document.getElementById(`ri-ref-${i}`).value,
+      referenceRange: document.getElementById(`ri-ref-${i}`).value,
       flag: document.getElementById(`ri-flag-${i}`).value,
     });
   }
@@ -758,11 +758,10 @@ async function submitResults() {
   if (!date) { showToast('Please set the result date', 'warning'); return; }
 
   try {
-    await api.post(`/lab/results`, {
-      order_id: currentUploadOrderId,
-      result_date: date,
+    await api.post(`/lab/orders/${currentUploadOrderId}/results`, {
+      resultDate: date,
       notes,
-      results: items,
+      items,
     });
     showToast('Results uploaded successfully', 'success');
     closeResultsModal();
@@ -800,7 +799,7 @@ function renderResults() {
     const testsCount = Array.isArray(r.results) ? r.results.length : (r.tests_count || '—');
     const resultId = r.id || r.result_id;
     const releaseBtn = !isReleased
-      ? `<button class="btn btn-sm btn-success" onclick="releaseResult(${resultId})">Release</button>`
+      ? `<button class="btn btn-sm btn-success" onclick="releaseResult('${resultId}')">Release</button>`
       : `<span class="badge badge-success">Released</span>`;
     return `<tr>
       <td>#${r.order_id || '—'}</td>

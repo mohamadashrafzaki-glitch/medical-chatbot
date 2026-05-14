@@ -8,7 +8,16 @@ router.use(authenticate);
 // GET /api/medications
 router.get('/', authorize('patient'), async (req, res, next) => {
   try {
-    const result = await query('SELECT * FROM medications WHERE patient_id = $1 ORDER BY name', [req.user.id]);
+    const result = await query(
+      `SELECT m.*, ml.taken_at AS last_taken_at
+       FROM medications m
+       LEFT JOIN LATERAL (
+         SELECT taken_at FROM medication_logs
+         WHERE medication_id = m.id AND was_taken = true
+         ORDER BY taken_at DESC LIMIT 1
+       ) ml ON true
+       WHERE m.patient_id = $1 ORDER BY m.name`,
+      [req.user.id]);
     res.json(result.rows);
   } catch (err) { next(err); }
 });
@@ -16,13 +25,30 @@ router.get('/', authorize('patient'), async (req, res, next) => {
 // POST /api/medications
 router.post('/', authorize('patient'), validate(schemas.addMedication), async (req, res, next) => {
   try {
-    const { name, dosage, frequency, prescribingDoctor, stockDoses, totalDoses, price } = req.body;
+    const { name, dosage, frequency, prescribingDoctor, stockDoses, totalDoses, price, scheduleTimes } = req.body;
     const result = await query(
-      `INSERT INTO medications (patient_id, name, dosage, frequency, prescribing_doctor, stock_doses, total_doses, price)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [req.user.id, name, dosage, frequency, prescribingDoctor, stockDoses || 0, totalDoses || 0, price || 0]
+      `INSERT INTO medications (patient_id, name, dosage, frequency, prescribing_doctor, stock_doses, total_doses, price, schedule_times)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [req.user.id, name, dosage, frequency, prescribingDoctor, stockDoses || 0, totalDoses || 0, price || 0, scheduleTimes || []]
     );
     res.status(201).json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/medications/:id — update dose counts after filling a prescription
+router.put('/:id', authorize('patient'), async (req, res, next) => {
+  try {
+    const { stockDoses, totalDoses } = req.body;
+    const result = await query(
+      `UPDATE medications SET
+         stock_doses = COALESCE($1, stock_doses),
+         total_doses = COALESCE($2, total_doses),
+         updated_at  = NOW()
+       WHERE id = $3 AND patient_id = $4 RETURNING *`,
+      [stockDoses ?? null, totalDoses ?? null, req.params.id, req.user.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Medication not found' });
+    res.json(result.rows[0]);
   } catch (err) { next(err); }
 });
 

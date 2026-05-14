@@ -8,10 +8,11 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.child});
 
   int _getIndex(String location) {
+    if (location == '/') return 0;
     if (location.startsWith('/schedule')) return 1;
     if (location.startsWith('/medications')) return 2;
     if (location.startsWith('/family')) return 3;
-    return 0;
+    return -1; // non-nav routes: no bottom-nav item highlighted
   }
 
   @override

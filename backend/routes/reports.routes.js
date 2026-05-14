@@ -55,7 +55,12 @@ router.post('/upload', authorize('patient', 'doctor'), async (req, res, next) =>
 router.post('/prescriptions', authorize('doctor'), validate(schemas.prescription), async (req, res, next) => {
   try {
     const { patientId, diagnosis, symptoms, medications } = req.body;
-    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    const doc = await query(
+      `SELECT d.id, p.first_name, p.last_name
+       FROM doctors d JOIN user_profiles p ON p.user_id = d.user_id
+       WHERE d.user_id = $1`,
+      [req.user.id]
+    );
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
 
     const patient = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [patientId, 'patient']);
@@ -67,12 +72,28 @@ router.post('/prescriptions', authorize('doctor'), validate(schemas.prescription
       [patientId, doc.rows[0].id, diagnosis, symptoms || null]
     );
 
+    const doctorName = `Dr. ${doc.rows[0].first_name || ''} ${doc.rows[0].last_name || ''}`.trim();
+
     for (const med of medications) {
       await query(
         `INSERT INTO prescription_items (prescription_id, medication_name, dosage, frequency, duration, instructions)
          VALUES ($1, $2, $3, $4, $5, $6)`,
         [rx.rows[0].id, med.name, med.dosage || null, med.frequency || null, med.duration || null, med.instructions || null]
       );
+
+      // Auto-add to the patient's medication tracker if not already present.
+      // stock_doses = 0, total_doses = 0 flags it as "prescribed, not yet filled".
+      const existing = await query(
+        `SELECT id FROM medications WHERE patient_id = $1 AND LOWER(name) = LOWER($2)`,
+        [patientId, med.name]
+      );
+      if (existing.rows.length === 0) {
+        await query(
+          `INSERT INTO medications (patient_id, name, dosage, frequency, prescribing_doctor, stock_doses, total_doses)
+           VALUES ($1, $2, $3, $4, $5, 0, 0)`,
+          [patientId, med.name, med.dosage || null, med.frequency || null, doctorName]
+        );
+      }
     }
 
     await query(
@@ -145,7 +166,7 @@ router.post('/:id/attachments', authorize('patient', 'doctor'), async (req, res,
   try {
     const { fileName, fileType, fileData } = req.body;
 
-    const fileServiceUrl = process.env.FILE_SERVICE_URL || 'http://localhost:8000';
+    const fileServiceUrl = process.env.FILE_SERVICE_URL || 'http://file-service:8000';
     const response = await axios.post(`${fileServiceUrl}/upload`, {
       file_name: fileName,
       file_data: fileData,

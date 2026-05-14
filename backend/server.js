@@ -22,7 +22,9 @@ const server = http.createServer(app);
 // Socket.IO for real-time notifications
 const io = new Server(server, {
   cors: {
-    origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : ['http://localhost:3001', 'http://localhost:3002'],
+    origin: process.env.CORS_ORIGIN
+      ? process.env.CORS_ORIGIN.split(',')
+      : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev'],
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -48,19 +50,14 @@ app.use(hpp());
 app.use(compression());
 
 // ── CORS ──
-// Allow the configured production origins plus ANY localhost port — needed for
-// Flutter web dev server, integration tests, and admin/provider portals running
-// locally. The localhost regex is safe because no public domain can match it.
-const _staticOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',')
-  : ['http://localhost:3001', 'http://localhost:3002'];
+const _allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
+  : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev'];
 app.use(cors({
   origin: (origin, cb) => {
-    // Allow non-browser requests (curl, mobile apps) which send no Origin header
+    // Allow non-browser requests (mobile apps, curl) which send no Origin header
     if (!origin) return cb(null, true);
-    if (_staticOrigins.includes(origin)) return cb(null, true);
-    // Match http://localhost:<port> and http://127.0.0.1:<port>
-    if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return cb(null, true);
+    if (_allowedOrigins.includes(origin)) return cb(null, true);
     return cb(new Error('Not allowed by CORS'), false);
   },
   credentials: true,
@@ -137,13 +134,9 @@ io.use((socket, next) => {
 });
 
 io.on('connection', (socket) => {
-  // Auto-join the authenticated user's private room
   socket.join(`user:${socket.userId}`);
-  console.log(`Socket connected: ${socket.id} (user: ${socket.userId})`);
 
-  socket.on('disconnect', () => {
-    console.log(`Socket disconnected: ${socket.id}`);
-  });
+  socket.on('disconnect', () => {});
 });
 
 // ── Start Server ──

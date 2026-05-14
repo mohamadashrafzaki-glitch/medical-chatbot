@@ -21,6 +21,7 @@
             <option value="doctor">Doctor</option>
             <option value="hospital">Hospital / Clinic</option>
             <option value="pharmacy">Pharmacy</option>
+            <option value="lab">Laboratory</option>
           </select>
         </div>
         <button class="btn btn-primary btn-block" onclick="showStep(2)">Next</button>
@@ -50,7 +51,7 @@
       </div>
 
       <p style="text-align:center;margin-top:20px;color:var(--text-secondary)">
-        Already have an account? <a href="index.html">Sign in</a>
+        Already have an account? <a href="/login">Sign in</a>
       </p>
     </div>
   </div>
@@ -66,7 +67,8 @@
         const extra = document.getElementById('extra-fields');
         if (role === 'doctor') extra.innerHTML = '<div class="form-group"><label>Specialization</label><input id="reg-spec" placeholder="e.g. Cardiologist"></div>';
         else if (role === 'hospital') extra.innerHTML = '<div class="form-group"><label>Hospital Name</label><input id="reg-hname" placeholder="Hospital name"></div>';
-        else extra.innerHTML = '<div class="form-group"><label>Pharmacy Name</label><input id="reg-pname" placeholder="Pharmacy name"></div>';
+        else if (role === 'pharmacy') extra.innerHTML = '<div class="form-group"><label>Pharmacy Name</label><input id="reg-pname" placeholder="Pharmacy name"></div>';
+        else extra.innerHTML = '<div class="form-group"><label>Laboratory Name</label><input id="reg-labname" placeholder="Lab name"></div>';
       }
     }
 
@@ -84,12 +86,14 @@
       if (role === 'doctor') data.specialization = document.getElementById('reg-spec')?.value;
       if (role === 'hospital') data.hospitalName = document.getElementById('reg-hname')?.value;
       if (role === 'pharmacy') data.pharmacyName = document.getElementById('reg-pname')?.value;
+      if (role === 'lab') data.labName = document.getElementById('reg-labname')?.value;
 
       const btn = document.getElementById('reg-btn');
       btn.textContent = 'Creating...'; btn.disabled = true;
       try {
         const res = await api.register(data);
-        window.location.href = `dashboard/${res.user.role}.html`;
+        const CLEAN_URLS = { doctor: '/doctor/dashboard', hospital: '/hospital/dashboard', pharmacy: '/pharmacy/dashboard', lab: '/lab/dashboard', staff: '/staff/dashboard' };
+        window.location.href = CLEAN_URLS[res.user.role] || '/login';
       } catch (e) {
         showToast(e.message, 'error');
         btn.textContent = 'Create Account'; btn.disabled = false;

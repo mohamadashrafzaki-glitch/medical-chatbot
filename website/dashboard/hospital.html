@@ -56,7 +56,8 @@
 
 <script src="../js/api.js"></script>
 <script>
-  if (!api.isLoggedIn()) window.location.href = '../index.html';
+  if (!api.isLoggedIn()) { window.location.href = '/login'; }
+  else { const _u = api.getUser(); if (!_u || _u.role !== 'hospital') api.logout(); }
 
   document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
     a.addEventListener('click', (e) => {

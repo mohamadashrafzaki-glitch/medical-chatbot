@@ -13,7 +13,9 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
   try {
     const { email, password, role, firstName, lastName, phone, language,
             specialization, licenseNumber, hospitalName, pharmacyName, labName,
-            availableServices } = req.body;
+            availableServices,
+            gender, dateOfBirth, bloodType, city, country, maritalStatus,
+            chronicDiseases, previousOperations, transplants, organDonor } = req.body;
 
     // Check if email exists
     const existing = await query('SELECT id FROM users WHERE email = $1', [email]);
@@ -33,9 +35,15 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
 
     // Create profile
     await query(
-      `INSERT INTO user_profiles (user_id, first_name, last_name, phone)
-       VALUES ($1, $2, $3, $4)`,
-      [user.id, firstName, lastName, phone || null]
+      `INSERT INTO user_profiles
+         (user_id, first_name, last_name, phone, gender, date_of_birth, blood_type,
+          city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+      [user.id, firstName, lastName, phone || null,
+       gender || null, dateOfBirth || null, bloodType || null,
+       city || null, country || null, maritalStatus || null,
+       chronicDiseases || null, previousOperations || null, transplants || null,
+       organDonor === true || organDonor === 'true']
     );
 
     // Role-specific records
@@ -177,7 +185,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res, next) => {
     if (!email) return res.status(400).json({ error: 'Email required' });
 
     // Validate portalUrl against CORS whitelist to prevent open redirect
-    const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:3001,http://localhost:3002')
+    const allowedOrigins = (process.env.CORS_ORIGIN || 'https://medime.dev,https://admin.medime.dev')
       .split(',').map(s => s.trim());
     const safePortalUrl = allowedOrigins.includes(portalUrl) ? portalUrl : allowedOrigins[0];
 

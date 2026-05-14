@@ -1,0 +1,38 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# Generated analysis & build artifacts
+/graphify-out/
+/MediMe.apk
+/medime_app/outdated.txt
+/database/schema-live-dump.sql
+
+# One-time scripts (deleted — pattern kept to prevent re-add)
+/deploy_admin_fix.py
+/deploy_chat_fix.py
+/deploy_cors.py
+/deploy_lab_services.py
+/deploy_rate_limits.py
+/patch_deploy.py
+/stock_pharmacies.py
+/db_migration_and_update.py
+/create_test_accounts.py
+/cleanup_test_accounts.py
+/check_logs.py
+/run_tests.py
+/run_integration.py
+/generate_report.py
+/generate_final_report.py
+/convert_plan_to_pdf.py
+/deploy.py
+
+# Generated reports
+/MEDIME_MASTER_TEST_REPORT.md
+/*.pdf
+/test_accounts.txt

@@ -1,0 +1,16 @@
+{
+  "name": "medime-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:auth": "playwright test auth/",
+    "test:rbac": "playwright test rbac/",
+    "test:click": "playwright test clickability/",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.47.0",
+    "pg": "^8.11.3"
+  }
+}

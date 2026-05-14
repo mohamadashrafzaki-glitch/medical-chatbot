@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
 
 router.use(authenticate);
 
@@ -37,6 +37,49 @@ router.get('/specialties', async (req, res, next) => {
   try {
     const result = await query(`SELECT DISTINCT d.specialization FROM doctors d JOIN users u ON u.id = d.user_id WHERE u.is_active = true AND d.license_verified = 'verified' AND d.specialization IS NOT NULL ORDER BY d.specialization`);
     res.json(result.rows.map(r => r.specialization));
+  } catch (err) { next(err); }
+});
+
+// GET /api/doctors/me — authenticated doctor views own profile
+router.get('/me', authorize('doctor'), async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT d.*, p.first_name, p.last_name, p.phone, p.avatar_url, u.email
+       FROM doctors d
+       JOIN users u ON u.id = d.user_id
+       JOIN user_profiles p ON p.user_id = d.user_id
+       WHERE d.user_id = $1`,
+      [req.user.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Doctor profile not found' });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/doctors/me — doctor updates own profile
+router.put('/me', authorize('doctor'), async (req, res, next) => {
+  try {
+    const { bio, consultationPrice, specialization, experienceYears, firstName, lastName, phone } = req.body;
+    await query(
+      `UPDATE doctors SET
+         bio                = COALESCE($1, bio),
+         consultation_price = COALESCE($2, consultation_price),
+         specialization     = COALESCE($3, specialization),
+         experience_years   = COALESCE($4, experience_years)
+       WHERE user_id = $5`,
+      [bio ?? null, consultationPrice ?? null, specialization ?? null, experienceYears ?? null, req.user.id]
+    );
+    if (firstName || lastName || phone) {
+      await query(
+        `UPDATE user_profiles SET
+           first_name = COALESCE($1, first_name),
+           last_name  = COALESCE($2, last_name),
+           phone      = COALESCE($3, phone)
+         WHERE user_id = $4`,
+        [firstName ?? null, lastName ?? null, phone ?? null, req.user.id]
+      );
+    }
+    res.json({ message: 'Profile updated' });
   } catch (err) { next(err); }
 });
 

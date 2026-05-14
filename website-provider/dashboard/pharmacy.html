@@ -649,12 +649,12 @@ function getOrderAction(order) {
   const id = order.id || order.order_id;
   switch (order.status) {
     case 'pending':
-      return `<button class="btn btn-sm btn-info" onclick="updateOrderStatus(${id},'processing')">Process</button>`;
+      return `<button class="btn btn-sm btn-info" onclick="updateOrderStatus('${id}','processing')">Process</button>`;
     case 'processing':
     case 'confirmed':
-      return `<button class="btn btn-sm btn-warning" onclick="updateOrderStatus(${id},'shipped')">Mark Shipped</button>`;
+      return `<button class="btn btn-sm btn-warning" onclick="updateOrderStatus('${id}','shipped')">Mark Shipped</button>`;
     case 'shipped':
-      return `<button class="btn btn-sm btn-success" onclick="updateOrderStatus(${id},'delivered')">Mark Delivered</button>`;
+      return `<button class="btn btn-sm btn-success" onclick="updateOrderStatus('${id}','delivered')">Mark Delivered</button>`;
     case 'delivered':
     case 'completed':
       return `<span class="badge badge-success">Done</span>`;

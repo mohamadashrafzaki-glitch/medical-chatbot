@@ -77,9 +77,8 @@
 
 <script src="../js/api.js"></script>
 <script>
-  if (!api.isLoggedIn()) window.location.href = '../index.html';
-  const user = api.getUser();
-  if (user && user.role !== 'admin') window.location.href = `${user.role}.html`;
+  if (!api.isLoggedIn()) { window.location.href = '/login'; }
+  else { const _u = api.getUser(); if (!_u || _u.role !== 'admin') api.logout(); }
 
   // Tab switching
   document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {

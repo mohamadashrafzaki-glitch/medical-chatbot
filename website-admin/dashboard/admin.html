@@ -313,6 +313,7 @@
       <a href="#" data-tab="appointments">📅 Appointments</a>
       <a href="#" data-tab="subscriptions">💰 Subscriptions</a>
       <a href="#" data-tab="labs">🔬 Labs</a>
+      <a href="#" data-tab="lab-referrals">🧪 Lab Referrals</a>
       <a href="#" data-tab="licenses">✅ Licenses</a>
       <a href="#" data-tab="gdpr">🗑️ GDPR Requests</a>
       <a href="#" data-tab="audit">📋 Audit Logs</a>
@@ -484,6 +485,34 @@
       </div>
     </div>
 
+    <!-- ===== LAB REFERRALS TAB ===== -->
+    <div id="tab-lab-referrals" class="tab-content" style="display:none">
+      <div class="card-header" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
+        <h2>Lab Referrals & Orders</h2>
+        <select id="lab-referrals-filter" onchange="filterLabReferrals()" style="padding:6px 12px;border:1px solid var(--border);border-radius:6px;font-size:13px">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="sample_collected">Sample Collected</option>
+          <option value="processing">Processing</option>
+          <option value="results_ready">Results Ready</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Order #</th><th>Patient</th><th>Lab</th><th>Tests</th><th>Referred By</th><th>Date</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="lab-referrals-tbody">
+              <tr><td colspan="8" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== LICENSES TAB ===== -->
     <div id="tab-licenses" class="tab-content" style="display:none">
       <div class="card-header" style="margin-bottom:16px"><h2>License Verifications</h2></div>
@@ -648,6 +677,7 @@
     else if (currentTab === 'appointments')  loadAppointments();
     else if (currentTab === 'subscriptions') loadSubscriptions();
     else if (currentTab === 'labs')          loadLabs();
+    else if (currentTab === 'lab-referrals') loadLabReferrals();
     else if (currentTab === 'licenses')      loadLicenses(currentLicenseEntity);
     else if (currentTab === 'gdpr')          loadGDPR();
     else if (currentTab === 'audit')         loadAuditLogs();
@@ -1295,6 +1325,63 @@
     } catch (e) {
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
     }
+  }
+
+  // ===== LAB REFERRALS =====
+  const LAB_ORDER_STATUSES = ['pending','sample_collected','processing','results_ready','delivered','cancelled'];
+  const LAB_STATUS_LABELS  = { pending:'Pending', sample_collected:'Sample Collected', processing:'Processing', results_ready:'Results Ready', delivered:'Delivered', cancelled:'Cancelled' };
+  const LAB_STATUS_COLORS  = { pending:'#f59e0b', sample_collected:'#3b82f6', processing:'#6366f1', results_ready:'#14b8a6', delivered:'#22c55e', cancelled:'#ef4444' };
+
+  async function loadLabReferrals() {
+    const status = document.getElementById('lab-referrals-filter')?.value || '';
+    const tbody = document.getElementById('lab-referrals-tbody');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-secondary);padding:40px">Loading…</td></tr>';
+    try {
+      const url = status ? `/admin/lab-orders?status=${encodeURIComponent(status)}` : '/admin/lab-orders';
+      const orders = await api.get(url);
+      if (!orders.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-secondary);padding:40px">No lab orders found.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = orders.map(o => {
+        const patientName = [o.patient_first, o.patient_last].filter(Boolean).join(' ') || '—';
+        const doctorName  = o.doctor_first ? [o.doctor_first, o.doctor_last].filter(Boolean).join(' ') : '—';
+        const tests = (o.items || []).map(t => escHtml(t.test_name || '')).filter(Boolean).join(', ') || '—';
+        const date  = o.created_at ? o.created_at.split('T')[0] : '—';
+        const st    = o.status || 'pending';
+        const color = LAB_STATUS_COLORS[st] || '#6b7280';
+        const label = LAB_STATUS_LABELS[st] || st;
+
+        const nextStatuses = LAB_ORDER_STATUSES.filter(s => s !== st && s !== 'pending');
+        const actionBtns = nextStatuses.map(ns =>
+          `<button class="btn btn-sm" style="background:${LAB_STATUS_COLORS[ns]};color:#fff;border:none;font-size:11px;margin:2px 0"
+            onclick="adminUpdateLabOrderStatus('${o.id}','${ns}')">→ ${escHtml(LAB_STATUS_LABELS[ns])}</button>`
+        ).join('');
+
+        return `<tr>
+          <td style="font-family:monospace;font-size:12px">${escHtml(o.order_number || o.id?.substring(0,8) || '—')}</td>
+          <td>${escHtml(patientName)}</td>
+          <td>${escHtml(o.lab_name || '—')}</td>
+          <td style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${tests}">${tests}</td>
+          <td>${escHtml(doctorName)}</td>
+          <td>${escHtml(date)}</td>
+          <td><span style="background:${color}20;color:${color};padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700">${escHtml(label)}</span></td>
+          <td style="display:flex;gap:4px;flex-wrap:wrap;min-width:160px">${actionBtns}</td>
+        </tr>`;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--error);padding:40px">${escHtml(e.message)}</td></tr>`;
+    }
+  }
+
+  function filterLabReferrals() { loadLabReferrals(); }
+
+  async function adminUpdateLabOrderStatus(id, status) {
+    try {
+      await api.put(`/admin/lab-orders/${id}/status`, { status });
+      showToast(`Order status updated to "${LAB_STATUS_LABELS[status] || status}"`);
+      loadLabReferrals();
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
   }
 
   function openLicenseModal(userId, entityType, entityLabel, currentStatus, currentExpiry) {

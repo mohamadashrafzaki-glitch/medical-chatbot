@@ -38,7 +38,6 @@ async function sendMail({ to, subject, html, text }) {
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         if (res.statusCode >= 200 && res.statusCode < 300) {
-          console.log(`[MAILER] Sent "${subject}" to ${to}`);
           resolve(true);
         } else {
           console.error(`[MAILER] Resend error ${res.statusCode}:`, data);

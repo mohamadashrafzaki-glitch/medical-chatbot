@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
 import '../network/socket_service.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -32,6 +33,13 @@ Future<void> setupServiceLocator() async {
   getIt.registerLazySingleton(() => NotificationRepository(getIt()));
 
   // BLoCs
-  getIt.registerFactory(() => AuthBloc(getIt()));
-  getIt.registerFactory(() => LocaleBloc());
+  getIt.registerLazySingleton(() => AuthBloc(getIt()));
+
+  // Read saved locale synchronously before registering the bloc so the bloc
+  // is constructed with the correct initial state and never emits a spurious
+  // 'en' state that would trigger an extra BlocBuilder rebuild (and a
+  // GoRouter redirect re-evaluation) on every app launch.
+  final prefs = await SharedPreferences.getInstance();
+  final savedLang = prefs.getString('language') ?? 'en';
+  getIt.registerLazySingleton(() => LocaleBloc(initialLang: savedLang));
 }

@@ -66,11 +66,12 @@ const schemas = {
     prescribingDoctor: Joi.string().max(255),
     stockDoses: Joi.number().integer().min(0),
     totalDoses: Joi.number().integer().min(0),
-    price: Joi.number().min(0)
+    price: Joi.number().min(0),
+    scheduleTimes: Joi.array().items(Joi.string().pattern(/^\d{2}:\d{2}$/)).max(8).default([])
   }),
 
   chatMessage: Joi.object({
-    sessionId: Joi.string().uuid(),
+    sessionId: Joi.string().uuid().allow(null),
     message: Joi.string().min(1).max(5000).required()
   }),
 
@@ -133,7 +134,16 @@ const schemas = {
   gdprConsent: Joi.object({
     consentType: Joi.string().valid('ai_data_sharing', 'marketing', 'analytics').required(),
     granted: Joi.boolean().required()
-  })
+  }),
+
+  pharmacyInventory: Joi.object({
+    quantityInStock: Joi.number().integer().min(0),
+    unitPrice: Joi.number().min(0),
+    reorderLevel: Joi.number().integer().min(0),
+    expiryDate: Joi.date().iso().allow(null, ''),
+    batchNumber: Joi.string().max(64).allow(null, ''),
+    supplierNotes: Joi.string().max(2000).allow(null, '')
+  }).min(1)
 };
 
 module.exports = { validate, schemas };

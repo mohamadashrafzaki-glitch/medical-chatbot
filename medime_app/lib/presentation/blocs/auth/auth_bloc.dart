@@ -1,7 +1,7 @@
-import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 // Events
@@ -57,7 +57,6 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (token != null) {
       try {
         final user = await _authRepo.getProfile();
-        // Normalize field names: profile endpoint returns snake_case
         final normalized = {
           ...user,
           'firstName': user['first_name'] ?? user['firstName'],
@@ -69,18 +68,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         } else {
           emit(Authenticated(normalized));
         }
-      } on DioException catch (e) {
-        final status = e.response?.statusCode;
-        if (status == 401 || status == 403) {
+      } catch (e) {
+        final msg = friendlyError(e);
+        // 401/403 → session expired, clear and go to login
+        if (msg.contains('session') || msg.contains('Incorrect email') ||
+            msg.contains('permission')) {
           await _storage.deleteAll();
           emit(Unauthenticated());
         } else {
-          // Network error or server error — keep user logged in
+          // Network/server error — keep user signed in with cached name
           emit(Authenticated({'firstName': 'User', 'role': 'patient'}));
         }
-      } catch (_) {
-        // Unknown error — keep signed in rather than logging out
-        emit(Authenticated({'firstName': 'User', 'role': 'patient'}));
       }
     } else {
       emit(Unauthenticated());
@@ -93,14 +91,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       final result = await _authRepo.login(event.email, event.password);
       final user = result['user'] as Map<String, dynamic>;
       if (user['role'] != 'patient') {
-        emit(AuthError('This app is for patients only. Healthcare providers should use the provider portal.'));
+        emit(AuthError('This app is for patients only. Healthcare providers should use the MediMe provider portal at medime.dev.'));
         return;
       }
       await _storage.write(key: 'access_token', value: result['accessToken']);
       await _storage.write(key: 'refresh_token', value: result['refreshToken']);
       emit(Authenticated(user));
     } catch (e) {
-      emit(AuthError(e.toString()));
+      emit(AuthError(friendlyError(e, fallback: 'Login failed. Please check your email and password.')));
     }
   }
 
@@ -112,7 +110,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _storage.write(key: 'refresh_token', value: result['refreshToken']);
       emit(Authenticated(result['user']));
     } catch (e) {
-      emit(AuthError(e.toString()));
+      emit(AuthError(friendlyError(e, fallback: 'Registration failed. Please check your details and try again.')));
     }
   }
 

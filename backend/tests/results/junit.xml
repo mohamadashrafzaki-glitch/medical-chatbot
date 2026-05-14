@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="jest tests" tests="23" failures="0" errors="0" time="5.241">
+  <testsuite name="Path traversal — file service" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="2.336" tests="4">
+    <testcase classname="Path traversal — file service upload with filename &quot;../.env&quot; is rejected or sanitised" name="Path traversal — file service upload with filename &quot;../.env&quot; is rejected or sanitised" time="0.482">
+    </testcase>
+    <testcase classname="Path traversal — file service upload with filename containing slash is rejected or sanitised" name="Path traversal — file service upload with filename containing slash is rejected or sanitised" time="0.011">
+    </testcase>
+    <testcase classname="Path traversal — file service download with traversal key is rejected" name="Path traversal — file service download with traversal key is rejected" time="0.02">
+    </testcase>
+    <testcase classname="Path traversal — file service error response does not leak env secrets" name="Path traversal — file service error response does not leak env secrets" time="0.023">
+    </testcase>
+  </testsuite>
+  <testsuite name="AES-256-CBC on /upload" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="2.625" tests="1">
+    <testcase classname="AES-256-CBC on /upload plaintext is encrypted at rest; decryption round-trip succeeds" name="AES-256-CBC on /upload plaintext is encrypted at rest; decryption round-trip succeeds" time="0.825">
+    </testcase>
+  </testsuite>
+  <testsuite name="JWT tampering" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="3.423" tests="5">
+    <testcase classname="JWT tampering 1. flipped signature → 401" name="JWT tampering 1. flipped signature → 401" time="0.022">
+    </testcase>
+    <testcase classname="JWT tampering 2. re-signed with wrong secret → 401" name="JWT tampering 2. re-signed with wrong secret → 401" time="0.014">
+    </testcase>
+    <testcase classname="JWT tampering 3. role-escalated payload with original signature → 401" name="JWT tampering 3. role-escalated payload with original signature → 401" time="0.008">
+    </testcase>
+    <testcase classname="JWT tampering 4. expired token → 401 with TOKEN_EXPIRED code" name="JWT tampering 4. expired token → 401 with TOKEN_EXPIRED code" time="0.009">
+    </testcase>
+    <testcase classname="JWT tampering 5. token with no Authorization header → 401" name="JWT tampering 5. token with no Authorization header → 401" time="0.304">
+    </testcase>
+  </testsuite>
+  <testsuite name="RBAC: patient" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="4.566" tests="13">
+    <testcase classname="RBAC: patient GET /api/admin/users → 401/403" name="RBAC: patient GET /api/admin/users → 401/403" time="0.024">
+    </testcase>
+    <testcase classname="RBAC: patient GET /api/lab/orders → 401/403" name="RBAC: patient GET /api/lab/orders → 401/403" time="0.014">
+    </testcase>
+    <testcase classname="RBAC: patient GET /api/pharmacy/orders → 401/403" name="RBAC: patient GET /api/pharmacy/orders → 401/403" time="0.011">
+    </testcase>
+    <testcase classname="RBAC: doctor GET /api/admin/users → 401/403" name="RBAC: doctor GET /api/admin/users → 401/403" time="0.008">
+    </testcase>
+    <testcase classname="RBAC: doctor GET /api/lab/orders → 401/403" name="RBAC: doctor GET /api/lab/orders → 401/403" time="0.009">
+    </testcase>
+    <testcase classname="RBAC: doctor GET /api/pharmacy/inventory → 401/403" name="RBAC: doctor GET /api/pharmacy/inventory → 401/403" time="0.01">
+    </testcase>
+    <testcase classname="RBAC: pharmacy GET /api/admin/users → 401/403" name="RBAC: pharmacy GET /api/admin/users → 401/403" time="0.01">
+    </testcase>
+    <testcase classname="RBAC: pharmacy GET /api/lab/orders → 401/403" name="RBAC: pharmacy GET /api/lab/orders → 401/403" time="0.009">
+    </testcase>
+    <testcase classname="RBAC: lab GET /api/admin/users → 401/403" name="RBAC: lab GET /api/admin/users → 401/403" time="0.01">
+    </testcase>
+    <testcase classname="RBAC: lab GET /api/pharmacy/inventory → 401/403" name="RBAC: lab GET /api/pharmacy/inventory → 401/403" time="0.01">
+    </testcase>
+    <testcase classname="RBAC: hospital GET /api/admin/users → 401/403" name="RBAC: hospital GET /api/admin/users → 401/403" time="0.01">
+    </testcase>
+    <testcase classname="RBAC: hospital GET /api/lab/orders → 401/403" name="RBAC: hospital GET /api/lab/orders → 401/403" time="0.009">
+    </testcase>
+    <testcase classname="RBAC: hospital GET /api/pharmacy/inventory → 401/403" name="RBAC: hospital GET /api/pharmacy/inventory → 401/403" time="0.007">
+    </testcase>
+  </testsuite>
+</testsuites>

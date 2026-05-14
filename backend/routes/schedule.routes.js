@@ -9,11 +9,49 @@ router.get('/', async (req, res, next) => {
   try {
     const { date } = req.query;
     const targetDate = date || new Date().toISOString().split('T')[0];
-    const result = await query(
-      `SELECT * FROM schedule_items WHERE patient_id = $1 AND item_date = $2 ORDER BY item_time ASC`,
+
+    // Regular schedule items for the day
+    const itemsResult = await query(
+      `SELECT *, false AS is_appointment_only
+       FROM schedule_items
+       WHERE patient_id = $1 AND item_date = $2`,
       [req.user.id, targetDate]
     );
-    res.json(result.rows);
+
+    // Appointments for the day that have no matching schedule_item (booked externally/by admin)
+    const apptResult = await query(
+      `SELECT
+         a.id,
+         a.appointment_date   AS item_date,
+         a.start_time         AS item_time,
+         'appointment'        AS item_type,
+         COALESCE(a.appointment_type, 'Appointment') AS title,
+         CONCAT('Dr. ', p.first_name, ' ', p.last_name) AS detail,
+         a.status,
+         a.confirmation_id,
+         false                AS is_completed,
+         true                 AS is_appointment_only,
+         'bg-purple-100'      AS color_class
+       FROM appointments a
+       JOIN doctors d ON d.id = a.doctor_id
+       JOIN user_profiles p ON p.user_id = d.user_id
+       WHERE a.patient_id = $1
+         AND a.appointment_date = $2
+         AND a.status NOT IN ('cancelled')
+         AND NOT EXISTS (
+           SELECT 1 FROM schedule_items si
+           WHERE si.patient_id = $1
+             AND si.item_date  = $2
+             AND si.item_time  = a.start_time
+             AND si.item_type  = 'appointment'
+         )`,
+      [req.user.id, targetDate]
+    );
+
+    const combined = [...itemsResult.rows, ...apptResult.rows]
+      .sort((a, b) => (a.item_time || '').localeCompare(b.item_time || ''));
+
+    res.json(combined);
   } catch (err) { next(err); }
 });
 

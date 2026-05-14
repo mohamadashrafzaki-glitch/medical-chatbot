@@ -1,8 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class DoctorDetailPage extends StatefulWidget {
@@ -103,13 +103,9 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
       });
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Appointment booked successfully!'), backgroundColor: Colors.green));
-    } on DioException catch (e) {
-      final msg = e.response?.data?['error'] ?? e.response?.data?['message'] ?? 'Failed to book appointment';
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg.toString()), backgroundColor: Colors.red));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to book appointment'), backgroundColor: Colors.red));
+        SnackBar(content: Text(friendlyError(e, fallback: 'Failed to book appointment. Please try again.')), backgroundColor: Colors.red));
     }
   }
 

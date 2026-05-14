@@ -24,6 +24,28 @@ router.get('/directory', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET /api/lab/doctor-referrals — doctor views lab orders they created via referral
+router.get('/doctor-referrals', authorize('doctor'), async (req, res, next) => {
+  try {
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const result = await query(
+      `SELECT lo.*, l.name as lab_name, l.city as lab_city,
+              pp.first_name as patient_first, pp.last_name as patient_last,
+              json_agg(loi.test_name ORDER BY loi.test_name) FILTER (WHERE loi.id IS NOT NULL) as tests
+       FROM lab_orders lo
+       JOIN labs l ON l.id = lo.lab_id
+       JOIN user_profiles pp ON pp.user_id = lo.patient_id
+       LEFT JOIN lab_order_items loi ON loi.order_id = lo.id
+       WHERE lo.referring_doctor_id = $1
+       GROUP BY lo.id, l.name, l.city, pp.first_name, pp.last_name
+       ORDER BY lo.created_at DESC`,
+      [doc.rows[0].id]
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
 // ─── Lab Self-Management ────────────────────────────────────────────────────
 
 // GET /api/lab/info
@@ -367,6 +389,29 @@ router.get('/my-orders', async (req, res, next) => {
       [req.user.id]
     );
     res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/lab/my-orders/:id/change-lab — patient reassigns a pending order to a different lab
+router.put('/my-orders/:id/change-lab', async (req, res, next) => {
+  try {
+    const { labId } = req.body;
+    if (!labId) return res.status(400).json({ error: 'labId is required' });
+
+    const order = await query(
+      `SELECT id, status FROM lab_orders WHERE id = $1 AND patient_id = $2`,
+      [req.params.id, req.user.id]
+    );
+    if (order.rows.length === 0) return res.status(404).json({ error: 'Order not found' });
+    if (order.rows[0].status !== 'pending') {
+      return res.status(400).json({ error: 'Lab can only be changed for pending orders' });
+    }
+
+    const lab = await query(`SELECT id FROM labs WHERE id = $1`, [labId]);
+    if (lab.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
+
+    await query(`UPDATE lab_orders SET lab_id = $1 WHERE id = $2`, [labId, req.params.id]);
+    res.json({ message: 'Lab updated' });
   } catch (err) { next(err); }
 });
 

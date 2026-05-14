@@ -10,15 +10,11 @@ class LocaleState extends Equatable {
 }
 
 class LocaleBloc extends Cubit<LocaleState> {
-  LocaleBloc() : super(const LocaleState(Locale('en'))) {
-    _loadSavedLocale();
-  }
-
-  Future<void> _loadSavedLocale() async {
-    final prefs = await SharedPreferences.getInstance();
-    final lang = prefs.getString('language') ?? 'en';
-    emit(LocaleState(Locale(lang)));
-  }
+  // initialLang is resolved before construction so the bloc never emits a
+  // stale 'en' state that would trigger a BlocBuilder rebuild (and GoRouter
+  // redirect re-evaluation) after the real saved locale loads.
+  LocaleBloc({String initialLang = 'en'})
+      : super(LocaleState(Locale(initialLang)));
 
   Future<void> toggleLocale() async {
     final next = state.locale.languageCode == 'en' ? 'ar' : 'en';

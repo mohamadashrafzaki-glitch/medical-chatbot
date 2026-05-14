@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
@@ -17,10 +18,12 @@ class _ChatbotPageState extends State<ChatbotPage> {
   final _api = getIt<ApiClient>();
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  final _stt = SpeechToText();
   final List<Map<String, String>> _messages = [];
   String? _sessionId;
   bool _isLoading = false;
   bool _consentGranted = false;
+  bool _isListening = false;
 
   @override
   void initState() {
@@ -81,6 +84,44 @@ class _ChatbotPageState extends State<ChatbotPage> {
       await prefs.setBool('ai_consent_granted', false);
       if (mounted) context.pop();
     }
+  }
+
+  @override
+  void dispose() {
+    _stt.cancel();
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _toggleListening() async {
+    if (_isListening) {
+      await _stt.stop();
+      setState(() => _isListening = false);
+      return;
+    }
+    final available = await _stt.initialize(
+      onError: (_) => setState(() => _isListening = false),
+    );
+    if (!available) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Microphone not available or permission denied')));
+      }
+      return;
+    }
+    setState(() => _isListening = true);
+    await _stt.listen(
+      onResult: (result) {
+        setState(() => _controller.text = result.recognizedWords);
+        if (result.finalResult) {
+          setState(() => _isListening = false);
+          if (_controller.text.trim().isNotEmpty) _sendMessage();
+        }
+      },
+      localeId: Localizations.localeOf(context).languageCode == 'ar' ? 'ar_SA' : 'en_US',
+      cancelOnError: true,
+    );
   }
 
   Future<void> _sendMessage() async {
@@ -171,12 +212,29 @@ class _ChatbotPageState extends State<ChatbotPage> {
               controller: _controller, textInputAction: TextInputAction.send,
               onSubmitted: (_) => _sendMessage(),
               decoration: InputDecoration(
-                hintText: AppLocalizations.of(context).t('askDoctorBot'),
+                hintText: _isListening
+                    ? 'Listening...'
+                    : AppLocalizations.of(context).t('askDoctorBot'),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                 filled: true, fillColor: AppColors.background,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               ),
             )),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: _toggleListening,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 44, height: 44,
+                decoration: BoxDecoration(
+                  color: _isListening ? AppColors.error : AppColors.background,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                  color: _isListening ? Colors.white : AppColors.textSecondary, size: 20),
+              ),
+            ),
             const SizedBox(width: 8),
             GestureDetector(
               onTap: _sendMessage,

@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:3000/api';
+const API_BASE = '/api';
 
 class ApiClient {
   constructor() {
@@ -71,7 +71,9 @@ class ApiClient {
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('user');
-    window.location.href = 'index.html';
+    this.token = null;
+    this.refreshToken = null;
+    window.location.href = '/login';
   }
 
   getUser() {

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe Staff Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar">
+    <div class="logo">🏥 MediMe</div>
+    <span class="role-badge">STAFF</span>
+    <div id="staff-name" style="color:var(--text-secondary);font-size:13px;padding:4px 0 12px;text-align:center"></div>
+    <nav>
+      <a href="#" class="active" data-tab="appointments">📅 Appointments</a>
+      <a href="#" data-tab="profile">👤 My Profile</a>
+      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <section id="tab-appointments">
+      <h2 style="margin-bottom:20px">Appointments</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="stat-pending">-</div><div class="label">Pending</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-confirmed">-</div><div class="label">Confirmed</div></div></div>
+      </div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Patient</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th></tr></thead>
+        <tbody id="appts-tbody"></tbody>
+      </table></div></div>
+    </section>
+
+    <section id="tab-profile" style="display:none">
+      <h2 style="margin-bottom:20px">My Profile</h2>
+      <div class="card" style="padding:24px;max-width:480px">
+        <p style="color:var(--text-secondary);margin:0 0 16px;font-size:14px">
+          Your account is managed by the entity that created it. Contact your administrator to make changes.
+        </p>
+        <div style="display:grid;gap:12px;font-size:14px">
+          <div><span style="color:var(--text-secondary)">Name: </span><strong id="prof-name">—</strong></div>
+          <div><span style="color:var(--text-secondary)">Email: </span><strong id="prof-email">—</strong></div>
+          <div><span style="color:var(--text-secondary)">Role: </span><strong>Staff</strong></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+  if (!api.isLoggedIn()) { window.location.href = '/login'; }
+  else { const _u = api.getUser(); if (!_u || _u.role !== 'staff') api.logout(); }
+
+  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
+      a.classList.add('active');
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+      document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
+    });
+  });
+
+  async function loadProfile() {
+    try {
+      const info = await api.get('/users/profile');
+      const name = `${info.first_name || ''} ${info.last_name || ''}`.trim() || 'Staff Member';
+      document.getElementById('staff-name').textContent = name;
+      document.getElementById('prof-name').textContent = name;
+      document.getElementById('prof-email').textContent = info.email || '—';
+    } catch (e) { console.error(e); }
+  }
+
+  async function loadAppointments() {
+    try {
+      const data = await api.get('/appointments');
+      document.getElementById('stat-pending').textContent = data.filter(a => a.status === 'pending').length;
+      document.getElementById('stat-confirmed').textContent = data.filter(a => a.status === 'confirmed').length;
+      document.getElementById('appts-tbody').innerHTML = data.length === 0
+        ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-secondary)">No appointments.</td></tr>'
+        : data.map(a => `<tr>
+            <td>${a.patient_first || ''} ${a.patient_last || ''}</td>
+            <td>${formatDate(a.appointment_date)}</td>
+            <td>${a.start_time || ''}</td>
+            <td>${a.appointment_type || 'Consultation'}</td>
+            <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : 'info'}">${a.status}</span></td>
+          </tr>`).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  loadProfile();
+  loadAppointments();
+</script>
+</body>
+</html>

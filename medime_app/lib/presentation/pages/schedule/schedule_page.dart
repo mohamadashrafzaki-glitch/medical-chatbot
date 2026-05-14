@@ -37,7 +37,7 @@ class _SchedulePageState extends State<SchedulePage> {
       ]),
       body: Column(children: [
         // Day selector
-        SizedBox(height: 80, child: ListView.builder(
+        SizedBox(height: 72, child: ListView.builder(
           scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: 31, itemBuilder: (_, i) {
             final day = i + 1;
@@ -69,10 +69,16 @@ class _SchedulePageState extends State<SchedulePage> {
             : ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _items.length,
-                itemBuilder: (_, i) => _ScheduleCard(item: _items[i], onToggle: () async {
-                  await _scheduleRepo.toggleItem(_items[i]['id']);
-                  _loadSchedule();
-                }),
+                itemBuilder: (_, i) {
+                  final isApptOnly = _items[i]['is_appointment_only'] == true;
+                  return _ScheduleCard(
+                    item: _items[i],
+                    onToggle: isApptOnly ? null : () async {
+                      try { await _scheduleRepo.toggleItem(_items[i]['id'].toString()); } catch (_) {}
+                      _loadSchedule();
+                    },
+                  );
+                },
               ),
         ),
       ]),
@@ -92,7 +98,7 @@ class _SchedulePageState extends State<SchedulePage> {
 
 class _ScheduleCard extends StatelessWidget {
   final Map<String, dynamic> item;
-  final VoidCallback onToggle;
+  final VoidCallback? onToggle;
   const _ScheduleCard({required this.item, required this.onToggle});
 
   Color _parseColor(String? cls) {
@@ -134,15 +140,30 @@ class _ScheduleCard extends StatelessWidget {
           Text(item['item_time'] ?? '', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           if (item['detail'] != null) Text(item['detail'], style: const TextStyle(fontSize: 11)),
         ]),
-        trailing: GestureDetector(
-          onTap: onToggle,
-          child: Container(width: 28, height: 28,
-            decoration: BoxDecoration(
-              color: isCompleted ? AppColors.success : Colors.white,
-              shape: BoxShape.circle, border: Border.all(color: isCompleted ? AppColors.success : AppColors.divider, width: 2)),
-            child: isCompleted ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
-          ),
-        ),
+        trailing: onToggle == null
+            // Appointment-only rows: show a status badge, not a toggle
+            ? Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  (item['status'] ?? 'confirmed').toString().toUpperCase(),
+                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.primary),
+                ),
+              )
+            : GestureDetector(
+                onTap: onToggle,
+                child: Container(width: 28, height: 28,
+                  decoration: BoxDecoration(
+                    color: isCompleted ? AppColors.success : Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: isCompleted ? AppColors.success : AppColors.divider, width: 2),
+                  ),
+                  child: isCompleted ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
+                ),
+              ),
       ),
     );
   }

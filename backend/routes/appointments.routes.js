@@ -14,7 +14,11 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 
     // Get doctor pricing
     const doctor = await query(
-      "SELECT d.consultation_price, d.currency FROM doctors d JOIN users u ON u.id = d.user_id WHERE d.id = $1 AND u.is_active = true AND d.license_verified = 'verified'",
+      `SELECT d.consultation_price, d.currency, p.first_name, p.last_name
+       FROM doctors d
+       JOIN users u ON u.id = d.user_id
+       JOIN user_profiles p ON p.user_id = d.user_id
+       WHERE d.id = $1 AND u.is_active = true AND d.license_verified = 'verified'`,
       [doctorId]
     );
     if (doctor.rows.length === 0) return res.status(404).json({ error: 'Doctor not found' });
@@ -38,9 +42,10 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 
     // Create schedule item
     await query(
-      `INSERT INTO schedule_items (patient_id, item_date, item_time, item_type, title, detail, icon_name, color_class, text_color_class, appointment_id)
-       VALUES ($1,$2,$3,'appointment',$4,$5,'Stethoscope','bg-purple-100','text-purple-800',$6)`,
-      [req.user.id, appointmentDate, startTime, appointmentType || 'Consultation', notes || '', result.rows[0].id]
+      `INSERT INTO schedule_items (patient_id, item_date, item_time, item_type, title, detail, doctor_name, icon_name, color_class, text_color_class)
+       VALUES ($1,$2,$3,'appointment',$4,$5,$6,'Stethoscope','bg-purple-100','text-purple-800')`,
+      [req.user.id, appointmentDate, startTime, appointmentType || 'Consultation', notes || '',
+       `Dr. ${doctor.rows[0].first_name || ''} ${doctor.rows[0].last_name || ''}`.trim() || null]
     );
 
     // Send notification
@@ -83,12 +88,41 @@ router.get('/', async (req, res, next) => {
     }
 
     if (status) { sql += ` AND a.status = $${params.length + 1}`; params.push(status); }
-    if (from) { sql += ` AND a.appointment_date >= $${params.length + 1}`; params.push(from); }
-    if (to) { sql += ` AND a.appointment_date <= $${params.length + 1}`; params.push(to); }
-    sql += ' ORDER BY a.appointment_date DESC, a.start_time DESC';
+    if (from)   { sql += ` AND a.appointment_date >= $${params.length + 1}`; params.push(from); }
+    if (to)     { sql += ` AND a.appointment_date <= $${params.length + 1}`; params.push(to); }
+
+    // upcoming=true → future non-cancelled appointments sorted nearest-first
+    if (req.query.upcoming === 'true') {
+      sql += ` AND a.appointment_date >= CURRENT_DATE AND a.status NOT IN ('cancelled', 'completed')`;
+      sql += ' ORDER BY a.appointment_date ASC, a.start_time ASC';
+    } else {
+      sql += ' ORDER BY a.appointment_date DESC, a.start_time DESC';
+    }
+
+    // limit=N support (used by homepage to fetch the single next appointment)
+    const lim = parseInt(req.query.limit, 10);
+    if (!isNaN(lim) && lim > 0) { sql += ` LIMIT $${params.length + 1}`; params.push(lim); }
 
     const result = await query(sql, params);
     res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/appointments/:id/status (doctor: confirm or complete)
+router.put('/:id/status', authorize('doctor'), async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    if (!['confirmed', 'completed'].includes(status)) {
+      return res.status(400).json({ error: 'Status must be confirmed or completed' });
+    }
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const result = await query(
+      `UPDATE appointments SET status = $1 WHERE id = $2 AND doctor_id = $3 RETURNING *`,
+      [status, req.params.id, doc.rows[0].id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+    res.json(result.rows[0]);
   } catch (err) { next(err); }
 });
 

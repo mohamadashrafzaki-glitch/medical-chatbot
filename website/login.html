@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe - Provider Portal Login</title>
+  <meta name="description" content="MediMe Provider Portal for Doctors, Hospitals, Pharmacies and Labs">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <h1>MediMe</h1>
+      <p class="subtitle">Provider Portal</p>
+
+      <div id="login-form">
+        <h2>Welcome to MediMe Provider Portal</h2>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="your@email.com">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="••••••••">
+        </div>
+        <button class="btn btn-primary btn-block" id="login-btn" onclick="handleLogin()">Sign In</button>
+
+        <p style="text-align:center;margin-top:20px;color:var(--text-secondary)">
+          Don't have an account? <a href="/register">Register here</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const PROVIDER_ROLES = ['doctor', 'hospital', 'pharmacy', 'lab', 'staff'];
+
+    const CLEAN_URLS = {
+      doctor:   '/doctor/dashboard',
+      hospital: '/hospital/dashboard',
+      pharmacy: '/pharmacy/dashboard',
+      lab:      '/lab/dashboard',
+      staff:    '/staff/dashboard',
+    };
+
+    function redirectProvider(role) {
+      if (role === 'admin') {
+        showToast('Admin accounts must use the Admin Portal.', 'error');
+        api.logout();
+        return;
+      }
+      if (!PROVIDER_ROLES.includes(role)) {
+        showToast('This portal is for healthcare providers only.', 'error');
+        api.logout();
+        return;
+      }
+      window.location.href = CLEAN_URLS[role];
+    }
+
+    if (api.isLoggedIn()) {
+      const user = api.getUser();
+      if (user) redirectProvider(user.role);
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      if (!email || !password) { showToast('Email and password are required.', 'error'); return; }
+      const btn = document.getElementById('login-btn');
+      btn.textContent = 'Signing in...';
+      btn.disabled = true;
+      try {
+        const data = await api.login(email, password);
+        redirectProvider(data.user.role);
+      } catch (e) {
+        showToast(e.message, 'error');
+        btn.textContent = 'Sign In';
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('password').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLogin();
+    });
+  </script>
+</body>
+</html>

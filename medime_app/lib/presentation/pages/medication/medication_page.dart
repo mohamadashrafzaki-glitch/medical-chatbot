@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class MedicationPage extends StatefulWidget {
@@ -40,56 +42,157 @@ class _MedicationPageState extends State<MedicationPage> {
             onToggleCart: () => setState(() {
               _cart.contains(_meds[i]['name']) ? _cart.remove(_meds[i]['name']) : _cart.add(_meds[i]['name']);
             }),
+            onUpdateDoses: () => _showUpdateDosesDialog(_meds[i]),
           )),
     );
   }
 
   Future<void> _showAddMedDialog() async {
     final nameC = TextEditingController();
-    final dosageC = TextEditingController();
-    final freqC = TextEditingController();
+    final customDosageC = TextEditingController();
     final totalC = TextEditingController(text: '30');
+
+    const dosageOptions = ['5mg', '10mg', '25mg', '50mg', '100mg', '200mg', '250mg', '500mg', '1000mg', 'Other'];
+    const frequencyOptions = ['Once daily', 'Twice daily', 'Three times daily', 'Four times daily',
+        'Every 6 hours', 'Every 8 hours', 'Every 12 hours', 'Weekly', 'As needed'];
+    final freqTimeCount = <String, int>{
+      'Once daily': 1, 'Twice daily': 2, 'Three times daily': 3, 'Four times daily': 4,
+      'Every 6 hours': 4, 'Every 8 hours': 3, 'Every 12 hours': 2, 'Weekly': 1, 'As needed': 0,
+    };
+
+    String? selectedDosage;
+    String? selectedFrequency;
+    List<TimeOfDay?> times = [];
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Medication'),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: nameC, decoration: const InputDecoration(labelText: 'Medication Name')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: selectedDosage,
+              decoration: const InputDecoration(labelText: 'Dosage'),
+              items: dosageOptions.map((d) => DropdownMenuItem(value: d, child: Text(d))).toList(),
+              onChanged: (v) => setDialogState(() => selectedDosage = v),
+            ),
+            if (selectedDosage == 'Other') ...[
+              const SizedBox(height: 8),
+              TextField(controller: customDosageC,
+                decoration: const InputDecoration(labelText: 'Enter dosage (e.g. 750mg)')),
+            ],
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: selectedFrequency,
+              decoration: const InputDecoration(labelText: 'Frequency'),
+              items: frequencyOptions.map((f) => DropdownMenuItem(value: f, child: Text(f))).toList(),
+              onChanged: (v) => setDialogState(() {
+                selectedFrequency = v;
+                times = List.filled(freqTimeCount[v] ?? 0, null);
+              }),
+            ),
+            if (times.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              ...List.generate(times.length, (i) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  onTap: () async {
+                    final t = await showTimePicker(
+                        context: ctx, initialTime: times[i] ?? TimeOfDay.now());
+                    if (t != null) setDialogState(() => times[i] = t);
+                  },
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: 'Dose ${i + 1} time',
+                      suffixIcon: const Icon(Icons.access_time, size: 20),
+                    ),
+                    child: Text(
+                      times[i] != null ? times[i]!.format(ctx) : 'Tap to set time',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: times[i] != null ? null : AppColors.textSecondary),
+                    ),
+                  ),
+                ),
+              )),
+            ],
+            const SizedBox(height: 12),
+            TextField(controller: totalC, keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Total doses')),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: () async {
+                if (nameC.text.trim().isEmpty) return;
+                Navigator.pop(ctx);
+                try {
+                  final total = int.tryParse(totalC.text) ?? 30;
+                  final dosageValue = selectedDosage == 'Other'
+                      ? customDosageC.text.trim()
+                      : (selectedDosage ?? '');
+                  final scheduleTimes = times
+                      .where((t) => t != null)
+                      .map((t) =>
+                          '${t!.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}')
+                      .toList();
+                  await _medRepo.addMedication({
+                    'name': nameC.text.trim(),
+                    'dosage': dosageValue,
+                    'frequency': selectedFrequency ?? '',
+                    'totalDoses': total,
+                    'stockDoses': total,
+                    if (scheduleTimes.isNotEmpty) 'scheduleTimes': scheduleTimes,
+                  });
+                  _load();
+                } catch (e) {
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(friendlyError(e, fallback: 'Failed to add medication. Please try again.')),
+                      backgroundColor: Colors.red));
+                }
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showUpdateDosesDialog(Map<String, dynamic> med) async {
+    final dosesC = TextEditingController();
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add Medication'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: nameC, decoration: const InputDecoration(labelText: 'Medication Name')),
-          const SizedBox(height: 12),
-          TextField(controller: dosageC, decoration: const InputDecoration(labelText: 'Dosage (e.g. 500mg)')),
-          const SizedBox(height: 12),
-          TextField(controller: freqC, decoration: const InputDecoration(labelText: 'Frequency (e.g. Once daily)')),
-          const SizedBox(height: 12),
-          TextField(controller: totalC, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Total doses')),
-        ])),
+        title: Text('Doses received — ${med['name'] ?? 'medication'}'),
+        content: TextField(
+          controller: dosesC,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Number of doses received'),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () async {
-              if (nameC.text.trim().isEmpty) return;
+              final doses = int.tryParse(dosesC.text);
+              if (doses == null || doses <= 0) return;
               Navigator.pop(ctx);
               try {
-                final total = int.tryParse(totalC.text) ?? 30;
-                await _medRepo.addMedication({
-                  'name': nameC.text.trim(),
-                  'dosage': dosageC.text.trim(),
-                  'frequency': freqC.text.trim(),
-                  'totalDoses': total,
-                  'stockDoses': total,
-                });
+                await _medRepo.updateMedicationDoses(med['id'], doses, doses);
                 _load();
               } catch (e) {
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Failed to add medication: $e'), backgroundColor: Colors.red));
+                  SnackBar(content: Text(friendlyError(e, fallback: 'Failed to update doses.')),
+                    backgroundColor: Colors.red));
               }
             },
-            child: const Text('Add'),
+            child: const Text('Save'),
           ),
         ],
       ),
     );
-    // Controllers are local to this call; GC handles cleanup after dialog exit animation completes
   }
 
   void _showCart() {
@@ -112,7 +215,8 @@ class _MedCard extends StatelessWidget {
   final Map<String, dynamic> med;
   final bool inCart;
   final VoidCallback onToggleTaken, onToggleCart;
-  const _MedCard({required this.med, required this.inCart, required this.onToggleTaken, required this.onToggleCart});
+  final VoidCallback? onUpdateDoses;
+  const _MedCard({required this.med, required this.inCart, required this.onToggleTaken, required this.onToggleCart, this.onUpdateDoses});
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +224,20 @@ class _MedCard extends StatelessWidget {
     final total = med['total_doses'] ?? 1;
     final isLow = stock < (total * 0.2);
     final isTaken = med['is_taken'] == true;
+
+    final lastTakenStr = med['last_taken_at'] as String?;
+    final lastTaken = lastTakenStr != null ? DateTime.tryParse(lastTakenStr) : null;
+    String? sinceLastDose;
+    if (!isTaken && lastTaken != null) {
+      final diff = DateTime.now().difference(lastTaken.toLocal());
+      if (diff.inMinutes < 60) {
+        sinceLastDose = '${diff.inMinutes}m since last dose';
+      } else if (diff.inHours < 24) {
+        sinceLastDose = '${diff.inHours}h since last dose';
+      } else {
+        sinceLastDose = '${diff.inDays}d since last dose';
+      }
+    }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -132,6 +250,9 @@ class _MedCard extends StatelessWidget {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(med['name'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
             Text('${med['dosage'] ?? ''} · ${med['frequency'] ?? ''}', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            if ((med['schedule_times'] as List?)?.isNotEmpty == true)
+              Text('At: ${(med['schedule_times'] as List).join(' · ')}',
+                style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w500)),
           ])),
           if (isLow) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: AppColors.error.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
@@ -144,20 +265,46 @@ class _MedCard extends StatelessWidget {
             backgroundColor: AppColors.divider, color: isLow ? AppColors.error : AppColors.success)),
         const SizedBox(height: 4),
         Text('$stock doses left', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        if (sinceLastDose != null) ...[
+          const SizedBox(height: 6),
+          Row(children: [
+            Icon(Icons.timer_outlined, size: 13, color: AppColors.error),
+            const SizedBox(width: 4),
+            Text(sinceLastDose, style: TextStyle(fontSize: 11, color: AppColors.error, fontWeight: FontWeight.w500)),
+          ]),
+        ],
         const SizedBox(height: 12),
-        Row(children: [
-          Expanded(child: OutlinedButton.icon(
-            onPressed: onToggleTaken, icon: Icon(isTaken ? Icons.check_circle : Icons.circle_outlined, size: 16),
-            label: Text(isTaken ? 'Taken' : 'Take', style: const TextStyle(fontSize: 13)),
-            style: OutlinedButton.styleFrom(foregroundColor: isTaken ? AppColors.success : AppColors.textSecondary),
-          )),
-          const SizedBox(width: 8),
-          Expanded(child: OutlinedButton.icon(
-            onPressed: onToggleCart, icon: Icon(inCart ? Icons.remove_shopping_cart : Icons.add_shopping_cart, size: 16),
-            label: Text(inCart ? 'In Cart' : 'Refill', style: const TextStyle(fontSize: 13)),
-            style: OutlinedButton.styleFrom(foregroundColor: inCart ? AppColors.primary : AppColors.textSecondary),
-          )),
-        ]),
+        // total == 0 means prescribed but not yet filled; show Order+Received instead of Take+Refill
+        if (total == 0)
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(
+              onPressed: () => context.go('/pharmacy-order'),
+              icon: const Icon(Icons.local_pharmacy_outlined, size: 16),
+              label: const Text('Order it', style: TextStyle(fontSize: 13)),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.primary),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: OutlinedButton.icon(
+              onPressed: onUpdateDoses,
+              icon: const Icon(Icons.edit_outlined, size: 16),
+              label: const Text('Received', style: TextStyle(fontSize: 13)),
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.success),
+            )),
+          ])
+        else
+          Row(children: [
+            Expanded(child: OutlinedButton.icon(
+              onPressed: onToggleTaken, icon: Icon(isTaken ? Icons.check_circle : Icons.circle_outlined, size: 16),
+              label: Text(isTaken ? 'Taken' : 'Take', style: const TextStyle(fontSize: 13)),
+              style: OutlinedButton.styleFrom(foregroundColor: isTaken ? AppColors.success : AppColors.textSecondary),
+            )),
+            const SizedBox(width: 8),
+            Expanded(child: OutlinedButton.icon(
+              onPressed: onToggleCart, icon: Icon(inCart ? Icons.remove_shopping_cart : Icons.add_shopping_cart, size: 16),
+              label: Text(inCart ? 'In Cart' : 'Refill', style: const TextStyle(fontSize: 13)),
+              style: OutlinedButton.styleFrom(foregroundColor: inCart ? AppColors.primary : AppColors.textSecondary),
+            )),
+          ]),
       ]),
     );
   }

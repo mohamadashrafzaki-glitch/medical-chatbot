@@ -2,13 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiClient {
-  // Configure at build time: flutter run --dart-define=API_BASE_URL=https://your-api.com/api
-  // Android emulator default: http://10.0.2.2:3000/api
-  // iOS simulator default:    http://localhost:3000/api
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:3000/api',
-  );
+  static const String baseUrl = 'https://medime.dev/api';
 
   late final Dio _dio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();

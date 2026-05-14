@@ -660,4 +660,49 @@ router.post('/deletion-requests/:id/execute', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ─── GET /api/admin/lab-orders ───────────────────────────────────────────────
+router.get('/lab-orders', async (req, res, next) => {
+  try {
+    const { status } = req.query;
+    const params = [];
+    let statusClause = '';
+    if (status) { params.push(status); statusClause = `WHERE lo.status = $1`; }
+    const result = await query(
+      `SELECT lo.id, lo.order_number, lo.status, lo.created_at, lo.notes,
+              l.name AS lab_name,
+              p.first_name AS patient_first, p.last_name AS patient_last,
+              dp.first_name AS doctor_first, dp.last_name AS doctor_last,
+              COALESCE(json_agg(
+                json_build_object('test_name', loi.test_name, 'test_code', loi.test_code)
+              ) FILTER (WHERE loi.id IS NOT NULL), '[]') AS items
+       FROM lab_orders lo
+       JOIN labs l ON l.id = lo.lab_id
+       JOIN user_profiles p ON p.user_id = lo.patient_id
+       LEFT JOIN doctors d ON d.id = lo.referring_doctor_id
+       LEFT JOIN user_profiles dp ON dp.user_id = d.user_id
+       LEFT JOIN lab_order_items loi ON loi.order_id = lo.id
+       ${statusClause}
+       GROUP BY lo.id, l.name, p.first_name, p.last_name, dp.first_name, dp.last_name
+       ORDER BY lo.created_at DESC`,
+      params
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// ─── PUT /api/admin/lab-orders/:id/status ────────────────────────────────────
+router.put('/lab-orders/:id/status', async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    const valid = ['pending', 'sample_collected', 'processing', 'results_ready', 'delivered', 'cancelled'];
+    if (!valid.includes(status)) return res.status(400).json({ error: 'Invalid status' });
+    const result = await query(
+      'UPDATE lab_orders SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING id',
+      [status, req.params.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'Order not found' });
+    res.json({ message: 'Status updated', status });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;
