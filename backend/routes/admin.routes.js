@@ -5,9 +5,11 @@ const { authenticate, authorize } = require('../middleware/auth');
 const { sendPushToUser } = require('../utils/fcm');
 const { hashPassword } = require('../utils/jwt');
 const { sendMail } = require('../utils/mailer');
+const { SUPER_ADMIN_EMAIL } = require('../utils/initAdmin');
+
+const PROVIDER_ROLES = ['doctor', 'hospital', 'pharmacy', 'lab'];
 
 router.use(authenticate);
-router.use(authorize('admin'));
 
 // ─── GET /api/admin/users ─────────────────────────────────────────────────────
 // For provider roles (doctor/pharmacy/hospital/lab) joins the entity table to
@@ -61,9 +63,8 @@ router.get('/users', async (req, res, next) => {
 });
 
 // ─── POST /api/admin/create-user ─────────────────────────────────────────────
-// Any admin can create provider/patient accounts.
-// Only the super admin (ADMIN_EMAIL env var) can create additional admin accounts.
-router.post('/create-user', async (req, res, next) => {
+// Admins: any role. Providers: patient only.
+router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), async (req, res, next) => {
   try {
     const {
       email, role, firstName, lastName, phone,
@@ -88,13 +89,21 @@ router.post('/create-user', async (req, res, next) => {
     // Generate a secure password server-side — never exposed to the admin
     const password = crypto.randomBytes(10).toString('base64url').slice(0, 14);
 
+    const isAdmin = req.user.role === 'admin';
+    const isProvider = PROVIDER_ROLES.includes(req.user.role);
+
+    // Providers may only create patient accounts
+    if (isProvider && role !== 'patient') {
+      return res.status(403).json({ error: 'Providers can only create patient accounts.' });
+    }
+
     const validRoles = ['doctor', 'hospital', 'pharmacy', 'lab', 'admin', 'patient'];
     if (!validRoles.includes(role)) return res.status(400).json({ error: 'Invalid role.' });
 
     if (role === 'admin') {
       const requester = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
-      if (requester.rows[0]?.email !== process.env.ADMIN_EMAIL) {
-        return res.status(403).json({ error: 'Only the super admin can create additional admin accounts.' });
+      if (requester.rows[0]?.email !== SUPER_ADMIN_EMAIL) {
+        return res.status(403).json({ error: 'Only the super admin can create admin accounts.' });
       }
     }
 
