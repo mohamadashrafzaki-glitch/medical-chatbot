@@ -39,6 +39,6 @@ class DefaultFirebaseOptions {
     messagingSenderId: '2220960846',
     projectId: 'medime-prod',
     storageBucket: 'medime-prod.firebasestorage.app',
-    iosBundleId: 'com.medime.app',
+    iosBundleId: 'dev.medime.app',
   );
 }

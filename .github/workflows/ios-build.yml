@@ -20,6 +20,13 @@ jobs:
           channel: 'stable'
           cache: true
 
+      - name: Write GoogleService-Info.plist
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode \
+            > medime_app/ios/Runner/GoogleService-Info.plist
+
       - name: Flutter pub get
         working-directory: medime_app
         run: flutter pub get
@@ -39,9 +46,7 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: medime-ios-${{ github.sha }}
-          path: |
-            medime_app/build/ios/ipa/
-            medime_app/build/ios/archive/Runner.xcarchive/
+          name: MediMe-iOS-${{ github.sha }}
+          path: medime_app/build/ios/ipa/*.ipa
           retention-days: 30
-          if-no-files-found: warn
+          if-no-files-found: error

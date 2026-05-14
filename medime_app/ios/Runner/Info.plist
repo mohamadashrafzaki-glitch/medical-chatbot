@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>MediMe uses the microphone for voice commands with the DoctorBot AI assistant.</string>
 	<key>NSCameraUsageDescription</key>

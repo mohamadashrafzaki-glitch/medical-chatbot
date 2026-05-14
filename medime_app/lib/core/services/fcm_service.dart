@@ -22,6 +22,15 @@ class FcmService {
       );
       if (settings.authorizationStatus == AuthorizationStatus.denied) return;
 
+      // iOS: present notifications (banner/badge/sound) when app is in foreground
+      if (!kIsWeb && Platform.isIOS) {
+        await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+      }
+
       FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
 
       const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
