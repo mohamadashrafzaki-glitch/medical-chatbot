@@ -31,14 +31,12 @@ class DefaultFirebaseOptions {
     storageBucket: 'medime-prod.firebasestorage.app',
   );
 
-  // iOS values — fill in after adding the app in Firebase Console
-  // and running: flutterfire configure --project=medime-prod
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_IOS_API_KEY',
-    appId: 'REPLACE_WITH_IOS_APP_ID',
+    apiKey: 'AIzaSyA0N4kngs2Xa0yP3kvZy9xwSGx8w82Td9Y',
+    appId: '1:2220960846:ios:0bd729a95d3d2383d1e71f',
     messagingSenderId: '2220960846',
     projectId: 'medime-prod',
     storageBucket: 'medime-prod.firebasestorage.app',
-    iosBundleId: 'dev.medime.app',
+    iosBundleId: 'com.medime.app',
   );
 }
