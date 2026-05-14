@@ -88,9 +88,8 @@ router.post('/create-user', async (req, res, next) => {
     // Generate a secure password server-side — never exposed to the admin
     const password = crypto.randomBytes(10).toString('base64url').slice(0, 14);
 
-    // Patients self-register via the mobile app — admins cannot create patient accounts
-    const validRoles = ['doctor', 'hospital', 'pharmacy', 'lab', 'admin'];
-    if (!validRoles.includes(role)) return res.status(400).json({ error: 'Invalid role. Admins can only create provider or admin accounts.' });
+    const validRoles = ['doctor', 'hospital', 'pharmacy', 'lab', 'admin', 'patient'];
+    if (!validRoles.includes(role)) return res.status(400).json({ error: 'Invalid role.' });
 
     if (role === 'admin') {
       const requester = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
@@ -99,8 +98,10 @@ router.post('/create-user', async (req, res, next) => {
       }
     }
 
-    const existing = await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
-    if (existing.rows.length > 0) return res.status(409).json({ error: 'Email already registered' });
+    const existing = await query('SELECT id, role FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: `Email already registered as ${existing.rows[0].role}. Use a different email.` });
+    }
 
     const passwordHash = await hashPassword(password);
     const userResult = await query(

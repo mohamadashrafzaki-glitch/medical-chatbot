@@ -6,6 +6,7 @@ import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/register_page.dart';
 import '../../presentation/pages/auth/forgot_password_page.dart';
+import '../../presentation/pages/auth/reset_password_page.dart';
 import '../../presentation/pages/auth/email_verification_page.dart';
 import '../../presentation/pages/auth/mfa_verification_page.dart';
 import '../../presentation/pages/profile/security_settings_page.dart';
@@ -53,7 +54,8 @@ class AppRouter {
           state.matchedLocation == '/register' ||
           state.matchedLocation == '/forgot-password' ||
           state.matchedLocation == '/verify-email' ||
-          state.matchedLocation == '/mfa-verify';
+          state.matchedLocation == '/mfa-verify' ||
+          state.matchedLocation == '/reset-password';
       if (pending) return null;
       if (!loggedIn && !onAuthPage) return '/login';
       if (loggedIn && onAuthPage) return '/';
@@ -63,6 +65,10 @@ class AppRouter {
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, state) => ResetPasswordPage(token: state.uri.queryParameters['token'] ?? ''),
+      ),
       GoRoute(
         path: '/verify-email',
         builder: (_, state) => EmailVerificationPage(email: state.extra as String),
