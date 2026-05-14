@@ -20,7 +20,7 @@ import FirebaseMessaging
   }
 
   // Show banner + badge + sound while app is foregrounded
-  func userNotificationCenter(
+  override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
