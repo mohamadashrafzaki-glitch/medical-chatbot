@@ -2,11 +2,14 @@
 
 All accounts mapped to **167.99.247.130**
 
-## Super Admin
+## Admins
 
-| Role | Email | Password | Notes |
-|------|-------|----------|-------|
-| Super Admin | moussa03mohamed@gmail.com | Asamousa@1 | Seeded via 003_admin_setup.sql |
+| Role | Email | Password |
+|------|-------|----------|
+| Super Admin | moussa03mohamed@gmail.com | Asamousa@1 |
+| Admin | sim.project2026@gmail.com | password123 |
+| Admin | admin.ops@medime-test.com | password123 |
+| Admin | admin.support@medime-test.com | password123 |
 
 ## Hospitals
 
