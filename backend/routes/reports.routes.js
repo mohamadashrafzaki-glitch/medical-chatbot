@@ -161,10 +161,17 @@ router.get('/:id', auditLog('view', 'report_detail'), async (req, res, next) => 
   } catch (err) { next(err); }
 });
 
+const _ALLOWED_EXTS = new Set(['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.dcm', '.txt', '.csv']);
+
 // POST /api/reports/:id/attachments - Upload file via Python file service
 router.post('/:id/attachments', authorize('patient', 'doctor'), async (req, res, next) => {
   try {
     const { fileName, fileType, fileData } = req.body;
+
+    const ext = require('path').extname(fileName || '').toLowerCase();
+    if (!ext || !_ALLOWED_EXTS.has(ext)) {
+      return res.status(400).json({ error: 'File type not allowed' });
+    }
 
     const fileServiceUrl = process.env.FILE_SERVICE_URL || 'http://file-service:8000';
     const response = await axios.post(`${fileServiceUrl}/upload`, {

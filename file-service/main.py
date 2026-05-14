@@ -38,6 +38,8 @@ LOCAL_STORE_DIR = os.getenv("LOCAL_STORE_DIR", "/tmp/medime-uploads")
 BUCKET = os.getenv("R2_BUCKET_NAME", "medime-files")
 R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "")
 
+ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".dcm", ".txt", ".csv"}
+
 
 class _LocalS3:
     """Minimal local-filesystem stand-in for boto3 s3_client used in tests."""
@@ -151,6 +153,9 @@ async def upload_file(req: UploadRequest):
         raise HTTPException(status_code=400, detail="Invalid file_name")
     if ("/" in req.user_id) or ("\\" in req.user_id) or ("..") in req.user_id:
         raise HTTPException(status_code=400, detail="Invalid user_id")
+    ext = os.path.splitext(req.file_name)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="File type not allowed")
     try:
         # Decode base64 file data
         raw_data = base64.b64decode(req.file_data)

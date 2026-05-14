@@ -58,7 +58,7 @@ app.use(cors({
     // Allow non-browser requests (mobile apps, curl) which send no Origin header
     if (!origin) return cb(null, true);
     if (_allowedOrigins.includes(origin)) return cb(null, true);
-    return cb(new Error('Not allowed by CORS'), false);
+    return cb(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],

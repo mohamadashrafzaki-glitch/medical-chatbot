@@ -1,7 +1,25 @@
 const Joi = require('joi');
 
+const _TAGS_RE = /<[^>]*>/g;
+
+function _stripTags(val) {
+  return typeof val === 'string' ? val.replace(_TAGS_RE, '') : val;
+}
+
+function _deepStrip(obj) {
+  if (typeof obj === 'string') return _stripTags(obj);
+  if (Array.isArray(obj)) return obj.map(_deepStrip);
+  if (obj && typeof obj === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(obj)) out[k] = _deepStrip(v);
+    return out;
+  }
+  return obj;
+}
+
 const validate = (schema) => {
   return (req, res, next) => {
+    req.body = _deepStrip(req.body);
     const { error } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
     if (error) {
       const errors = error.details.map(d => ({ field: d.path.join('.'), message: d.message }));
