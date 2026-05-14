@@ -35,18 +35,28 @@ jobs:
         working-directory: medime_app/ios
         run: pod install --repo-update
 
-      - name: Build IPA (no codesign)
+      - name: Build xcarchive (no codesign)
         working-directory: medime_app
         run: |
-          flutter build ipa --no-codesign \
+          flutter build ios --no-codesign \
             --dart-define=API_BASE_URL=https://medime.dev/api \
             --obfuscate \
             --split-debug-info=build/ios/debug-info
+
+      - name: Package unsigned IPA
+        working-directory: medime_app
+        run: |
+          APP=$(find build/ios -name "Runner.app" | head -1)
+          mkdir -p build/ios/ipa/Payload
+          cp -r "$APP" build/ios/ipa/Payload/Runner.app
+          cd build/ios/ipa
+          zip -qr MediMe.ipa Payload/
+          echo "IPA size: $(du -sh MediMe.ipa | cut -f1)"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: MediMe-iOS-${{ github.sha }}
-          path: medime_app/build/ios/ipa/*.ipa
+          path: medime_app/build/ios/ipa/MediMe.ipa
           retention-days: 30
           if-no-files-found: error
