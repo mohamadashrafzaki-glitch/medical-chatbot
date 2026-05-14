@@ -1,6 +1,5 @@
 import Flutter
 import UIKit
-import Firebase
 import FirebaseMessaging
 
 @main
@@ -10,7 +9,7 @@ import FirebaseMessaging
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    FirebaseApp.configure()
+    // Firebase is configured from Dart via firebase_options.dart
     UNUserNotificationCenter.current().delegate = self
     GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
