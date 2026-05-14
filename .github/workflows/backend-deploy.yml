@@ -1,0 +1,50 @@
+name: Backend Deploy
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'backend/**'
+      - 'database/migrations/**'
+      - 'file-service/**'
+      - 'docker-compose.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Deploy to production
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 167.99.247.130
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            cd /opt/medime
+
+            echo "=== Pulling latest code ==="
+            git pull origin main
+
+            echo "=== Running DB migrations ==="
+            docker compose exec -T db psql \
+              -U medime_user -d medime_db \
+              -f /opt/medime/database/migrations/002_mfa.sql || true
+
+            echo "=== Installing new backend deps ==="
+            docker compose run --rm --no-deps backend npm install --omit=dev
+
+            echo "=== Rebuilding backend ==="
+            docker compose build backend
+
+            echo "=== Restarting backend ==="
+            docker compose up -d backend
+
+            echo "=== Health check ==="
+            sleep 5
+            curl -sf http://localhost:3000/api/health && echo "Backend healthy" || echo "WARNING: health check failed"
+
+            echo "=== Tail logs ==="
+            docker compose logs --tail=30 backend
