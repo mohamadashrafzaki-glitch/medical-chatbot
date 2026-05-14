@@ -1,8 +1,60 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
+import '../../../core/data/countries_cities.dart';
+import '../../../core/di/service_locator.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
+
+// ── Password strength ────────────────────────────────────────────────────────
+
+enum _PwStrength { empty, weak, fair, strong }
+
+_PwStrength _calcStrength(String pw) {
+  if (pw.isEmpty) return _PwStrength.empty;
+  int score = 0;
+  if (pw.length >= 8) score++;
+  if (pw.contains(RegExp(r'[A-Z]'))) score++;
+  if (pw.contains(RegExp(r'[0-9]'))) score++;
+  if (pw.contains(RegExp(r'[!@#\$%^&*(),.?":{}|<>_\-+=\[\]\\;'
+      r"'"
+      r'/`~]'))) score++;
+  if (score <= 1) return _PwStrength.weak;
+  if (score <= 2) return _PwStrength.fair;
+  return _PwStrength.strong;
+}
+
+Color _strengthColor(_PwStrength s) {
+  switch (s) {
+    case _PwStrength.weak:  return Colors.red;
+    case _PwStrength.fair:  return Colors.orange;
+    case _PwStrength.strong: return Colors.green;
+    default: return Colors.transparent;
+  }
+}
+
+String _strengthLabel(_PwStrength s) {
+  switch (s) {
+    case _PwStrength.weak:  return 'Weak';
+    case _PwStrength.fair:  return 'Fair';
+    case _PwStrength.strong: return 'Strong';
+    default: return '';
+  }
+}
+
+double _strengthFraction(_PwStrength s) {
+  switch (s) {
+    case _PwStrength.weak:  return 0.33;
+    case _PwStrength.fair:  return 0.66;
+    case _PwStrength.strong: return 1.0;
+    default: return 0;
+  }
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -13,50 +65,97 @@ class _RegisterPageState extends State<RegisterPage> {
   int _step = 1;
   String? _errorMessage;
 
-  // Step 1
+  // Step 1 — credentials
   final _emailC = TextEditingController();
   final _passC  = TextEditingController();
   bool _obscure = true;
+  bool _emailChecking = false;
+  bool _emailAvailable = true;
+  String? _emailError;
+  Timer? _emailDebounce;
+  _PwStrength _pwStrength = _PwStrength.empty;
 
-  // Step 2
-  final _firstC   = TextEditingController();
-  final _lastC    = TextEditingController();
-  final _phoneC   = TextEditingController();
-  final _cityC    = TextEditingController();
-  final _countryC = TextEditingController();
+  // Step 2 — personal
+  final _firstC = TextEditingController();
+  final _lastC  = TextEditingController();
+  String _fullPhone = '';
+  bool _phoneValid = false;
+  String? _selectedCountry;
+  String? _selectedCity;
   String? _gender;
   String? _maritalStatus;
   DateTime? _dob;
 
-  // Step 3
+  // Step 3 — medical
   String? _bloodType;
-  final _chronicC    = TextEditingController();
-  final _operationsC = TextEditingController();
-  final _transplantsC= TextEditingController();
-  bool _organDonor   = false;
+  final _chronicC     = TextEditingController();
+  final _operationsC  = TextEditingController();
+  final _transplantsC = TextEditingController();
+  bool _organDonor = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _passC.addListener(() => setState(() => _pwStrength = _calcStrength(_passC.text)));
+  }
 
   @override
   void dispose() {
+    _emailDebounce?.cancel();
     _emailC.dispose(); _passC.dispose(); _firstC.dispose(); _lastC.dispose();
-    _phoneC.dispose(); _cityC.dispose(); _countryC.dispose();
     _chronicC.dispose(); _operationsC.dispose(); _transplantsC.dispose();
     super.dispose();
+  }
+
+  void _onEmailChanged(String value) {
+    _emailDebounce?.cancel();
+    setState(() { _emailError = null; _emailAvailable = true; });
+    if (!value.contains('@') || !value.contains('.')) return;
+    setState(() => _emailChecking = true);
+    _emailDebounce = Timer(const Duration(milliseconds: 600), () async {
+      try {
+        final res = await getIt<ApiClient>().get('/auth/check-email', queryParams: {'email': value});
+        if (mounted) setState(() {
+          _emailChecking = false;
+          _emailAvailable = res.data['available'] == true;
+          _emailError = _emailAvailable ? null : 'Email already registered';
+        });
+      } catch (_) {
+        if (mounted) setState(() => _emailChecking = false);
+      }
+    });
+  }
+
+  String? _validatePassword() {
+    final pw = _passC.text;
+    if (pw.length < 8) return 'Minimum 8 characters';
+    if (!pw.contains(RegExp(r'[A-Z]'))) return 'Add an uppercase letter';
+    if (!pw.contains(RegExp(r'[0-9]'))) return 'Add a number';
+    if (!pw.contains(RegExp(r'[!@#\$%^&*(),.?:{}|<>_\-+=\[\]\\;'
+        r"'"
+        r'/`~]'))) return 'Add a special character';
+    return null;
   }
 
   @override
   Widget build(BuildContext context) {
     return BlocListener<AuthBloc, AuthState>(
-      listenWhen: (prev, curr) =>
-          curr is Authenticated || curr is AuthError || curr is AuthLoading,
+      listenWhen: (_, curr) =>
+          curr is Authenticated || curr is AuthError || curr is AuthLoading ||
+          curr is EmailVerificationRequired,
       listener: (ctx, state) {
         if (state is Authenticated) context.go('/');
+        if (state is EmailVerificationRequired) {
+          context.go('/verify-email', extra: state.email);
+        }
         if (state is AuthError) setState(() => _errorMessage = state.message);
         if (state is AuthLoading) setState(() => _errorMessage = null);
       },
       child: Scaffold(
         body: Container(
           decoration: const BoxDecoration(
-            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter, end: Alignment.bottomCenter,
               colors: [Color(0xFFE0F2FE), Color(0xFFF0F9FF), Colors.white]),
           ),
           child: SafeArea(
@@ -67,35 +166,29 @@ class _RegisterPageState extends State<RegisterPage> {
                 const SizedBox(height: 4),
                 Text('Create Your Account', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
                 const SizedBox(height: 12),
-                // Step indicator
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (i) =>
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    width: i + 1 == _step ? 32 : 20, height: 6,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: i + 1 <= _step ? AppColors.primary : AppColors.divider,
-                      borderRadius: BorderRadius.circular(3)),
-                  ),
-                )),
+                _StepIndicator(step: _step),
                 const SizedBox(height: 20),
                 Container(
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(color: Colors.white.withOpacity(0.92),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.92),
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 16)]),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 16)],
+                  ),
                   child: Column(children: [
                     if (_errorMessage != null) _ErrorBanner(_errorMessage!),
-                    if (_step == 1) _stepCredentials(),
-                    if (_step == 2) _stepPersonal(),
-                    if (_step == 3) _stepMedical(),
+                    if (_step == 1) _buildStep1(),
+                    if (_step == 2) _buildStep2(),
+                    if (_step == 3) _buildStep3(),
                   ]),
                 ),
                 const SizedBox(height: 16),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Flexible(child: Text('Already have an account? ')),
-                  TextButton(onPressed: () => context.go('/login'),
-                    child: Text('Sign In', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600))),
+                  const Text('Already have an account? '),
+                  TextButton(
+                    onPressed: () => context.go('/login'),
+                    child: Text('Sign In', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+                  ),
                 ]),
               ]),
             ),
@@ -105,17 +198,36 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // ── Step 1: Credentials ────────────────────────────────────────────────────
-  Widget _stepCredentials() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  // ── Step 1: Credentials ───────────────────────────────────────────────────
+
+  Widget _buildStep1() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _StepHeader('Step 1 of 3', 'Account Credentials'),
-    _Field(_emailC, 'Email Address', Icons.email_outlined, type: TextInputType.emailAddress),
+
+    // Email with live check
+    TextField(
+      controller: _emailC,
+      keyboardType: TextInputType.emailAddress,
+      onChanged: _onEmailChanged,
+      decoration: InputDecoration(
+        labelText: 'Email Address',
+        prefixIcon: const Icon(Icons.email_outlined, size: 20),
+        suffixIcon: _emailChecking
+            ? const SizedBox(width: 20, height: 20,
+                child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2)))
+            : (_emailAvailable && _emailC.text.contains('@')
+                ? const Icon(Icons.check_circle, color: Colors.green, size: 20)
+                : null),
+        errorText: _emailError,
+      ),
+    ),
     const SizedBox(height: 12),
+
+    // Password
     TextField(
       controller: _passC,
       obscureText: _obscure,
-      keyboardType: TextInputType.visiblePassword,
       decoration: InputDecoration(
-        labelText: 'Password (min 8 characters)',
+        labelText: 'Password',
         prefixIcon: const Icon(Icons.lock_outline, size: 20),
         suffixIcon: IconButton(
           icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, size: 20),
@@ -123,31 +235,109 @@ class _RegisterPageState extends State<RegisterPage> {
         ),
       ),
     ),
+
+    // Password strength bar
+    if (_pwStrength != _PwStrength.empty) ...[
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: _strengthFraction(_pwStrength),
+            backgroundColor: Colors.grey.shade200,
+            color: _strengthColor(_pwStrength),
+            minHeight: 6,
+          ),
+        )),
+        const SizedBox(width: 10),
+        Text(_strengthLabel(_pwStrength),
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: _strengthColor(_pwStrength))),
+      ]),
+      const SizedBox(height: 4),
+      Text(
+        '8+ chars · Uppercase · Number · Special character',
+        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+      ),
+    ],
+
     const SizedBox(height: 20),
-    _NextButton(onPressed: () {
-      if (!_emailC.text.contains('@')) { setState(() => _errorMessage = 'Please enter a valid email address.'); return; }
-      if (_passC.text.length < 8) { setState(() => _errorMessage = 'Password must be at least 8 characters.'); return; }
-      setState(() { _errorMessage = null; _step = 2; });
-    }),
+    SizedBox(width: double.infinity, height: 48,
+      child: ElevatedButton(
+        onPressed: (_emailChecking || !_emailAvailable) ? null : _validateStep1,
+        child: const Text('Next →'),
+      ),
+    ),
   ]);
 
+  void _validateStep1() {
+    if (!_emailC.text.contains('@')) {
+      setState(() => _errorMessage = 'Enter a valid email address.'); return;
+    }
+    if (!_emailAvailable) {
+      setState(() => _errorMessage = 'Email already registered.'); return;
+    }
+    final pwErr = _validatePassword();
+    if (pwErr != null) { setState(() => _errorMessage = pwErr); return; }
+    setState(() { _errorMessage = null; _step = 2; });
+  }
+
   // ── Step 2: Personal Info ─────────────────────────────────────────────────
-  Widget _stepPersonal() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+  Widget _buildStep2() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _StepHeader('Step 2 of 3', 'Personal Information'),
+
     Row(children: [
       Expanded(child: _Field(_firstC, 'First Name', Icons.person_outline)),
       const SizedBox(width: 12),
       Expanded(child: _Field(_lastC, 'Last Name', Icons.person_outline)),
     ]),
     const SizedBox(height: 12),
-    _Field(_phoneC, 'Phone Number', Icons.phone_outlined, type: TextInputType.phone),
+
+    // Phone with country flag
+    IntlPhoneField(
+      decoration: const InputDecoration(labelText: 'Phone Number'),
+      initialCountryCode: 'US',
+      onChanged: (phone) => setState(() {
+        _fullPhone = phone.completeNumber;
+        _phoneValid = true;
+      }),
+      onCountryChanged: (_) {},
+      validator: (v) => null,
+      autovalidateMode: AutovalidateMode.disabled,
+    ),
     const SizedBox(height: 12),
-    _Dropdown('Gender', _gender, ['Male', 'Female', 'Other'], Icons.wc,
+
+    // Cascading Country → City
+    DropdownButtonFormField<String>(
+      value: _selectedCountry,
+      decoration: const InputDecoration(labelText: 'Country', prefixIcon: Icon(Icons.public, size: 20)),
+      items: sortedCountries.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+      onChanged: (v) => setState(() { _selectedCountry = v; _selectedCity = null; }),
+    ),
+    const SizedBox(height: 12),
+    DropdownButtonFormField<String>(
+      value: _selectedCity,
+      decoration: InputDecoration(
+        labelText: 'City',
+        prefixIcon: const Icon(Icons.location_city_outlined, size: 20),
+        enabled: _selectedCountry != null,
+      ),
+      items: _selectedCountry == null ? [] :
+          (countryCities[_selectedCountry!] ?? [])
+              .map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+      onChanged: _selectedCountry == null ? null : (v) => setState(() => _selectedCity = v),
+      hint: Text(_selectedCountry == null ? 'Select country first' : 'Select city',
+        style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+    ),
+    const SizedBox(height: 12),
+
+    _DropdownField('Gender', _gender, ['Male', 'Female', 'Other'], Icons.wc,
       onChanged: (v) => setState(() => _gender = v)),
     const SizedBox(height: 12),
-    _Dropdown('Marital Status', _maritalStatus, ['Single', 'Married', 'Divorced', 'Widowed'], Icons.favorite_border,
-      onChanged: (v) => setState(() => _maritalStatus = v)),
+    _DropdownField('Marital Status', _maritalStatus, ['Single', 'Married', 'Divorced', 'Widowed'],
+      Icons.favorite_border, onChanged: (v) => setState(() => _maritalStatus = v)),
     const SizedBox(height: 12),
+
     // Date of Birth
     GestureDetector(
       onTap: () async {
@@ -158,9 +348,7 @@ class _RegisterPageState extends State<RegisterPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.divider),
-          borderRadius: BorderRadius.circular(12),
-        ),
+          border: Border.all(color: AppColors.divider), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
           Icon(Icons.cake_outlined, size: 20, color: AppColors.textSecondary),
           const SizedBox(width: 12),
@@ -171,34 +359,43 @@ class _RegisterPageState extends State<RegisterPage> {
         ]),
       ),
     ),
-    const SizedBox(height: 12),
-    Row(children: [
-      Expanded(child: _Field(_cityC, 'City', Icons.location_city_outlined)),
-      const SizedBox(width: 12),
-      Expanded(child: _Field(_countryC, 'Country', Icons.public)),
-    ]),
     const SizedBox(height: 20),
-    _NavButtons(onBack: () => setState(() { _errorMessage = null; _step = 1; }), onNext: () {
-      if (_firstC.text.trim().isEmpty || _lastC.text.trim().isEmpty) {
-        setState(() => _errorMessage = 'First and last name are required.'); return;
-      }
-      setState(() { _errorMessage = null; _step = 3; });
-    }),
+
+    Row(children: [
+      Expanded(child: OutlinedButton(
+        onPressed: () => setState(() { _errorMessage = null; _step = 1; }),
+        child: const Text('Back'),
+      )),
+      const SizedBox(width: 12),
+      Expanded(child: ElevatedButton(
+        onPressed: () {
+          if (_firstC.text.trim().isEmpty || _lastC.text.trim().isEmpty) {
+            setState(() => _errorMessage = 'First and last name are required.'); return;
+          }
+          setState(() { _errorMessage = null; _step = 3; });
+        },
+        child: const Text('Next →'),
+      )),
+    ]),
   ]);
 
   // ── Step 3: Medical Profile ───────────────────────────────────────────────
-  Widget _stepMedical() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+
+  Widget _buildStep3() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _StepHeader('Step 3 of 3', 'Medical Profile'),
-    _Dropdown('Blood Type', _bloodType, ['A+','A-','B+','B-','O+','O-','AB+','AB-'], Icons.bloodtype,
-      onChanged: (v) => setState(() => _bloodType = v)),
+
+    _DropdownField('Blood Type', _bloodType, ['A+','A-','B+','B-','O+','O-','AB+','AB-'],
+      Icons.bloodtype, onChanged: (v) => setState(() => _bloodType = v)),
     const SizedBox(height: 12),
-    _Field(_chronicC, 'Chronic Diseases (e.g. Diabetes, Hypertension)', Icons.monitor_heart_outlined, maxLines: 2),
+    _Field(_chronicC, 'Chronic Diseases (e.g. Diabetes, Hypertension)',
+      Icons.monitor_heart_outlined, maxLines: 2),
     const SizedBox(height: 12),
-    _Field(_operationsC, 'Previous Operations (optional)', Icons.medical_information_outlined, maxLines: 2),
+    _Field(_operationsC, 'Previous Operations (optional)',
+      Icons.medical_information_outlined, maxLines: 2),
     const SizedBox(height: 12),
     _Field(_transplantsC, 'Transplants (if any)', Icons.volunteer_activism_outlined),
     const SizedBox(height: 16),
-    // Organ Donor toggle
+
     Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -218,11 +415,11 @@ class _RegisterPageState extends State<RegisterPage> {
       ]),
     ),
     const SizedBox(height: 20),
+
     BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (prev, curr) =>
+      buildWhen: (_, curr) =>
           curr is AuthLoading || curr is AuthError || curr is Authenticated || curr is Unauthenticated,
-      builder: (ctx, state) =>
-      Row(children: [
+      builder: (ctx, state) => Row(children: [
         Expanded(child: OutlinedButton(
           onPressed: () => setState(() { _errorMessage = null; _step = 2; }),
           child: const Text('Back'),
@@ -231,8 +428,9 @@ class _RegisterPageState extends State<RegisterPage> {
         Expanded(child: ElevatedButton(
           onPressed: state is AuthLoading ? null : _submit,
           child: state is AuthLoading
-            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-            : const Text('Create Account'),
+              ? const SizedBox(width: 20, height: 20,
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+              : const Text('Create Account'),
         )),
       ]),
     ),
@@ -245,12 +443,12 @@ class _RegisterPageState extends State<RegisterPage> {
       'password': _passC.text,
       'firstName': _firstC.text.trim(),
       'lastName': _lastC.text.trim(),
-      'phone': _phoneC.text.trim(),
+      if (_fullPhone.isNotEmpty) 'phone': _fullPhone,
       if (_gender != null) 'gender': _gender!.toLowerCase(),
       if (_maritalStatus != null) 'maritalStatus': _maritalStatus!.toLowerCase(),
       if (_dob != null) 'dateOfBirth': _dob!.toIso8601String().split('T')[0],
-      if (_cityC.text.trim().isNotEmpty) 'city': _cityC.text.trim(),
-      if (_countryC.text.trim().isNotEmpty) 'country': _countryC.text.trim(),
+      if (_selectedCity != null) 'city': _selectedCity!,
+      if (_selectedCountry != null) 'country': _selectedCountry!,
       if (_bloodType != null) 'bloodType': _bloodType,
       if (_chronicC.text.trim().isNotEmpty) 'chronicDiseases': _chronicC.text.trim(),
       if (_operationsC.text.trim().isNotEmpty) 'previousOperations': _operationsC.text.trim(),
@@ -260,7 +458,23 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 }
 
-// ── Shared helpers ─────────────────────────────────────────────────────────
+// ── Shared widgets ────────────────────────────────────────────────────────────
+
+class _StepIndicator extends StatelessWidget {
+  final int step;
+  const _StepIndicator({required this.step});
+  @override Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: List.generate(3, (i) => AnimatedContainer(
+      duration: const Duration(milliseconds: 250),
+      width: i + 1 == step ? 32 : 20, height: 6,
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      decoration: BoxDecoration(
+        color: i + 1 <= step ? AppColors.primary : AppColors.divider,
+        borderRadius: BorderRadius.circular(3)),
+    )),
+  );
+}
 
 class _StepHeader extends StatelessWidget {
   final String step, title;
@@ -286,36 +500,19 @@ class _Field extends StatelessWidget {
   );
 }
 
-class _Dropdown extends StatelessWidget {
+class _DropdownField extends StatelessWidget {
   final String label;
   final String? value;
   final List<String> options;
   final IconData icon;
   final ValueChanged<String?> onChanged;
-  const _Dropdown(this.label, this.value, this.options, this.icon, {required this.onChanged});
+  const _DropdownField(this.label, this.value, this.options, this.icon, {required this.onChanged});
   @override Widget build(BuildContext context) => DropdownButtonFormField<String>(
     value: value,
     decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon, size: 20)),
     items: options.map((o) => DropdownMenuItem(value: o, child: Text(o))).toList(),
     onChanged: onChanged,
   );
-}
-
-class _NextButton extends StatelessWidget {
-  final VoidCallback onPressed;
-  const _NextButton({required this.onPressed});
-  @override Widget build(BuildContext context) => SizedBox(width: double.infinity, height: 48,
-    child: ElevatedButton(onPressed: onPressed, child: const Text('Next →')));
-}
-
-class _NavButtons extends StatelessWidget {
-  final VoidCallback onBack, onNext;
-  const _NavButtons({required this.onBack, required this.onNext});
-  @override Widget build(BuildContext context) => Row(children: [
-    Expanded(child: OutlinedButton(onPressed: onBack, child: const Text('Back'))),
-    const SizedBox(width: 12),
-    Expanded(child: ElevatedButton(onPressed: onNext, child: const Text('Next →'))),
-  ]);
 }
 
 class _ErrorBanner extends StatelessWidget {

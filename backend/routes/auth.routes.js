@@ -9,6 +9,16 @@ const { encryptSecret, generateTotpSecret, generateQrCodeDataUrl, verifyTotp } =
 const { sendMail } = require('../utils/mailer');
 const jwt = require('jsonwebtoken');
 
+// GET /api/auth/check-email?email=...
+router.get('/check-email', async (req, res, next) => {
+  try {
+    const { email } = req.query;
+    if (!email) return res.status(400).json({ error: 'email required' });
+    const { rows } = await query('SELECT 1 FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    res.json({ available: rows.length === 0 });
+  } catch (err) { next(err); }
+});
+
 // POST /api/auth/register
 router.post('/register', authRateLimiter, validate(schemas.register), async (req, res, next) => {
   try {
