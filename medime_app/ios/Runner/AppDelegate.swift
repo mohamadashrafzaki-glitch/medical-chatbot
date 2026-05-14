@@ -4,7 +4,7 @@ import Firebase
 import FirebaseMessaging
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate {
 
   override func application(
     _ application: UIApplication,
@@ -12,14 +12,10 @@ import FirebaseMessaging
   ) -> Bool {
     FirebaseApp.configure()
     UNUserNotificationCenter.current().delegate = self
+    GeneratedPluginRegistrant.register(with: self)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
-  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
-    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-  }
-
-  // Show banner + badge + sound while app is foregrounded
   override func userNotificationCenter(
     _ center: UNUserNotificationCenter,
     willPresent notification: UNNotification,
@@ -28,7 +24,6 @@ import FirebaseMessaging
     completionHandler([.banner, .badge, .sound])
   }
 
-  // Forward APNs device token to Firebase Messaging (required when proxy disabled)
   override func application(
     _ application: UIApplication,
     didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data

@@ -6,6 +6,9 @@ import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/register_page.dart';
 import '../../presentation/pages/auth/forgot_password_page.dart';
+import '../../presentation/pages/auth/email_verification_page.dart';
+import '../../presentation/pages/auth/mfa_verification_page.dart';
+import '../../presentation/pages/profile/security_settings_page.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
@@ -48,7 +51,9 @@ class AppRouter {
       final pending = auth is AuthInitial || auth is AuthLoading;
       final onAuthPage = state.matchedLocation == '/login' ||
           state.matchedLocation == '/register' ||
-          state.matchedLocation == '/forgot-password';
+          state.matchedLocation == '/forgot-password' ||
+          state.matchedLocation == '/verify-email' ||
+          state.matchedLocation == '/mfa-verify';
       if (pending) return null;
       if (!loggedIn && !onAuthPage) return '/login';
       if (loggedIn && onAuthPage) return '/';
@@ -58,6 +63,17 @@ class AppRouter {
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
+      GoRoute(
+        path: '/verify-email',
+        builder: (_, state) => EmailVerificationPage(email: state.extra as String),
+      ),
+      GoRoute(
+        path: '/mfa-verify',
+        builder: (_, state) {
+          final extra = state.extra as Map<String, String>;
+          return MfaVerificationPage(mfaToken: extra['mfaToken']!, mfaPreference: extra['mfaPreference']!);
+        },
+      ),
       ShellRoute(
         builder: (_, state, child) => AppShell(child: child),
         routes: [
@@ -81,6 +97,7 @@ class AppRouter {
           GoRoute(path: '/profile', builder: (_, __) => const ProfilePage()),
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
+          GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
         ],
       ),
     ],

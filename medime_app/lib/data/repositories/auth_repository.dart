@@ -29,6 +29,33 @@ class AuthRepository {
     final response = await _api.get('/users/profile');
     return response.data;
   }
+
+  Future<void> sendVerification(String email) async {
+    await _api.post('/auth/send-verification', data: {'email': email});
+  }
+
+  Future<Map<String, dynamic>> verifyEmail(String email, String code) async {
+    final r = await _api.post('/auth/verify-email', data: {'email': email, 'code': code});
+    return r.data;
+  }
+
+  Future<Map<String, dynamic>> setupMfa() async {
+    final r = await _api.post('/auth/mfa/setup');
+    return r.data;
+  }
+
+  Future<void> enableMfa(String totpCode) async {
+    await _api.post('/auth/mfa/enable', data: {'totpCode': totpCode});
+  }
+
+  Future<Map<String, dynamic>> verifyMfa(String mfaToken, String totpCode) async {
+    final r = await _api.post('/auth/mfa/verify', data: {'mfaToken': mfaToken, 'totpCode': totpCode});
+    return r.data;
+  }
+
+  Future<void> disableMfa() async {
+    await _api.delete('/auth/mfa');
+  }
 }
 
 class UserRepository {

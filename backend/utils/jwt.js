@@ -26,4 +26,14 @@ const hashToken = (token) => {
   return crypto.createHash('sha256').update(token).digest('hex');
 };
 
-module.exports = { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken };
+const generateMfaToken = (userId) => {
+  return jwt.sign({ userId, type: 'mfa_pending' }, process.env.JWT_SECRET, { expiresIn: '5m' });
+};
+
+const verifyMfaToken = (token) => {
+  const decoded = jwt.verify(token, process.env.JWT_SECRET);
+  if (decoded.type !== 'mfa_pending') throw new Error('Invalid token type');
+  return decoded;
+};
+
+module.exports = { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken, generateMfaToken, verifyMfaToken };

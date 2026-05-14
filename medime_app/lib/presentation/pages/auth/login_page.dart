@@ -22,9 +22,16 @@ class _LoginPageState extends State<LoginPage> {
 
     return BlocListener<AuthBloc, AuthState>(
       listenWhen: (prev, curr) =>
-          curr is Authenticated || curr is AuthError || curr is AuthLoading,
+          curr is Authenticated || curr is AuthError || curr is AuthLoading ||
+          curr is EmailVerificationRequired || curr is MfaRequired,
       listener: (context, state) {
         if (state is Authenticated) context.go('/');
+        if (state is EmailVerificationRequired) {
+          context.go('/verify-email', extra: state.email);
+        }
+        if (state is MfaRequired) {
+          context.go('/mfa-verify', extra: {'mfaToken': state.mfaToken, 'mfaPreference': state.mfaPreference});
+        }
         if (state is AuthError) {
           setState(() => _errorMessage = state.message);
         }

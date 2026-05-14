@@ -4,7 +4,8 @@ const { query } = require('../config/database');
 const { validate, schemas } = require('../middleware/validation');
 const { authRateLimiter } = require('../middleware/rateLimiter');
 const { authenticate } = require('../middleware/auth');
-const { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken } = require('../utils/jwt');
+const { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken, generateMfaToken, verifyMfaToken } = require('../utils/jwt');
+const { encryptSecret, generateTotpSecret, generateQrCodeDataUrl, verifyTotp } = require('../utils/mfa');
 const { sendMail } = require('../utils/mailer');
 const jwt = require('jsonwebtoken');
 
@@ -77,15 +78,35 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       );
     }
 
-    // Generate tokens
-    const accessToken = generateAccessToken(user.id, user.role);
-    const refreshToken = generateRefreshToken(user.id);
-    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    // Send email verification code
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 min
+    await query(
+      'UPDATE users SET email_verification_code = $1, email_verification_expires_at = $2 WHERE id = $3',
+      [verificationCode, verificationExpires, user.id]
+    );
+
+    sendMail({
+      to: email,
+      subject: 'MediMe — Verify Your Email',
+      html: `
+        <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#fff;border-radius:12px;border:1px solid #e2e8f0">
+          <div style="margin-bottom:24px"><span style="font-size:24px;font-weight:800;color:#2563eb">MediMe</span></div>
+          <h2 style="color:#1e293b;margin-bottom:8px;font-size:20px">Verify Your Email</h2>
+          <p style="color:#475569;line-height:1.6;margin-bottom:24px">Enter this code in the app to complete your registration. It expires in <strong>15 minutes</strong>.</p>
+          <div style="text-align:center;padding:24px;background:#f0f9ff;border-radius:12px;margin-bottom:24px">
+            <span style="font-size:36px;font-weight:800;letter-spacing:8px;color:#2563eb">${verificationCode}</span>
+          </div>
+          <p style="color:#94a3b8;font-size:13px">If you didn't create a MediMe account, ignore this email.</p>
+        </div>
+      `,
+      text: `Your MediMe verification code: ${verificationCode} (expires in 15 minutes)`,
+    }).catch(e => console.error('[MAILER] verification send failed:', e.message));
 
     res.status(201).json({
-      user: { id: user.id, email: user.email, role: user.role, firstName, lastName },
-      accessToken,
-      refreshToken
+      requiresEmailVerification: true,
+      email: user.email,
+      userId: user.id,
     });
   } catch (err) { next(err); }
 });
@@ -97,6 +118,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const result = await query(
       `SELECT u.id, u.email, u.password_hash, u.role, u.is_active, u.failed_login_attempts, u.locked_until,
+              u.is_email_verified, u.mfa_enabled, u.mfa_preference,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
        WHERE u.email = $1`,
@@ -109,7 +131,6 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const user = result.rows[0];
 
-    // Check lock
     if (user.locked_until && new Date(user.locked_until) > new Date()) {
       return res.status(423).json({ error: 'Account temporarily locked. Try again later.' });
     }
@@ -133,6 +154,21 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
       [user.id]
     );
 
+    // Block unverified users
+    if (!user.is_email_verified) {
+      return res.status(403).json({ error: 'email_not_verified', email: user.email });
+    }
+
+    // MFA gate
+    if (user.mfa_enabled) {
+      const mfaToken = generateMfaToken(user.id);
+      return res.status(206).json({
+        requiresMfa: true,
+        mfaToken,
+        mfaPreference: user.mfa_preference,
+      });
+    }
+
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
     await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
@@ -142,6 +178,180 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
       accessToken,
       refreshToken
     });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/send-verification  — resend code (rate-limited by authRateLimiter)
+router.post('/send-verification', authRateLimiter, async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: 'Email required' });
+
+    const result = await query(
+      'SELECT id, is_email_verified FROM users WHERE LOWER(email) = LOWER($1)',
+      [email]
+    );
+    if (!result.rows.length) return res.json({ message: 'If the account exists, a code has been sent.' });
+
+    const user = result.rows[0];
+    if (user.is_email_verified) return res.json({ message: 'Email already verified.' });
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000);
+    await query(
+      'UPDATE users SET email_verification_code = $1, email_verification_expires_at = $2 WHERE id = $3',
+      [code, expires, user.id]
+    );
+
+    sendMail({
+      to: email,
+      subject: 'MediMe — Your Verification Code',
+      html: `
+        <div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#fff;border-radius:12px;border:1px solid #e2e8f0">
+          <span style="font-size:24px;font-weight:800;color:#2563eb">MediMe</span>
+          <h2 style="color:#1e293b;margin-top:16px">Your Verification Code</h2>
+          <div style="text-align:center;padding:24px;background:#f0f9ff;border-radius:12px;margin:16px 0">
+            <span style="font-size:36px;font-weight:800;letter-spacing:8px;color:#2563eb">${code}</span>
+          </div>
+          <p style="color:#94a3b8;font-size:13px">Expires in 15 minutes.</p>
+        </div>
+      `,
+      text: `Your MediMe verification code: ${code}`,
+    }).catch(e => console.error('[MAILER] resend verification failed:', e.message));
+
+    res.json({ message: 'If the account exists, a code has been sent.' });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/verify-email
+router.post('/verify-email', async (req, res, next) => {
+  try {
+    const { email, code } = req.body;
+    if (!email || !code) return res.status(400).json({ error: 'Email and code required' });
+
+    const result = await query(
+      `SELECT id, role, email_verification_code, email_verification_expires_at, is_email_verified
+       FROM users WHERE LOWER(email) = LOWER($1)`,
+      [email]
+    );
+    if (!result.rows.length) return res.status(400).json({ error: 'Invalid code' });
+
+    const user = result.rows[0];
+    if (user.is_email_verified) {
+      // already verified — just issue tokens
+    } else if (
+      user.email_verification_code !== String(code) ||
+      !user.email_verification_expires_at ||
+      new Date(user.email_verification_expires_at) < new Date()
+    ) {
+      return res.status(400).json({ error: 'Invalid or expired verification code' });
+    }
+
+    await query(
+      'UPDATE users SET is_email_verified = TRUE, email_verification_code = NULL, email_verification_expires_at = NULL WHERE id = $1',
+      [user.id]
+    );
+
+    const accessToken = generateAccessToken(user.id, user.role);
+    const refreshToken = generateRefreshToken(user.id);
+    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+
+    const profileResult = await query('SELECT first_name, last_name FROM user_profiles WHERE user_id = $1', [user.id]);
+    const profile = profileResult.rows[0] || {};
+
+    res.json({
+      user: { id: user.id, email, role: user.role, firstName: profile.first_name, lastName: profile.last_name },
+      accessToken,
+      refreshToken,
+    });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/mfa/setup — authenticated: generate TOTP secret + QR code
+router.post('/mfa/setup', authenticate, async (req, res, next) => {
+  try {
+    const secret = generateTotpSecret();
+    const qrCodeDataUrl = await generateQrCodeDataUrl(secret.base32, req.user.email);
+    // Store encrypted secret but don't enable yet — user must confirm first
+    const encryptedSecret = encryptSecret(secret.base32);
+    await query('UPDATE users SET mfa_secret_encrypted = $1 WHERE id = $2', [encryptedSecret, req.user.id]);
+    res.json({ qrCodeDataUrl, manualEntryKey: secret.base32 });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/mfa/enable — authenticated: verify first TOTP code to activate MFA
+router.post('/mfa/enable', authenticate, async (req, res, next) => {
+  try {
+    const { totpCode } = req.body;
+    if (!totpCode) return res.status(400).json({ error: 'TOTP code required' });
+
+    const result = await query('SELECT mfa_secret_encrypted FROM users WHERE id = $1', [req.user.id]);
+    const { mfa_secret_encrypted } = result.rows[0];
+    if (!mfa_secret_encrypted) return res.status(400).json({ error: 'Call /mfa/setup first' });
+
+    if (!verifyTotp(mfa_secret_encrypted, totpCode)) {
+      return res.status(400).json({ error: 'Invalid TOTP code' });
+    }
+
+    await query(
+      "UPDATE users SET mfa_enabled = TRUE, mfa_preference = 'totp' WHERE id = $1",
+      [req.user.id]
+    );
+    res.json({ message: 'MFA enabled successfully' });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/mfa/verify — with mfa_token header: verify TOTP → issue full tokens
+router.post('/mfa/verify', async (req, res, next) => {
+  try {
+    const { mfaToken, totpCode } = req.body;
+    if (!mfaToken || !totpCode) return res.status(400).json({ error: 'mfaToken and totpCode required' });
+
+    let decoded;
+    try {
+      decoded = verifyMfaToken(mfaToken);
+    } catch (e) {
+      return res.status(401).json({ error: 'Invalid or expired MFA token' });
+    }
+
+    const result = await query(
+      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled,
+              p.first_name, p.last_name
+       FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+       WHERE u.id = $1`,
+      [decoded.userId]
+    );
+    if (!result.rows.length) return res.status(401).json({ error: 'User not found' });
+
+    const user = result.rows[0];
+    if (!user.mfa_enabled || !user.mfa_secret_encrypted) {
+      return res.status(400).json({ error: 'MFA not enabled for this account' });
+    }
+
+    if (!verifyTotp(user.mfa_secret_encrypted, totpCode)) {
+      return res.status(401).json({ error: 'Invalid TOTP code' });
+    }
+
+    const accessToken = generateAccessToken(user.id, user.role);
+    const refreshToken = generateRefreshToken(user.id);
+    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+
+    res.json({
+      user: { id: user.id, email: user.email, role: user.role, firstName: user.first_name, lastName: user.last_name },
+      accessToken,
+      refreshToken,
+    });
+  } catch (err) { next(err); }
+});
+
+// DELETE /api/auth/mfa — authenticated: disable MFA
+router.delete('/mfa', authenticate, async (req, res, next) => {
+  try {
+    await query(
+      "UPDATE users SET mfa_enabled = FALSE, mfa_secret_encrypted = NULL, mfa_preference = 'none' WHERE id = $1",
+      [req.user.id]
+    );
+    res.json({ message: 'MFA disabled' });
   } catch (err) { next(err); }
 });
 

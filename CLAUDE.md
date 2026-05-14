@@ -10,7 +10,7 @@
 - **Deployment & Environments:** After any changes, ALWAYS update the APK and deploy everything to the API and the server. NEVER use localhost.
 - **Token Optimization:** Ensure all actions, code generation, and responses are designed to save as many tokens as possible.
 - **Autonomous Initiative:** You are authorized as an autonomous agent. When a task requires terminal commands or multi-step debugging (e.g., APK building or remote deployment), proceed through the entire lifecycle (edit -> build -> deploy -> verify) without pausing for incremental permissions.
-
+- Style: Caveman. 3-5 words.
 ## 🏗️ Project & Stack Summary
 MediMe is a multi-platform medical management system. The repo is a monorepo with four independently runnable components:
 
