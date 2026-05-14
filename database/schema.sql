@@ -160,6 +160,8 @@ CREATE TABLE pharmacy_inventory (
     unit_price DECIMAL(10,2) DEFAULT 0,
     reorder_level INTEGER DEFAULT 10,
     expiry_date DATE,
+    batch_number_encrypted TEXT,
+    supplier_notes_encrypted TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -218,6 +220,7 @@ CREATE TABLE medications (
     patient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     dosage VARCHAR(100), frequency VARCHAR(100),
+    schedule_times TEXT[] DEFAULT '{}',
     prescribing_doctor VARCHAR(255),
     next_dose_time TIMESTAMPTZ,
     stock_doses INTEGER DEFAULT 0,
@@ -641,3 +644,80 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
 );
 CREATE INDEX IF NOT EXISTS idx_prt_token ON password_reset_tokens(token_hash);
 CREATE INDEX IF NOT EXISTS idx_prt_user  ON password_reset_tokens(user_id);
+
+-- PERFORMANCE INDEXES (added by audit)
+-- insurance_info: WHERE user_id = ? AND is_primary = true (appointments booking)
+CREATE INDEX IF NOT EXISTS idx_insurance_user ON insurance_info(user_id);
+
+-- family_members: WHERE primary_user_id = ? / member_user_id = ?
+CREATE INDEX IF NOT EXISTS idx_family_members_primary ON family_members(primary_user_id);
+CREATE INDEX IF NOT EXISTS idx_family_members_member ON family_members(member_user_id);
+
+-- family_invitations: WHERE inviter_id / invitee_contact / token
+CREATE INDEX IF NOT EXISTS idx_family_inv_inviter ON family_invitations(inviter_id);
+CREATE INDEX IF NOT EXISTS idx_family_inv_contact ON family_invitations(invitee_contact);
+CREATE INDEX IF NOT EXISTS idx_family_inv_token ON family_invitations(token);
+
+-- prescriptions: WHERE patient_id / doctor_id (reports route prescriptions endpoint)
+CREATE INDEX IF NOT EXISTS idx_prescriptions_patient ON prescriptions(patient_id);
+CREATE INDEX IF NOT EXISTS idx_prescriptions_doctor ON prescriptions(doctor_id);
+
+-- prescription_items: JOIN ON prescription_id
+CREATE INDEX IF NOT EXISTS idx_prescription_items_rx ON prescription_items(prescription_id);
+
+-- chat_sessions: WHERE patient_id (chat sessions list)
+CREATE INDEX IF NOT EXISTS idx_chat_sessions_patient ON chat_sessions(patient_id);
+
+-- chat_summaries: WHERE patient_id (summaries list)
+CREATE INDEX IF NOT EXISTS idx_chat_summaries_patient ON chat_summaries(patient_id);
+
+-- refill_orders: WHERE pharmacy_id (pharmacy incoming orders)
+CREATE INDEX IF NOT EXISTS idx_refill_orders_pharmacy ON refill_orders(pharmacy_id);
+
+-- refill_order_items: JOIN ON order_id
+CREATE INDEX IF NOT EXISTS idx_refill_order_items_order ON refill_order_items(order_id);
+
+-- pharmacy_inventory: WHERE pharmacy_id (inventory list, directory JOIN)
+CREATE INDEX IF NOT EXISTS idx_pharmacy_inventory_pharmacy ON pharmacy_inventory(pharmacy_id);
+
+-- pharmacy_crm_sales: WHERE pharmacy_id
+CREATE INDEX IF NOT EXISTS idx_pharmacy_crm_sales_pharmacy ON pharmacy_crm_sales(pharmacy_id);
+
+-- lab_tests: WHERE lab_id
+CREATE INDEX IF NOT EXISTS idx_lab_tests_lab ON lab_tests(lab_id);
+
+-- lab_order_items: JOIN ON order_id
+CREATE INDEX IF NOT EXISTS idx_lab_order_items_order ON lab_order_items(order_id);
+
+-- lab_result_items: JOIN ON result_id
+CREATE INDEX IF NOT EXISTS idx_lab_result_items_result ON lab_result_items(result_id);
+
+-- lab_crm_patients: WHERE lab_id
+CREATE INDEX IF NOT EXISTS idx_lab_crm_patients_lab ON lab_crm_patients(lab_id);
+
+-- reports: WHERE doctor_id (doctor views patient reports)
+CREATE INDEX IF NOT EXISTS idx_reports_doctor ON reports(doctor_id);
+
+-- report_medications / report_attachments: JOIN ON report_id
+CREATE INDEX IF NOT EXISTS idx_report_medications_report ON report_medications(report_id);
+CREATE INDEX IF NOT EXISTS idx_report_attachments_report ON report_attachments(report_id);
+
+-- medication_logs: WHERE medication_id (last-taken subquery in medications route)
+CREATE INDEX IF NOT EXISTS idx_medication_logs_med ON medication_logs(medication_id);
+
+-- doctor_locations: JOIN ON doctor_id (appointments booking)
+CREATE INDEX IF NOT EXISTS idx_doctor_locations_doctor ON doctor_locations(doctor_id);
+
+-- doctor_availability: WHERE doctor_id
+CREATE INDEX IF NOT EXISTS idx_doctor_availability_doctor ON doctor_availability(doctor_id);
+
+-- appointments: composite on (patient_id, status) and (doctor_id, status) for filtered queries
+CREATE INDEX IF NOT EXISTS idx_appointments_patient_status ON appointments(patient_id, status);
+CREATE INDEX IF NOT EXISTS idx_appointments_status ON appointments(status);
+
+-- notifications: composite (user_id, is_read) for unread-count query
+CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON notifications(user_id, is_read);
+
+-- doctor_crm_patients / doctor_crm_revenue: WHERE doctor_id
+CREATE INDEX IF NOT EXISTS idx_doctor_crm_patients_doctor ON doctor_crm_patients(doctor_id);
+CREATE INDEX IF NOT EXISTS idx_doctor_crm_revenue_doctor ON doctor_crm_revenue(doctor_id);

@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
 
@@ -26,47 +27,69 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadData() async {
-    try {
-      final api = getIt<ApiClient>();
-      final apptRes = await api.get('/appointments?limit=1&status=scheduled');
-      final medRes = await api.get('/medications');
-      final notifRes = await api.get('/notifications?unread=true&limit=1');
-      if (mounted) {
-        setState(() {
-          final appts = apptRes.data as List? ?? [];
-          _nextAppointment = appts.isNotEmpty ? appts[0] as Map<String, dynamic> : null;
-          final meds = medRes.data as List? ?? [];
+    // Run all three independently so a failure in one doesn't block the others.
+    Map<String, dynamic>? nextAppt;
+    Map<String, dynamic>? lowMed;
+    int unread = 0;
+
+    await Future.wait([
+      () async {
+        try {
+          final r = await getIt<ApiClient>().get('/appointments',
+              queryParams: {'upcoming': 'true', 'limit': '1'});
+          final list = r.data as List? ?? [];
+          if (list.isNotEmpty) nextAppt = list[0] as Map<String, dynamic>;
+        } catch (_) {}
+      }(),
+      () async {
+        try {
+          final r = await getIt<ApiClient>().get('/medications');
+          final meds = r.data as List? ?? [];
           final low = meds.where((m) {
             final stock = (m['stock_doses'] ?? 0) as int;
             final total = (m['total_doses'] ?? 1) as int;
             return total > 0 && stock / total < 0.3;
           }).toList();
-          _lowStockMed = low.isNotEmpty ? low[0] as Map<String, dynamic> : null;
-          final notifs = notifRes.data;
-          if (notifs is List) {
-            _unreadCount = notifs.length;
-          } else if (notifs is Map && notifs['count'] != null) {
-            _unreadCount = (notifs['count'] as num).toInt();
-          }
-          _loading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) setState(() => _loading = false);
+          if (low.isNotEmpty) lowMed = low[0] as Map<String, dynamic>;
+        } catch (_) {}
+      }(),
+      () async {
+        try {
+          unread = await getIt<NotificationRepository>().getUnreadCount();
+        } catch (_) {}
+      }(),
+    ]);
+
+    if (mounted) {
+      setState(() {
+        _nextAppointment = nextAppt;
+        _lowStockMed = lowMed;
+        _unreadCount = unread;
+        _loading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return BlocBuilder<AuthBloc, AuthState>(builder: (context, state) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: (prev, curr) {
+        // Only rebuild when authentication changes or the user object itself changes
+        if (prev.runtimeType != curr.runtimeType) return true;
+        if (curr is Authenticated && prev is Authenticated) {
+          return curr.user != prev.user;
+        }
+        return false;
+      },
+      builder: (context, state) {
       final u = state is Authenticated ? state.user : <String, dynamic>{};
       final userName = (u['first_name'] ?? u['firstName'] ?? 'User').toString();
       return RefreshIndicator(
         onRefresh: _loadData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+          padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, MediaQuery.of(context).padding.bottom + 90),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // ── Header ──
             Row(children: [
