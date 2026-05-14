@@ -13,7 +13,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.1.7
 
       - name: Setup Flutter 3.41.9
         uses: subosito/flutter-action@v2
@@ -56,7 +56,7 @@ jobs:
           echo "IPA size: $(du -sh MediMe.ipa | cut -f1)"
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.3.4
         with:
           name: MediMe-iOS-${{ github.sha }}
           path: medime_app/build/ios/ipa/MediMe.ipa
