@@ -1,0 +1,47 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter 3.41.9
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Flutter pub get
+        working-directory: medime_app
+        run: flutter pub get
+
+      - name: CocoaPods install
+        working-directory: medime_app/ios
+        run: pod install --repo-update
+
+      - name: Build IPA (no codesign)
+        working-directory: medime_app
+        run: |
+          flutter build ipa --no-codesign \
+            --dart-define=API_BASE_URL=https://medime.dev/api \
+            --obfuscate \
+            --split-debug-info=build/ios/debug-info
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: medime-ios-${{ github.sha }}
+          path: |
+            medime_app/build/ios/ipa/
+            medime_app/build/ios/archive/Runner.xcarchive/
+          retention-days: 30
+          if-no-files-found: warn
