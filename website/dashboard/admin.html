@@ -3,257 +3,435 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MediMe Admin Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/main.css">
+  <title>MediMe Admin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    .nav-inactive { color: #94a3b8; }
+    .nav-inactive:hover { background: #1e293b; color: #fff; }
+  </style>
 </head>
-<body>
-<div class="dashboard">
-  <!-- Sidebar -->
-  <aside class="sidebar">
-    <div class="logo">🏥 MediMe</div>
-    <span class="role-badge">ADMIN</span>
-    <nav>
-      <a href="#" class="active" data-tab="overview">📊 Overview</a>
-      <a href="#" data-tab="users">👥 Users</a>
-      <a href="#" data-tab="subscriptions">💳 Subscriptions</a>
-      <a href="#" data-tab="licenses">🔐 License Verification</a>
-      <a href="#" data-tab="audit">📋 Audit Logs</a>
-      <a href="#" data-tab="lab-orders">🧪 Lab Orders</a>
-      <a href="#" data-tab="settings">⚙️ Settings</a>
-      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+<body class="bg-slate-50 text-slate-800">
+
+<div class="flex h-screen overflow-hidden">
+
+  <!-- ── Sidebar ── -->
+  <aside class="w-64 bg-slate-900 flex flex-col fixed h-full z-20">
+    <div class="px-6 py-5 border-b border-slate-700/60">
+      <div class="text-white font-bold text-xl tracking-tight">🏥 MediMe</div>
+      <span class="mt-2 inline-block text-xs font-semibold bg-indigo-600 text-white px-3 py-0.5 rounded-full">ADMIN</span>
+    </div>
+
+    <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="overview"><span>📊</span> Overview</a>
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="users"><span>👥</span> Users</a>
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="subscriptions"><span>💳</span> Subscriptions</a>
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="licenses"><span>🔐</span> License Verification</a>
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="lab-orders"><span>🧪</span> Lab Orders</a>
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="audit"><span>📋</span> Audit Logs</a>
+      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="settings"><span>⚙️</span> Settings</a>
     </nav>
+
+    <div class="px-3 py-4 border-t border-slate-700/60">
+      <button onclick="api.logout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition-all duration-150 cursor-pointer">
+        <span>🚪</span> Sign Out
+      </button>
+    </div>
   </aside>
 
-  <main class="main-content">
-    <!-- Overview -->
-    <section id="tab-overview">
-      <h2 style="margin-bottom:20px">Platform Overview</h2>
-      <div class="stats-grid" id="stats-grid">
-        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">👥</div><div><div class="value" id="stat-users">-</div><div class="label">Total Users</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">🩺</div><div><div class="value" id="stat-doctors">-</div><div class="label">Doctors</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">📅</div><div><div class="value" id="stat-appointments">-</div><div class="label">Appointments</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#e0e7ff">💰</div><div><div class="value" id="stat-revenue">-</div><div class="label">Revenue</div></div></div>
-      </div>
-      <div class="card"><div class="card-header"><h3>Recent Activity</h3></div><div id="recent-activity">Loading...</div></div>
-    </section>
+  <!-- ── Main ── -->
+  <div class="ml-64 flex-1 flex flex-col overflow-hidden">
 
-    <!-- Users -->
-    <section id="tab-users" style="display:none">
-      <div class="card-header" style="margin-bottom:16px"><h2>User Management</h2>
-        <div style="display:flex;gap:8px">
-          <input type="text" id="user-search" placeholder="Search users..." style="padding:8px 16px;border:1px solid var(--border);border-radius:8px">
-          <select id="user-role-filter" style="padding:8px;border:1px solid var(--border);border-radius:8px"><option value="">All Roles</option><option value="patient">Patient</option><option value="doctor">Doctor</option><option value="pharmacy">Pharmacy</option><option value="hospital">Hospital</option></select>
-          <button class="btn btn-primary btn-sm" onclick="loadUsers()">Filter</button>
+    <!-- Top header -->
+    <header class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between sticky top-0 z-10">
+      <h1 id="page-title" class="text-lg font-semibold text-slate-800">Platform Overview</h1>
+      <div class="flex items-center gap-3">
+        <span class="text-sm text-slate-400">Admin Portal</span>
+        <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center text-white text-sm font-bold">A</div>
+      </div>
+    </header>
+
+    <!-- Content canvas -->
+    <main class="flex-1 overflow-y-auto p-8">
+
+      <!-- ── Overview ── -->
+      <section id="tab-overview">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+          <div class="bg-white rounded-xl shadow-sm p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div class="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-2xl shrink-0">👥</div>
+            <div><div class="text-2xl font-bold" id="stat-users">—</div><div class="text-sm text-slate-500 mt-0.5">Total Users</div></div>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div class="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center text-2xl shrink-0">🩺</div>
+            <div><div class="text-2xl font-bold" id="stat-doctors">—</div><div class="text-sm text-slate-500 mt-0.5">Doctors</div></div>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div class="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-2xl shrink-0">📅</div>
+            <div><div class="text-2xl font-bold" id="stat-appointments">—</div><div class="text-sm text-slate-500 mt-0.5">Appointments</div></div>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm p-6 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div class="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-2xl shrink-0">💰</div>
+            <div><div class="text-2xl font-bold" id="stat-revenue">—</div><div class="text-sm text-slate-500 mt-0.5">Revenue</div></div>
+          </div>
         </div>
-      </div>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead><tbody id="users-tbody"></tbody></table></div></div>
-    </section>
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h3 class="font-semibold text-slate-800 mb-3">System Status</h3>
+          <div id="recent-activity" class="text-sm text-slate-500">Loading…</div>
+        </div>
+      </section>
 
-    <!-- Subscriptions -->
-    <section id="tab-subscriptions" style="display:none">
-      <h2 style="margin-bottom:20px">Subscription Management</h2>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Tier</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead><tbody id="subs-tbody"></tbody></table></div></div>
-    </section>
+      <!-- ── Users ── -->
+      <section id="tab-users" class="hidden">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <h2 class="text-lg font-semibold">User Management</h2>
+          <div class="flex gap-3">
+            <input type="text" id="user-search" placeholder="Search users…"
+              class="px-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+            <select id="user-role-filter"
+              class="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+              <option value="">All Roles</option>
+              <option value="patient">Patient</option>
+              <option value="doctor">Doctor</option>
+              <option value="pharmacy">Pharmacy</option>
+              <option value="hospital">Hospital</option>
+              <option value="lab">Lab</option>
+            </select>
+            <button onclick="loadUsers()"
+              class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors duration-150 cursor-pointer">
+              Filter
+            </button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead><tr class="border-b border-slate-100 bg-slate-50">
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Name</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Email</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Role</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Joined</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+              </tr></thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <!-- Licenses -->
-    <section id="tab-licenses" style="display:none">
-      <h2 style="margin-bottom:20px">License Verification</h2>
-      <div class="card" id="license-list">Loading...</div>
-    </section>
+      <!-- ── Subscriptions ── -->
+      <section id="tab-subscriptions" class="hidden">
+        <h2 class="text-lg font-semibold mb-6">Subscription Management</h2>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead><tr class="border-b border-slate-100 bg-slate-50">
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">User</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Role</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Tier</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Price</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+              </tr></thead>
+              <tbody id="subs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <!-- Audit -->
-    <section id="tab-audit" style="display:none">
-      <h2 style="margin-bottom:20px">Audit Logs</h2>
-      <div class="card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Resource</th><th>IP</th></tr></thead><tbody id="audit-tbody"></tbody></table></div></div>
-    </section>
+      <!-- ── Licenses ── -->
+      <section id="tab-licenses" class="hidden">
+        <h2 class="text-lg font-semibold mb-6">License Verification</h2>
+        <div id="license-list" class="bg-white rounded-xl shadow-sm p-6 text-sm text-slate-500">Loading…</div>
+      </section>
 
-    <!-- Lab Orders -->
-    <section id="tab-lab-orders" style="display:none">
-      <div class="card-header" style="margin-bottom:16px"><h2>Lab Orders</h2>
-        <select id="lab-order-status-filter" style="padding:8px;border:1px solid var(--border);border-radius:8px" onchange="loadLabOrders()">
-          <option value="">All Statuses</option>
-          <option value="pending">Pending</option>
-          <option value="processing">Processing</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
-      </div>
-      <div class="card"><div class="table-wrap"><table>
-        <thead><tr><th>Order #</th><th>Patient</th><th>Lab</th><th>Doctor</th><th>Tests</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody id="lab-orders-tbody"></tbody>
-      </table></div></div>
-    </section>
+      <!-- ── Lab Orders ── -->
+      <section id="tab-lab-orders" class="hidden">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <h2 class="text-lg font-semibold">Lab Orders</h2>
+          <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+            <button class="lab-pill bg-white text-slate-800 shadow-sm px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-status="" onclick="setLabFilter(this,'')">All</button>
+            <button class="lab-pill text-slate-500 hover:text-slate-700 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-status="pending" onclick="setLabFilter(this,'pending')">Pending</button>
+            <button class="lab-pill text-slate-500 hover:text-slate-700 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-status="processing" onclick="setLabFilter(this,'processing')">Processing</button>
+            <button class="lab-pill text-slate-500 hover:text-slate-700 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-status="results_ready" onclick="setLabFilter(this,'results_ready')">Results Ready</button>
+            <button class="lab-pill text-slate-500 hover:text-slate-700 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-status="completed" onclick="setLabFilter(this,'completed')">Completed</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead><tr class="border-b border-slate-100 bg-slate-50">
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Order #</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Patient</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Lab</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Doctor</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Tests</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Change</th>
+              </tr></thead>
+              <tbody id="lab-orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-    <!-- Settings -->
-    <section id="tab-settings" style="display:none">
-      <h2 style="margin-bottom:20px">System Settings</h2>
-      <div class="card"><p style="color:var(--text-secondary)">Platform configuration and environment settings will be displayed here. Contact your system administrator for changes.</p></div>
-    </section>
-  </main>
+      <!-- ── Audit ── -->
+      <section id="tab-audit" class="hidden">
+        <h2 class="text-lg font-semibold mb-6">Audit Logs</h2>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead><tr class="border-b border-slate-100 bg-slate-50">
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Time</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">User</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Action</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Resource</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">IP</th>
+              </tr></thead>
+              <tbody id="audit-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Settings ── -->
+      <section id="tab-settings" class="hidden">
+        <h2 class="text-lg font-semibold mb-6">System Settings</h2>
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <p class="text-sm text-slate-500">Platform configuration and environment settings are managed by the system administrator.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
 </div>
+
+<!-- Toast -->
+<div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2 pointer-events-none"></div>
 
 <script src="../js/api.js"></script>
 <script>
   if (!api.isLoggedIn()) { window.location.href = '/login'; }
   else { const _u = api.getUser(); if (!_u || _u.role !== 'admin') api.logout(); }
 
-  // Tab switching
-  document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
-    a.addEventListener('click', (e) => {
-      e.preventDefault();
-      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
-      a.classList.add('active');
-      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
-      document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
-      if (a.dataset.tab === 'users') loadUsers();
-      if (a.dataset.tab === 'subscriptions') loadSubscriptions();
-      if (a.dataset.tab === 'audit') loadAuditLogs();
-      if (a.dataset.tab === 'lab-orders') loadLabOrders();
-      if (a.dataset.tab === 'licenses') loadLicenses();
+  // ── Tab switching ──────────────────────────────────────────────────
+  const PAGE_TITLES = {
+    overview: 'Platform Overview', users: 'User Management',
+    subscriptions: 'Subscription Management', licenses: 'License Verification',
+    'lab-orders': 'Lab Orders', audit: 'Audit Logs', settings: 'System Settings'
+  };
+
+  function switchTab(tab) {
+    document.querySelectorAll('.nav-link').forEach(l => {
+      l.classList.remove('bg-indigo-600', 'text-white');
+      l.classList.add('nav-inactive');
     });
+    const active = document.querySelector(`.nav-link[data-tab="${tab}"]`);
+    if (active) { active.classList.add('bg-indigo-600', 'text-white'); active.classList.remove('nav-inactive'); }
+    document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+    document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
+    document.getElementById('page-title').textContent = PAGE_TITLES[tab] || '';
+    if (tab === 'users') loadUsers();
+    if (tab === 'subscriptions') loadSubscriptions();
+    if (tab === 'audit') loadAuditLogs();
+    if (tab === 'lab-orders') loadLabOrders();
+    if (tab === 'licenses') loadLicenses();
+  }
+
+  document.querySelectorAll('.nav-link[data-tab]').forEach(a => {
+    a.addEventListener('click', e => { e.preventDefault(); switchTab(a.dataset.tab); });
   });
 
-  // Load analytics
+  // ── Analytics ──────────────────────────────────────────────────────
   async function loadAnalytics() {
     try {
       const data = await api.get('/admin/analytics');
       const userMap = {};
       data.users.forEach(u => { userMap[u.role] = parseInt(u.count); });
-      const total = Object.values(userMap).reduce((a, b) => a + b, 0);
-      document.getElementById('stat-users').textContent = total;
+      document.getElementById('stat-users').textContent = Object.values(userMap).reduce((a, b) => a + b, 0);
       document.getElementById('stat-doctors').textContent = userMap.doctor || 0;
-      const totalAppts = data.appointments.reduce((s, a) => s + parseInt(a.count), 0);
-      document.getElementById('stat-appointments').textContent = totalAppts;
+      document.getElementById('stat-appointments').textContent = data.appointments.reduce((s, a) => s + parseInt(a.count), 0);
       document.getElementById('stat-revenue').textContent = `$${parseFloat(data.totalRevenue).toFixed(0)}`;
-      document.getElementById('recent-activity').innerHTML = '<p style="color:var(--text-secondary)">Analytics loaded successfully. All systems operational.</p>';
+      document.getElementById('recent-activity').innerHTML = '<span class="text-emerald-600 font-medium">✓</span> All systems operational.';
     } catch (e) { console.error(e); }
   }
 
+  // ── Users ──────────────────────────────────────────────────────────
   async function loadUsers() {
     const search = document.getElementById('user-search').value;
     const role = document.getElementById('user-role-filter').value;
     try {
-      const data = await api.get(`/admin/users?search=${search}&role=${role}`);
-      const tbody = document.getElementById('users-tbody');
-      tbody.innerHTML = data.users.map(u => `
-        <tr>
-          <td><strong>${u.first_name || ''} ${u.last_name || ''}</strong></td>
-          <td>${u.email}</td>
-          <td><span class="badge badge-info">${u.role}</span></td>
-          <td><span class="badge ${u.is_active ? 'badge-success' : 'badge-error'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
-          <td>${formatDate(u.created_at)}</td>
-          <td><button class="btn btn-sm btn-outline" onclick="toggleUser('${u.id}')">${u.is_active ? 'Deactivate' : 'Activate'}</button></td>
-        </tr>
-      `).join('');
+      const data = await api.get(`/admin/users?search=${encodeURIComponent(search)}&role=${role}`);
+      document.getElementById('users-tbody').innerHTML = data.users.length === 0
+        ? '<tr><td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">No users found.</td></tr>'
+        : data.users.map(u => `
+          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 text-sm font-medium">${u.first_name || ''} ${u.last_name || ''}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${u.email}</td>
+            <td class="px-6 py-4">${roleBadge(u.role)}</td>
+            <td class="px-6 py-4">${u.is_active
+              ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>'
+              : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Inactive</span>'}</td>
+            <td class="px-6 py-4 text-sm text-slate-400">${formatDate(u.created_at)}</td>
+            <td class="px-6 py-4">
+              <button onclick="toggleUser('${u.id}')"
+                class="text-xs px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-100 font-medium transition-colors duration-150 cursor-pointer">
+                ${u.is_active ? 'Deactivate' : 'Activate'}
+              </button>
+            </td>
+          </tr>`).join('');
     } catch (e) { console.error(e); }
   }
 
   async function toggleUser(id) {
-    await api.put(`/admin/users/${id}/toggle-active`);
-    loadUsers();
-    showToast('User status updated');
+    try {
+      await api.put(`/admin/users/${id}/toggle-active`);
+      loadUsers();
+      toast('User status updated');
+    } catch (e) { toast(e.message, 'error'); }
   }
 
+  // ── Subscriptions ──────────────────────────────────────────────────
   async function loadSubscriptions() {
     try {
       const data = await api.get('/admin/subscriptions');
-      const tbody = document.getElementById('subs-tbody');
-      tbody.innerHTML = data.map(s => `
-        <tr>
-          <td>${s.first_name || ''} ${s.last_name || ''}</td>
-          <td><span class="badge badge-info">${s.role}</span></td>
-          <td><span class="badge ${s.tier === 'premium' ? 'badge-success' : 'badge-pending'}">${s.tier}</span></td>
-          <td>$${parseFloat(s.monthly_price).toFixed(2)}/mo</td>
-          <td><span class="badge ${s.is_active ? 'badge-success' : 'badge-error'}">${s.is_active ? 'Active' : 'Inactive'}</span></td>
-          <td><button class="btn btn-sm btn-outline" onclick="upgradeSub('${s.id}', '${s.tier}')">
-            ${s.tier === 'basic' ? 'Upgrade' : 'Downgrade'}</button></td>
-        </tr>
-      `).join('');
+      document.getElementById('subs-tbody').innerHTML = data.length === 0
+        ? '<tr><td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">No subscriptions found.</td></tr>'
+        : data.map(s => `
+          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 text-sm font-medium">${s.first_name || ''} ${s.last_name || ''}</td>
+            <td class="px-6 py-4">${roleBadge(s.role)}</td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${s.tier === 'premium' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${s.tier}</span></td>
+            <td class="px-6 py-4 text-sm">$${parseFloat(s.monthly_price || 0).toFixed(2)}<span class="text-slate-400">/mo</span></td>
+            <td class="px-6 py-4">${s.is_active
+              ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>'
+              : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Inactive</span>'}</td>
+            <td class="px-6 py-4">
+              <button onclick="upgradeSub('${s.id}','${s.tier}')"
+                class="text-xs px-3 py-1.5 rounded-lg font-medium transition-colors duration-150 cursor-pointer ${s.tier === 'basic'
+                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                  : 'border border-slate-200 hover:bg-slate-100 text-slate-700'}">
+                ${s.tier === 'basic' ? 'Upgrade' : 'Downgrade'}
+              </button>
+            </td>
+          </tr>`).join('');
     } catch (e) { console.error(e); }
   }
 
   async function upgradeSub(id, currentTier) {
     const newTier = currentTier === 'basic' ? 'premium' : 'basic';
     const features = newTier === 'premium' ? { full_crm: true, inventory: true, revenue: true } : { receive_requests: true };
-    await api.put(`/admin/subscriptions/${id}`, { tier: newTier, features, monthlyPrice: newTier === 'premium' ? 49.99 : 0 });
-    loadSubscriptions();
-    showToast(`Subscription ${newTier === 'premium' ? 'upgraded' : 'downgraded'}`);
-  }
-
-  async function loadAuditLogs() {
     try {
-      const data = await api.get('/admin/audit-logs');
-      const tbody = document.getElementById('audit-tbody');
-      tbody.innerHTML = data.map(l => `
-        <tr>
-          <td>${new Date(l.created_at).toLocaleString()}</td>
-          <td>${l.email || 'System'}</td>
-          <td>${l.action}</td>
-          <td>${l.resource_type || '-'}</td>
-          <td>${l.ip_address || '-'}</td>
-        </tr>
-      `).join('');
-    } catch (e) { console.error(e); }
+      await api.put(`/admin/subscriptions/${id}`, { tier: newTier, features, monthlyPrice: newTier === 'premium' ? 49.99 : 0 });
+      loadSubscriptions();
+      toast(`Subscription ${newTier === 'premium' ? 'upgraded to Premium' : 'downgraded to Basic'}`);
+    } catch (e) { toast(e.message, 'error'); }
   }
 
+  // ── Licenses ──────────────────────────────────────────────────────
   async function loadLicenses() {
     const roles = ['doctor', 'hospital', 'pharmacy', 'lab'];
-    const entityTypeMap = { doctor: 'doctor', hospital: 'hospital', pharmacy: 'pharmacy', lab: 'lab' };
+    const el = document.getElementById('license-list');
     try {
       const all = await Promise.all(roles.map(r => api.get(`/admin/users?role=${r}`).then(d => d.users || [])));
       const providers = all.flat().filter(u => u.verification_status && u.verification_status !== 'verified');
-      const el = document.getElementById('license-list');
       if (providers.length === 0) {
-        el.innerHTML = '<p style="padding:16px;color:var(--text-secondary)">No pending license verifications.</p>';
+        el.innerHTML = '<p class="text-sm text-slate-500">No pending license verifications. All providers are verified.</p>';
         return;
       }
-      el.innerHTML = `<div class="table-wrap"><table>
-        <thead><tr><th>Entity</th><th>Role</th><th>Email</th><th>License #</th><th>Status</th><th>Actions</th></tr></thead>
+      el.className = 'bg-white rounded-xl shadow-sm overflow-hidden';
+      el.innerHTML = `<div class="overflow-x-auto"><table class="w-full">
+        <thead><tr class="border-b border-slate-100 bg-slate-50">
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Entity</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Role</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Email</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">License #</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+        </tr></thead>
         <tbody>
-          ${providers.map(u => `<tr>
-            <td><strong>${u.entity_name || u.first_name + ' ' + u.last_name}</strong></td>
-            <td><span class="badge badge-info">${u.role}</span></td>
-            <td>${u.email}</td>
-            <td>${u.license_number || '-'}</td>
-            <td><span class="badge badge-${u.verification_status === 'rejected' ? 'error' : 'pending'}">${u.verification_status}</span></td>
-            <td style="display:flex;gap:8px">
-              <button class="btn btn-sm btn-primary" onclick="verifyLicense('${u.id}','${entityTypeMap[u.role]}','verified')">Approve</button>
-              <button class="btn btn-sm btn-outline" onclick="verifyLicense('${u.id}','${entityTypeMap[u.role]}','rejected')">Reject</button>
+          ${providers.map(u => `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 text-sm font-semibold">${u.entity_name || ((u.first_name || '') + ' ' + (u.last_name || '')).trim()}</td>
+            <td class="px-6 py-4">${roleBadge(u.role)}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${u.email}</td>
+            <td class="px-6 py-4 text-sm font-mono text-slate-600">${u.license_number || '—'}</td>
+            <td class="px-6 py-4">${u.verification_status === 'rejected'
+              ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Rejected</span>'
+              : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">Pending</span>'}</td>
+            <td class="px-6 py-4">
+              <div class="flex gap-2">
+                <button onclick="verifyLicense('${u.id}','${u.role}','verified')"
+                  class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors duration-150 cursor-pointer">Approve</button>
+                <button onclick="verifyLicense('${u.id}','${u.role}','rejected')"
+                  class="text-xs px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg font-medium transition-colors duration-150 cursor-pointer">Reject</button>
+              </div>
             </td>
           </tr>`).join('')}
         </tbody>
       </table></div>`;
-    } catch (e) { console.error(e); }
+    } catch (e) { el.innerHTML = '<p class="text-sm text-red-500">Failed to load license data.</p>'; console.error(e); }
   }
 
   async function verifyLicense(userId, entityType, status) {
     try {
       await api.put(`/admin/verify-license/${userId}`, { status, entityType });
-      showToast(`License ${status}`);
+      toast(`License ${status === 'verified' ? 'approved' : 'rejected'}`);
       loadLicenses();
-    } catch (e) { showToast(e.message, 'error'); }
+    } catch (e) { toast(e.message, 'error'); }
+  }
+
+  // ── Lab Orders ──────────────────────────────────────────────────────
+  let currentLabStatus = '';
+
+  const STATUS_STYLE = {
+    pending:         'bg-amber-50 text-amber-700',
+    processing:      'bg-blue-50 text-blue-700',
+    sample_collected:'bg-purple-50 text-purple-700',
+    results_ready:   'bg-indigo-50 text-indigo-700',
+    completed:       'bg-emerald-50 text-emerald-700',
+    delivered:       'bg-emerald-50 text-emerald-700',
+    cancelled:       'bg-red-50 text-red-700',
+  };
+
+  function setLabFilter(btn, status) {
+    currentLabStatus = status;
+    document.querySelectorAll('.lab-pill').forEach(p => {
+      p.classList.remove('bg-white', 'text-slate-800', 'shadow-sm');
+      p.classList.add('text-slate-500');
+    });
+    btn.classList.remove('text-slate-500');
+    btn.classList.add('bg-white', 'text-slate-800', 'shadow-sm');
+    loadLabOrders();
   }
 
   async function loadLabOrders() {
-    const status = document.getElementById('lab-order-status-filter')?.value || '';
+    const q = currentLabStatus ? `?status=${currentLabStatus}` : '';
     try {
-      const data = await api.get(`/admin/lab-orders${status ? '?status=' + status : ''}`);
+      const data = await api.get(`/admin/lab-orders${q}`);
       const tbody = document.getElementById('lab-orders-tbody');
       tbody.innerHTML = data.length === 0
-        ? '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-secondary)">No lab orders found.</td></tr>'
-        : data.map(o => `<tr>
-            <td><strong>${o.order_number}</strong></td>
-            <td>${o.patient_first || ''} ${o.patient_last || ''}</td>
-            <td>${o.lab_name || '-'}</td>
-            <td>${o.doctor_first ? o.doctor_first + ' ' + o.doctor_last : '-'}</td>
-            <td>${(o.items || []).map(i => i.test_name).join(', ') || '-'}</td>
-            <td><span class="badge badge-${o.status === 'completed' ? 'success' : o.status === 'cancelled' ? 'error' : 'pending'}">${o.status}</span></td>
-            <td>
-              <select onchange="updateLabOrderStatus('${o.id}', this.value)" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+        ? '<tr><td colspan="7" class="px-6 py-12 text-center text-sm text-slate-400">No lab orders found.</td></tr>'
+        : data.map(o => `
+          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 font-mono text-sm font-semibold text-slate-700">${o.order_number}</td>
+            <td class="px-6 py-4 text-sm">${o.patient_first || ''} ${o.patient_last || ''}</td>
+            <td class="px-6 py-4 text-sm text-slate-600">${o.lab_name || '—'}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${o.doctor_first ? 'Dr. ' + o.doctor_first + ' ' + o.doctor_last : '—'}</td>
+            <td class="px-6 py-4 text-sm text-slate-500 max-w-xs truncate">${(o.items || []).map(i => i.test_name).join(', ') || '—'}</td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[o.status] || 'bg-slate-100 text-slate-600'}">
+                ${o.status.replace(/_/g, ' ')}
+              </span>
+            </td>
+            <td class="px-6 py-4">
+              <select onchange="updateLabOrderStatus('${o.id}', this.value)"
+                class="text-xs px-2 py-1.5 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition">
                 <option value="">Change…</option>
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
+                <option value="sample_collected">Sample Collected</option>
+                <option value="results_ready">Results Ready</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>
@@ -266,11 +444,49 @@
     if (!status) return;
     try {
       await api.put(`/admin/lab-orders/${id}/status`, { status });
-      showToast('Status updated');
+      toast('Status updated');
       loadLabOrders();
-    } catch (e) { showToast(e.message, 'error'); }
+    } catch (e) { toast(e.message, 'error'); }
   }
 
+  // ── Audit ──────────────────────────────────────────────────────────
+  async function loadAuditLogs() {
+    try {
+      const data = await api.get('/admin/audit-logs');
+      document.getElementById('audit-tbody').innerHTML = data.length === 0
+        ? '<tr><td colspan="5" class="px-6 py-10 text-center text-sm text-slate-400">No audit logs found.</td></tr>'
+        : data.map(l => `
+          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 text-sm text-slate-400">${new Date(l.created_at).toLocaleString()}</td>
+            <td class="px-6 py-4 text-sm font-medium">${l.email || 'System'}</td>
+            <td class="px-6 py-4 text-sm">${l.action}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${l.resource_type || '—'}</td>
+            <td class="px-6 py-4 text-xs font-mono text-slate-400">${l.ip_address || '—'}</td>
+          </tr>`).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  // ── Helpers ────────────────────────────────────────────────────────
+  const ROLE_STYLE = {
+    doctor: 'bg-blue-50 text-blue-700', patient: 'bg-slate-100 text-slate-600',
+    pharmacy: 'bg-purple-50 text-purple-700', hospital: 'bg-teal-50 text-teal-700',
+    lab: 'bg-indigo-50 text-indigo-700', admin: 'bg-rose-50 text-rose-700',
+    staff: 'bg-amber-50 text-amber-700',
+  };
+  function roleBadge(role) {
+    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${ROLE_STYLE[role] || 'bg-slate-100 text-slate-600'}">${role}</span>`;
+  }
+
+  function toast(msg, type = 'success') {
+    const el = document.createElement('div');
+    el.className = `px-4 py-3 rounded-xl text-sm font-medium shadow-lg text-white pointer-events-auto ${type === 'error' ? 'bg-red-500' : 'bg-emerald-500'}`;
+    el.textContent = msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+
+  // Boot
+  switchTab('overview');
   loadAnalytics();
 </script>
 </body>
