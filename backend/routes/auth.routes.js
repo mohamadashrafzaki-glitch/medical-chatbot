@@ -15,11 +15,7 @@ router.get('/check-email', async (req, res, next) => {
     const { email } = req.query;
     if (!email) return res.status(400).json({ error: 'email required' });
     const trimmed = email.trim();
-    const { rows } = await query(
-      `SELECT 1 FROM users WHERE LOWER(TRIM(email)) = LOWER($1)
-       AND (role = 'patient' OR roles @> ARRAY['patient']::text[])`,
-      [trimmed]
-    );
+    const { rows } = await query('SELECT 1 FROM users WHERE LOWER(TRIM(email)) = LOWER($1)', [trimmed]);
     res.json({ available: rows.length === 0 });
   } catch (err) { next(err); }
 });
@@ -512,7 +508,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res, next) => {
       [user.id, tokenHash, expiresAt]
     );
 
-    const resetLink = `${safePortalUrl}/reset-password?token=${token}`;
+    const resetLink = `${safePortalUrl}/reset-password.html?token=${token}`;
 
     // Fire-and-forget — respond immediately so the user isn't waiting on the email
     res.json({ message: MSG });

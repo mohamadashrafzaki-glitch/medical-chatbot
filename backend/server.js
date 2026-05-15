@@ -108,40 +108,6 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0' });
 });
 
-// ── Patient Password Reset Page ──
-app.get('/reset-password', (req, res) => {
-  const token = req.query.token || '';
-  res.setHeader('Content-Type', 'text/html');
-  res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MediMe — Reset Password</title>
-<style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,Arial,sans-serif;background:linear-gradient(135deg,#dbeafe,#ede9fe,#fff);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}.card{background:#fff;border-radius:16px;padding:40px 32px;max-width:400px;width:100%;box-shadow:0 4px 24px rgba(0,0,0,.08)}h2{color:#1e293b;font-size:20px;margin-bottom:8px}p{color:#475569;font-size:14px;line-height:1.6;margin-bottom:20px}label{display:block;font-size:12px;font-weight:600;color:#64748b;margin-bottom:6px}input{width:100%;padding:12px 16px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;margin-bottom:14px;outline:none}input:focus{border-color:#2563eb}button{width:100%;padding:14px;background:#2563eb;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:8px;font-size:14px;color:#fff;background:#ef4444;z-index:9999}</style></head>
-<body><div class="card" id="main">
-${token ? `<h2>Set New Password</h2><p>Choose a strong password with at least 8 characters.</p>
-<label>New Password</label><input type="password" id="pw" placeholder="Minimum 8 characters" autocomplete="new-password">
-<label>Confirm Password</label><input type="password" id="pw2" placeholder="Repeat new password" autocomplete="new-password">
-<button onclick="doReset()">Reset Password</button>` : `<h2>⚠️ Invalid Link</h2><p>This password reset link is invalid or has expired. Reset links are valid for 1 hour.<br><br>Please request a new one from the app.</p>`}
-</div>
-<div id="ok" class="card" style="display:none;text-align:center"><div style="font-size:48px;margin-bottom:16px">✅</div><h2>Password Reset!</h2><p>Your password has been updated. You can now sign in to the MediMe app.</p></div>
-<script>
-const token='${token.replace(/'/g,"\\'")}';
-document.addEventListener('keydown',e=>{ if(e.key==='Enter') doReset(); });
-async function doReset(){
-  const pw=document.getElementById('pw')?.value||'';
-  const pw2=document.getElementById('pw2')?.value||'';
-  if(pw.length<8){toast('Password must be at least 8 characters');return;}
-  if(pw!==pw2){toast('Passwords do not match');return;}
-  const btn=document.querySelector('button');btn.textContent='Resetting…';btn.disabled=true;
-  try{
-    const r=await fetch('/api/auth/reset-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,newPassword:pw})});
-    const d=await r.json();
-    if(!r.ok){toast(d.error||'Reset failed');btn.textContent='Reset Password';btn.disabled=false;return;}
-    document.getElementById('main').style.display='none';document.getElementById('ok').style.display='';
-  }catch(e){toast('Something went wrong. Please try again.');btn.textContent='Reset Password';btn.disabled=false;}
-}
-function toast(msg){const t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
-</script></body></html>`);
-});
-
 // ── 404 Handler ──
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });

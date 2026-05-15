@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:speech_to_text/speech_to_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
@@ -20,8 +19,6 @@ class _HomePageState extends State<HomePage> {
   Map<String, dynamic>? _lowStockMed;
   bool _loading = true;
   int _unreadCount = 0;
-  final _stt = SpeechToText();
-  bool _isListening = false;
 
   @override
   void initState() {
@@ -73,41 +70,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _toggleMic(BuildContext ctx) async {
-    if (_isListening) {
-      await _stt.stop();
-      if (mounted) setState(() => _isListening = false);
-      return;
-    }
-    final available = await _stt.initialize(onError: (_) {
-      if (mounted) setState(() => _isListening = false);
-    });
-    if (!available) {
-      if (mounted) ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Microphone unavailable')));
-      return;
-    }
-    if (mounted) setState(() => _isListening = true);
-    await _stt.listen(
-      onResult: (r) {
-        if (r.finalResult) {
-          if (mounted) setState(() => _isListening = false);
-          final words = r.recognizedWords.toLowerCase();
-          if (!mounted) return;
-          if (words.contains('book') || words.contains('appointment')) {
-            ctx.go('/booking');
-          } else if (words.contains('order') || words.contains('pharmacy') || words.contains('medication')) {
-            ctx.go('/pharmacy-order');
-          } else {
-            ScaffoldMessenger.of(ctx).showSnackBar(SnackBar(
-              content: Text('Say "book" to book a doctor or "order" to order medication'),
-            ));
-          }
-        }
-      },
-      cancelOnError: true,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
@@ -152,23 +114,6 @@ class _HomePageState extends State<HomePage> {
                     Positioned(right: 6, top: 6, child: Container(width: 8, height: 8,
                       decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle))),
                 ]),
-              ),
-              const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => _toggleMic(context),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: _isListening ? AppColors.error : AppColors.background,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                    size: 22,
-                    color: _isListening ? Colors.white : AppColors.textSecondary,
-                  ),
-                ),
               ),
               const SizedBox(width: 8),
               GestureDetector(
@@ -264,6 +209,8 @@ class _HomePageState extends State<HomePage> {
                   icon: Icons.assignment, color: AppColors.cardIndigo, onTap: () => context.go('/reports')),
                 _ActionCard(label: l.t('familyCare'), desc: l.t('familyCareDesc'),
                   icon: Icons.people, color: AppColors.cardOrange, onTap: () => context.go('/family')),
+                _ActionCard(label: l.t('doctorBot'), desc: l.t('doctorBotDesc'),
+                  icon: Icons.smart_toy, color: AppColors.cardPink, onTap: () => context.go('/chatbot')),
                 _ActionCard(label: l.t('mySummary'), desc: l.t('mySummaryDesc'),
                   icon: Icons.summarize, color: AppColors.cardRose, onTap: () => context.go('/summary')),
                 _ActionCard(label: l.t('labResults'), desc: l.t('labResultsDesc'),
