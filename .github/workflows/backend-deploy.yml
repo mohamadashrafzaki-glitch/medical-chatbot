@@ -1,4 +1,4 @@
-name: Backend Deploy
+name: Deploy to Production
 
 on:
   push:
@@ -7,17 +7,90 @@ on:
       - 'backend/**'
       - 'database/migrations/**'
       - 'file-service/**'
+      - 'website/**'
       - 'docker-compose.yml'
+      - 'nginx-provider.conf'
+      - 'nginx-admin.conf'
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
-      - name: Deploy to production
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 167.99.247.130 >> ~/.ssh/known_hosts
+
+      # ── Website: provider portal (medime.dev) ─────────────────────────────
+      # Excludes admin.html, test infra, and build artifacts.
+      - name: Sync provider website
+        run: |
+          rsync -avz --delete \
+            --exclude='dashboard/admin.html' \
+            --exclude='node_modules/' \
+            --exclude='package*.json' \
+            --exclude='playwright*' \
+            --exclude='tests/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            website/ root@167.99.247.130:/opt/medime/website-provider/
+
+      # ── Website: admin portal (admin.medime.dev) ──────────────────────────
+      # Excludes provider dashboards, login, register (admin uses index.html).
+      - name: Sync admin website
+        run: |
+          rsync -avz --delete \
+            --exclude='dashboard/doctor.html' \
+            --exclude='dashboard/hospital.html' \
+            --exclude='dashboard/lab.html' \
+            --exclude='dashboard/pharmacy.html' \
+            --exclude='dashboard/staff.html' \
+            --exclude='login.html' \
+            --exclude='register.html' \
+            --exclude='node_modules/' \
+            --exclude='package*.json' \
+            --exclude='playwright*' \
+            --exclude='tests/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            website/ root@167.99.247.130:/opt/medime/website-admin/
+
+      # ── Backend source ─────────────────────────────────────────────────────
+      - name: Sync backend source
+        run: |
+          rsync -avz --delete \
+            --exclude='node_modules/' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            backend/ root@167.99.247.130:/opt/medime/backend/
+
+      # ── Database migrations ────────────────────────────────────────────────
+      - name: Sync database migrations
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            database/ root@167.99.247.130:/opt/medime/database/
+
+      # ── Nginx configs ──────────────────────────────────────────────────────
+      - name: Sync nginx configs
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            nginx-provider.conf nginx-admin.conf \
+            root@167.99.247.130:/opt/medime/
+
+      # ── Backend rebuild + restart ──────────────────────────────────────────
+      - name: Rebuild and restart backend
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: 167.99.247.130
@@ -27,16 +100,10 @@ jobs:
             set -e
             cd /opt/medime
 
-            echo "=== Pulling latest code ==="
-            git pull origin main
-
             echo "=== Running DB migrations ==="
             docker compose exec -T db psql \
               -U medime_user -d medime_db \
               -f /opt/medime/database/migrations/002_mfa.sql || true
-
-            echo "=== Installing new backend deps ==="
-            docker compose run --rm --no-deps backend npm install --omit=dev
 
             echo "=== Rebuilding backend ==="
             docker compose build backend
@@ -44,9 +111,13 @@ jobs:
             echo "=== Restarting backend ==="
             docker compose up -d backend
 
+            echo "=== Reloading nginx configs ==="
+            docker compose exec -T website-provider nginx -s reload || true
+            docker compose exec -T website-admin nginx -s reload || true
+
             echo "=== Health check ==="
             sleep 5
             curl -sf http://localhost:3000/api/health && echo "Backend healthy" || echo "WARNING: health check failed"
 
             echo "=== Tail logs ==="
-            docker compose logs --tail=30 backend
+            docker compose logs --tail=20 backend
