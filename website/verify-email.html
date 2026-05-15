@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe - Verify Email</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+      <h1>MediMe</h1>
+      <p class="subtitle">Email Verification</p>
+
+      <div id="verify-form">
+        <p style="margin-bottom:20px;color:var(--text-secondary)">We've sent a verification code to <strong id="user-email"></strong></p>
+        <div class="form-group">
+          <label>Verification Code</label>
+          <input type="text" id="verify-code" placeholder="Enter 6-digit code" maxlength="6">
+        </div>
+        <button class="btn btn-primary btn-block" id="verify-btn" onclick="handleVerify()">Verify Email</button>
+        <p style="text-align:center;margin-top:16px;color:var(--text-secondary)">
+          <a href="#" onclick="resendCode();return false" id="resend-link">Resend Code</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const email = params.get('email');
+    const userId = params.get('userId');
+
+    if (!email || !userId) {
+      window.location.href = '/register';
+    }
+
+    document.getElementById('user-email').textContent = email;
+
+    async function handleVerify() {
+      const code = document.getElementById('verify-code').value.trim();
+      if (!code || code.length !== 6) {
+        showToast('Please enter the 6-digit code.', 'error');
+        return;
+      }
+      const btn = document.getElementById('verify-btn');
+      btn.textContent = 'Verifying...';
+      btn.disabled = true;
+      try {
+        const res = await api.post('/auth/verify', { email, code });
+        if (res.accessToken) {
+          localStorage.setItem('access_token', res.accessToken);
+          localStorage.setItem('refresh_token', res.refreshToken);
+          localStorage.setItem('user', JSON.stringify(res.user));
+          const role = res.user.role;
+          const CLEAN_URLS = { doctor: '/doctor/dashboard', hospital: '/hospital/dashboard', pharmacy: '/pharmacy/dashboard', lab: '/lab/dashboard', staff: '/staff/dashboard' };
+          window.location.href = CLEAN_URLS[role] || '/login';
+        }
+      } catch (e) {
+        showToast(e.message, 'error');
+        btn.textContent = 'Verify Email';
+        btn.disabled = false;
+      }
+    }
+
+    let resendTimer = 0;
+    async function resendCode() {
+      if (resendTimer > 0) return;
+      try {
+        await api.post('/auth/resend-verification', { email });
+        showToast('Code resent!', 'success');
+        resendTimer = 60;
+        const link = document.getElementById('resend-link');
+        const interval = setInterval(() => {
+          resendTimer--;
+          link.textContent = resendTimer > 0 ? 'Resend in ' + resendTimer + 's' : 'Resend Code';
+          if (resendTimer <= 0) clearInterval(interval);
+        }, 1000);
+      } catch (e) {
+        showToast(e.message, 'error');
+      }
+    }
+
+    document.getElementById('verify-code').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleVerify();
+    });
+  </script>
+</body>
+</html>

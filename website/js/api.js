@@ -59,6 +59,9 @@ class ApiClient {
 
   async register(formData) {
     const data = await this.post('/auth/register', formData);
+    if (data.requiresEmailVerification) {
+      return data;
+    }
     this.token = data.accessToken;
     this.refreshToken = data.refreshToken;
     localStorage.setItem('access_token', this.token);

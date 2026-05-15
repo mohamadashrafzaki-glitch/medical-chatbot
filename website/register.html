@@ -92,6 +92,10 @@
       btn.textContent = 'Creating...'; btn.disabled = true;
       try {
         const res = await api.register(data);
+        if (res.requiresEmailVerification) {
+          window.location.href = '/verify-email.html?email=' + encodeURIComponent(res.email) + '&userId=' + res.userId;
+          return;
+        }
         const CLEAN_URLS = { doctor: '/doctor/dashboard', hospital: '/hospital/dashboard', pharmacy: '/pharmacy/dashboard', lab: '/lab/dashboard', staff: '/staff/dashboard' };
         window.location.href = CLEAN_URLS[res.user.role] || '/login';
       } catch (e) {
