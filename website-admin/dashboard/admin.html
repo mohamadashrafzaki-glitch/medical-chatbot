@@ -62,6 +62,29 @@
   </div>
 </div>
 
+<!-- ===== EMAIL CHANGE MODAL ===== -->
+<div class="modal-overlay" id="email-change-modal">
+  <div class="modal" style="max-width:460px">
+    <h3 id="ecm-title">Change User Email</h3>
+    <p id="ecm-current" style="font-size:13px;color:var(--text-secondary);margin-bottom:16px"></p>
+    <div id="ecm-step1">
+      <div class="form-group"><label>New Email <span style="color:var(--danger)">*</span></label><input type="email" id="ecm-new-email" placeholder="new@example.com"></div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <button class="btn btn-outline" style="flex:1" onclick="closeModal('email-change-modal')">Cancel</button>
+        <button class="btn btn-primary" style="flex:1" onclick="submitEmailChangeRequest()">Send Code</button>
+      </div>
+    </div>
+    <div id="ecm-step2" style="display:none">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Enter the 6-digit code sent to the new email address.</p>
+      <div class="form-group"><label>Verification Code <span style="color:var(--danger)">*</span></label><input type="text" id="ecm-code" placeholder="123456" maxlength="6" style="font-size:20px;letter-spacing:6px;text-align:center"></div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <button class="btn btn-outline" style="flex:1" onclick="document.getElementById('ecm-step1').style.display='';document.getElementById('ecm-step2').style.display='none'">Back</button>
+        <button class="btn btn-primary" style="flex:1" onclick="submitEmailChangeVerify()">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- ===== CREATE USER MODAL ===== -->
 <div class="modal-overlay" id="create-user-modal">
   <div class="modal modal-wide" style="max-width:640px">
@@ -75,6 +98,7 @@
         <option value="pharmacy">Pharmacy</option>
         <option value="hospital">Hospital / Clinic</option>
         <option value="lab">Lab / Diagnostic Center</option>
+        <option value="patient" id="cu-patient-option">Patient</option>
         <option value="admin" id="cu-admin-option" style="display:none">Admin</option>
       </select>
     </div>
@@ -1057,6 +1081,11 @@
         sep('Subscription') +
         `<div class="form-group"><label>Tier</label><select id="cu-tier"><option value="basic">Basic</option><option value="premium">Premium</option></select></div>`;
 
+    } else if (role === 'patient') {
+      el.innerHTML = sep('Patient Details') +
+        grid2(field('cu-dob', 'Date of Birth', '', 'date'),
+              `<div class="form-group"><label>Gender ${OPT}</label><select id="cu-gender"><option value="">—</option><option>Male</option><option>Female</option><option>Other</option></select></div>`) +
+        `<div class="form-group"><label>Blood Type ${OPT}</label><select id="cu-blood"><option value="">—</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>`;
     } else {
       el.innerHTML = ''; // admin — no extra fields
     }
@@ -1513,7 +1542,7 @@
 
     document.getElementById('ptab-info').innerHTML = `
       <div class="profile-grid">
-        <div class="profile-field"><label>Email</label><span>${escHtml(u.email || '—')}</span></div>
+        <div class="profile-field"><label>Email</label><span>${escHtml(u.email || '—')} ${isSuperAdmin ? `<button class="btn btn-sm btn-secondary" style="margin-left:8px;padding:2px 8px;font-size:11px" onclick="openEmailChangeModal('${escHtml(u.id||'')}','${escHtml(u.email||'')}')">Change</button>` : ''}</span></div>
         <div class="profile-field"><label>Role</label><span>${roleBadge(u.role)}</span></div>
         <div class="profile-field"><label>Full Name</label><span>${escHtml([u.first_name,u.last_name].filter(Boolean).join(' ') || '—')}</span></div>
         <div class="profile-field"><label>Status</label><span>${u.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-error">Inactive</span>'}</span></div>
@@ -1546,6 +1575,41 @@
     document.getElementById('pe-allergies').value       = u.allergies || '';
     document.getElementById('pe-chronic').value         = u.chronic_diseases || '';
     document.getElementById('patient-edit-modal').classList.add('show');
+  }
+
+  let _emailChangeTargetId = null;
+
+  function openEmailChangeModal(userId, currentEmail) {
+    _emailChangeTargetId = userId;
+    document.getElementById('ecm-title').textContent = 'Change User Email';
+    document.getElementById('ecm-current').textContent = `Current: ${currentEmail}`;
+    document.getElementById('ecm-new-email').value = '';
+    document.getElementById('ecm-code').value = '';
+    document.getElementById('ecm-step1').style.display = '';
+    document.getElementById('ecm-step2').style.display = 'none';
+    document.getElementById('email-change-modal').classList.add('show');
+  }
+
+  async function submitEmailChangeRequest() {
+    const newEmail = document.getElementById('ecm-new-email').value.trim();
+    if (!newEmail || !newEmail.includes('@')) { showToast('Valid email required', 'error'); return; }
+    try {
+      await api.patch('/users/email', { newEmail, targetUserId: _emailChangeTargetId });
+      document.getElementById('ecm-step1').style.display = 'none';
+      document.getElementById('ecm-step2').style.display = '';
+      showToast('Verification code sent to new email', 'success');
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
+  }
+
+  async function submitEmailChangeVerify() {
+    const code = document.getElementById('ecm-code').value.trim();
+    if (!code) { showToast('Enter verification code', 'error'); return; }
+    try {
+      await api.post('/users/verify-email-change', { code, targetUserId: _emailChangeTargetId });
+      showToast('Email updated successfully', 'success');
+      closeModal('email-change-modal');
+      openProfile(_emailChangeTargetId);
+    } catch (e) { showToast('Failed: ' + e.message, 'error'); }
   }
 
   async function submitPatientEdit() {
