@@ -9,7 +9,19 @@ router.use(authenticate);
 // GET /api/family/members
 router.get('/members', authorize('patient'), async (req, res, next) => {
   try {
-    const result = await query('SELECT * FROM family_members WHERE primary_user_id = $1 ORDER BY created_at', [req.user.id]);
+    const result = await query(
+      `SELECT fm.*,
+              COALESCE(p.first_name || ' ' || p.last_name, fm.name) AS display_name,
+              u.email AS member_email,
+              p.avatar_url, p.phone AS member_phone,
+              p.date_of_birth AS member_dob, p.blood_type AS member_blood_type
+       FROM family_members fm
+       LEFT JOIN users u ON u.id = fm.member_user_id
+       LEFT JOIN user_profiles p ON p.user_id = fm.member_user_id
+       WHERE fm.primary_user_id = $1
+       ORDER BY fm.created_at`,
+      [req.user.id]
+    );
     res.json(result.rows);
   } catch (err) { next(err); }
 });

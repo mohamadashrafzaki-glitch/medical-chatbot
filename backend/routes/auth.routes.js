@@ -15,7 +15,10 @@ router.get('/check-email', async (req, res, next) => {
     const { email } = req.query;
     if (!email) return res.status(400).json({ error: 'email required' });
     const trimmed = email.trim();
-    const { rows } = await query('SELECT 1 FROM users WHERE LOWER(TRIM(email)) = LOWER($1)', [trimmed]);
+    const { rows } = await query(
+      `SELECT 1 FROM users WHERE LOWER(TRIM(email)) = LOWER($1) AND role = 'patient'`,
+      [trimmed]
+    );
     res.json({ available: rows.length === 0 });
   } catch (err) { next(err); }
 });
@@ -483,10 +486,8 @@ router.post('/forgot-password', authRateLimiter, async (req, res, next) => {
     const { email, portalUrl } = req.body;
     if (!email) return res.status(400).json({ error: 'Email required' });
 
-    // Validate portalUrl against CORS whitelist to prevent open redirect
-    const allowedOrigins = (process.env.CORS_ORIGIN || 'https://medime.dev,https://admin.medime.dev')
-      .split(',').map(s => s.trim());
-    const safePortalUrl = allowedOrigins.includes(portalUrl) ? portalUrl : allowedOrigins[0];
+    // Always use the patient-facing origin; never expose admin portal in reset links
+    const safePortalUrl = 'https://medime.dev';
 
     const userResult = await query(
       'SELECT id, email FROM users WHERE LOWER(email) = LOWER($1) AND is_active = true',
@@ -508,7 +509,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res, next) => {
       [user.id, tokenHash, expiresAt]
     );
 
-    const resetLink = `${safePortalUrl}/reset-password.html?token=${token}`;
+    const resetLink = `${safePortalUrl}/reset-password?token=${token}`;
 
     // Fire-and-forget — respond immediately so the user isn't waiting on the email
     res.json({ message: MSG });

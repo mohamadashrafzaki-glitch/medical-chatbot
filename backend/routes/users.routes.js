@@ -14,7 +14,7 @@ router.use(authenticate);
 router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
   try {
     const base = await query(
-      `SELECT u.id, u.email, u.role, u.preferred_language, u.created_at,
+      `SELECT u.id, u.email, u.role, u.is_email_verified, u.preferred_language, u.created_at,
               p.first_name, p.last_name, p.phone, p.date_of_birth, p.gender,
               p.blood_type, p.avatar_url, p.city, p.country,
               p.allergies_encrypted AS allergies, p.chronic_diseases

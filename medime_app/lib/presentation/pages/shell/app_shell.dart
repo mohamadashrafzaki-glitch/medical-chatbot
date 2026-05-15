@@ -1,18 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   final Widget child;
   const AppShell({super.key, required this.child});
+  @override State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  final _stt = SpeechToText();
+  bool _isListening = false;
 
   int _getIndex(String location) {
     if (location == '/') return 0;
     if (location.startsWith('/schedule')) return 1;
     if (location.startsWith('/medications')) return 2;
     if (location.startsWith('/family')) return 3;
-    return -1; // non-nav routes: no bottom-nav item highlighted
+    return -1;
+  }
+
+  Future<void> _toggleMic(BuildContext ctx) async {
+    if (_isListening) {
+      await _stt.stop();
+      if (mounted) setState(() => _isListening = false);
+      return;
+    }
+    final available = await _stt.initialize(
+      onError: (_) { if (mounted) setState(() => _isListening = false); },
+    );
+    if (!available) {
+      if (mounted) ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Microphone unavailable')));
+      return;
+    }
+    if (mounted) setState(() => _isListening = true);
+    await _stt.listen(
+      onResult: (r) {
+        if (!r.finalResult) return;
+        if (mounted) setState(() => _isListening = false);
+        final words = r.recognizedWords.toLowerCase();
+        if (!mounted) return;
+        if (words.contains('book') || words.contains('appointment')) {
+          ctx.go('/booking');
+        } else if (words.contains('order') || words.contains('pharmacy') || words.contains('medication')) {
+          ctx.go('/pharmacy-order');
+        } else {
+          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+            content: Text('Say "book appointment" or "order medication"'),
+          ));
+        }
+      },
+      listenOptions: SpeechListenOptions(cancelOnError: true),
+    );
   }
 
   @override
@@ -22,7 +63,7 @@ class AppShell extends StatelessWidget {
     final l = AppLocalizations.of(context);
 
     return Scaffold(
-      body: child,
+      body: widget.child,
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
@@ -41,15 +82,23 @@ class AppShell extends StatelessWidget {
                     onTap: () => context.go('/schedule')),
                 // Center mic button
                 GestureDetector(
-                  onTap: () => context.go('/chatbot'),
-                  child: Container(
+                  onTap: () => _toggleMic(context),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
                     width: 56, height: 56,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
+                      color: _isListening ? AppColors.error : null,
+                      gradient: _isListening ? null : const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: AppColors.primary.withOpacity(0.4), blurRadius: 12, offset: const Offset(0, 4))],
+                      boxShadow: [BoxShadow(
+                        color: (_isListening ? AppColors.error : AppColors.primary).withOpacity(0.4),
+                        blurRadius: 12, offset: const Offset(0, 4),
+                      )],
                     ),
-                    child: const Icon(Icons.mic_rounded, color: Colors.white, size: 28),
+                    child: Icon(
+                      _isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                      color: Colors.white, size: 28,
+                    ),
                   ),
                 ),
                 _NavItem(icon: Icons.medication_rounded, label: l.t('meds'), isSelected: index == 2,
