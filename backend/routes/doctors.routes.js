@@ -44,7 +44,7 @@ router.get('/specialties', async (req, res, next) => {
 router.get('/me', authorize('doctor'), async (req, res, next) => {
   try {
     const result = await query(
-      `SELECT d.*, p.first_name, p.last_name, p.phone, p.avatar_url, u.email
+      `SELECT d.*, p.first_name, p.last_name, p.phone, p.avatar_url, u.email, u.created_at AS account_created_at
        FROM doctors d
        JOIN users u ON u.id = d.user_id
        JOIN user_profiles p ON p.user_id = d.user_id

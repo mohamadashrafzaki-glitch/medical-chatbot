@@ -4,6 +4,7 @@ class ApiClient {
   constructor() {
     this.token = localStorage.getItem('access_token');
     this.refreshToken = localStorage.getItem('refresh_token');
+    this._refreshPromise = null;
   }
 
   async request(method, path, data = null) {
@@ -16,22 +17,35 @@ class ApiClient {
 
     let res = await fetch(`${API_BASE}${path}`, opts);
 
-    // Auto-refresh on 401
+    // Auto-refresh on 401 — singleton promise prevents concurrent refresh race
     if (res.status === 401 && this.refreshToken) {
-      const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: this.refreshToken }),
-      });
-      if (refreshRes.ok) {
-        const tokens = await refreshRes.json();
-        this.token = tokens.accessToken;
-        this.refreshToken = tokens.refreshToken;
-        localStorage.setItem('access_token', this.token);
-        localStorage.setItem('refresh_token', this.refreshToken);
+      if (!this._refreshPromise) {
+        this._refreshPromise = (async () => {
+          try {
+            const r = await fetch(`${API_BASE}/auth/refresh`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ refreshToken: this.refreshToken }),
+            });
+            if (r.ok) {
+              const tokens = await r.json();
+              this.token = tokens.accessToken;
+              this.refreshToken = tokens.refreshToken;
+              localStorage.setItem('access_token', this.token);
+              localStorage.setItem('refresh_token', this.refreshToken);
+              return true;
+            }
+            this.logout();
+            return false;
+          } finally {
+            this._refreshPromise = null;
+          }
+        })();
+      }
+      const refreshed = await this._refreshPromise;
+      if (refreshed) {
         opts.headers['Authorization'] = `Bearer ${this.token}`;
         res = await fetch(`${API_BASE}${path}`, opts);
       } else {
-        this.logout();
         return null;
       }
     }
@@ -100,5 +114,6 @@ function showToast(message, type = 'success') {
 
 // Format date
 function formatDate(d) {
+  if (!d) return '—';
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }

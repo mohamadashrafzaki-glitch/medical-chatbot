@@ -76,7 +76,11 @@
             </div>
             <label class="flex flex-col gap-1.5 text-sm font-medium">Description<textarea id="prof-desc" class="input" rows="3" style="resize:vertical"></textarea></label>
           </div>
-          <button id="prof-save-btn" class="btn btn-primary" style="margin-top:20px" onclick="saveProfile()">Save Changes</button>
+          <div class="flex items-center gap-2 mt-5 text-xs text-slate-400">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            Member since <span id="prof-joined">—</span>
+          </div>
+          <button id="prof-save-btn" class="btn btn-primary" style="margin-top:16px" onclick="saveProfile()">Save Changes</button>
         </div>
         <div class="card" style="padding:24px">
           <h3 style="margin:0 0 4px">Available Services</h3>
@@ -180,6 +184,7 @@
       document.getElementById('prof-city').value = info.city || '';
       document.getElementById('prof-country').value = info.country || '';
       document.getElementById('prof-desc').value = info.description || '';
+      if (info.account_created_at) document.getElementById('prof-joined').textContent = formatDate(info.account_created_at);
 
       document.getElementById('services-list').innerHTML = SERVICES.map(svc =>
         `<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px">

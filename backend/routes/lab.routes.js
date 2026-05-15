@@ -52,7 +52,7 @@ router.get('/doctor-referrals', authorize('doctor'), async (req, res, next) => {
 router.get('/info', authorize('lab', 'admin'), async (req, res, next) => {
   try {
     const result = await query(
-      `SELECT l.*, p.first_name, p.last_name, u.email
+      `SELECT l.*, p.first_name, p.last_name, u.email, u.created_at AS account_created_at
        FROM labs l
        JOIN users u ON u.id = l.user_id
        LEFT JOIN user_profiles p ON p.user_id = l.user_id

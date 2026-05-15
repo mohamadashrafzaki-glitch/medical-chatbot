@@ -198,7 +198,7 @@ const getPharmacyId = async (userId) => {
 router.get('/info', async (req, res, next) => {
   try {
     const result = await query(
-      `SELECT ph.*, p.first_name, p.last_name, u.email
+      `SELECT ph.*, p.first_name, p.last_name, u.email, u.created_at AS account_created_at
        FROM pharmacies ph
        JOIN users u ON u.id = ph.user_id
        LEFT JOIN user_profiles p ON p.user_id = ph.user_id
