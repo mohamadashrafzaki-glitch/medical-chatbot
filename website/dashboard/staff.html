@@ -5,6 +5,7 @@
   <title>MediMe Staff Dashboard</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 <div class="dashboard">
@@ -38,10 +39,10 @@
         <p style="color:var(--text-secondary);margin:0 0 16px;font-size:14px">
           Your account is managed by the entity that created it. Contact your administrator to make changes.
         </p>
-        <div style="display:grid;gap:12px;font-size:14px">
-          <div><span style="color:var(--text-secondary)">Name: </span><strong id="prof-name">—</strong></div>
-          <div><span style="color:var(--text-secondary)">Email: </span><strong id="prof-email">—</strong></div>
-          <div><span style="color:var(--text-secondary)">Role: </span><strong>Staff</strong></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="flex flex-col gap-1"><span style="color:var(--text-secondary)">Name</span><strong id="prof-name">—</strong></div>
+          <div class="flex flex-col gap-1"><span style="color:var(--text-secondary)">Role</span><strong>Staff</strong></div>
+          <div class="flex flex-col gap-1 md:col-span-2"><span style="color:var(--text-secondary)">Email</span><strong id="prof-email">—</strong></div>
         </div>
       </div>
     </section>

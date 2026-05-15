@@ -5,6 +5,7 @@
   <title>MediMe Doctor Dashboard</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 <div class="dashboard">
@@ -71,21 +72,23 @@
 
     <section id="tab-profile" style="display:none">
       <h2 style="margin-bottom:20px">Doctor Profile</h2>
-      <div class="card" style="padding:24px;max-width:600px">
+      <div class="card" style="padding:24px;max-width:640px">
         <h3 style="margin:0 0 20px">Professional Information</h3>
-        <div style="display:grid;gap:16px">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">First Name<input id="prof-first" class="input" type="text"></label>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Last Name<input id="prof-last" class="input" type="text"></label>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">First Name<input id="prof-first" class="input" type="text"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Last Name<input id="prof-last" class="input" type="text"></label>
           </div>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Email<input id="prof-email" class="input" type="email" disabled style="opacity:.6"></label>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Phone<input id="prof-phone" class="input" type="tel"></label>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Specialization<input id="prof-spec" class="input" type="text"></label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Consultation Price ($)<input id="prof-price" class="input" type="number" min="0"></label>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Experience (years)<input id="prof-exp" class="input" type="number" min="0"></label>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Email<input id="prof-email" class="input" type="email" disabled style="opacity:.6"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Phone<input id="prof-phone" class="input" type="tel"></label>
           </div>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Bio<textarea id="prof-bio" class="input" rows="3" style="resize:vertical"></textarea></label>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Specialization<input id="prof-spec" class="input" type="text"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Experience (years)<input id="prof-exp" class="input" type="number" min="0"></label>
+          </div>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">Consultation Price ($)<input id="prof-price" class="input" type="number" min="0"></label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">Bio<textarea id="prof-bio" class="input" rows="3" style="resize:vertical"></textarea></label>
         </div>
         <button id="prof-save-btn" class="btn btn-primary" style="margin-top:20px" onclick="saveProfile()">Save Changes</button>
       </div>

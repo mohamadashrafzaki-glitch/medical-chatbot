@@ -5,6 +5,7 @@
   <title>MediMe Pharmacy Dashboard</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 <div class="dashboard">
@@ -43,34 +44,18 @@
 
     <section id="tab-profile" style="display:none">
       <h2 style="margin-bottom:20px">Pharmacy Profile</h2>
-      <div class="card" style="padding:24px;max-width:560px">
+      <div class="card" style="padding:24px;max-width:640px">
         <h3 style="margin:0 0 20px">Account Information</h3>
-        <div style="display:grid;gap:16px">
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-            Pharmacy Name
-            <input id="prof-name" class="input" type="text" placeholder="Pharmacy name">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-            Email
-            <input id="prof-email" class="input" type="email" disabled style="opacity:.6">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-            Phone
-            <input id="prof-phone" class="input" type="tel" placeholder="+1 555 000 0000">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-            Address
-            <input id="prof-address" class="input" type="text" placeholder="Street address">
-          </label>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-              City
-              <input id="prof-city" class="input" type="text" placeholder="City">
-            </label>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-              Country
-              <input id="prof-country" class="input" type="text" placeholder="Country">
-            </label>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Pharmacy Name<input id="prof-name" class="input" type="text" placeholder="Pharmacy name"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Phone<input id="prof-phone" class="input" type="tel" placeholder="+1 555 000 0000"></label>
+          </div>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">Email<input id="prof-email" class="input" type="email" disabled style="opacity:.6"></label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">Address<input id="prof-address" class="input" type="text" placeholder="Street address"></label>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">City<input id="prof-city" class="input" type="text" placeholder="City"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Country<input id="prof-country" class="input" type="text" placeholder="Country"></label>
           </div>
         </div>
         <button id="prof-save-btn" class="btn btn-primary" style="margin-top:20px" onclick="saveProfile()">Save Changes</button>

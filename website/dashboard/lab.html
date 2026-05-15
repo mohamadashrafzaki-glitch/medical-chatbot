@@ -5,6 +5,7 @@
   <title>MediMe Lab Dashboard</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 <div class="dashboard">
@@ -61,19 +62,19 @@
     <!-- Profile -->
     <section id="tab-profile" style="display:none">
       <h2 style="margin-bottom:20px">Lab Profile</h2>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6" style="align-items:start">
         <div class="card" style="padding:24px">
           <h3 style="margin:0 0 20px">Lab Information</h3>
-          <div style="display:grid;gap:16px">
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Lab Name<input id="prof-name" class="input" type="text"></label>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Email<input id="prof-email" class="input" type="email" disabled style="opacity:.6"></label>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Phone<input id="prof-phone" class="input" type="tel"></label>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Address<input id="prof-address" class="input" type="text"></label>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-              <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">City<input id="prof-city" class="input"></label>
-              <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Country<input id="prof-country" class="input"></label>
+          <div class="grid grid-cols-1 gap-4">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Lab Name<input id="prof-name" class="input" type="text"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Email<input id="prof-email" class="input" type="email" disabled style="opacity:.6"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Phone<input id="prof-phone" class="input" type="tel"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Address<input id="prof-address" class="input" type="text"></label>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label class="flex flex-col gap-1.5 text-sm font-medium">City<input id="prof-city" class="input"></label>
+              <label class="flex flex-col gap-1.5 text-sm font-medium">Country<input id="prof-country" class="input"></label>
             </div>
-            <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Description<textarea id="prof-desc" class="input" rows="3" style="resize:vertical"></textarea></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Description<textarea id="prof-desc" class="input" rows="3" style="resize:vertical"></textarea></label>
           </div>
           <button id="prof-save-btn" class="btn btn-primary" style="margin-top:20px" onclick="saveProfile()">Save Changes</button>
         </div>

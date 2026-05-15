@@ -5,6 +5,7 @@
   <title>MediMe Hospital Dashboard</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 <div class="dashboard">
@@ -49,7 +50,22 @@
 
     <section id="tab-profile" style="display:none">
       <h2 style="margin-bottom:20px">Hospital Profile</h2>
-      <div class="card"><p style="color:var(--text-secondary)">Edit hospital information, departments, and contact details.</p></div>
+      <div class="card" style="padding:24px;max-width:640px">
+        <h3 style="margin:0 0 20px">Hospital Information</h3>
+        <div class="grid grid-cols-1 gap-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Hospital Name<input id="prof-name" class="input" type="text" placeholder="Hospital name"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Phone<input id="prof-phone" class="input" type="tel" placeholder="+1 555 000 0000"></label>
+          </div>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">Email<input id="prof-email" class="input" type="email" disabled style="opacity:.6"></label>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">Address<input id="prof-address" class="input" type="text" placeholder="Street address"></label>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1.5 text-sm font-medium">City<input id="prof-city" class="input" type="text" placeholder="City"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Country<input id="prof-country" class="input" type="text" placeholder="Country"></label>
+          </div>
+        </div>
+        <button id="prof-save-btn" class="btn btn-primary" style="margin-top:20px" onclick="saveHospitalProfile()">Save Changes</button>
+      </div>
     </section>
   </main>
 </div>
@@ -80,7 +96,32 @@
       document.getElementById('dept-list').innerHTML = depts.length
         ? depts.map(d => `<p style="padding:8px 0;border-bottom:1px solid var(--border)">🏢 ${d.name}</p>`).join('')
         : '<p style="color:var(--text-secondary)">No departments added.</p>';
+      // Populate profile form
+      if (document.getElementById('prof-name')) {
+        document.getElementById('prof-name').value = data.name || '';
+        document.getElementById('prof-phone').value = data.phone || '';
+        document.getElementById('prof-email').value = api.getUser()?.email || '';
+        document.getElementById('prof-address').value = data.address || '';
+        document.getElementById('prof-city').value = data.city || '';
+        document.getElementById('prof-country').value = data.country || '';
+      }
     } catch (e) { console.error(e); }
+  }
+
+  async function saveHospitalProfile() {
+    const btn = document.getElementById('prof-save-btn');
+    btn.disabled = true;
+    try {
+      await api.put('/hospital/info', {
+        name: document.getElementById('prof-name').value.trim(),
+        phone: document.getElementById('prof-phone').value.trim(),
+        address: document.getElementById('prof-address').value.trim(),
+        city: document.getElementById('prof-city').value.trim(),
+        country: document.getElementById('prof-country').value.trim(),
+      });
+      showToast('Hospital profile saved');
+    } catch (e) { showToast(e.message || 'Failed to save', 'error'); }
+    finally { btn.disabled = false; }
   }
 
   async function loadHospitalAppointments() {
