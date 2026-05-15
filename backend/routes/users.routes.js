@@ -1,9 +1,12 @@
 const router = require('express').Router();
+const crypto = require('crypto');
 const { query } = require('../config/database');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { auditLog } = require('../middleware/audit');
 const { hashPassword, comparePassword } = require('../utils/jwt');
+const { sendMail } = require('../utils/mailer');
+const { SUPER_ADMIN_EMAIL } = require('../utils/initAdmin');
 
 router.use(authenticate);
 
@@ -112,6 +115,88 @@ router.put('/change-password', async (req, res, next) => {
     const hash = await hashPassword(newPassword);
     await query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     res.json({ message: 'Password updated successfully' });
+  } catch (err) { next(err); }
+});
+
+// PATCH /api/users/email — request email change (self) or super-admin changes any user
+// Body: { newEmail, targetUserId? }
+router.patch('/email', async (req, res, next) => {
+  try {
+    const { newEmail, targetUserId } = req.body;
+    if (!newEmail || !newEmail.includes('@')) return res.status(400).json({ error: 'Valid newEmail required' });
+
+    // Determine target user
+    let targetId = req.user.id;
+    if (targetUserId && targetUserId !== req.user.id) {
+      const self = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
+      if (self.rows[0]?.email !== SUPER_ADMIN_EMAIL) {
+        return res.status(403).json({ error: 'Only the super admin can update other users\' email.' });
+      }
+      targetId = targetUserId;
+    }
+
+    // Check uniqueness
+    const conflict = await query(
+      'SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id != $2',
+      [newEmail.trim(), targetId]
+    );
+    if (conflict.rows.length > 0) return res.status(409).json({ error: 'Email already in use by another account.' });
+
+    // Store pending email + OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000);
+    await query(
+      'UPDATE users SET pending_email=$1, pending_email_code=$2, pending_email_expires_at=$3 WHERE id=$4',
+      [newEmail.trim(), code, expires, targetId]
+    );
+
+    sendMail({
+      to: newEmail.trim(),
+      subject: 'MediMe — Confirm Your New Email',
+      html: `<div style="font-family:Inter,Arial,sans-serif;padding:32px;max-width:520px;margin:0 auto">
+        <h2 style="color:#2563eb">MediMe</h2>
+        <p>Enter this code to confirm your new email address:</p>
+        <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#2563eb;text-align:center;padding:24px;background:#f0f9ff;border-radius:12px">${code}</div>
+        <p style="color:#94a3b8;font-size:13px">Expires in 15 minutes. If you did not request this, ignore this email.</p>
+      </div>`,
+      text: `Your MediMe email change code: ${code} (expires in 15 minutes)`,
+    }).catch(e => console.error('[MAILER]', e.message));
+
+    res.json({ message: 'Verification code sent to new email.', targetId });
+  } catch (err) { next(err); }
+});
+
+// POST /api/users/verify-email-change — finalize email change with OTP
+// Body: { code, targetUserId? }
+router.post('/verify-email-change', async (req, res, next) => {
+  try {
+    const { code, targetUserId } = req.body;
+    if (!code) return res.status(400).json({ error: 'code required' });
+
+    let targetId = req.user.id;
+    if (targetUserId && targetUserId !== req.user.id) {
+      const self = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
+      if (self.rows[0]?.email !== SUPER_ADMIN_EMAIL) {
+        return res.status(403).json({ error: 'Only the super admin can verify other users\' email change.' });
+      }
+      targetId = targetUserId;
+    }
+
+    const result = await query(
+      'SELECT pending_email, pending_email_code, pending_email_expires_at FROM users WHERE id = $1',
+      [targetId]
+    );
+    const u = result.rows[0];
+    if (!u?.pending_email) return res.status(400).json({ error: 'No pending email change found.' });
+    if (u.pending_email_code !== code) return res.status(400).json({ error: 'Invalid verification code.' });
+    if (new Date() > new Date(u.pending_email_expires_at)) return res.status(400).json({ error: 'Code expired. Please request a new one.' });
+
+    await query(
+      'UPDATE users SET email=$1, is_email_verified=true, pending_email=NULL, pending_email_code=NULL, pending_email_expires_at=NULL WHERE id=$2',
+      [u.pending_email, targetId]
+    );
+
+    res.json({ message: 'Email updated successfully.', email: u.pending_email });
   } catch (err) { next(err); }
 });
 

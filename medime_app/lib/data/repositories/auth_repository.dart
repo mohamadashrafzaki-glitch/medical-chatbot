@@ -86,6 +86,20 @@ class UserRepository {
         data: {'currentPassword': current, 'newPassword': newPw});
   }
 
+  Future<void> requestEmailChange(String newEmail, {String? targetUserId}) async {
+    await _api.patch('/users/email', data: {
+      'newEmail': newEmail,
+      if (targetUserId != null) 'targetUserId': targetUserId,
+    });
+  }
+
+  Future<void> verifyEmailChange(String code, {String? targetUserId}) async {
+    await _api.post('/users/verify-email-change', data: {
+      'code': code,
+      if (targetUserId != null) 'targetUserId': targetUserId,
+    });
+  }
+
   Future<List> getAppointments({String? status}) async {
     final r = await _api.get('/appointments', queryParams: {
       if (status != null) 'status': status,

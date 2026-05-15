@@ -21,7 +21,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   // Editable controllers
   late final TextEditingController _firstC, _lastC, _phoneC, _cityC, _countryC,
-      _chronicC, _operationsC, _transplantsC, _currentPwC, _newPwC, _confirmPwC;
+      _chronicC, _operationsC, _transplantsC, _currentPwC, _newPwC, _confirmPwC,
+      _emailC;
   String? _gender, _blood, _marital;
   bool _organDonor = false;
   DateTime? _dob;
@@ -34,14 +35,14 @@ class _ProfilePageState extends State<ProfilePage> {
     _countryC = TextEditingController(); _chronicC = TextEditingController();
     _operationsC = TextEditingController(); _transplantsC = TextEditingController();
     _currentPwC = TextEditingController(); _newPwC = TextEditingController();
-    _confirmPwC = TextEditingController();
+    _confirmPwC = TextEditingController(); _emailC = TextEditingController();
     _load();
   }
 
   @override
   void dispose() {
     for (final c in [_firstC,_lastC,_phoneC,_cityC,_countryC,
-        _chronicC,_operationsC,_transplantsC,_currentPwC,_newPwC,_confirmPwC]) {
+        _chronicC,_operationsC,_transplantsC,_currentPwC,_newPwC,_confirmPwC,_emailC]) {
       c.dispose();
     }
     super.dispose();
@@ -59,6 +60,7 @@ class _ProfilePageState extends State<ProfilePage> {
   void _populateControllers() {
     _firstC.text   = _p['first_name'] ?? '';
     _lastC.text    = _p['last_name']  ?? '';
+    _emailC.text   = _p['email']      ?? '';
     _phoneC.text   = _p['phone']      ?? '';
     _cityC.text    = _p['city']       ?? '';
     _countryC.text = _p['country']    ?? '';
@@ -80,6 +82,16 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
+      // Handle email change separately (requires OTP)
+      final newEmail = _emailC.text.trim();
+      final currentEmail = _p['email'] ?? '';
+      if (newEmail.isNotEmpty && newEmail != currentEmail) {
+        await _repo.requestEmailChange(newEmail);
+        setState(() => _saving = false);
+        if (mounted) await _showEmailOtpDialog(newEmail);
+        return;
+      }
+
       await _repo.updateProfile({
         'firstName': _firstC.text.trim(),
         'lastName':  _lastC.text.trim(),
@@ -104,6 +116,58 @@ class _ProfilePageState extends State<ProfilePage> {
         SnackBar(content: Text(friendlyError(e)), backgroundColor: AppColors.error));
     }
     setState(() => _saving = false);
+  }
+
+  Future<void> _showEmailOtpDialog(String newEmail) async {
+    final otpC = TextEditingController();
+    String? dialogError;
+    bool verifying = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => AlertDialog(
+          title: const Text('Verify New Email'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('A 6-digit code was sent to $newEmail',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            const SizedBox(height: 16),
+            TextField(
+              controller: otpC,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              decoration: InputDecoration(labelText: 'Verification Code', errorText: dialogError),
+            ),
+          ]),
+          actions: [
+            TextButton(
+              onPressed: () { otpC.dispose(); Navigator.pop(ctx); },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: verifying ? null : () async {
+                setS(() { verifying = true; dialogError = null; });
+                try {
+                  await _repo.verifyEmailChange(otpC.text.trim());
+                  otpC.dispose();
+                  if (ctx.mounted) Navigator.pop(ctx);
+                  await _load();
+                  setState(() => _editing = false);
+                  if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Email updated!'), backgroundColor: Colors.green));
+                } catch (e) {
+                  setS(() { verifying = false; dialogError = friendlyError(e); });
+                }
+              },
+              child: verifying
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Text('Confirm'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _changePassword() async {
@@ -207,6 +271,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: _editing ? [
               _EditRow('First Name', _firstC, Icons.badge_outlined),
               _EditRow('Last Name',  _lastC,  Icons.badge_outlined),
+              _EditRow('Email',      _emailC, Icons.email_outlined, type: TextInputType.emailAddress),
               _EditRow('Phone',      _phoneC, Icons.phone_outlined, type: TextInputType.phone),
               _DropdownRow('Gender', _gender, ['Male','Female','Other'], Icons.wc,
                 onChanged: (v) => setState(() => _gender = v)),
@@ -218,6 +283,7 @@ class _ProfilePageState extends State<ProfilePage> {
               _EditRow('Country', _countryC, Icons.public),
             ] : [
               _InfoRow('Full Name',      name.isEmpty ? '—' : name),
+              _InfoRow('Email',          _p['email']   ?? '—'),
               _InfoRow('Phone',          _p['phone']   ?? '—'),
               _InfoRow('Gender',         _cap(_p['gender'])),
               _InfoRow('Marital Status', _cap(_p['marital_status'])),
