@@ -13,7 +13,7 @@ const authenticate = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     const result = await query(
-      'SELECT u.id, u.email, u.role, u.is_active, u.preferred_language FROM users u WHERE u.id = $1',
+      'SELECT u.id, u.email, u.role, u.roles, u.is_active, u.preferred_language FROM users u WHERE u.id = $1',
       [decoded.userId]
     );
 
@@ -37,7 +37,11 @@ const authorize = (...allowedRoles) => {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    if (!allowedRoles.includes(req.user.role)) {
+    const userRoles = Array.isArray(req.user.roles) && req.user.roles.length
+      ? req.user.roles
+      : [req.user.role];
+    const hasRole = allowedRoles.some(r => userRoles.includes(r));
+    if (!hasRole) {
       return res.status(403).json({ error: 'Insufficient permissions' });
     }
     next();

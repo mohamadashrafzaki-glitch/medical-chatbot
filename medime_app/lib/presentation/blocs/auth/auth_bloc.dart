@@ -107,9 +107,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           'firstName': user['first_name'] ?? user['firstName'],
           'lastName': user['last_name'] ?? user['lastName'],
         };
-        if (normalized['role'] != 'patient') {
+        final roles = List<String>.from(normalized['roles'] as List? ?? [normalized['role']]);
+        if (!roles.contains('patient')) {
           await _storage.deleteAll();
           emit(Unauthenticated());
+        } else if (normalized['is_email_verified'] == false) {
+          await _storage.deleteAll();
+          emit(EmailVerificationRequired(normalized['email'] as String? ?? ''));
         } else {
           emit(Authenticated(normalized));
         }

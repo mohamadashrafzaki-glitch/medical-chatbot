@@ -21,7 +21,7 @@ class AuthRepository {
   Future<void> forgotPassword(String email) async {
     await _api.post('/auth/forgot-password', data: {
       'email': email,
-      'portalUrl': 'https://admin.medime.dev',
+      'portalUrl': 'https://medime.dev',
     });
   }
 
