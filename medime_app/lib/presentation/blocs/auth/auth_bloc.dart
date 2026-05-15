@@ -143,7 +143,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         return;
       }
       final user = result['user'] as Map<String, dynamic>;
-      if (user['role'] != 'patient') {
+      final roles = List<String>.from(user['roles'] as List? ?? [user['role']]);
+      if (!roles.contains('patient')) {
         emit(AuthError('This app is for patients only. Healthcare providers should use the MediMe provider portal at medime.dev.'));
         return;
       }

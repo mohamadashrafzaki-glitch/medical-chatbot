@@ -14,7 +14,8 @@ router.get('/check-email', async (req, res, next) => {
   try {
     const { email } = req.query;
     if (!email) return res.status(400).json({ error: 'email required' });
-    const { rows } = await query('SELECT 1 FROM users WHERE LOWER(email) = LOWER($1)', [email]);
+    const trimmed = email.trim();
+    const { rows } = await query('SELECT 1 FROM users WHERE LOWER(TRIM(email)) = LOWER($1)', [trimmed]);
     res.json({ available: rows.length === 0 });
   } catch (err) { next(err); }
 });
@@ -202,12 +203,12 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
     const { email, password } = req.body;
 
     const result = await query(
-      `SELECT u.id, u.email, u.password_hash, u.role, u.is_active, u.failed_login_attempts, u.locked_until,
+      `SELECT u.id, u.email, u.password_hash, u.role, u.roles, u.is_active, u.failed_login_attempts, u.locked_until,
               u.is_email_verified, u.mfa_enabled, u.mfa_preference,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
-       WHERE u.email = $1`,
-      [email]
+       WHERE LOWER(u.email) = LOWER($1)`,
+      [email.trim()]
     );
 
     if (result.rows.length === 0) {
@@ -258,8 +259,9 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
     const refreshToken = generateRefreshToken(user.id);
     await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
 
+    const roles = Array.isArray(user.roles) && user.roles.length ? user.roles : [user.role];
     res.json({
-      user: { id: user.id, email: user.email, role: user.role, firstName: user.first_name, lastName: user.last_name },
+      user: { id: user.id, email: user.email, role: user.role, roles, firstName: user.first_name, lastName: user.last_name },
       accessToken,
       refreshToken
     });
@@ -315,7 +317,7 @@ router.post('/verify-email', async (req, res, next) => {
     if (!email || !code) return res.status(400).json({ error: 'Email and code required' });
 
     const result = await query(
-      `SELECT id, role, email_verification_code, email_verification_expires_at, is_email_verified
+      `SELECT id, role, roles, email_verification_code, email_verification_expires_at, is_email_verified
        FROM users WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
@@ -344,8 +346,9 @@ router.post('/verify-email', async (req, res, next) => {
     const profileResult = await query('SELECT first_name, last_name FROM user_profiles WHERE user_id = $1', [user.id]);
     const profile = profileResult.rows[0] || {};
 
+    const verRoles = Array.isArray(user.roles) && user.roles.length ? user.roles : [user.role];
     res.json({
-      user: { id: user.id, email, role: user.role, firstName: profile.first_name, lastName: profile.last_name },
+      user: { id: user.id, email, role: user.role, roles: verRoles, firstName: profile.first_name, lastName: profile.last_name },
       accessToken,
       refreshToken,
     });
@@ -400,7 +403,7 @@ router.post('/mfa/verify', async (req, res, next) => {
     }
 
     const result = await query(
-      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled,
+      `SELECT u.id, u.email, u.role, u.roles, u.mfa_secret_encrypted, u.mfa_enabled,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
@@ -421,8 +424,9 @@ router.post('/mfa/verify', async (req, res, next) => {
     const refreshToken = generateRefreshToken(user.id);
     await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
 
+    const mfaRoles = Array.isArray(user.roles) && user.roles.length ? user.roles : [user.role];
     res.json({
-      user: { id: user.id, email: user.email, role: user.role, firstName: user.first_name, lastName: user.last_name },
+      user: { id: user.id, email: user.email, role: user.role, roles: mfaRoles, firstName: user.first_name, lastName: user.last_name },
       accessToken,
       refreshToken,
     });
