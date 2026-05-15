@@ -19,6 +19,7 @@
       <a href="#" data-tab="subscriptions">💳 Subscriptions</a>
       <a href="#" data-tab="licenses">🔐 License Verification</a>
       <a href="#" data-tab="audit">📋 Audit Logs</a>
+      <a href="#" data-tab="lab-orders">🧪 Lab Orders</a>
       <a href="#" data-tab="settings">⚙️ Settings</a>
       <a href="#" onclick="api.logout()">🚪 Sign Out</a>
     </nav>
@@ -67,6 +68,23 @@
       <div class="card"><div class="table-wrap"><table><thead><tr><th>Time</th><th>User</th><th>Action</th><th>Resource</th><th>IP</th></tr></thead><tbody id="audit-tbody"></tbody></table></div></div>
     </section>
 
+    <!-- Lab Orders -->
+    <section id="tab-lab-orders" style="display:none">
+      <div class="card-header" style="margin-bottom:16px"><h2>Lab Orders</h2>
+        <select id="lab-order-status-filter" style="padding:8px;border:1px solid var(--border);border-radius:8px" onchange="loadLabOrders()">
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="processing">Processing</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Order #</th><th>Patient</th><th>Lab</th><th>Doctor</th><th>Tests</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="lab-orders-tbody"></tbody>
+      </table></div></div>
+    </section>
+
     <!-- Settings -->
     <section id="tab-settings" style="display:none">
       <h2 style="margin-bottom:20px">System Settings</h2>
@@ -91,6 +109,7 @@
       if (a.dataset.tab === 'users') loadUsers();
       if (a.dataset.tab === 'subscriptions') loadSubscriptions();
       if (a.dataset.tab === 'audit') loadAuditLogs();
+      if (a.dataset.tab === 'lab-orders') loadLabOrders();
     });
   });
 
@@ -175,6 +194,42 @@
         </tr>
       `).join('');
     } catch (e) { console.error(e); }
+  }
+
+  async function loadLabOrders() {
+    const status = document.getElementById('lab-order-status-filter')?.value || '';
+    try {
+      const data = await api.get(`/admin/lab-orders${status ? '?status=' + status : ''}`);
+      const tbody = document.getElementById('lab-orders-tbody');
+      tbody.innerHTML = data.length === 0
+        ? '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-secondary)">No lab orders found.</td></tr>'
+        : data.map(o => `<tr>
+            <td><strong>${o.order_number}</strong></td>
+            <td>${o.patient_first || ''} ${o.patient_last || ''}</td>
+            <td>${o.lab_name || '-'}</td>
+            <td>${o.doctor_first ? o.doctor_first + ' ' + o.doctor_last : '-'}</td>
+            <td>${(o.items || []).map(i => i.test_name).join(', ') || '-'}</td>
+            <td><span class="badge badge-${o.status === 'completed' ? 'success' : o.status === 'cancelled' ? 'error' : 'pending'}">${o.status}</span></td>
+            <td>
+              <select onchange="updateLabOrderStatus('${o.id}', this.value)" style="padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px">
+                <option value="">Change…</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </td>
+          </tr>`).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  async function updateLabOrderStatus(id, status) {
+    if (!status) return;
+    try {
+      await api.put(`/admin/lab-orders/${id}/status`, { status });
+      showToast('Status updated');
+      loadLabOrders();
+    } catch (e) { showToast(e.message, 'error'); }
   }
 
   loadAnalytics();
