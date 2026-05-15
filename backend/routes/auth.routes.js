@@ -26,6 +26,13 @@ router.get('/check-email', async (req, res, next) => {
 // POST /api/auth/register
 router.post('/register', authRateLimiter, validate(schemas.register), async (req, res, next) => {
   try {
+    const PROVIDER_ROLES = ['doctor', 'hospital', 'pharmacy', 'lab'];
+    if (PROVIDER_ROLES.includes(req.body.role)) {
+      return res.status(403).json({
+        error: 'Provider self-registration is not available. Contact sales@medime.dev to set up your account.'
+      });
+    }
+
     const { email, password, role, firstName, lastName, phone, language,
             specialization, licenseNumber, hospitalName, pharmacyName, labName,
             availableServices,
