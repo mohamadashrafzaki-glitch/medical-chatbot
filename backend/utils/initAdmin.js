@@ -2,7 +2,7 @@ const { pool } = require('../config/database');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
 
-const SUPER_ADMIN_EMAIL = 'moussa03mohamed@gmail.com';
+const SUPER_ADMIN_EMAIL = 'mohamed.ahmedmoussa@medime.dev';
 
 async function initAdmin() {
   // Prefer env var for backward compat; fall back to hardcoded email

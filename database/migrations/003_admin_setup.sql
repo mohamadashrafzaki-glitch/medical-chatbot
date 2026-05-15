@@ -4,7 +4,7 @@
 
 INSERT INTO users (email, password_hash, role, preferred_language, is_active, is_email_verified)
 VALUES (
-  'moussa03mohamed@gmail.com',
+  'mohamed.ahmedmoussa@medime.dev',
   '$2a$12$2imBRRiKZ9cRJXC3i0ik2OSnA39iQMBGF6sWyb1H0gJ.BmSpttnuu',
   'admin',
   'en',
@@ -19,5 +19,5 @@ ON CONFLICT (email) DO UPDATE
 -- Ensure profile exists
 INSERT INTO user_profiles (user_id, first_name, last_name, phone, city, country)
 SELECT id, 'Moussa', 'Mohamed', NULL, NULL, NULL
-FROM users WHERE email = 'moussa03mohamed@gmail.com'
+FROM users WHERE email = 'mohamed.ahmedmoussa@medime.dev'
 ON CONFLICT (user_id) DO NOTHING;
