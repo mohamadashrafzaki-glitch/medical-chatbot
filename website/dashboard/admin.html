@@ -110,6 +110,7 @@
       if (a.dataset.tab === 'subscriptions') loadSubscriptions();
       if (a.dataset.tab === 'audit') loadAuditLogs();
       if (a.dataset.tab === 'lab-orders') loadLabOrders();
+      if (a.dataset.tab === 'licenses') loadLicenses();
     });
   });
 
@@ -194,6 +195,44 @@
         </tr>
       `).join('');
     } catch (e) { console.error(e); }
+  }
+
+  async function loadLicenses() {
+    const roles = ['doctor', 'hospital', 'pharmacy', 'lab'];
+    const entityTypeMap = { doctor: 'doctor', hospital: 'hospital', pharmacy: 'pharmacy', lab: 'lab' };
+    try {
+      const all = await Promise.all(roles.map(r => api.get(`/admin/users?role=${r}`).then(d => d.users || [])));
+      const providers = all.flat().filter(u => u.verification_status && u.verification_status !== 'verified');
+      const el = document.getElementById('license-list');
+      if (providers.length === 0) {
+        el.innerHTML = '<p style="padding:16px;color:var(--text-secondary)">No pending license verifications.</p>';
+        return;
+      }
+      el.innerHTML = `<div class="table-wrap"><table>
+        <thead><tr><th>Entity</th><th>Role</th><th>Email</th><th>License #</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          ${providers.map(u => `<tr>
+            <td><strong>${u.entity_name || u.first_name + ' ' + u.last_name}</strong></td>
+            <td><span class="badge badge-info">${u.role}</span></td>
+            <td>${u.email}</td>
+            <td>${u.license_number || '-'}</td>
+            <td><span class="badge badge-${u.verification_status === 'rejected' ? 'error' : 'pending'}">${u.verification_status}</span></td>
+            <td style="display:flex;gap:8px">
+              <button class="btn btn-sm btn-primary" onclick="verifyLicense('${u.id}','${entityTypeMap[u.role]}','verified')">Approve</button>
+              <button class="btn btn-sm btn-outline" onclick="verifyLicense('${u.id}','${entityTypeMap[u.role]}','rejected')">Reject</button>
+            </td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+    } catch (e) { console.error(e); }
+  }
+
+  async function verifyLicense(userId, entityType, status) {
+    try {
+      await api.put(`/admin/verify-license/${userId}`, { status, entityType });
+      showToast(`License ${status}`);
+      loadLicenses();
+    } catch (e) { showToast(e.message, 'error'); }
   }
 
   async function loadLabOrders() {
