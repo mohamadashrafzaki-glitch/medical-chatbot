@@ -213,5 +213,5 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   Future<AppLocalizations> load(Locale locale) async => AppLocalizations(locale);
 
   @override
-  bool shouldReload(covariant LocalizationsDelegate old) => false;
+  bool shouldReload(covariant LocalizationsDelegate old) => true;
 }

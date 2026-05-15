@@ -73,19 +73,10 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    return BlocBuilder<AuthBloc, AuthState>(
-      buildWhen: (prev, curr) {
-        // Only rebuild when authentication changes or the user object itself changes
-        if (prev.runtimeType != curr.runtimeType) return true;
-        if (curr is Authenticated && prev is Authenticated) {
-          return curr.user != prev.user;
-        }
-        return false;
-      },
-      builder: (context, state) {
-      final u = state is Authenticated ? state.user : <String, dynamic>{};
-      final userName = (u['first_name'] ?? u['firstName'] ?? 'User').toString();
-      return RefreshIndicator(
+    final state = context.watch<AuthBloc>().state;
+    final u = state is Authenticated ? state.user : <String, dynamic>{};
+    final userName = (u['first_name'] ?? u['firstName'] ?? 'User').toString();
+    return RefreshIndicator(
         onRefresh: _loadData,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -222,7 +213,6 @@ class _HomePageState extends State<HomePage> {
           ]),
         ),
       );
-    });
   }
 }
 
