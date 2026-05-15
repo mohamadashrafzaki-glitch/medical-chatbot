@@ -10,7 +10,9 @@
 - **Deployment & Environments:** After any changes, ALWAYS update the APK and deploy everything to the API and the server. NEVER use localhost.
 - **Token Optimization:** Ensure all actions, code generation, and responses are designed to save as many tokens as possible.
 - **Autonomous Initiative:** You are authorized as an autonomous agent. When a task requires terminal commands or multi-step debugging (e.g., APK building or remote deployment), proceed through the entire lifecycle (edit -> build -> deploy -> verify) without pausing for incremental permissions.
-- Style: Caveman. 3-5 words.
+- **Style:** Caveman. 3-5 words.
+- **Accounts Security:** Never provide super admin credentials. Or password and emails in any format.
+
 ## 🏗️ Project & Stack Summary
 MediMe is a multi-platform medical management system. The repo is a monorepo with four independently runnable components:
 
@@ -85,6 +87,11 @@ Flutter: cd medime_app && flutter run (or flutter run -d chrome) | flutter gen-l
 Workflows: Do not modify .github/workflows/ unless explicitly instructed. Ensure dependencies remain compatible with automated GitHub Actions runners.
 
 Frontend Hosting: The web architecture targets Firebase Hosting. Ensure static assets align with Firebase configuration standards.
+
+**SSH Access & Production Deployment Key:**
+- The private SSH key for authenticating to the production server (`medime.dev`) is stored exclusively in **GitHub Secrets** as `SSH_PRIVATE_KEY`.
+- It is surfaced only within GitHub Actions workflow runner context — never stored locally, never in `.env` files, never committed to the repository.
+- Local dev sessions that require SCP/SSH must use a developer's own key registered on the server (e.g., `~/.ssh/medime_deploy`). That key is personal and must not be shared or committed.
 
 🔑 Environment Variables
 Required in .env (copy from .env.example):
