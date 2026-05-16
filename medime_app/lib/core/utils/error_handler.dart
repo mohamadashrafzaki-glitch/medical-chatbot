@@ -1,5 +1,16 @@
 import 'package:dio/dio.dart';
 
+/// Formats a PostgreSQL TIME string "HH:MM:SS" → "10:00 AM"
+String formatTime(String? t) {
+  if (t == null || t.isEmpty) return '';
+  final parts = t.split(':');
+  if (parts.length < 2) return t;
+  final h = int.tryParse(parts[0]) ?? 0;
+  final m = int.tryParse(parts[1]) ?? 0;
+  final ampm = h >= 12 ? 'PM' : 'AM';
+  return '${(h % 12 == 0 ? 12 : h % 12)}:${m.toString().padLeft(2, '0')} $ampm';
+}
+
 /// Converts any exception into a short, user-friendly message.
 /// Never leaks raw Dio internals or stack traces.
 String friendlyError(dynamic e, {String fallback = 'Something went wrong. Please try again.'}) {

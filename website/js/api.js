@@ -5,6 +5,8 @@ class ApiClient {
     this.token = localStorage.getItem('access_token');
     this.refreshToken = localStorage.getItem('refresh_token');
     this._refreshPromise = null;
+    this._cache = new Map();          // path → { data, ts }
+    this._ttl   = 60_000;            // 60 s TTL for GET responses
   }
 
   async request(method, path, data = null) {
@@ -56,10 +58,27 @@ class ApiClient {
     return res.json();
   }
 
-  get(path) { return this.request('GET', path); }
-  post(path, data) { return this.request('POST', path, data); }
-  put(path, data) { return this.request('PUT', path, data); }
-  del(path) { return this.request('DELETE', path); }
+  get(path, { bust = false } = {}) {
+    if (!bust) {
+      const hit = this._cache.get(path);
+      if (hit && Date.now() - hit.ts < this._ttl) return Promise.resolve(hit.data);
+    }
+    return this.request('GET', path).then(data => {
+      if (data !== null && data !== undefined) this._cache.set(path, { data, ts: Date.now() });
+      return data;
+    });
+  }
+
+  // Selective cache bust: clear any cached path that starts with prefix,
+  // or clear everything when prefix is omitted.
+  _bust(prefix) {
+    if (prefix) { for (const k of this._cache.keys()) if (k.startsWith(prefix)) this._cache.delete(k); }
+    else this._cache.clear();
+  }
+
+  post(path, data) { this._bust(); return this.request('POST', path, data); }
+  put(path, data)  { this._bust(); return this.request('PUT',  path, data); }
+  del(path)        { this._bust(); return this.request('DELETE', path); }
 
   async login(email, password) {
     const data = await this.post('/auth/login', { email, password });
@@ -116,4 +135,12 @@ function showToast(message, type = 'success') {
 function formatDate(d) {
   if (!d) return '—';
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// Format time — accepts "HH:MM:SS" or "HH:MM"
+function formatTime(t) {
+  if (!t) return '—';
+  const [h, m] = t.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  return `${((h % 12) || 12)}:${String(m).padStart(2, '0')} ${ampm}`;
 }

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -84,39 +85,51 @@ class _HomePageState extends State<HomePage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // ── Header ──
             Row(children: [
-              GestureDetector(
-                onTap: () => context.go('/profile'),
-                child: CircleAvatar(radius: 22, backgroundColor: AppColors.success,
-                  child: Text(userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700))),
+              Tooltip(
+                message: 'My profile',
+                child: InkWell(
+                  onTap: () => context.go('/profile'),
+                  borderRadius: BorderRadius.circular(24),
+                  child: CircleAvatar(radius: 22, backgroundColor: AppColors.success,
+                    child: Text(userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700))),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l.t('welcomeBack'), style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                 Text(userName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               ])),
-              GestureDetector(
-                onTap: () => context.go('/notifications'),
-                child: Stack(children: [
-                  Container(padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: AppColors.background, shape: BoxShape.circle),
-                    child: const Icon(Icons.notifications_outlined, size: 22)),
-                  if (_unreadCount > 0)
-                    Positioned(right: 6, top: 6, child: Container(width: 8, height: 8,
-                      decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle))),
-                ]),
+              Tooltip(
+                message: 'Notifications',
+                child: InkWell(
+                  onTap: () => context.go('/notifications'),
+                  borderRadius: BorderRadius.circular(24),
+                  child: Stack(children: [
+                    Container(padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(color: AppColors.navyBorder, shape: BoxShape.circle),
+                      child: const Icon(Icons.notifications_outlined, size: 22)),
+                    if (_unreadCount > 0)
+                      Positioned(right: 6, top: 6, child: Container(width: 8, height: 8,
+                        decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle))),
+                  ]),
+                ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => context.read<LocaleBloc>().toggleLocale(),
-                child: Container(padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(color: AppColors.background, shape: BoxShape.circle),
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.language, size: 18),
-                    const SizedBox(width: 2),
-                    Text(Localizations.localeOf(context).languageCode == 'en' ? 'AR' : 'EN',
-                      style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
-                  ]),
+              Tooltip(
+                message: Localizations.localeOf(context).languageCode == 'en' ? 'Switch to Arabic' : 'Switch to English',
+                child: InkWell(
+                  onTap: () => context.read<LocaleBloc>().toggleLocale(),
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: AppColors.navyBorder, shape: BoxShape.circle),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.language, size: 18),
+                      const SizedBox(width: 2),
+                      Text(Localizations.localeOf(context).languageCode == 'en' ? 'AR' : 'EN',
+                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
                 ),
               ),
             ]),
@@ -130,21 +143,27 @@ class _HomePageState extends State<HomePage> {
                 Text(l.t('latestAlert'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ]),
               const SizedBox(height: 8),
-              GestureDetector(
-                onTap: () => context.go('/medications'),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(color: const Color(0xFFFEE2E2), borderRadius: BorderRadius.circular(16)),
-                  child: Row(children: [
-                    Icon(Icons.warning_amber_rounded, color: AppColors.error),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Low stock: ${_lowStockMed!['name'] ?? 'Medication'}',
-                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-                      Text('Tap to manage refill.',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                    ])),
-                  ]),
+              Material(
+                color: AppColors.schedRed,
+                borderRadius: BorderRadius.circular(16),
+                child: InkWell(
+                  onTap: () => context.go('/medications'),
+                  borderRadius: BorderRadius.circular(16),
+                  splashColor: AppColors.error.withValues(alpha: 0.12),
+                  child: Ink(
+                    decoration: BoxDecoration(color: AppColors.schedRed, borderRadius: BorderRadius.circular(16)),
+                    padding: const EdgeInsets.all(16),
+                    child: Row(children: [
+                      Icon(Icons.warning_amber_rounded, color: AppColors.error),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('Low stock: ${_lowStockMed!['name'] ?? 'Medication'}',
+                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                        Text('Tap to manage refill.',
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                      ])),
+                    ]),
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -153,13 +172,13 @@ class _HomePageState extends State<HomePage> {
             // ── Next Appointment ──
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.divider)),
+              decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.border)),
               child: _loading
                 ? const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2)))
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Icon(Icons.medical_services_outlined, color: AppColors.secondary, size: 20),
+                      Icon(Icons.medical_services_outlined, color: AppColors.accent, size: 20),
                       const SizedBox(width: 8),
                       Text(l.t('nextAppointment'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ]),
@@ -169,7 +188,7 @@ class _HomePageState extends State<HomePage> {
                         '${_nextAppointment!['doctor_first'] ?? ''} ${_nextAppointment!['doctor_last'] ?? 'Doctor'}'.trim(),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                       Text(
-                        '${_nextAppointment!['appointment_date'] ?? ''} ${_nextAppointment!['appointment_time'] ?? ''}'.trim(),
+                        '${_nextAppointment!['appointment_date'] ?? ''} ${formatTime(_nextAppointment!['start_time'])}'.trim(),
                         style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
                     ] else
                       Text('No upcoming appointments',
@@ -178,7 +197,7 @@ class _HomePageState extends State<HomePage> {
                     SizedBox(width: double.infinity, child: OutlinedButton(
                       onPressed: () => context.go('/schedule'),
                       style: OutlinedButton.styleFrom(foregroundColor: AppColors.primary,
-                        side: BorderSide(color: AppColors.primary.withOpacity(0.3))),
+                        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.3))),
                       child: Text(l.t('viewFullSchedule')),
                     )),
                   ]),
@@ -226,21 +245,31 @@ class _ActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: color.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))]),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Icon(icon, color: Colors.white.withOpacity(0.9), size: 24),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-            const SizedBox(height: 2),
-            Text(desc, style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 10),
-              maxLines: 2, overflow: TextOverflow.ellipsis),
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        splashColor: Colors.white.withValues(alpha: 0.18),
+        highlightColor: Colors.white.withValues(alpha: 0.08),
+        child: Ink(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))],
+          ),
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            Icon(icon, color: Colors.white.withValues(alpha: 0.9), size: 24),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(label, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(desc, style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 10),
+                maxLines: 2, overflow: TextOverflow.ellipsis),
+            ]),
           ]),
-        ]),
+        ),
       ),
     );
   }

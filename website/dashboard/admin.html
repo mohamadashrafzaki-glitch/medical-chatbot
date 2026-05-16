@@ -19,18 +19,25 @@
   <!-- ── Sidebar ── -->
   <aside class="w-64 bg-slate-900 flex flex-col fixed h-full z-20">
     <div class="px-6 py-5 border-b border-slate-700/60">
-      <div class="text-white font-bold text-xl tracking-tight">🏥 MediMe</div>
-      <span class="mt-2 inline-block text-xs font-semibold bg-indigo-600 text-white px-3 py-0.5 rounded-full">ADMIN</span>
+      <div class="flex items-center gap-2 text-white font-bold text-xl tracking-tight" style="letter-spacing:-.03em">
+        <svg width="22" height="18" viewBox="0 0 90 72" fill="none" aria-hidden="true">
+          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Medi<span style="color:#2dd4bf">Me</span>
+      </div>
+      <span class="mt-2 inline-block text-xs font-semibold text-white px-3 py-0.5 rounded" style="background:#0d9488;letter-spacing:.08em">ADMIN</span>
     </div>
 
     <nav class="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="overview"><span>📊</span> Overview</a>
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="users"><span>👥</span> Users</a>
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="subscriptions"><span>💳</span> Subscriptions</a>
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="licenses"><span>🔐</span> License Verification</a>
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="lab-orders"><span>🧪</span> Lab Orders</a>
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="audit"><span>📋</span> Audit Logs</a>
-      <a href="#" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="settings"><span>⚙️</span> Settings</a>
+      <a href="#" title="Platform overview and analytics" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="overview"><span>📊</span> Overview</a>
+      <a href="#" title="Manage all user accounts" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="users"><span>👥</span> Users</a>
+      <a href="#" title="Manage provider subscriptions" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="subscriptions"><span>💳</span> Subscriptions</a>
+      <a href="#" title="Verify provider licenses" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="licenses"><span>🔐</span> License Verification</a>
+      <a href="#" title="Review all appointments" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="appointments"><span>📅</span> Appointments</a>
+      <a href="#" title="Manage lab order lifecycle" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="lab-orders"><span>🧪</span> Lab Orders</a>
+      <a href="#" title="View security audit trail" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="audit"><span>📋</span> Audit Logs</a>
+      <a href="#" title="System configuration" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="settings"><span>⚙️</span> Settings</a>
     </nav>
 
     <div class="px-3 py-4 border-t border-slate-700/60">
@@ -48,7 +55,7 @@
       <h1 id="page-title" class="text-lg font-semibold text-slate-800">Platform Overview</h1>
       <div class="flex items-center gap-3">
         <span class="text-sm text-slate-400">Admin Portal</span>
-        <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center text-white text-sm font-bold">A</div>
+        <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:#0d9488" title="Admin account">A</div>
       </div>
     </header>
 
@@ -87,9 +94,9 @@
           <h2 class="text-lg font-semibold">User Management</h2>
           <div class="flex gap-3">
             <input type="text" id="user-search" placeholder="Search users…"
-              class="px-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition">
+              class="px-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition">
             <select id="user-role-filter"
-              class="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+              class="px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer">
               <option value="">All Roles</option>
               <option value="patient">Patient</option>
               <option value="doctor">Doctor</option>
@@ -98,7 +105,7 @@
               <option value="lab">Lab</option>
             </select>
             <button onclick="loadUsers()"
-              class="px-4 py-2 text-sm bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors duration-150 cursor-pointer">
+              class="px-4 py-2 text-sm bg-teal-600 hover:bg-teal-700 text-white font-medium rounded-lg transition-colors duration-150 cursor-pointer">
               Filter
             </button>
           </div>
@@ -145,6 +152,72 @@
         <h2 class="text-lg font-semibold mb-6">License Verification</h2>
         <div id="license-list" class="bg-white rounded-xl shadow-sm p-6 text-sm text-slate-500">Loading…</div>
       </section>
+
+      <!-- ── Appointments ── -->
+      <section id="tab-appointments" class="hidden">
+        <h2 class="text-lg font-semibold mb-6">Appointments</h2>
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead><tr class="border-b border-slate-100 bg-slate-50">
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Patient</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Doctor</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Date</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Time</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Type</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Fee</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
+                <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+              </tr></thead>
+              <tbody id="appts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Appointment Edit Modal ── -->
+      <div id="appt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center" style="background:rgba(0,0,0,.35)">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+          <h3 class="text-base font-semibold text-slate-800 mb-5">Edit Appointment</h3>
+          <input type="hidden" id="modal-appt-id">
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Date</label>
+              <input id="modal-date" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Time</label>
+              <input id="modal-time" type="time" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Type</label>
+              <select id="modal-type" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="Consultation">Consultation</option>
+                <option value="Follow-up">Follow-up</option>
+                <option value="Emergency">Emergency</option>
+                <option value="Check-up">Check-up</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Status</label>
+              <select id="modal-status" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="pending">Pending</option>
+                <option value="confirmed">Confirmed</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-500 mb-1">Notes</label>
+              <textarea id="modal-notes" rows="2" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"></textarea>
+            </div>
+          </div>
+          <div class="flex gap-3 mt-6">
+            <button onclick="saveAppt()" class="flex-1 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition-colors duration-150">Save</button>
+            <button onclick="document.getElementById('appt-modal').classList.add('hidden')" class="flex-1 px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors duration-150">Cancel</button>
+          </div>
+        </div>
+      </div>
 
       <!-- ── Lab Orders ── -->
       <section id="tab-lab-orders" class="hidden">
@@ -219,22 +292,24 @@
   const PAGE_TITLES = {
     overview: 'Platform Overview', users: 'User Management',
     subscriptions: 'Subscription Management', licenses: 'License Verification',
-    'lab-orders': 'Lab Orders', audit: 'Audit Logs', settings: 'System Settings'
+    appointments: 'Appointments', 'lab-orders': 'Lab Orders',
+    audit: 'Audit Logs', settings: 'System Settings'
   };
 
   function switchTab(tab) {
     document.querySelectorAll('.nav-link').forEach(l => {
-      l.classList.remove('bg-indigo-600', 'text-white');
+      l.classList.remove('bg-teal-700', 'text-white');
       l.classList.add('nav-inactive');
     });
     const active = document.querySelector(`.nav-link[data-tab="${tab}"]`);
-    if (active) { active.classList.add('bg-indigo-600', 'text-white'); active.classList.remove('nav-inactive'); }
+    if (active) { active.classList.add('bg-teal-700', 'text-white'); active.classList.remove('nav-inactive'); }
     document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
     document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
     document.getElementById('page-title').textContent = PAGE_TITLES[tab] || '';
     if (tab === 'users') loadUsers();
     if (tab === 'subscriptions') loadSubscriptions();
     if (tab === 'audit') loadAuditLogs();
+    if (tab === 'appointments') loadAdminAppointments();
     if (tab === 'lab-orders') loadLabOrders();
     if (tab === 'licenses') loadLicenses();
   }
@@ -302,7 +377,7 @@
           <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
             <td class="px-6 py-4 text-sm font-medium">${s.first_name || ''} ${s.last_name || ''}</td>
             <td class="px-6 py-4">${roleBadge(s.role)}</td>
-            <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${s.tier === 'premium' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${s.tier}</span></td>
+            <td class="px-6 py-4"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${s.tier === 'premium' ? 'bg-teal-50 text-teal-700' : 'bg-slate-100 text-slate-600'}">${s.tier}</span></td>
             <td class="px-6 py-4 text-sm">$${parseFloat(s.monthly_price || 0).toFixed(2)}<span class="text-slate-400">/mo</span></td>
             <td class="px-6 py-4">${s.is_active
               ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>'
@@ -310,7 +385,7 @@
             <td class="px-6 py-4">
               <button onclick="upgradeSub('${s.id}','${s.tier}')"
                 class="text-xs px-3 py-1.5 rounded-lg font-medium transition-colors duration-150 cursor-pointer ${s.tier === 'basic'
-                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white'
+                  ? 'bg-teal-600 hover:bg-teal-700 text-white'
                   : 'border border-slate-200 hover:bg-slate-100 text-slate-700'}">
                 ${s.tier === 'basic' ? 'Upgrade' : 'Downgrade'}
               </button>
@@ -388,7 +463,7 @@
     pending:         'bg-amber-50 text-amber-700',
     processing:      'bg-blue-50 text-blue-700',
     sample_collected:'bg-purple-50 text-purple-700',
-    results_ready:   'bg-indigo-50 text-indigo-700',
+    results_ready:   'bg-teal-50 text-teal-700',
     completed:       'bg-emerald-50 text-emerald-700',
     delivered:       'bg-emerald-50 text-emerald-700',
     cancelled:       'bg-red-50 text-red-700',
@@ -405,28 +480,45 @@
     loadLabOrders();
   }
 
+  function _labSkeleton() {
+    return Array.from({ length: 5 }, () => `
+      <tr class="sk-row border-b border-slate-50">
+        <td><span class="sk sk-text" style="width:80px"></span></td>
+        <td><span class="sk sk-text" style="width:110px"></span></td>
+        <td><span class="sk sk-text" style="width:90px"></span></td>
+        <td><span class="sk sk-text" style="width:100px"></span></td>
+        <td><span class="sk sk-text" style="width:140px"></span></td>
+        <td><span class="sk sk-text" style="width:70px"></span></td>
+        <td><span class="sk sk-text" style="width:80px"></span></td>
+      </tr>`).join('');
+  }
+
   async function loadLabOrders() {
     const q = currentLabStatus ? `?status=${currentLabStatus}` : '';
+    const tbody = document.getElementById('lab-orders-tbody');
+    tbody.innerHTML = _labSkeleton();
     try {
       const data = await api.get(`/admin/lab-orders${q}`);
-      const tbody = document.getElementById('lab-orders-tbody');
+      const patientName = o => [o.patient_first, o.patient_last].filter(Boolean).join(' ') || 'Unknown';
+      const doctorName  = o => o.doctor_first ? `Dr. ${o.doctor_first} ${o.doctor_last || ''}`.trim() : 'Unassigned';
+      const tests       = o => (o.items || []).map(i => i.test_name).filter(Boolean).join(', ') || 'None listed';
       tbody.innerHTML = data.length === 0
         ? '<tr><td colspan="7" class="px-6 py-12 text-center text-sm text-slate-400">No lab orders found.</td></tr>'
         : data.map(o => `
-          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-            <td class="px-6 py-4 font-mono text-sm font-semibold text-slate-700">${o.order_number}</td>
-            <td class="px-6 py-4 text-sm">${o.patient_first || ''} ${o.patient_last || ''}</td>
-            <td class="px-6 py-4 text-sm text-slate-600">${o.lab_name || '—'}</td>
-            <td class="px-6 py-4 text-sm text-slate-500">${o.doctor_first ? 'Dr. ' + o.doctor_first + ' ' + o.doctor_last : '—'}</td>
-            <td class="px-6 py-4 text-sm text-slate-500 max-w-xs truncate">${(o.items || []).map(i => i.test_name).join(', ') || '—'}</td>
+          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors" data-order-id="${o.id}">
+            <td class="px-6 py-4 font-mono text-sm font-semibold text-slate-700">${o.order_number || '—'}</td>
+            <td class="px-6 py-4 text-sm">${patientName(o)}</td>
+            <td class="px-6 py-4 text-sm text-slate-600">${o.lab_name || 'No lab assigned'}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${doctorName(o)}</td>
+            <td class="px-6 py-4 text-sm text-slate-500 max-w-xs truncate" title="${tests(o)}">${tests(o)}</td>
             <td class="px-6 py-4">
-              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[o.status] || 'bg-slate-100 text-slate-600'}">
+              <span class="status-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[o.status] || 'bg-slate-100 text-slate-600'}">
                 ${o.status.replace(/_/g, ' ')}
               </span>
             </td>
             <td class="px-6 py-4">
-              <select onchange="updateLabOrderStatus('${o.id}', this.value)"
-                class="text-xs px-2 py-1.5 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer transition">
+              <select data-id="${o.id}" onchange="updateLabOrderStatus(this)"
+                class="text-xs px-2 py-1.5 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer transition">
                 <option value="">Change…</option>
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
@@ -437,16 +529,29 @@
               </select>
             </td>
           </tr>`).join('');
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error(e); tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-10 text-center text-sm text-red-400">Failed to load orders.</td></tr>'; }
   }
 
-  async function updateLabOrderStatus(id, status) {
+  // Pillar 3: optimistic status update — badge flips immediately, rolls back on error
+  async function updateLabOrderStatus(selectEl) {
+    const id = selectEl.dataset.id;
+    const status = selectEl.value;
     if (!status) return;
+    const badge = selectEl.closest('tr').querySelector('.status-badge');
+    const prevClass = badge.className;
+    const prevText  = badge.textContent.trim();
+    // Optimistic
+    badge.className = `status-badge inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${STATUS_STYLE[status] || 'bg-slate-100 text-slate-600'}`;
+    badge.textContent = status.replace(/_/g, ' ');
+    selectEl.value = '';
     try {
       await api.put(`/admin/lab-orders/${id}/status`, { status });
       toast('Status updated');
-      loadLabOrders();
-    } catch (e) { toast(e.message, 'error'); }
+    } catch (e) {
+      badge.className = prevClass;
+      badge.textContent = prevText;
+      toast(e.message || 'Update failed', 'error');
+    }
   }
 
   // ── Audit ──────────────────────────────────────────────────────────
@@ -466,11 +571,71 @@
     } catch (e) { console.error(e); }
   }
 
+  // ── Appointments ────────────────────────────────────────────────────
+  const APPT_STATUS_STYLE = {
+    pending: 'bg-amber-50 text-amber-700', confirmed: 'bg-emerald-50 text-emerald-700',
+    completed: 'bg-blue-50 text-blue-700', cancelled: 'bg-red-50 text-red-700',
+  };
+
+  async function loadAdminAppointments() {
+    try {
+      const data = await api.get('/admin/appointments');
+      document.getElementById('appts-tbody').innerHTML = data.length === 0
+        ? '<tr><td colspan="8" class="px-6 py-10 text-center text-sm text-slate-400">No appointments found.</td></tr>'
+        : data.map(a => `
+          <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+            <td class="px-6 py-4 text-sm font-medium">${a.patient_first || ''} ${a.patient_last || ''}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">Dr. ${a.doctor_first || ''} ${a.doctor_last || ''}</td>
+            <td class="px-6 py-4 text-sm">${formatDate(a.appointment_date)}</td>
+            <td class="px-6 py-4 text-sm">${formatTime(a.start_time)}</td>
+            <td class="px-6 py-4 text-sm text-slate-500">${a.appointment_type || 'Consultation'}</td>
+            <td class="px-6 py-4 text-sm">${a.consultation_fee ? '$' + parseFloat(a.consultation_fee).toFixed(2) : '—'}</td>
+            <td class="px-6 py-4">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${APPT_STATUS_STYLE[a.status] || 'bg-slate-100 text-slate-600'}">
+                ${a.status}
+              </span>
+            </td>
+            <td class="px-6 py-4">
+              <button onclick="openApptModal(${JSON.stringify(a).replace(/"/g, '&quot;')})"
+                class="text-xs px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-100 font-medium transition-colors duration-150 cursor-pointer">
+                Edit
+              </button>
+            </td>
+          </tr>`).join('');
+    } catch (e) { console.error(e); }
+  }
+
+  function openApptModal(a) {
+    document.getElementById('modal-appt-id').value = a.id;
+    document.getElementById('modal-date').value = a.appointment_date ? a.appointment_date.split('T')[0] : '';
+    document.getElementById('modal-time').value = a.start_time ? a.start_time.substring(0, 5) : '';
+    document.getElementById('modal-type').value = a.appointment_type || 'Consultation';
+    document.getElementById('modal-status').value = a.status || 'pending';
+    document.getElementById('modal-notes').value = a.notes || '';
+    document.getElementById('appt-modal').classList.remove('hidden');
+  }
+
+  async function saveAppt() {
+    const id = document.getElementById('modal-appt-id').value;
+    try {
+      await api.put(`/admin/appointments/${id}`, {
+        status: document.getElementById('modal-status').value,
+        appointmentDate: document.getElementById('modal-date').value,
+        startTime: document.getElementById('modal-time').value,
+        appointmentType: document.getElementById('modal-type').value,
+        notes: document.getElementById('modal-notes').value,
+      });
+      document.getElementById('appt-modal').classList.add('hidden');
+      toast('Appointment updated');
+      loadAdminAppointments();
+    } catch (e) { toast(e.message || 'Failed to save', 'error'); }
+  }
+
   // ── Helpers ────────────────────────────────────────────────────────
   const ROLE_STYLE = {
     doctor: 'bg-blue-50 text-blue-700', patient: 'bg-slate-100 text-slate-600',
     pharmacy: 'bg-purple-50 text-purple-700', hospital: 'bg-teal-50 text-teal-700',
-    lab: 'bg-indigo-50 text-indigo-700', admin: 'bg-rose-50 text-rose-700',
+    lab: 'bg-teal-50 text-teal-700', admin: 'bg-rose-50 text-rose-700',
     staff: 'bg-amber-50 text-amber-700',
   };
   function roleBadge(role) {

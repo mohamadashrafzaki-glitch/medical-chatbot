@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe — Brand System 2026</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: #07090c;
+      font-family: 'Outfit', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 52px 40px 60px;
+      color: #fff;
+    }
+
+    .canvas { width: 1200px; }
+
+    .deck-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 0 2px;
+    }
+    .deck-header .brand-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #2dd4bf;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+    }
+    .deck-header .deck-meta {
+      font-size: 9px;
+      color: #1e293b;
+      letter-spacing: .12em;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 284px);
+      gap: 10px;
+    }
+
+    .panel {
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── tiny panel footer ── */
+    .pn {
+      position: absolute;
+      bottom: 14px;
+      right: 16px;
+      font-size: 8px;
+      color: #1e293b;
+      letter-spacing: .12em;
+      z-index: 10;
+    }
+    .pn-light { color: #c0ccd8; }
+
+    /* ═══════════════════════════════════════════
+       P1  Logo Cover
+    ═══════════════════════════════════════════ */
+    .p1 {
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+    }
+    .p1 .mark-wrap { line-height: 0; }
+    .p1 .wordmark {
+      font-size: 30px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -.02em;
+      margin-top: 18px;
+    }
+    .p1 .wordmark em { color: #2dd4bf; font-style: normal; }
+    .p1 .sub {
+      font-size: 9px;
+      color: #334155;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+    /* subtle corner cross-hair */
+    .p1::before {
+      content: '';
+      position: absolute;
+      top: 20px; left: 20px;
+      width: 20px; height: 20px;
+      border-top: 1px solid #1e293b;
+      border-left: 1px solid #1e293b;
+    }
+    .p1::after {
+      content: '';
+      position: absolute;
+      bottom: 20px; right: 20px;
+      width: 20px; height: 20px;
+      border-bottom: 1px solid #1e293b;
+      border-right: 1px solid #1e293b;
+    }
+
+    /* ═══════════════════════════════════════════
+       P2  Logo Construction
+    ═══════════════════════════════════════════ */
+    .p2 {
+      background: #0a0c10;
+    }
+    .p2 .panel-label {
+      position: absolute;
+      top: 16px; left: 18px;
+      font-size: 8px;
+      color: #1e293b;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      z-index: 2;
+    }
+
+    /* ═══════════════════════════════════════════
+       P3  Digital Mockup
+    ═══════════════════════════════════════════ */
+    .p3 {
+      background: #0d1117;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+    }
+    .p3 .panel-label {
+      font-size: 8px;
+      color: #1e293b;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .browser {
+      background: #070b13;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #1a2234;
+      flex: 1;
+    }
+    .browser-bar {
+      background: #0f1620;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-bottom: 1px solid #1a2234;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .url-bar {
+      flex: 1;
+      background: #1a2234;
+      border-radius: 3px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      padding: 0 7px;
+      margin: 0 7px;
+    }
+    .url-bar span { font-size: 8px; color: #3d5166; font-family: monospace; }
+    .app-body { padding: 12px 10px; }
+    .app-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .app-brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .app-name { font-size: 11px; font-weight: 700; color: #e2e8f0; }
+    .app-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .stat-box {
+      background: #0f172a;
+      border-radius: 5px;
+      padding: 7px;
+      border: 1px solid #1a2234;
+    }
+    .stat-val { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+    .stat-val.teal { color: #2dd4bf; }
+    .stat-key { font-size: 7px; color: #3d5166; margin-top: 1px; }
+    .appt-row {
+      background: #0f172a;
+      border-radius: 5px;
+      padding: 7px 9px;
+      border: 1px solid #1a2234;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .appt-name { font-size: 9px; font-weight: 600; color: #e2e8f0; }
+    .appt-sub { font-size: 7px; color: #3d5166; margin-top: 1px; }
+    .chip-green {
+      background: #0d9488;
+      border-radius: 3px;
+      padding: 2px 7px;
+      font-size: 7px;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* ═══════════════════════════════════════════
+       P4  Brand Essence
+    ═══════════════════════════════════════════ */
+    .p4 {
+      background: #0d9488;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 26px 28px;
+      position: relative;
+    }
+    .p4::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(140deg, #0d9488 0%, #0f766e 100%);
+    }
+    .p4 > * { position: relative; z-index: 1; }
+    .p4 .p4-label {
+      font-size: 8px;
+      color: rgba(255,255,255,.35);
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+    .p4 .tagline {
+      font-size: 40px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.05;
+      letter-spacing: -.025em;
+    }
+    .p4 .rule {
+      width: 28px;
+      height: 2px;
+      background: rgba(255,255,255,.25);
+      margin-top: 14px;
+    }
+
+    /* ═══════════════════════════════════════════
+       P5  Color System
+    ═══════════════════════════════════════════ */
+    .p5 {
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 18px 28px;
+    }
+    .p5 .panel-label {
+      font-size: 8px;
+      color: #1e293b;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .swatches {
+      display: flex;
+      gap: 7px;
+      flex: 1;
+    }
+    .swatch {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .swatch-block {
+      flex: 1;
+      border-radius: 6px;
+      min-height: 80px;
+    }
+    .swatch-hex {
+      font-size: 7px;
+      color: #334155;
+      font-family: monospace;
+      letter-spacing: .04em;
+    }
+    .swatch-name {
+      font-size: 8px;
+      color: #475569;
+      font-weight: 500;
+    }
+
+    /* ═══════════════════════════════════════════
+       P6  Typography
+    ═══════════════════════════════════════════ */
+    .p6 {
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 24px 28px;
+      color: #0f172a;
+    }
+    .p6 .panel-label {
+      font-size: 8px;
+      color: #94a3b8;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .type-display {
+      font-size: 54px;
+      font-weight: 900;
+      color: #0f172a;
+      line-height: 1;
+      letter-spacing: -.04em;
+      margin-bottom: 8px;
+    }
+    .type-specimens {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .spec-row { display: flex; align-items: baseline; gap: 8px; }
+    .spec-wt { font-size: 8px; color: #94a3b8; width: 60px; flex-shrink: 0; }
+    .spec-text { color: #0f172a; }
+    .type-alpha {
+      font-size: 8px;
+      color: #94a3b8;
+      letter-spacing: .08em;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    /* ═══════════════════════════════════════════
+       P7  Physical Application
+    ═══════════════════════════════════════════ */
+    .p7 {
+      background: #e8edf3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .p7 .panel-label {
+      position: absolute;
+      top: 16px; left: 18px;
+      font-size: 8px;
+      color: #94a3b8;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+    .id-card {
+      background: #0f172a;
+      border-radius: 10px;
+      width: 210px;
+      padding: 18px 18px 22px;
+      box-shadow: 0 24px 48px rgba(0,0,0,.28), 0 8px 16px rgba(0,0,0,.16);
+      position: relative;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .card-brand { font-size: 13px; font-weight: 800; color: #f1f5f9; letter-spacing: -.01em; }
+    .card-brand em { color: #2dd4bf; font-style: normal; }
+    .card-divider {
+      width: 100%;
+      height: 1px;
+      background: #1e293b;
+      margin-bottom: 12px;
+    }
+    .card-name { font-size: 12px; font-weight: 700; color: #f1f5f9; margin-bottom: 2px; }
+    .card-role { font-size: 9px; color: #475569; margin-bottom: 12px; }
+    .card-contact { font-size: 8px; color: #334155; line-height: 1.7; }
+    .card-accent {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #0d9488, #2dd4bf);
+      border-radius: 0 0 10px 10px;
+    }
+
+    /* ═══════════════════════════════════════════
+       P8  Atmosphere
+    ═══════════════════════════════════════════ */
+    .p8 {
+      background: #040609;
+      position: relative;
+    }
+    .p8-overlay {
+      position: absolute;
+      bottom: 20px; left: 20px;
+      z-index: 2;
+    }
+    .p8-sub {
+      font-size: 8px;
+      color: rgba(45,212,191,.45);
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+    .p8-line { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.6); }
+
+    /* ═══════════════════════════════════════════
+       P9  UI System Detail
+    ═══════════════════════════════════════════ */
+    .p9 {
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+    }
+    .p9 .panel-label {
+      font-size: 8px;
+      color: #1e293b;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .badge-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 4px;
+      font-size: 8px;
+      font-weight: 600;
+    }
+    .badge-green { background: rgba(220,252,231,.12); color: #4ade80; border: 1px solid rgba(74,222,128,.2); }
+    .badge-yellow { background: rgba(254,243,199,.1); color: #fbbf24; border: 1px solid rgba(251,191,36,.2); }
+    .badge-blue { background: rgba(219,234,254,.1); color: #60a5fa; border: 1px solid rgba(96,165,250,.2); }
+    .badge-red { background: rgba(254,226,226,.1); color: #f87171; border: 1px solid rgba(248,113,113,.2); }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .btn {
+      border-radius: 6px;
+      padding: 5px 12px;
+      font-size: 9px;
+      font-weight: 600;
+      font-family: 'Outfit', sans-serif;
+      border: none;
+      cursor: default;
+    }
+    .btn-primary { background: #0d9488; color: #fff; }
+    .btn-ghost { background: transparent; color: #64748b; border: 1px solid #1e293b; }
+    .btn-outline { background: transparent; color: #2dd4bf; border: 1px solid #2dd4bf; }
+
+    .search-bar {
+      background: #070b13;
+      border: 1px solid #1a2234;
+      border-radius: 7px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+    .search-placeholder { font-size: 9px; color: #1e293b; }
+
+    .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      background: #070b13;
+      border: 1px solid #1a2234;
+      border-radius: 5px;
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 8px;
+      color: #334155;
+    }
+    .chip svg { flex-shrink: 0; }
+
+    /* ═══════════════════════════════════════════
+       FOOTER
+    ═══════════════════════════════════════════ */
+    .deck-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding: 0 2px;
+    }
+    .deck-footer span { font-size: 8px; color: #1a2234; letter-spacing: .1em; }
+  </style>
+</head>
+<body>
+
+<div class="canvas">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <div class="deck-header">
+    <span class="brand-label">MediMe · Brand System 2026</span>
+    <span class="deck-meta">Confidential · Identity Overview</span>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════
+       3 × 3 Brand Board
+  ═══════════════════════════════════════════════════════════ -->
+  <div class="board">
+
+    <!-- ────────────────────────────────────────────────────────
+         P1  Logo Cover
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p1">
+      <div class="mark-wrap">
+        <svg width="84" height="68" viewBox="0 0 90 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                stroke="#2dd4bf" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="wordmark">Medi<em>Me</em></div>
+      <div class="sub">Medical Management System</div>
+      <span class="pn">01 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P2  Logo Construction
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p2">
+      <div class="panel-label">Mark Construction</div>
+      <svg width="100%" height="100%" viewBox="0 0 390 284" fill="none" preserveAspectRatio="xMidYMid meet"
+           style="position:absolute;top:0;left:0">
+        <!-- Construction grid -->
+        <g stroke="#1a2234" stroke-width="0.5">
+          <!-- Verticals: every 30px -->
+          <line x1="30" y1="0" x2="30" y2="284"/>
+          <line x1="60" y1="0" x2="60" y2="284"/>
+          <line x1="90" y1="0" x2="90" y2="284"/>
+          <line x1="120" y1="0" x2="120" y2="284"/>
+          <line x1="150" y1="0" x2="150" y2="284"/>
+          <line x1="180" y1="0" x2="180" y2="284"/>
+          <line x1="210" y1="0" x2="210" y2="284"/>
+          <line x1="240" y1="0" x2="240" y2="284"/>
+          <line x1="270" y1="0" x2="270" y2="284"/>
+          <line x1="300" y1="0" x2="300" y2="284"/>
+          <line x1="330" y1="0" x2="330" y2="284"/>
+          <line x1="360" y1="0" x2="360" y2="284"/>
+          <!-- Horizontals: every 30px -->
+          <line x1="0" y1="30" x2="390" y2="30"/>
+          <line x1="0" y1="60" x2="390" y2="60"/>
+          <line x1="0" y1="90" x2="390" y2="90"/>
+          <line x1="0" y1="120" x2="390" y2="120"/>
+          <line x1="0" y1="150" x2="390" y2="150"/>
+          <line x1="0" y1="180" x2="390" y2="180"/>
+          <line x1="0" y1="210" x2="390" y2="210"/>
+          <line x1="0" y1="240" x2="390" y2="240"/>
+          <line x1="0" y1="270" x2="390" y2="270"/>
+        </g>
+
+        <!-- Bounding box -->
+        <rect x="75" y="45" width="240" height="194" stroke="#1e2d40" stroke-width="0.8" stroke-dasharray="4,4" fill="none"/>
+
+        <!-- Center axis -->
+        <line x1="195" y1="30" x2="195" y2="254" stroke="#2dd4bf" stroke-width="0.5" opacity="0.2"/>
+        <line x1="60" y1="142" x2="330" y2="142" stroke="#2dd4bf" stroke-width="0.5" opacity="0.2"/>
+
+        <!-- Mark — scaled and centered -->
+        <!-- Original viewBox 0 0 90 72, scale ~2.7 → 243×194, center at 195,142 → offset 73.5, 45 -->
+        <g transform="translate(75, 45) scale(2.667)" vector-effect="non-scaling-stroke">
+          <!-- Ghost fills -->
+          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                stroke="#2dd4bf" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.15"/>
+        </g>
+        <!-- Crisp mark on top at 2px -->
+        <g transform="translate(75, 45) scale(2.667)">
+          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Key-point circles -->
+        <circle cx="75"  cy="45"  r="3.5" fill="none" stroke="#2dd4bf" stroke-width="0.8" opacity="0.5"/>
+        <circle cx="315" cy="45"  r="3.5" fill="none" stroke="#2dd4bf" stroke-width="0.8" opacity="0.5"/>
+        <circle cx="195" cy="142" r="3.5" fill="none" stroke="#2dd4bf" stroke-width="0.8" opacity="0.5"/>
+        <!-- ECG spike key points -->
+        <circle cx="176" cy="109" r="2.5" fill="#2dd4bf" opacity="0.6"/>
+        <circle cx="195" cy="213" r="2.5" fill="#2dd4bf" opacity="0.6"/>
+
+        <!-- Dimension labels -->
+        <text x="22" y="48" fill="#1e293b" font-size="7" font-family="monospace" letter-spacing="0.5">y₀</text>
+        <text x="22" y="240" fill="#1e293b" font-size="7" font-family="monospace" letter-spacing="0.5">y₁</text>
+        <text x="72" y="272" fill="#1e293b" font-size="7" font-family="monospace" letter-spacing="0.5">x₀</text>
+        <text x="302" y="272" fill="#1e293b" font-size="7" font-family="monospace" letter-spacing="0.5">x₁</text>
+
+        <!-- Heartbeat annotation -->
+        <line x1="176" y1="109" x2="148" y2="80" stroke="#2dd4bf" stroke-width="0.6" opacity="0.35"/>
+        <text x="100" y="76" fill="#2dd4bf" font-size="7" font-family="Outfit,sans-serif" opacity="0.5">ECG spike</text>
+      </svg>
+      <span class="pn">02 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P3  Digital Mockup
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p3">
+      <div class="panel-label">Digital Application</div>
+      <div class="browser">
+        <div class="browser-bar">
+          <div class="dot" style="background:#ef4444;opacity:.6"></div>
+          <div class="dot" style="background:#f59e0b;opacity:.6"></div>
+          <div class="dot" style="background:#22c55e;opacity:.6"></div>
+          <div class="url-bar"><span>medime.dev/dashboard</span></div>
+        </div>
+        <div class="app-body">
+          <div class="app-top">
+            <div class="app-brand">
+              <svg width="16" height="13" viewBox="0 0 90 72" fill="none">
+                <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                      stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span class="app-name">MediMe</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px">
+              <div style="background:#1a2234;border-radius:20px;padding:2px 8px;font-size:7px;color:#4a6080">Dr. Al-Rashid</div>
+              <div style="width:20px;height:20px;border-radius:50%;background:#0d9488;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#fff">F</div>
+            </div>
+          </div>
+          <div class="app-stats">
+            <div class="stat-box"><div class="stat-val">14</div><div class="stat-key">Appointments</div></div>
+            <div class="stat-box"><div class="stat-val teal">3</div><div class="stat-key">Pending</div></div>
+            <div class="stat-box"><div class="stat-val" style="font-size:11px">$1,247</div><div class="stat-key">Revenue</div></div>
+          </div>
+          <div class="appt-row">
+            <div>
+              <div class="appt-name">Aisha Ndiaye</div>
+              <div class="appt-sub">10:00 AM · Consultation</div>
+            </div>
+            <div class="chip-green">Confirmed</div>
+          </div>
+        </div>
+      </div>
+      <span class="pn">03 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P4  Brand Essence / Tagline
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p4">
+      <div class="p4-label">Brand Essence</div>
+      <div>
+        <div class="tagline">Care,<br>coordinated.</div>
+        <div class="rule"></div>
+      </div>
+      <span class="pn" style="color:rgba(255,255,255,.2)">04 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P5  Color System
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p5">
+      <div class="panel-label">Color System</div>
+      <div class="swatches">
+        <div class="swatch">
+          <div class="swatch-block" style="background:#2dd4bf"></div>
+          <div class="swatch-hex">#2dd4bf</div>
+          <div class="swatch-name">Primary</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-block" style="background:#0d9488"></div>
+          <div class="swatch-hex">#0d9488</div>
+          <div class="swatch-name">Deep</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-block" style="background:#0f172a;border:1px solid #1e293b"></div>
+          <div class="swatch-hex">#0f172a</div>
+          <div class="swatch-name">Navy</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-block" style="background:#64748b"></div>
+          <div class="swatch-hex">#64748b</div>
+          <div class="swatch-name">Slate</div>
+        </div>
+        <div class="swatch">
+          <div class="swatch-block" style="background:#f8fafc;border:1px solid #e2e8f0"></div>
+          <div class="swatch-hex">#f8fafc</div>
+          <div class="swatch-name">Light</div>
+        </div>
+      </div>
+      <span class="pn">05 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P6  Typography
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p6">
+      <div class="panel-label">Typography · Outfit</div>
+      <div class="type-display">Aa</div>
+      <div class="type-specimens">
+        <div class="spec-row">
+          <span class="spec-wt">800 Heavy</span>
+          <span class="spec-text" style="font-size:15px;font-weight:800;color:#0f172a">Section Titles</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-wt">700 Bold</span>
+          <span class="spec-text" style="font-size:13px;font-weight:700;color:#1e293b">Headers & Names</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-wt">600 Semi</span>
+          <span class="spec-text" style="font-size:12px;font-weight:600;color:#334155">Sub-headings</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-wt">500 Med</span>
+          <span class="spec-text" style="font-size:11px;font-weight:500;color:#475569">UI Labels & Buttons</span>
+        </div>
+        <div class="spec-row">
+          <span class="spec-wt">400 Reg</span>
+          <span class="spec-text" style="font-size:11px;font-weight:400;color:#64748b">Body & Captions</span>
+        </div>
+      </div>
+      <div class="type-alpha">
+        ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>
+        abcdefghijklmnopqrstuvwxyz  0123456789
+      </div>
+      <span class="pn pn-light">06 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P7  Physical Application
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p7">
+      <div class="panel-label" style="position:absolute;top:16px;left:18px;font-size:8px;color:#94a3b8;letter-spacing:.18em;text-transform:uppercase">Physical Application</div>
+      <div class="id-card">
+        <div class="card-top">
+          <svg width="18" height="15" viewBox="0 0 90 72" fill="none">
+            <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                  stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="card-brand">Medi<em>Me</em></span>
+        </div>
+        <div class="card-divider"></div>
+        <div class="card-name">Dr. Fatima Al-Rashid</div>
+        <div class="card-role">Cardiologist · License #DR-2847</div>
+        <div class="card-contact">
+          medime.dev/dr.fatima<br>
+          +971 50 847 2931
+        </div>
+        <div class="card-accent"></div>
+      </div>
+      <span class="pn pn-light">07 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P8  Image Direction / Atmosphere
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p8">
+      <svg width="100%" height="100%" viewBox="0 0 390 284" fill="none" preserveAspectRatio="xMidYMid slice"
+           style="position:absolute;top:0;left:0">
+        <defs>
+          <radialGradient id="bg8" cx="50%" cy="55%" r="65%">
+            <stop offset="0%" stop-color="#092320"/>
+            <stop offset="100%" stop-color="#020508"/>
+          </radialGradient>
+          <filter id="blur4">
+            <feGaussianBlur stdDeviation="4"/>
+          </filter>
+        </defs>
+
+        <!-- Base -->
+        <rect width="390" height="284" fill="url(#bg8)"/>
+
+        <!-- Subtle grid -->
+        <g stroke="#2dd4bf" stroke-width="0.4" opacity="0.05">
+          <line x1="0" y1="71" x2="390" y2="71"/>
+          <line x1="0" y1="142" x2="390" y2="142"/>
+          <line x1="0" y1="213" x2="390" y2="213"/>
+          <line x1="97" y1="0" x2="97" y2="284"/>
+          <line x1="194" y1="0" x2="194" y2="284"/>
+          <line x1="291" y1="0" x2="291" y2="284"/>
+        </g>
+
+        <!-- Glow source behind main ECG -->
+        <ellipse cx="195" cy="142" rx="120" ry="30" fill="#0d9488" opacity="0.06" filter="url(#blur4)"/>
+
+        <!-- Primary ECG path — main heartbeat line -->
+        <path d="M -5 142
+                 L 48 142
+                 L 62 142
+                 L 72 122
+                 L 86 162
+                 L 96  90
+                 L 108 192
+                 L 122 142
+                 L 146 142
+                 L 240 142
+                 L 254 142
+                 L 264 122
+                 L 278 162
+                 L 288  90
+                 L 300 192
+                 L 314 142
+                 L 338 142
+                 L 395 142"
+              stroke="#2dd4bf" stroke-width="1.5" fill="none" opacity="0.7"/>
+
+        <!-- Secondary ECG — softer, lower -->
+        <path d="M -5 186
+                 L 58 186
+                 L 70 186
+                 L 79 172
+                 L 91 200
+                 L 101 158
+                 L 112 216
+                 L 124 186
+                 L 155 186
+                 L 248 186
+                 L 260 186
+                 L 269 172
+                 L 281 200
+                 L 291 158
+                 L 302 216
+                 L 314 186
+                 L 344 186
+                 L 395 186"
+              stroke="#0d9488" stroke-width="0.8" fill="none" opacity="0.3"/>
+
+        <!-- Horizon rule at the top -->
+        <line x1="0" y1="1" x2="390" y2="1" stroke="#2dd4bf" stroke-width="0.5" opacity="0.12"/>
+
+        <!-- Large ghost mark — centered, faint -->
+        <g transform="translate(108, 38) scale(1.93)" opacity="0.08">
+          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                stroke="#2dd4bf" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+        <!-- Cleaner ghost outline -->
+        <g transform="translate(108, 38) scale(1.93)" opacity="0.22">
+          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+                stroke="#2dd4bf" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
+      </svg>
+
+      <!-- Text overlay -->
+      <div class="p8-overlay">
+        <div class="p8-sub">Image Direction</div>
+        <div class="p8-line">Precision meets care.</div>
+      </div>
+      <span class="pn">08 / 09</span>
+    </div>
+
+    <!-- ────────────────────────────────────────────────────────
+         P9  UI System Detail
+    ──────────────────────────────────────────────────────── -->
+    <div class="panel p9">
+      <div class="panel-label">UI System Detail</div>
+
+      <!-- Status badges -->
+      <div class="badge-row">
+        <span class="badge badge-green">Confirmed</span>
+        <span class="badge badge-yellow">Pending</span>
+        <span class="badge badge-blue">Completed</span>
+        <span class="badge badge-red">Cancelled</span>
+      </div>
+
+      <!-- Buttons -->
+      <div class="btn-row">
+        <button class="btn btn-primary">Confirm</button>
+        <button class="btn btn-ghost">Cancel</button>
+        <button class="btn btn-outline">View →</button>
+      </div>
+
+      <!-- Search input -->
+      <div class="search-bar">
+        <svg width="9" height="9" fill="none" stroke="#1e293b" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+        </svg>
+        <span class="search-placeholder">Search patients, doctors…</span>
+      </div>
+
+      <!-- Feature chips -->
+      <div class="chip-row">
+        <div class="chip">
+          <svg width="9" height="9" fill="none" stroke="#2dd4bf" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          Appointments
+        </div>
+        <div class="chip">
+          <svg width="9" height="9" fill="none" stroke="#2dd4bf" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+          </svg>
+          Patients
+        </div>
+        <div class="chip">
+          <svg width="9" height="9" fill="none" stroke="#2dd4bf" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 12h6M9 16h6M9 8h6M5 3h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>
+          </svg>
+          Scripts
+        </div>
+      </div>
+
+      <span class="pn">09 / 09</span>
+    </div>
+
+  </div><!-- /board -->
+
+  <!-- ── Footer ──────────────────────────────────────────────── -->
+  <div class="deck-footer">
+    <span>MediMe · Multi-platform Medical Management · medime.dev</span>
+    <span>Brand System v1.0 · 2026 · Outfit Typeface</span>
+  </div>
+
+</div><!-- /canvas -->
+
+</body>
+</html>

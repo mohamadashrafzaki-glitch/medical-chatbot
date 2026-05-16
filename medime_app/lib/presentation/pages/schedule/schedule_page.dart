@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../core/utils/error_handler.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -137,7 +138,7 @@ class _ScheduleCard extends StatelessWidget {
         title: Text(item['title'] ?? '', style: TextStyle(fontWeight: FontWeight.w600,
           decoration: isCompleted ? TextDecoration.lineThrough : null)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(item['item_time'] ?? '', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(formatTime(item['item_time']), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
           if (item['detail'] != null) Text(item['detail'], style: const TextStyle(fontSize: 11)),
         ]),
         trailing: onToggle == null
