@@ -3,22 +3,41 @@
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MediMe Pharmacy Dashboard</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
 <div class="dashboard">
   <aside class="sidebar">
-    <div class="logo">🏥 MediMe</div>
+    <div class="logo">MediMe</div>
     <span class="role-badge">PHARMACY</span>
-    <div id="pharmacy-name" style="color:var(--text-secondary);font-size:13px;padding:4px 0 12px;text-align:center"></div>
+    <div id="pharmacy-name"></div>
     <nav>
-      <a href="#" class="active" data-tab="orders">📦 Incoming Orders</a>
-      <a href="#" data-tab="inventory">📋 Inventory</a>
-      <a href="#" data-tab="sales">💰 Sales CRM</a>
-      <a href="#" data-tab="profile">👤 Profile</a>
-      <a href="#" onclick="api.logout()">🚪 Sign Out</a>
+      <a href="#" class="active" data-tab="orders">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 3H8L6 7h12l-2-4z"/></svg>
+        Orders
+      </a>
+      <a href="#" data-tab="inventory">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Inventory
+      </a>
+      <a href="#" data-tab="sales">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Sales CRM
+      </a>
+      <a href="#" data-tab="staff">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Staff
+      </a>
+      <a href="#" data-tab="profile">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        Profile
+      </a>
+      <a href="#" onclick="api.logout()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign out
+      </a>
     </nav>
   </aside>
 

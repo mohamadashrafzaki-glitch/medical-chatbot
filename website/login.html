@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MediMe - Provider Portal Login</title>
   <meta name="description" content="MediMe Provider Portal for Doctors, Hospitals, Pharmacies and Labs">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/main.css">
 </head>
 <body>
@@ -15,19 +15,19 @@
       <p class="subtitle">Provider Portal</p>
 
       <div id="login-form">
-        <h2>Welcome to MediMe Provider Portal</h2>
+        <h2>Sign in to your account</h2>
         <div class="form-group">
-          <label for="email">Email Address</label>
-          <input type="email" id="email" placeholder="your@email.com">
+          <label for="email">Email address</label>
+          <input type="email" id="email" placeholder="you@clinic.com" autocomplete="email">
         </div>
         <div class="form-group">
           <label for="password">Password</label>
-          <input type="password" id="password" placeholder="••••••••">
+          <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
         </div>
-        <button class="btn btn-primary btn-block" id="login-btn" onclick="handleLogin()">Sign In</button>
+        <button class="btn btn-primary btn-block" id="login-btn" onclick="handleLogin()">Sign in</button>
 
-        <p style="text-align:center;margin-top:20px;color:var(--text-secondary)">
-          Providers: <a href="/register">Request access</a>
+        <p style="text-align:center;margin-top:20px;font-size:13px;color:var(--text-secondary)">
+          Need access? <a href="/register">Request provider account</a>
         </p>
       </div>
     </div>
