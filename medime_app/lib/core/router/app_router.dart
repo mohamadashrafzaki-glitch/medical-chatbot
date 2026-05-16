@@ -15,7 +15,9 @@ import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
 import '../../presentation/pages/family/family_page.dart';
 import '../../presentation/pages/booking/booking_page.dart';
+import '../../presentation/pages/booking/booking_result_page.dart';
 import '../../presentation/pages/booking/doctor_detail_page.dart';
+import '../../presentation/pages/medical_history/medical_history_page.dart';
 import '../../presentation/pages/reports/reports_page.dart';
 import '../../presentation/pages/reports/report_detail_page.dart';
 import '../../presentation/pages/chatbot/chatbot_page.dart';
@@ -104,6 +106,21 @@ class AppRouter {
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
+          GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
+          GoRoute(
+            path: '/booking-result',
+            builder: (_, state) {
+              final extra = state.extra as Map<String, dynamic>;
+              return BookingResultPage(
+                result: extra['result'] as BookingResultType,
+                confirmationId: extra['confirmationId'] as String?,
+                doctorName: extra['doctorName'] as String?,
+                date: extra['date'] as String?,
+                time: extra['time'] as String?,
+                errorMessage: extra['errorMessage'] as String?,
+              );
+            },
+          ),
         ],
       ),
     ],

@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const { query } = require('../config/database');
+const { pool, query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { v4: uuidv4 } = require('uuid');
@@ -7,13 +7,13 @@ const { sendPushToUser } = require('../utils/fcm');
 
 router.use(authenticate);
 
-// POST /api/appointments/book (any authenticated user can book as a patient)
+// POST /api/appointments/book — atomic slot reservation with pessimistic lock
 router.post('/book', validate(schemas.bookAppointment), async (req, res, next) => {
+  const client = await pool.connect();
   try {
     const { doctorId, locationId, appointmentDate, startTime, appointmentType, notes } = req.body;
 
-    // Get doctor pricing
-    const doctor = await query(
+    const doctor = await client.query(
       `SELECT d.consultation_price, d.currency, p.first_name, p.last_name
        FROM doctors d
        JOIN users u ON u.id = d.user_id
@@ -26,42 +26,64 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     const fee = doctor.rows[0].consultation_price;
     const serviceCharge = fee * 0.05;
     const tax = (fee + serviceCharge) * 0.05;
-
-    // Check insurance
-    const insurance = await query('SELECT coverage_percentage FROM insurance_info WHERE user_id = $1 AND is_primary = true', [req.user.id]);
-    const coverage = insurance.rows.length > 0 ? (fee + serviceCharge + tax) * (insurance.rows[0].coverage_percentage / 100) : 0;
+    const insurance = await client.query(
+      'SELECT coverage_percentage FROM insurance_info WHERE user_id = $1 AND is_primary = true',
+      [req.user.id]
+    );
+    const coverage = insurance.rows.length > 0
+      ? (fee + serviceCharge + tax) * (insurance.rows[0].coverage_percentage / 100) : 0;
     const totalDue = fee + serviceCharge + tax - coverage;
     const confirmationId = 'MED-' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
-    const result = await query(
+    await client.query('BEGIN');
+
+    // Pessimistic lock — any concurrent transaction trying to book the same slot
+    // will block here until this transaction commits or rolls back.
+    const conflict = await client.query(
+      `SELECT id FROM appointments
+       WHERE doctor_id = $1 AND appointment_date = $2 AND start_time = $3
+       AND status NOT IN ('cancelled', 'no_show')
+       FOR UPDATE`,
+      [doctorId, appointmentDate, startTime]
+    );
+    if (conflict.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This time slot is already booked. Please choose another time.' });
+    }
+
+    const result = await client.query(
       `INSERT INTO appointments (patient_id, doctor_id, location_id, appointment_date, start_time,
        status, appointment_type, notes, consultation_fee, total_due, confirmation_id)
        VALUES ($1,$2,$3,$4,$5,'confirmed',$6,$7,$8,$9,$10) RETURNING *`,
       [req.user.id, doctorId, locationId, appointmentDate, startTime, appointmentType, notes, fee, totalDue, confirmationId]
     );
 
-    // Create schedule item
-    await query(
+    await client.query(
       `INSERT INTO schedule_items (patient_id, item_date, item_time, item_type, title, detail, doctor_name, icon_name, color_class, text_color_class)
        VALUES ($1,$2,$3,'appointment',$4,$5,$6,'Stethoscope','bg-purple-100','text-purple-800')`,
       [req.user.id, appointmentDate, startTime, appointmentType || 'Consultation', notes || '',
        `Dr. ${doctor.rows[0].first_name || ''} ${doctor.rows[0].last_name || ''}`.trim() || null]
     );
 
-    // Send notification
-    await query(
+    await client.query(
       `INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
        VALUES ($1, 'appointment', 'Appointment Confirmed', $2, 'Check', 'text-purple-600', 'bg-purple-50')`,
       [req.user.id, `Appointment confirmed for ${appointmentDate} at ${startTime}`]
     );
 
-    // Notify via socket + push
+    await client.query('COMMIT');
+
     const io = req.app.get('io');
     if (io) io.to(`user:${req.user.id}`).emit('notification', { type: 'appointment', message: 'Appointment confirmed' });
     sendPushToUser(req.user.id, 'Appointment Confirmed', `Your appointment on ${appointmentDate} at ${startTime} is confirmed.`).catch(() => {});
 
     res.status(201).json(result.rows[0]);
-  } catch (err) { next(err); }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 // GET /api/appointments
@@ -112,8 +134,8 @@ router.get('/', async (req, res, next) => {
 router.put('/:id/status', authorize('doctor'), async (req, res, next) => {
   try {
     const { status } = req.body;
-    if (!['confirmed', 'completed'].includes(status)) {
-      return res.status(400).json({ error: 'Status must be confirmed or completed' });
+    if (!['confirmed', 'completed', 'no_show'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid status' });
     }
     const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
@@ -123,6 +145,148 @@ router.put('/:id/status', authorize('doctor'), async (req, res, next) => {
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
     res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/appointments/:id/complete-visit — post-visit dispatcher
+// Body: { nextAction: 'none'|'followup'|'lab'|'xray', diagnosis?, labId?, tests?[], xrayType?, referralNotes? }
+router.put('/:id/complete-visit', authorize('doctor'), async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes } = req.body;
+
+    const doc = await client.query('SELECT id, user_id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const doctorId = doc.rows[0].id;
+
+    const appt = await client.query(
+      `SELECT a.*, pp.first_name as patient_first, pp.last_name as patient_last,
+              dp.first_name as doc_first, dp.last_name as doc_last
+       FROM appointments a
+       JOIN user_profiles pp ON pp.user_id = a.patient_id
+       JOIN user_profiles dp ON dp.user_id = $2
+       WHERE a.id = $1 AND a.doctor_id = $3`,
+      [req.params.id, req.user.id, doctorId]
+    );
+    if (appt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+    const apt = appt.rows[0];
+
+    await client.query('BEGIN');
+
+    // Mark completed
+    await client.query(
+      `UPDATE appointments SET status = 'completed' WHERE id = $1`,
+      [req.params.id]
+    );
+
+    // Write medical history entry
+    await client.query(
+      `INSERT INTO medical_histories (patient_id, event_type, event_date, appointment_id, doctor_name, diagnosis, notes)
+       VALUES ($1, 'appointment', $2, $3, $4, $5, $6)`,
+      [apt.patient_id, apt.appointment_date, req.params.id,
+       `Dr. ${apt.doc_first} ${apt.doc_last}`, diagnosis || null, referralNotes || null]
+    );
+
+    let referralId = null;
+
+    if (nextAction === 'lab' || nextAction === 'xray') {
+      const refType = nextAction === 'xray' ? 'xray' : 'lab';
+      const ref = await client.query(
+        `INSERT INTO referrals (from_doctor_id, patient_id, appointment_id, type, reason, notes, status)
+         VALUES ($1, $2, $3, $4, $5, $6, 'pending') RETURNING id`,
+        [doctorId, apt.patient_id, req.params.id, refType,
+         diagnosis || `${refType === 'xray' ? 'X-Ray' : 'Lab'} referral`, referralNotes || null]
+      );
+      referralId = ref.rows[0].id;
+
+      if (nextAction === 'lab' && labId) {
+        await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [labId, referralId]);
+        const orderNum = (refType === 'xray' ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
+        const order = await client.query(
+          `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
+           VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
+          [apt.patient_id, labId, doctorId, orderNum, referralNotes || null]
+        );
+        for (const t of tests) {
+          await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
+        }
+      }
+
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, message)
+         VALUES ($1, 'update', $2, $3)`,
+        [apt.patient_id,
+         nextAction === 'xray' ? 'X-Ray Referral' : 'Lab Referral',
+         `Your doctor has issued a ${nextAction === 'xray' ? 'radiology' : 'lab'} referral. Please schedule your test.`]
+      );
+
+    } else if (nextAction === 'followup') {
+      const fireAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      await client.query(
+        `INSERT INTO followup_reminders (patient_id, appointment_id, fire_at)
+         VALUES ($1, $2, $3)`,
+        [apt.patient_id, req.params.id, fireAt]
+      );
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, message)
+         VALUES ($1, 'appointment', 'Follow-up Recommended', $2)`,
+        [apt.patient_id, `Your doctor recommends a follow-up consultation within 7 days.`]
+      );
+    }
+
+    await client.query('COMMIT');
+
+    const io = req.app.get('io');
+    if (io) io.to(`user:${apt.patient_id}`).emit('appointment_completed', { appointmentId: req.params.id, nextAction });
+
+    const pushMsg = nextAction === 'followup'
+      ? 'Your doctor recommends a follow-up within 7 days.'
+      : nextAction === 'lab' ? 'Lab referral issued — please schedule your test.'
+      : nextAction === 'xray' ? 'X-Ray referral issued — please schedule your scan.'
+      : 'Your visit is complete.';
+    sendPushToUser(apt.patient_id, 'Visit Complete', pushMsg).catch(() => {});
+
+    res.json({ message: 'Visit completed', nextAction, referralId });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+// PUT /api/appointments/referrals/:id/upload — lab/radiology uploads result
+router.put('/referrals/:id/upload', authorize('lab', 'hospital'), async (req, res, next) => {
+  try {
+    const { resultsPayloadUrl } = req.body;
+    if (!resultsPayloadUrl) return res.status(400).json({ error: 'resultsPayloadUrl required' });
+
+    const ref = await query(
+      `UPDATE referrals SET results_payload_url = $1, results_uploaded_at = NOW(), status = 'uploaded'
+       WHERE id = $2 RETURNING patient_id, type`,
+      [resultsPayloadUrl, req.params.id]
+    );
+    if (ref.rows.length === 0) return res.status(404).json({ error: 'Referral not found' });
+
+    const { patient_id, type } = ref.rows[0];
+
+    await query(
+      `INSERT INTO notifications (user_id, type, title, message)
+       VALUES ($1, 'update', 'Test Results Ready', $2)`,
+      [patient_id, `Your ${type === 'xray' ? 'radiology' : 'lab'} results are now available. Please review with your doctor.`]
+    );
+
+    await query(
+      `INSERT INTO medical_histories (patient_id, event_type, event_date, referral_id, notes, document_url)
+       VALUES ($1, 'lab_result', CURRENT_DATE, $2, 'Results uploaded', $3)`,
+      [patient_id, req.params.id, resultsPayloadUrl]
+    );
+
+    const io = req.app.get('io');
+    if (io) io.to(`user:${patient_id}`).emit('referral_result_ready', { referralId: req.params.id });
+    sendPushToUser(patient_id, 'Test Results Ready', 'Your results are available. Schedule a follow-up to review them.').catch(() => {});
+
+    res.json({ message: 'Results uploaded', referralId: req.params.id });
   } catch (err) { next(err); }
 });
 
