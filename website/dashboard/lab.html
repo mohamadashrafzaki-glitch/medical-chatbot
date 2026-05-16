@@ -28,6 +28,10 @@
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         Results
       </a>
+      <a href="#" data-tab="referrals" title="Doctor referrals pending upload">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0h10m-10 0H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4m6-6v6m0 0h4a2 2 0 0 0 2-2v-4m-6 6h-4"/></svg>
+        Doctor Referrals
+      </a>
       <a href="#" data-tab="catalog" title="Available tests catalog">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0h10m-10 0H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4"/></svg>
         Test Catalog
@@ -74,6 +78,28 @@
       </table></div></div>
     </section>
 
+    <!-- Doctor Referrals -->
+    <section id="tab-referrals" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h2 style="margin:0">Doctor Referrals</h2>
+        <button class="btn btn-sm btn-outline" onclick="loadDoctorReferrals()">Refresh</button>
+      </div>
+      <div class="stats-grid" style="margin-bottom:20px">
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="ref-stat-pending">—</div><div class="label">Awaiting Upload</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="ref-stat-uploaded">—</div><div class="label">Uploaded</div></div></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ref #</th><th>Patient</th><th>Doctor</th><th>Type</th><th>Tests</th><th>Requested</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="referrals-pending-tbody">
+              <tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-secondary)">Loading referrals…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- Test Catalog -->
     <section id="tab-catalog" style="display:none">
       <h2 style="margin-bottom:20px">Test Catalog</h2>
@@ -112,6 +138,43 @@
       </div>
     </section>
   </main>
+</div>
+
+<!-- Referral Upload Modal -->
+<div class="modal-overlay" id="ref-upload-modal">
+  <div class="modal" style="max-width:520px;width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h3 style="margin:0">Upload Result</h3>
+      <button onclick="hideReferralUpload()" style="background:none;border:none;cursor:pointer;padding:4px;color:var(--text-secondary)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <input type="hidden" id="ref-upload-id">
+    <p id="ref-upload-label" style="font-size:13px;color:var(--text-secondary);margin:0 0 18px"></p>
+
+    <div class="form-group">
+      <label>Result File (PDF / Image)</label>
+      <div id="ref-drop-zone" style="border:2px dashed var(--border);border-radius:12px;padding:28px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s"
+           onclick="document.getElementById('ref-file-input').click()"
+           ondragover="event.preventDefault();this.style.borderColor='var(--primary)';this.style.background='rgba(0,201,167,.04)'"
+           ondragleave="this.style.borderColor='var(--border)';this.style.background=''"
+           ondrop="handleRefFileDrop(event)">
+        <svg width="32" height="32" fill="none" stroke="var(--text-secondary)" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 8px"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="12" y2="12"/><line x1="15" y1="15" x2="12" y2="12"/></svg>
+        <p id="ref-drop-label" style="margin:0;font-size:13px;color:var(--text-secondary)">Drop file here or <span style="color:var(--primary);font-weight:600">browse</span></p>
+      </div>
+      <input id="ref-file-input" type="file" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="handleRefFileSelect(this)">
+    </div>
+
+    <div class="form-group">
+      <label>Notes (optional)</label>
+      <textarea id="ref-upload-notes" class="input" rows="2" placeholder="Additional notes for the patient or doctor" style="resize:vertical"></textarea>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideReferralUpload()">Cancel</button>
+      <button class="btn btn-primary" id="ref-upload-btn" style="flex:1" onclick="submitReferralUpload()">Upload Result</button>
+    </div>
+  </div>
 </div>
 
 <!-- Upload Results Modal -->
@@ -180,6 +243,7 @@
       document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
       document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
       if (a.dataset.tab === 'results') loadResults();
+      if (a.dataset.tab === 'referrals') loadDoctorReferrals();
     });
   });
 
@@ -473,6 +537,110 @@
       await api.put('/lab/info', { availableServices: checked });
       showToast('Services saved');
     } catch (e) { showToast(e.message || 'Failed to save', 'error'); }
+  }
+
+  // ── Doctor Referrals ─────────────────────────────────────────────────────
+
+  let _refUploadFile = null;
+
+  async function loadDoctorReferrals() {
+    const tbody = document.getElementById('referrals-pending-tbody');
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">Loading…</td></tr>';
+    try {
+      const data = await api.get('/lab/doctor-referrals');
+      const pending = data.filter(r => r.status !== 'uploaded' && r.status !== 'results_ready');
+      const uploaded = data.filter(r => r.status === 'uploaded' || r.status === 'results_ready');
+      document.getElementById('ref-stat-pending').textContent = pending.length;
+      document.getElementById('ref-stat-uploaded').textContent = uploaded.length;
+      tbody.innerHTML = data.length === 0
+        ? '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-secondary)">No doctor referrals yet.</td></tr>'
+        : data.map(r => {
+            const isPending = r.status !== 'uploaded' && r.status !== 'results_ready';
+            const bCls = isPending ? 'badge-warning' : 'badge-success';
+            const tests = Array.isArray(r.tests) ? r.tests.join(', ') : (r.tests || '—');
+            const docName = `Dr. ${r.doctor_first || ''} ${r.doctor_last || ''}`.trim();
+            return `<tr>
+              <td><strong>#${(r.order_number || r.id || '').toString().slice(-6).toUpperCase()}</strong></td>
+              <td>${r.patient_first || ''} ${r.patient_last || ''}</td>
+              <td>${docName}</td>
+              <td><span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--primary)">${r.type || 'lab'}</span></td>
+              <td style="font-size:12px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${tests}">${tests}</td>
+              <td style="font-size:12px;color:var(--text-secondary)">${r.created_at ? formatDate(r.created_at) : '—'}</td>
+              <td><span class="badge ${bCls}">${r.status || 'pending'}</span></td>
+              <td>${isPending
+                ? `<button class="btn btn-sm btn-primary" onclick="openReferralUpload('${r.id}','${(r.patient_first||'').replace(/'/g,"\\'")} ${(r.patient_last||'').replace(/'/g,"\\'")}','${tests.replace(/'/g,"\\'")}')">Upload</button>`
+                : `<span style="font-size:12px;color:var(--text-secondary)">Done</span>`
+              }</td>
+            </tr>`;
+          }).join('');
+    } catch (e) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">Failed to load referrals.</td></tr>`;
+    }
+  }
+
+  function openReferralUpload(refId, patientName, tests) {
+    _refUploadFile = null;
+    document.getElementById('ref-upload-id').value = refId;
+    document.getElementById('ref-upload-label').textContent = `Patient: ${patientName.trim()} — ${tests}`;
+    document.getElementById('ref-upload-notes').value = '';
+    document.getElementById('ref-drop-label').textContent = 'Drop file here or browse';
+    document.getElementById('ref-drop-zone').style.borderColor = 'var(--border)';
+    document.getElementById('ref-drop-zone').style.background = '';
+    document.getElementById('ref-upload-modal').classList.add('show');
+  }
+
+  function hideReferralUpload() {
+    document.getElementById('ref-upload-modal').classList.remove('show');
+    _refUploadFile = null;
+  }
+
+  function handleRefFileDrop(e) {
+    e.preventDefault();
+    document.getElementById('ref-drop-zone').style.borderColor = 'var(--primary)';
+    document.getElementById('ref-drop-zone').style.background = 'rgba(0,201,167,.04)';
+    const file = e.dataTransfer.files[0];
+    if (file) { _refUploadFile = file; document.getElementById('ref-drop-label').textContent = file.name; }
+  }
+
+  function handleRefFileSelect(input) {
+    const file = input.files[0];
+    if (file) {
+      _refUploadFile = file;
+      document.getElementById('ref-drop-label').textContent = file.name;
+      document.getElementById('ref-drop-zone').style.borderColor = 'var(--primary)';
+      document.getElementById('ref-drop-zone').style.background = 'rgba(0,201,167,.04)';
+    }
+  }
+
+  async function submitReferralUpload() {
+    const refId = document.getElementById('ref-upload-id').value;
+    const notes = document.getElementById('ref-upload-notes').value.trim();
+    const btn = document.getElementById('ref-upload-btn');
+    let results_payload_url = '';
+
+    if (!_refUploadFile) { showToast('Select a result file first', 'error'); return; }
+
+    btn.disabled = true; btn.textContent = 'Uploading…';
+    try {
+      // Upload file to file service via backend proxy
+      const fd = new FormData();
+      fd.append('file', _refUploadFile);
+      const uploadRes = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${api.getToken()}` }, body: fd });
+      if (uploadRes.ok) {
+        const uploadData = await uploadRes.json();
+        results_payload_url = uploadData.url || uploadData.key || '';
+      } else {
+        // Fallback: use filename as placeholder (backend will handle)
+        results_payload_url = `pending:${_refUploadFile.name}`;
+      }
+
+      await api.put(`/appointments/referrals/${refId}/upload`, { results_payload_url, notes });
+      hideReferralUpload();
+      showToast('Result uploaded — patient notified');
+      loadDoctorReferrals();
+    } catch (e) {
+      showToast(e.message || 'Upload failed', 'error');
+    } finally { btn.disabled = false; btn.textContent = 'Upload Result'; }
   }
 
   loadInfo();

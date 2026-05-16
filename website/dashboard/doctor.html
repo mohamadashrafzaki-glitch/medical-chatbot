@@ -174,6 +174,74 @@
   </div>
 </div>
 
+<!-- Post-Visit Dispatcher Modal -->
+<div class="modal-overlay" id="complete-visit-modal">
+  <div class="modal" style="max-width:540px;width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h3 style="margin:0">Complete Visit</h3>
+      <button onclick="hideCompleteVisitModal()" style="background:none;border:none;cursor:pointer;padding:4px;color:var(--text-secondary)">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <p id="cv-patient-label" style="font-size:14px;color:var(--text-secondary);margin:0 0 20px"></p>
+
+    <div class="form-group">
+      <label>Diagnosis / Chief Complaint</label>
+      <textarea id="cv-diagnosis" class="input" rows="2" placeholder="e.g. Acute pharyngitis, seasonal allergies" style="resize:vertical"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Clinical Notes</label>
+      <textarea id="cv-notes" class="input" rows="2" placeholder="Optional observations, exam findings" style="resize:vertical"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label style="margin-bottom:10px;display:block;font-weight:600">Next Action</label>
+      <div style="display:grid;gap:8px">
+        <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .15s" id="cv-opt-none">
+          <input type="radio" name="cv-action" value="none" checked onchange="cvActionChange(this.value)" style="accent-color:var(--primary)">
+          <div><div style="font-weight:600;font-size:14px">No Further Action</div><div style="font-size:12px;color:var(--text-secondary)">Patient is discharged</div></div>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .15s" id="cv-opt-followup">
+          <input type="radio" name="cv-action" value="followup" onchange="cvActionChange(this.value)" style="accent-color:var(--primary)">
+          <div><div style="font-weight:600;font-size:14px">Follow-up Consultation</div><div style="font-size:12px;color:var(--text-secondary)">Schedule a return visit within 7 days</div></div>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .15s" id="cv-opt-lab">
+          <input type="radio" name="cv-action" value="lab" onchange="cvActionChange(this.value)" style="accent-color:var(--primary)">
+          <div><div style="font-weight:600;font-size:14px">Lab / X-Ray Referral</div><div style="font-size:12px;color:var(--text-secondary)">Send patient for diagnostics</div></div>
+        </label>
+      </div>
+    </div>
+
+    <div id="cv-followup-section" style="display:none;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;background:var(--bg-surface)">
+      <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
+        Follow-up Date (within 7 days)
+        <input id="cv-followup-date" class="input" type="date">
+      </label>
+    </div>
+
+    <div id="cv-lab-section" style="display:none;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;background:var(--bg-surface)">
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Referral Type</label>
+        <select id="cv-lab-type" class="input">
+          <option value="lab">Blood / Urine Lab</option>
+          <option value="xray">X-Ray / Imaging</option>
+          <option value="mri">MRI / CT Scan</option>
+          <option value="other">Other Diagnostic</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label>Tests / Requested Studies</label>
+        <input id="cv-lab-tests" class="input" type="text" placeholder="e.g. CBC, Lipid Panel, Chest X-Ray">
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideCompleteVisitModal()">Cancel</button>
+      <button class="btn btn-primary" id="cv-submit-btn" style="flex:1" onclick="submitCompleteVisit()">Complete Visit</button>
+    </div>
+  </div>
+</div>
+
 <script src="../js/api.js"></script>
 <script>
   if (!api.isLoggedIn()) { window.location.href = '/login'; }
@@ -301,7 +369,7 @@
           actions.push(`<button class="btn btn-sm btn-primary" onclick="updateApptStatus(this,'${a.id}','confirmed')">Confirm</button>`);
         }
         if (a.status === 'confirmed') {
-          actions.push(`<button class="btn btn-sm btn-primary" onclick="updateApptStatus(this,'${a.id}','completed')">Complete</button>`);
+          actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${a.id}','${(a.patient_first||'').replace(/'/g,"\\'")} ${(a.patient_last||'').replace(/'/g,"\\'")}')">Complete</button>`);
         }
         if (a.status !== 'cancelled' && a.status !== 'completed') {
           actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button>`);
@@ -491,6 +559,65 @@
       showToast('Profile saved');
     } catch (e) { showToast(e.message || 'Failed to save', 'error'); }
     finally { btn.disabled = false; }
+  }
+
+  let _cvApptId = null;
+
+  function openCompleteVisitModal(apptId, patientName) {
+    _cvApptId = apptId;
+    document.getElementById('cv-patient-label').textContent = `Patient: ${patientName.trim()}`;
+    document.getElementById('cv-diagnosis').value = '';
+    document.getElementById('cv-notes').value = '';
+    document.querySelector('input[name="cv-action"][value="none"]').checked = true;
+    cvActionChange('none');
+    // Constrain followup date to today + 7 days
+    const today = new Date();
+    const max = new Date(today); max.setDate(max.getDate() + 7);
+    const toISO = d => d.toISOString().split('T')[0];
+    document.getElementById('cv-followup-date').min = toISO(today);
+    document.getElementById('cv-followup-date').max = toISO(max);
+    document.getElementById('cv-followup-date').value = toISO(new Date(today.setDate(today.getDate() + 7)));
+    document.getElementById('complete-visit-modal').classList.add('show');
+  }
+
+  function hideCompleteVisitModal() {
+    document.getElementById('complete-visit-modal').classList.remove('show');
+    _cvApptId = null;
+  }
+
+  function cvActionChange(val) {
+    document.getElementById('cv-followup-section').style.display = val === 'followup' ? 'block' : 'none';
+    document.getElementById('cv-lab-section').style.display = val === 'lab' ? 'block' : 'none';
+    ['none','followup','lab'].forEach(k => {
+      const el = document.getElementById(`cv-opt-${k}`);
+      if (el) el.style.borderColor = val === k ? 'var(--primary)' : 'var(--border)';
+    });
+  }
+
+  async function submitCompleteVisit() {
+    if (!_cvApptId) return;
+    const diagnosis = document.getElementById('cv-diagnosis').value.trim();
+    const notes = document.getElementById('cv-notes').value.trim();
+    const nextAction = document.querySelector('input[name="cv-action"]:checked').value;
+    if (!diagnosis) { showToast('Diagnosis is required', 'error'); return; }
+    const payload = { diagnosis, notes, nextAction };
+    if (nextAction === 'followup') {
+      payload.followupDate = document.getElementById('cv-followup-date').value;
+    }
+    if (nextAction === 'lab') {
+      payload.tests = document.getElementById('cv-lab-tests').value.trim();
+      payload.labType = document.getElementById('cv-lab-type').value;
+    }
+    const btn = document.getElementById('cv-submit-btn');
+    btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      await api.put(`/appointments/${_cvApptId}/complete-visit`, payload);
+      hideCompleteVisitModal();
+      showToast('Visit completed' + (nextAction === 'followup' ? ' — follow-up scheduled' : nextAction === 'lab' ? ' — lab referral created' : ''));
+      loadAppointments();
+    } catch (e) {
+      showToast(e.message || 'Failed to complete visit', 'error');
+    } finally { btn.disabled = false; btn.textContent = 'Complete Visit'; }
   }
 
   loadProfile();

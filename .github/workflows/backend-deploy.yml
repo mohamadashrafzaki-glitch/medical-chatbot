@@ -107,6 +107,11 @@ jobs:
               -U medime_user -d medime_db \
               -f /opt/medime/database/migrations/002_mfa.sql || true
 
+            echo "=== Migration 007: clinical workflow ==="
+            docker compose exec -T db psql \
+              -U medime_user -d medime_db \
+              -f /opt/medime/database/migrations/007_clinical_workflow.sql || true
+
             echo "=== Rebuilding backend ==="
             docker compose build backend
 

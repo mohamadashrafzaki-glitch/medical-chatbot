@@ -120,3 +120,68 @@ Rules:
 - For cross-module "how does X relate to Y" questions, prefer `graphify query "<question>"`, `graphify path "<A>" "<B>"`, or `graphify explain "<concept>"` over grep — these traverse the graph's EXTRACTED + INFERRED edges instead of scanning files
 - After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
 
+## 🏥 Clinical Workflow Architecture
+
+### Appointment State Machine
+```
+pending → confirmed → completed
+        ↘ cancelled / no_show
+```
+`PUT /api/appointments/:id/status` — status transitions
+`PUT /api/appointments/:id/complete-visit` — triggers post-visit dispatcher (writes medical_histories, creates referrals/followup_reminders, fires FCM + Socket.IO)
+
+### Post-Visit Dispatcher Payload
+```json
+{ "diagnosis": "string", "notes": "string",
+  "nextAction": "none|followup|lab|xray",
+  "followupDate": "YYYY-MM-DD",
+  "tests": "comma-separated string", "labType": "lab|xray|mri|other" }
+```
+
+### Referral Lifecycle
+```
+doctor creates referral (via complete-visit) → status: pending
+lab uploads result → PUT /api/appointments/referrals/:id/upload → status: uploaded
+patient notified via FCM + Socket.IO event: referral_result_ready
+medical_histories entry written automatically at each step
+```
+
+### Database Tables Added (migration 007)
+| Table | Purpose |
+|---|---|
+| `medical_histories` | Immutable patient event log (appointment, lab_result, referral, prescription, followup) |
+| `followup_reminders` | Scheduled push trigger rows (fire_at TIMESTAMPTZ, fired BOOLEAN) |
+| `referrals.appointment_id` | Links referral back to originating appointment |
+| `referrals.results_payload_url` | R2 key/URL for uploaded result file |
+
+### Double-Booking Prevention
+Partial unique index: `idx_appointments_no_double_book` on `(doctor_id, appointment_date, start_time)` where `status NOT IN ('cancelled','no_show')`.
+Backend uses `SELECT ... FOR UPDATE` inside a transaction before INSERT — returns 409 on conflict.
+
+### Flutter Routes Added
+| Route | Page | Entry point |
+|---|---|---|
+| `/medical-history` | `MedicalHistoryPage` | Home action card |
+| `/booking-result` | `BookingResultPage` | `booking_page.dart` on 201/409 response |
+
+### Web Dashboard Pages
+| File | Feature added |
+|---|---|
+| `website/dashboard/doctor.html` | Post-visit dispatcher modal (Complete Visit button) |
+| `website/dashboard/lab.html` | Doctor Referrals tab + result upload drop zone |
+
+### CI/CD Migration Convention
+Migrations run inside the deploy SSH step via:
+```bash
+docker compose exec -T db psql -U medime_user -d medime_db -f /opt/medime/database/migrations/<NNN>_<name>.sql || true
+```
+`|| true` makes migrations idempotent — all SQL uses `IF NOT EXISTS` guards.
+**Add each new migration file to the psql block in `.github/workflows/backend-deploy.yml`.**
+
+### API Endpoint Map (clinical workflow)
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| `GET` | `/api/medical-history` | patient | Patient event timeline |
+| `PUT` | `/api/appointments/:id/complete-visit` | doctor | Complete visit + dispatch |
+| `PUT` | `/api/appointments/referrals/:id/upload` | lab | Upload result URL + notify |
+

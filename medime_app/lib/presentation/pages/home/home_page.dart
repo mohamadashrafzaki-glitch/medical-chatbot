@@ -235,6 +235,8 @@ class _HomePageState extends State<HomePage> {
                   icon: Icons.science, color: const Color(0xFF0D9488), onTap: () => context.go('/lab-results')),
                 _ActionCard(label: l.t('orderMedications'), desc: l.t('orderMedicationsDesc'),
                   icon: Icons.local_pharmacy, color: const Color(0xFF7C3AED), onTap: () => context.go('/pharmacy-order')),
+                _ActionCard(label: 'Medical History', desc: 'Timeline of visits & results',
+                  icon: Icons.history_edu_rounded, color: const Color(0xFF0F766E), onTap: () => context.go('/medical-history')),
               ],
             ),
           ]),
