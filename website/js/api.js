@@ -104,6 +104,7 @@ class ApiClient {
   }
 
   logout() {
+    this._bust();
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('user');
@@ -136,6 +137,14 @@ function showToast(message, type = 'success') {
 function formatDate(d) {
   if (!d) return '—';
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+// Format time (HH:MM:SS → 9:00 AM)
+function formatTime(t) {
+  if (!t) return '—';
+  const [h, m] = t.split(':');
+  const hr = parseInt(h, 10);
+  return `${hr > 12 ? hr - 12 : hr || 12}:${m || '00'} ${hr >= 12 ? 'PM' : 'AM'}`;
 }
 
 // Format time — accepts "HH:MM:SS" or "HH:MM"

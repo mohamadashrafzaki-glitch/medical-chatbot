@@ -12,6 +12,7 @@ const { pool, testConnection } = require('./config/database');
 const { initAdmin } = require('./utils/initAdmin');
 const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
+const { startFollowupWorker } = require('./workers/followup');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -41,7 +42,7 @@ app.use(helmet({
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:', 'https:'],
-      connectSrc: ["'self'", 'wss:', 'ws:']
+      connectSrc: ["'self'", 'wss:', 'ws:', 'https:']
     }
   },
   hsts: { maxAge: 31536000, includeSubDomains: true }
@@ -182,6 +183,7 @@ async function startServer() {
     await initAdmin();
     initFirebase();
     initMailer();
+    startFollowupWorker();
     server.listen(PORT, () => {
       console.log(`✅ MediMe API running on port ${PORT}`);
       console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);

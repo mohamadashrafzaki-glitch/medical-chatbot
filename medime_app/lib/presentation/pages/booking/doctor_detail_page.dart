@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
+import 'booking_result_page.dart';
 
 class DoctorDetailPage extends StatefulWidget {
   final String doctorId;
@@ -93,19 +95,33 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
   }
 
   Future<void> _bookAppointment(DateTime date, String time) async {
+    final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final doctorName = 'Dr. ${_doctor!['first_name']} ${_doctor!['last_name']}';
     try {
-      final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-      await _api.post('/appointments/book', data: {
+      final resp = await _api.post('/appointments/book', data: {
         'doctorId': widget.doctorId,
         'appointmentDate': dateStr,
         'startTime': time,
         'appointmentType': 'Consultation',
       });
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Appointment booked successfully!'), backgroundColor: Colors.green));
+      if (!mounted) return;
+      final id = (resp.data is Map) ? (resp.data['id'] ?? '') : '';
+      context.go('/booking-result', extra: {
+        'result': BookingResultType.success,
+        'confirmationId': id.toString(),
+        'doctorName': doctorName,
+        'date': dateStr,
+        'time': time,
+      });
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e, fallback: 'Failed to book appointment. Please try again.')), backgroundColor: Colors.red));
+      if (!mounted) return;
+      final msg = friendlyError(e, fallback: 'Failed to book appointment. Please try again.');
+      final isConflict = msg.toLowerCase().contains('already booked') ||
+          msg.toLowerCase().contains('time slot');
+      context.go('/booking-result', extra: {
+        'result': isConflict ? BookingResultType.slotConflict : BookingResultType.error,
+        'errorMessage': msg,
+      });
     }
   }
 
