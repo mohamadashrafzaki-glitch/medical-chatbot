@@ -246,6 +246,22 @@ router.get('/orders', async (req, res, next) => {
 });
 
 // PUT /api/pharmacy/orders/:id/fulfill
+router.put('/orders/:id/status', async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
+    if (order.rows.length > 0) {
+      await query(
+        `INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
+         VALUES ($1, 'update', 'Order Update', $2, 'Pill', 'text-blue-600', 'bg-blue-50')`,
+        [order.rows[0].patient_id, `Order #${order.rows[0].order_number} status: ${status}`]
+      );
+    }
+    res.json({ message: 'Order updated' });
+  } catch (err) { next(err); }
+});
+
 router.put('/orders/:id/fulfill', async (req, res, next) => {
   try {
     const { status } = req.body;

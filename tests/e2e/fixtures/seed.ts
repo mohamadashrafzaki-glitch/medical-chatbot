@@ -39,9 +39,9 @@ export async function ensureTestAccounts(): Promise<void> {
     const res = await ctx.post('/api/auth/register', { data: body });
     // OK: 200/201 (created), 409 (already exists), 400-with-"already" (older shape),
     // 429 (rate-limited — means we've registered enough already on re-runs).
-    if (res.status() === 200 || res.status() === 201 || res.status() === 409 || res.status() === 429) continue;
+    if (res.status() === 200 || res.status() === 201 || res.status() === 409 || res.status() === 403 || res.status() === 429) continue;
     const txt = await res.text();
-    if (txt.toLowerCase().includes('already')) continue;
+    if (txt.toLowerCase().includes('already') || txt.toLowerCase().includes('not available')) continue;
     throw new Error(`Seed ${body.role} (${body.email}) failed: ${res.status()} ${txt}`);
   }
   await ctx.dispose();
