@@ -11,6 +11,8 @@ on:
       - 'docker-compose.yml'
       - 'nginx-provider.conf'
       - 'nginx-admin.conf'
+      - 'nginx-provider-dash.conf'
+      - 'Caddyfile'
 
 jobs:
   deploy:
@@ -86,7 +88,7 @@ jobs:
         run: |
           rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            nginx-provider.conf nginx-admin.conf docker-compose.yml \
+            nginx-provider.conf nginx-admin.conf nginx-provider-dash.conf docker-compose.yml Caddyfile \
             root@167.99.247.130:/opt/medime/
 
       # ── Backend rebuild + restart ──────────────────────────────────────────
@@ -112,11 +114,15 @@ jobs:
             docker compose up -d backend
 
             echo "=== Recreating website containers (picks up volume mount changes) ==="
-            docker compose up -d --no-deps --force-recreate website-provider website-admin
+            docker compose up -d --no-deps --force-recreate website-provider website-admin website-provider-dash
 
             echo "=== Reloading nginx configs ==="
             docker compose exec -T website-provider nginx -s reload || true
             docker compose exec -T website-admin nginx -s reload || true
+            docker compose exec -T website-provider-dash nginx -s reload || true
+
+            echo "=== Reloading Caddy (picks up new provider.medime.dev block) ==="
+            docker compose --profile production exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
 
             echo "=== Health check ==="
             sleep 5
