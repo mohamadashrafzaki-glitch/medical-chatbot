@@ -81,12 +81,12 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
             database/ root@167.99.247.130:/opt/medime/database/
 
-      # ── Nginx configs ──────────────────────────────────────────────────────
-      - name: Sync nginx configs
+      # ── Nginx configs + compose ────────────────────────────────────────────
+      - name: Sync nginx configs and docker-compose
         run: |
           rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            nginx-provider.conf nginx-admin.conf \
+            nginx-provider.conf nginx-admin.conf docker-compose.yml \
             root@167.99.247.130:/opt/medime/
 
       # ── Backend rebuild + restart ──────────────────────────────────────────
@@ -110,6 +110,9 @@ jobs:
 
             echo "=== Restarting backend ==="
             docker compose up -d backend
+
+            echo "=== Recreating website containers (picks up volume mount changes) ==="
+            docker compose up -d --no-deps --force-recreate website-provider website-admin
 
             echo "=== Reloading nginx configs ==="
             docker compose exec -T website-provider nginx -s reload || true
