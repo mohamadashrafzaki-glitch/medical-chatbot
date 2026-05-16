@@ -1,11 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { query } = require('../config/database');
-const { authenticateToken } = require('../middleware/auth');
+const { authenticate } = require('../middleware/auth');
 
 // GET /api/medical-history
 // Returns the authenticated patient's medical history sorted by event_date DESC
-router.get('/', authenticateToken, async (req, res) => {
+router.get('/', authenticate, async (req, res) => {
   try {
     const result = await query(
       `SELECT

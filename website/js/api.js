@@ -118,6 +118,7 @@ class ApiClient {
   }
 
   isLoggedIn() { return !!this.token; }
+  getToken()   { return this.token; }
 }
 
 const api = new ApiClient();

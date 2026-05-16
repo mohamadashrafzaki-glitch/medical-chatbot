@@ -24,7 +24,7 @@ const io = new Server(server, {
   cors: {
     origin: process.env.CORS_ORIGIN
       ? process.env.CORS_ORIGIN.split(',')
-      : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev'],
+      : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev', 'https://provider.medime.dev'],
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -52,7 +52,7 @@ app.use(compression());
 // ── CORS ──
 const _allowedOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
-  : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev'];
+  : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev', 'https://provider.medime.dev'];
 app.use(cors({
   origin: (origin, cb) => {
     // Allow non-browser requests (mobile apps, curl) which send no Origin header
