@@ -51,8 +51,8 @@
     <section id="tab-orders">
       <h2 style="margin-bottom:20px">Incoming Refill Orders</h2>
       <div class="stats-grid">
-        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">📦</div><div><div class="value" id="stat-pending">-</div><div class="label">Pending</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-fulfilled">-</div><div class="label">Fulfilled</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">📦</div><div><div class="value" id="stat-pending"><span class="sk sk-stat"></span></div><div class="label">Pending</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-fulfilled"><span class="sk sk-stat"></span></div><div class="label">Fulfilled</div></div></div>
       </div>
       <div class="card"><div class="table-wrap"><table><thead><tr><th>Order #</th><th>Patient</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="orders-tbody"></tbody></table></div></div>
     </section>
@@ -123,7 +123,7 @@
       document.getElementById('prof-address').value = info.address || '';
       document.getElementById('prof-city').value = info.city || '';
       document.getElementById('prof-country').value = info.country || '';
-      if (info.account_created_at) document.getElementById('prof-joined').textContent = formatDate(info.account_created_at);
+      if (info.created_at) document.getElementById('prof-joined').textContent = formatDate(info.created_at);
 
       renderInventorySection();
       renderSalesSection();
@@ -316,7 +316,14 @@
     } finally { btn.disabled = false; }
   }
 
+  function _orderSkeleton() {
+    return Array.from({ length: 5 }, () =>
+      `<tr class="sk-row"><td><span class="sk sk-text" style="width:70px"></span></td><td><span class="sk sk-text" style="width:90px"></span></td><td><span class="sk sk-text" style="width:120px"></span></td><td><span class="sk sk-text" style="width:50px"></span></td><td><span class="sk sk-text" style="width:60px"></span></td><td><span class="sk sk-text" style="width:80px"></span></td></tr>`
+    ).join('');
+  }
+
   async function loadOrders() {
+    document.getElementById('orders-tbody').innerHTML = _orderSkeleton();
     try {
       const data = await api.get('/pharmacy/orders');
       document.getElementById('stat-pending').textContent = data.filter(o => o.status === 'pending').length;

@@ -48,9 +48,9 @@
     <section id="tab-orders">
       <h2 style="margin-bottom:20px">Lab Orders</h2>
       <div class="stats-grid">
-        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="stat-pending">-</div><div class="label">Pending</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">🔬</div><div><div class="value" id="stat-processing">-</div><div class="label">Processing</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-ready">-</div><div class="label">Results Ready</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="stat-pending"><span class="sk sk-stat"></span></div><div class="label">Pending</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">🔬</div><div><div class="value" id="stat-processing"><span class="sk sk-stat"></span></div><div class="label">Processing</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-ready"><span class="sk sk-stat"></span></div><div class="label">Results Ready</div></div></div>
       </div>
       <div class="tabs">
         <div class="tab active" data-status="">All</div>
@@ -205,7 +205,7 @@
       document.getElementById('prof-city').value = info.city || '';
       document.getElementById('prof-country').value = info.country || '';
       document.getElementById('prof-desc').value = info.description || '';
-      if (info.account_created_at) document.getElementById('prof-joined').textContent = formatDate(info.account_created_at);
+      if (info.created_at) document.getElementById('prof-joined').textContent = formatDate(info.created_at);
 
       document.getElementById('services-list').innerHTML = SERVICES.map(svc =>
         `<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px">
@@ -295,7 +295,14 @@
     }
   }
 
+  function _orderSkeleton(cols) {
+    return Array.from({ length: 5 }, () =>
+      `<tr class="sk-row">${Array.from({ length: cols }, () => '<td><span class="sk sk-text" style="width:80px"></span></td>').join('')}</tr>`
+    ).join('');
+  }
+
   async function loadOrders(status = '') {
+    document.getElementById('orders-tbody').innerHTML = _orderSkeleton(6);
     try {
       const q = status ? `?status=${status}` : '';
       const data = await api.get(`/lab/orders${q}`);

@@ -238,7 +238,7 @@
       document.getElementById('prof-spec').value = info.specialization || '';
       document.getElementById('prof-price').value = info.consultation_price || '';
       document.getElementById('prof-exp').value = info.experience_years || '';
-      if (info.account_created_at) document.getElementById('prof-joined').textContent = formatDate(info.account_created_at);
+      if (info.created_at) document.getElementById('prof-joined').textContent = formatDate(info.created_at);
       renderCRMSection(info.subscription_tier);
     } catch (e) { console.error('Failed to load profile', e); }
   }
