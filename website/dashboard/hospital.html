@@ -50,9 +50,9 @@
     <section id="tab-overview">
       <h2 style="margin-bottom:20px">Hospital Overview</h2>
       <div class="stats-grid">
-        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">📅</div><div><div class="value" id="stat-appts">-</div><div class="label">Total Appointments</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">👥</div><div><div class="value" id="stat-patients">-</div><div class="label">Patients</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#e0e7ff">🏢</div><div><div class="value" id="stat-depts">-</div><div class="label">Departments</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#dbeafe">📅</div><div><div class="value" id="stat-appts"><span class="sk sk-stat"></span></div><div class="label">Total Appointments</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">👥</div><div><div class="value" id="stat-patients"><span class="sk sk-stat"></span></div><div class="label">Patients</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#e0e7ff">🏢</div><div><div class="value" id="stat-depts"><span class="sk sk-stat"></span></div><div class="label">Departments</div></div></div>
       </div>
     </section>
 
@@ -64,7 +64,7 @@
     <section id="tab-departments" style="display:none">
       <h2 style="margin-bottom:20px">Departments</h2>
       <button class="btn btn-primary btn-sm" style="margin-bottom:16px" onclick="addDepartment()">+ Add Department</button>
-      <div class="card" id="dept-list">Loading...</div>
+      <div class="card" id="dept-list"><p class="sk sk-text" style="width:60%;margin:8px 0"></p><p class="sk sk-text" style="width:50%;margin:8px 0"></p><p class="sk sk-text" style="width:70%;margin:8px 0"></p></div>
     </section>
 
     <section id="tab-patients" style="display:none">
@@ -149,6 +149,9 @@
   }
 
   async function loadHospitalAppointments() {
+    document.getElementById('appts-tbody').innerHTML = Array.from({ length: 5 }, () =>
+      `<tr class="sk-row"><td><span class="sk sk-text" style="width:100px"></span></td><td><span class="sk sk-text" style="width:90px"></span></td><td><span class="sk sk-text" style="width:80px"></span></td><td><span class="sk sk-text" style="width:70px"></span></td><td><span class="sk sk-text" style="width:60px"></span></td></tr>`
+    ).join('');
     try {
       const data = await api.get('/hospital/appointments');
       document.getElementById('stat-appts').textContent = data.length;
@@ -163,12 +166,15 @@
   }
 
   async function loadHospitalPatients() {
+    document.getElementById('patients-tbody').innerHTML = Array.from({ length: 4 }, () =>
+      `<tr class="sk-row"><td><span class="sk sk-text" style="width:100px"></span></td><td><span class="sk sk-text" style="width:80px"></span></td><td><span class="sk sk-text" style="width:70px"></span></td><td><span class="sk sk-text" style="width:80px"></span></td><td><span class="sk sk-text" style="width:60px"></span></td></tr>`
+    ).join('');
     try {
       const data = await api.get('/hospital/patients');
       document.getElementById('stat-patients').textContent = data.length;
       document.getElementById('patients-tbody').innerHTML = data.map(p => `<tr>
         <td>${p.first_name || ''} ${p.last_name || ''}</td>
-        <td>${p.phone || '-'}</td>
+        <td>${p.phone || '—'}</td>
         <td>${formatDate(p.appointment_date)}</td>
         <td>${p.appointment_type || 'Consultation'}</td>
         <td><span class="badge badge-info">${p.status}</span></td>

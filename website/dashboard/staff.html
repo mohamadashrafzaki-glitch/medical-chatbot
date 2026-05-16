@@ -20,9 +20,18 @@
     <span class="role-badge">STAFF</span>
     <div id="staff-name" style="color:var(--text-secondary);font-size:13px;padding:4px 0 12px;text-align:center"></div>
     <nav>
-      <a href="#" class="active" data-tab="appointments" title="Your assigned appointments">📅 Appointments</a>
-      <a href="#" data-tab="profile" title="View your profile">👤 My Profile</a>
-      <a href="#" onclick="api.logout()" title="Sign out of MediMe">🚪 Sign Out</a>
+      <a href="#" class="active" data-tab="appointments" title="Your assigned appointments">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        Appointments
+      </a>
+      <a href="#" data-tab="profile" title="View your profile">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        My Profile
+      </a>
+      <a href="#" onclick="api.logout()" title="Sign out of MediMe">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        Sign Out
+      </a>
     </nav>
   </aside>
 
@@ -30,8 +39,8 @@
     <section id="tab-appointments">
       <h2 style="margin-bottom:20px">Appointments</h2>
       <div class="stats-grid">
-        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="stat-pending">-</div><div class="label">Pending</div></div></div>
-        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-confirmed">-</div><div class="label">Confirmed</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#fef3c7">⏳</div><div><div class="value" id="stat-pending"><span class="sk sk-stat"></span></div><div class="label">Pending</div></div></div>
+        <div class="stat-card"><div class="icon-box" style="background:#d1fae5">✅</div><div><div class="value" id="stat-confirmed"><span class="sk sk-stat"></span></div><div class="label">Confirmed</div></div></div>
       </div>
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>Patient</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th></tr></thead>
@@ -81,6 +90,9 @@
   }
 
   async function loadAppointments() {
+    document.getElementById('appts-tbody').innerHTML = Array.from({ length: 5 }, () =>
+      `<tr class="sk-row"><td><span class="sk sk-text" style="width:100px"></span></td><td><span class="sk sk-text" style="width:80px"></span></td><td><span class="sk sk-text" style="width:60px"></span></td><td><span class="sk sk-text" style="width:90px"></span></td><td><span class="sk sk-text" style="width:70px"></span></td></tr>`
+    ).join('');
     try {
       const data = await api.get('/appointments');
       document.getElementById('stat-pending').textContent = data.filter(a => a.status === 'pending').length;
