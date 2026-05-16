@@ -12,13 +12,13 @@
   <div class="auth-wrapper">
     <div class="auth-card">
       <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px">
-        <svg width="32" height="26" viewBox="0 0 90 72" fill="none" aria-label="MediMe mark">
-          <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
-                stroke="#0d9488" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <svg width="32" height="32" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M4 22 L4 6 L10 14 L14 8 L18 14 L24 6 L24 22" stroke="#00C9A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 20 L17 20" stroke="#1A7FFF" stroke-width="1.5" stroke-linecap="round"/>
         </svg>
-        <h1 style="font-size:26px;font-weight:800;letter-spacing:-.5px">Medi<span style="color:#0d9488">Me</span></h1>
+        <span style="font-size:26px;font-weight:800;letter-spacing:-.5px">Medi<span style="color:#00C9A7">Me</span></span>
       </div>
-      <p class="subtitle">Provider Portal</p>
+      <p class="subtitle" id="portal-subtitle">Provider Portal</p>
 
       <div id="login-form">
         <h2>Sign in to your account</h2>
@@ -51,9 +51,21 @@
       staff:    '/staff/dashboard',
     };
 
+    const IS_ADMIN_PORTAL = window.location.hostname.startsWith('admin.');
+    if (IS_ADMIN_PORTAL) document.getElementById('portal-subtitle').textContent = 'Admin Portal';
+
     function redirectProvider(role) {
+      if (IS_ADMIN_PORTAL) {
+        if (role !== 'admin') {
+          showToast('This portal is for administrators only.', 'error');
+          api.logout();
+          return;
+        }
+        window.location.href = '/dashboard/admin.html';
+        return;
+      }
       if (role === 'admin') {
-        showToast('Admin accounts must use the Admin Portal.', 'error');
+        showToast('Admin access requires the Admin Portal: admin.medime.dev', 'error');
         api.logout();
         return;
       }
