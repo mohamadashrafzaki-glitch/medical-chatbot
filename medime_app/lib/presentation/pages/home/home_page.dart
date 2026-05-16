@@ -7,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/repositories/notification_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
 
@@ -154,7 +155,7 @@ class _HomePageState extends State<HomePage> {
                     decoration: BoxDecoration(color: AppColors.schedRed, borderRadius: BorderRadius.circular(16)),
                     padding: const EdgeInsets.all(16),
                     child: Row(children: [
-                      Icon(Icons.warning_amber_rounded, color: AppColors.error),
+                      Icon(Icons.warning_amber_rounded, color: AppColors.error, size: 20),
                       const SizedBox(width: 12),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('Low stock: ${_lowStockMed!['name'] ?? 'Medication'}',
@@ -175,7 +176,7 @@ class _HomePageState extends State<HomePage> {
               decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: AppColors.border)),
               child: _loading
-                ? const Center(child: Padding(padding: EdgeInsets.all(8), child: CircularProgressIndicator(strokeWidth: 2)))
+                ? _AppointmentSkeleton()
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Icon(Icons.medical_services_outlined, color: AppColors.accent, size: 20),
@@ -205,6 +206,13 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 24),
 
             // ── Action Grid ──
+            if (_loading)
+              GridView.count(
+                crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+                crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.15,
+                children: List.generate(9, (_) => const _ShimmerBox(width: double.infinity, height: double.infinity, radius: 16)),
+              )
+            else
             GridView.count(
               crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.15,
@@ -233,6 +241,64 @@ class _HomePageState extends State<HomePage> {
         ),
       );
   }
+}
+
+class _ShimmerBox extends StatefulWidget {
+  final double width;
+  final double height;
+  final double radius;
+  const _ShimmerBox({required this.width, required this.height, this.radius = 8});
+  @override
+  State<_ShimmerBox> createState() => _ShimmerBoxState();
+}
+
+class _ShimmerBoxState extends State<_ShimmerBox> with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+  late Animation<double> _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
+    _anim = Tween<double>(begin: 0.35, end: 0.75).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
+  }
+
+  @override
+  void dispose() { _ctrl.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _anim,
+    builder: (_, __) => Container(
+      width: widget.width == double.infinity ? null : widget.width,
+      height: widget.height == double.infinity ? null : widget.height,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(widget.radius),
+        color: AppColors.navyBorder.withValues(alpha: _anim.value),
+      ),
+    ),
+  );
+}
+
+class _AppointmentSkeleton extends StatelessWidget {
+  const _AppointmentSkeleton();
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(children: [
+        const _ShimmerBox(width: 20, height: 20, radius: 4),
+        const SizedBox(width: 8),
+        const _ShimmerBox(width: 130, height: 16),
+      ]),
+      const SizedBox(height: 14),
+      const _ShimmerBox(width: double.infinity, height: 16),
+      const SizedBox(height: 6),
+      const _ShimmerBox(width: 110, height: 12),
+      const SizedBox(height: 14),
+      const _ShimmerBox(width: double.infinity, height: 36, radius: 8),
+    ],
+  );
 }
 
 class _ActionCard extends StatelessWidget {

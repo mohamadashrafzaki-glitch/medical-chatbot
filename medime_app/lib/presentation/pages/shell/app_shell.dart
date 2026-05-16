@@ -81,23 +81,26 @@ class _AppShellState extends State<AppShell> {
                 _NavItem(icon: Icons.calendar_month_rounded, label: l.t('schedule'), isSelected: index == 1,
                     onTap: () => context.go('/schedule')),
                 // Center mic button
-                GestureDetector(
-                  onTap: () => _toggleMic(context),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    width: 56, height: 56,
-                    decoration: BoxDecoration(
-                      color: _isListening ? AppColors.error : null,
-                      gradient: _isListening ? null : const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
-                      shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(
-                        color: (_isListening ? AppColors.error : AppColors.primary).withOpacity(0.4),
-                        blurRadius: 12, offset: const Offset(0, 4),
-                      )],
-                    ),
-                    child: Icon(
-                      _isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                      color: Colors.white, size: 28,
+                Tooltip(
+                  message: _isListening ? 'Stop listening' : 'Voice command',
+                  child: GestureDetector(
+                    onTap: () => _toggleMic(context),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      width: 56, height: 56,
+                      decoration: BoxDecoration(
+                        color: _isListening ? AppColors.error : null,
+                        gradient: _isListening ? null : const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
+                        shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(
+                          color: (_isListening ? AppColors.error : AppColors.primary).withOpacity(0.4),
+                          blurRadius: 12, offset: const Offset(0, 4),
+                        )],
+                      ),
+                      child: Icon(
+                        _isListening ? Icons.stop_rounded : Icons.mic_rounded,
+                        color: Colors.white, size: 28,
+                      ),
                     ),
                   ),
                 ),
@@ -126,16 +129,23 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: isSelected ? AppColors.primary : AppColors.textSecondary, size: 24),
-          const SizedBox(height: 4),
-          Text(label, style: TextStyle(
-            fontSize: 11, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-            color: isSelected ? AppColors.primary : AppColors.textSecondary,
-          )),
-        ],
+      child: SizedBox(
+        height: 48,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: isSelected ? AppColors.primary : AppColors.textSecondary, size: 24),
+              const SizedBox(height: 4),
+              Text(label, style: TextStyle(
+                fontSize: 11, fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                color: isSelected ? AppColors.primary : AppColors.textSecondary,
+              )),
+            ],
+          ),
+        ),
       ),
     );
   }
