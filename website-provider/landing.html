@@ -12,16 +12,16 @@
        TOKENS
     ───────────────────────────────────────────────────────── */
     :root {
-      --bg:       #07090c;
-      --surface:  #0f172a;
-      --border:   #1a2234;
-      --border2:  #1e293b;
+      --bg:       #FFFFFF;
+      --surface:  #F9FAFB;
+      --border:   #E2E8F0;
+      --border2:  #CBD5E1;
       --primary:  #00C9A7;
       --accent:   #00C9A7;
       --blue:    #1A7FFF;
-      --text:     #f1f5f9;
+      --text:     #0F172A;
       --muted:    #64748b;
-      --dim:      #334155;
+      --dim:      #94A3B8;
       --r:        10px;
       --gap:      20px;
     }
@@ -70,7 +70,7 @@
       border-bottom: 1px solid transparent;
     }
     nav.scrolled {
-      background: rgba(7, 9, 12, 0.92);
+      background: rgba(255,255,255,0.95);
       border-bottom-color: var(--border);
       backdrop-filter: blur(12px);
     }
@@ -149,7 +149,7 @@
       transform: translate(-50%, -50%);
       width: 800px;
       height: 300px;
-      background: radial-gradient(ellipse at center, rgba(13, 148, 136, 0.09) 0%, transparent 70%);
+      background: radial-gradient(ellipse at center, rgba(13, 148, 136, 0.06) 0%, transparent 70%);
       pointer-events: none;
     }
 
@@ -894,7 +894,7 @@
     </div>
 
     <div class="nav-cta">
-      <a href="/login" class="btn-nav-ghost">Patient Login</a>
+      
       <a href="https://provider.medime.dev" class="btn-nav-provider" target="_blank" rel="noopener">Provider Portal →</a>
     </div>
   </nav>
@@ -983,8 +983,8 @@
         The complete platform for patients, doctors, hospitals, pharmacies, and labs — built to work as one.
       </p>
       <div class="hero-ctas">
-        <a href="/register" class="btn-primary">Register as Patient</a>
-        <a href="https://provider.medime.dev" class="btn-ghost" target="_blank" rel="noopener">Provider Portal →</a>
+        <a href="/login" class="btn-primary">Provider Sign In</a>
+        <a href="https://apps.apple.com/app/medime" class="btn-ghost" target="_blank" rel="noopener">Patient App →</a>
       </div>
     </div>
 
@@ -1036,8 +1036,8 @@
             </svg>
           </div>
           <div class="role-name">Patients</div>
-          <div class="role-desc">Book appointments, manage prescriptions, track lab results, and chat with our AI doctor assistant.</div>
-          <a href="/register" class="role-link">Get started <span>→</span></a>
+          <div class="role-desc">Book appointments, manage prescriptions, track lab results, and chat with our AI doctor assistant — exclusively via the MediMe mobile app.</div>
+          <a href="https://apps.apple.com/app/medime" class="role-link" target="_blank" rel="noopener">Download the app <span>→</span></a>
         </div>
 
         <!-- Doctor -->
@@ -1049,7 +1049,7 @@
           </div>
           <div class="role-name">Doctors</div>
           <div class="role-desc">Manage patient schedules, write digital prescriptions, issue lab referrals, and grow your practice.</div>
-          <a href="/register" class="role-link">For doctors <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For doctors <span>→</span></a>
         </div>
 
         <!-- Hospital -->
@@ -1061,7 +1061,7 @@
           </div>
           <div class="role-name">Hospitals</div>
           <div class="role-desc">Oversee departments, staff, and appointment flow across your entire institution from one place.</div>
-          <a href="/register" class="role-link">For hospitals <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For hospitals <span>→</span></a>
         </div>
 
         <!-- Pharmacy -->
@@ -1073,7 +1073,7 @@
           </div>
           <div class="role-name">Pharmacies</div>
           <div class="role-desc">Receive and process digital prescriptions, manage inventory, and handle automated refill orders.</div>
-          <a href="/register" class="role-link">For pharmacies <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For pharmacies <span>→</span></a>
         </div>
 
         <!-- Lab -->
@@ -1085,7 +1085,7 @@
           </div>
           <div class="role-name">Laboratories</div>
           <div class="role-desc">Receive test orders from doctors, update processing status, and deliver results directly to patients.</div>
-          <a href="/register" class="role-link">For labs <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For labs <span>→</span></a>
         </div>
       </div>
     </div>
@@ -1111,7 +1111,7 @@
             </svg>
           </div>
           <div class="feat-name">DoctorBot AI</div>
-          <div class="feat-desc">Powered by Gemini 2.0 Flash. Ask any health question, get evidence-based guidance, and book an appointment in the same conversation.</div>
+          <div class="feat-desc">Powered by MediMe Core Intelligence. Ask any health question, get evidence-based guidance, and book an appointment in the same conversation.</div>
         </div>
 
         <!-- Appointments -->
@@ -1185,7 +1185,7 @@
           <p class="section-sub" style="margin-bottom: 28px;">
             DoctorBot understands your health history, answers clinical questions, helps you interpret results, and books your next appointment — all in plain language.
           </p>
-          <a href="/register" class="btn-primary">Try DoctorBot free</a>
+          <a href="https://apps.apple.com/app/medime" class="btn-primary" target="_blank" rel="noopener">Download the App</a>
         </div>
 
         <!-- Right: chat mockup -->
@@ -1194,7 +1194,7 @@
             <div class="chat-avatar">AI</div>
             <div>
               <div class="chat-title">DoctorBot</div>
-              <div class="chat-sub">Powered by Gemini 2.0 Flash</div>
+              <div class="chat-sub">Powered by MediMe Core Intelligence</div>
             </div>
             <div class="chat-status">
               <div class="status-dot"></div>
@@ -1335,7 +1335,7 @@
         Join thousands of patients and providers who trust MediMe to keep care coordinated.
       </p>
       <div class="cta-buttons reveal reveal-delay-2">
-        <a href="/register" class="btn-cta-white">Register as Patient</a>
+        <a href="https://apps.apple.com/app/medime" class="btn-cta-white" target="_blank" rel="noopener">Download on App Store</a>
         <a href="mailto:sales@medime.dev" class="btn-cta-outline">Join as Provider →</a>
       </div>
       <p class="reveal reveal-delay-3" style="margin-top:16px;font-size:13px;color:var(--muted)">

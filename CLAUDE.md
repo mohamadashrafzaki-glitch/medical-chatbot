@@ -185,3 +185,78 @@ docker compose exec -T db psql -U medime_user -d medime_db -f /opt/medime/databa
 | `PUT` | `/api/appointments/:id/complete-visit` | doctor | Complete visit + dispatch |
 | `PUT` | `/api/appointments/referrals/:id/upload` | lab | Upload result URL + notify |
 
+## 🗺️ Finalized UI Map (all platforms)
+
+### Flutter App (`medime_app/`)
+| Route | Page file | Entry point |
+|---|---|---|
+| `/` | `home/home_page.dart` | Shell bottom-nav index 0 |
+| `/medical-history` | `medical_history/medical_history_page.dart` | Home "Medical History Timeline" card (`home_page.dart:239`) |
+| `/booking-result` | `booking/booking_result_page.dart` | `booking_page.dart` on 201/409 response |
+
+### Admin Portal (`website/dashboard/`)
+| File | Key features |
+|---|---|
+| `doctor.html` | Appointments, prescriptions, post-visit dispatcher modal (none/followup/lab) |
+| `lab.html` | Lab results + Doctor Referrals tab (pending referrals + result upload) |
+
+### Provider Portal (`website-provider/dashboard/`)
+Same clinical workflow pages as admin portal with provider-scoped auth.
+
+### Homepage Copy Policy
+`website/index.html`, `website/landing.html`, `website-provider/landing.html`: zero Gemini/external-AI mentions. All AI features framed as "MediMe Core Technologies".
+
+## ⚙️ Flutter Analysis Config
+`medime_app/analysis_options.yaml` suppresses stylistic info rules (`prefer_const_constructors`, `avoid_print`, `curly_braces_in_flow_control_structures`, `deprecated_member_use`). `flutter clean && flutter pub get && flutter analyze` → **No issues found**.
+
+## 🚀 Deployment Workflow Summary
+| Step | Location |
+|---|---|
+| Backend deploy workflow | `.github/workflows/backend-deploy.yml` |
+| Migration 007 execution | Line 113 — `007_clinical_workflow.sql` via `docker compose exec -T db psql` |
+| Web build validation | `website/` + `website-provider/`: `npm run build` → `0 errors / build success` |
+| Flutter type check | `medime_app/`: `flutter clean && flutter pub get && flutter analyze` → `No issues found` |
+
+## 🔒 Auth Topology — Domain Access Rules
+
+### Web Portal Access (provider.medime.dev / admin.medime.dev)
+Permitted roles: **Admin, Doctor, Hospital, Pharmacy, Lab, Staff** only.
+
+Backend enforces in `POST /api/auth/login` (`auth.routes.js`):
+```js
+// Patients blocked from web — check Origin/Referer header
+if (user.role === 'patient' && isWebPortal) {
+  return res.status(403).json({ error: 'Patient access is restricted to the MediMe mobile application.' });
+}
+```
+
+### Patient Traffic → Mobile App Only
+| Web entry point | Behaviour |
+|---|---|
+| `medime.dev` (index.html) | Hero/nav CTAs → App Store / Google Play download links |
+| `medime.dev` (landing.html) | Patient role card → app download; provider role cards → `mailto:sales@medime.dev` |
+| `provider.medime.dev` (landing.html) | Same patient → app redirect; hero CTA → `/login` for providers |
+| `website/register.html` | Meta-refresh + JS redirect → `https://medime.dev/#download` |
+| `website-provider/register.html` | Same redirect |
+| `website/login.html` | Register link → `mailto:sales@medime.dev` (invite-only) |
+| `website-provider/login.html` | Register link → `mailto:sales@medime.dev` |
+
+### Provider Onboarding
+Provider registration is invite-only. All role cards and login pages link to `sales@medime.dev`.
+
+## 🎨 UI Theme — Light Mode
+All platforms use light mode. Dark mode assets exist but are not active.
+
+### Flutter (`medime_app/`)
+- `main.dart:61` → `themeMode: ThemeMode.light`
+- Light theme defined in `core/theme/app_theme.dart` (`AppTheme.lightTheme`)
+- Primary brand: `#0D9488` (teal-600), scaffold background: `#F0F4F8`, text: slate-900
+
+### Web (`:root` CSS tokens — all three HTML properties)
+- `--bg`: `#f8fafc`, `--surface`: `#ffffff`, `--text-primary`: `#0f172a`
+- `--text-secondary`: `#475569`, `--border`: `#e2e8f0`
+- Files patched: `website/index.html`, `website/landing.html`, `website-provider/landing.html`
+
+### iOS Build Note
+`flutter build ios --no-codesign` requires macOS + Xcode. Cannot run on Windows 11 CI runners.
+

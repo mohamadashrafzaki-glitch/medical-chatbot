@@ -41,25 +41,18 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
 
     // Check if email exists (case-insensitive)
     const existing = await query(
-      'SELECT id, role, roles, is_email_verified FROM users WHERE LOWER(email) = LOWER($1)',
+      'SELECT id, role, is_email_verified FROM users WHERE LOWER(email) = LOWER($1)',
       [email.trim()]
     );
 
     if (existing.rows.length > 0) {
       const exUser = existing.rows[0];
-      const userRoles = exUser.roles || [];
-
       // Already a patient
-      if (exUser.role === 'patient' || userRoles.includes('patient')) {
+      if (exUser.role === 'patient') {
         return res.status(409).json({ error: 'You already have a patient account. Please log in.' });
       }
 
-      // Existing user without patient role — add patient role and profile
-      await query(
-        `UPDATE users SET roles = array_append(COALESCE(roles, '{}'), 'patient') WHERE id = $1`,
-        [exUser.id]
-      );
-      // Upsert profile with patient data
+      // Existing user without patient role — upsert patient profile
       await query(
         `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, date_of_birth,
            blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
@@ -96,7 +89,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
         return res.status(200).json({
           accessToken,
           refreshToken,
-          user: { id: exUser.id, email, role: 'patient', roles: [...userRoles, 'patient'] },
+          user: { id: exUser.id, email, role: 'patient' },
         });
       }
 
@@ -213,7 +206,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
     const { email, password } = req.body;
 
     const result = await query(
-      `SELECT u.id, u.email, u.password_hash, u.role, u.roles, u.is_active, u.failed_login_attempts, u.locked_until,
+      `SELECT u.id, u.email, u.password_hash, u.role, u.is_active, u.failed_login_attempts, u.locked_until,
               u.is_email_verified, u.mfa_enabled, u.mfa_preference,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
@@ -233,6 +226,13 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     if (!user.is_active) {
       return res.status(403).json({ error: 'Account is deactivated' });
+    }
+
+    // Patients must use the mobile app — block web portal logins
+    const reqOrigin = req.get('origin') || req.get('referer') || '';
+    const isWebPortal = ['medime.dev', 'provider.medime.dev', 'admin.medime.dev'].some(d => reqOrigin.includes(d));
+    if (user.role === 'patient' && isWebPortal) {
+      return res.status(403).json({ error: 'Patient access is restricted to the MediMe mobile application.' });
     }
 
     const validPassword = await comparePassword(password, user.password_hash);
@@ -269,7 +269,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
     const refreshToken = generateRefreshToken(user.id);
     await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
 
-    const roles = Array.isArray(user.roles) && user.roles.length ? user.roles : [user.role];
+    const roles = [user.role];
     res.json({
       user: { id: user.id, email: user.email, role: user.role, roles, firstName: user.first_name, lastName: user.last_name },
       accessToken,
@@ -327,7 +327,7 @@ router.post('/verify-email', async (req, res, next) => {
     if (!email || !code) return res.status(400).json({ error: 'Email and code required' });
 
     const result = await query(
-      `SELECT id, role, roles, email_verification_code, email_verification_expires_at, is_email_verified
+      `SELECT id, role, email_verification_code, email_verification_expires_at, is_email_verified
        FROM users WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
@@ -356,7 +356,7 @@ router.post('/verify-email', async (req, res, next) => {
     const profileResult = await query('SELECT first_name, last_name FROM user_profiles WHERE user_id = $1', [user.id]);
     const profile = profileResult.rows[0] || {};
 
-    const verRoles = Array.isArray(user.roles) && user.roles.length ? user.roles : [user.role];
+    const verRoles = [user.role];
     res.json({
       user: { id: user.id, email, role: user.role, roles: verRoles, firstName: profile.first_name, lastName: profile.last_name },
       accessToken,
@@ -413,7 +413,7 @@ router.post('/mfa/verify', async (req, res, next) => {
     }
 
     const result = await query(
-      `SELECT u.id, u.email, u.role, u.roles, u.mfa_secret_encrypted, u.mfa_enabled,
+      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
@@ -434,7 +434,7 @@ router.post('/mfa/verify', async (req, res, next) => {
     const refreshToken = generateRefreshToken(user.id);
     await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
 
-    const mfaRoles = Array.isArray(user.roles) && user.roles.length ? user.roles : [user.role];
+    const mfaRoles = [user.role];
     res.json({
       user: { id: user.id, email: user.email, role: user.role, roles: mfaRoles, firstName: user.first_name, lastName: user.last_name },
       accessToken,

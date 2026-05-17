@@ -58,7 +58,7 @@ class MediMeApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            themeMode: ThemeMode.dark,
+            themeMode: ThemeMode.light,
             locale: localeState.locale,
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: AppLocalizations.localizationsDelegates,

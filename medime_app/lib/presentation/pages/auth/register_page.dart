@@ -79,7 +79,6 @@ class _RegisterPageState extends State<RegisterPage> {
   final _firstC = TextEditingController();
   final _lastC  = TextEditingController();
   String _fullPhone = '';
-  bool _phoneValid = false;
   String? _selectedCountry;
   String? _selectedCity;
   String? _gender;
@@ -300,7 +299,6 @@ class _RegisterPageState extends State<RegisterPage> {
       initialCountryCode: 'US',
       onChanged: (phone) => setState(() {
         _fullPhone = phone.completeNumber;
-        _phoneValid = true;
       }),
       onCountryChanged: (_) {},
       validator: (v) => null,
@@ -491,12 +489,11 @@ class _Field extends StatelessWidget {
   final TextEditingController controller;
   final String label;
   final IconData icon;
-  final TextInputType type;
   final int maxLines;
   const _Field(this.controller, this.label, this.icon,
-      {this.type = TextInputType.text, this.maxLines = 1});
+      {this.maxLines = 1});
   @override Widget build(BuildContext context) => TextField(
-    controller: controller, keyboardType: type, maxLines: maxLines,
+    controller: controller, keyboardType: TextInputType.text, maxLines: maxLines,
     decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon, size: 20)),
   );
 }

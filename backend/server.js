@@ -104,6 +104,7 @@ app.use('/api/lab', require('./routes/lab.routes'));
 app.use('/api/gdpr', require('./routes/gdpr.routes'));
 app.use('/api/staff', require('./routes/staff.routes'));
 app.use('/api/medical-history', require('./routes/medical-history.routes'));
+app.use('/api/upload', require('./routes/upload.routes'));
 
 // ── Health Check ──
 app.get('/api/health', (req, res) => {

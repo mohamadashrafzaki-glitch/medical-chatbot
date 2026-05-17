@@ -1,33 +1,33 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MediMe — Care, Coordinated</title>
+  <title>MediMe � Care, Coordinated</title>
   <meta name="description" content="The complete medical management platform for patients, doctors, hospitals, pharmacies, and labs.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        TOKENS
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     :root {
-      --bg:       #07090c;
-      --surface:  #0f172a;
-      --border:   #1a2234;
-      --border2:  #1e293b;
+      --bg:       #FFFFFF;
+      --surface:  #F9FAFB;
+      --border:   #E2E8F0;
+      --border2:  #CBD5E1;
       --primary:  #00C9A7;
       --accent:   #00C9A7;
-      --text:     #f1f5f9;
+      --text:     #0F172A;
       --muted:    #64748b;
-      --dim:      #334155;
+      --dim:      #94A3B8;
       --r:        10px;
       --gap:      20px;
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        RESET
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
@@ -41,9 +41,9 @@
     button, a { cursor: pointer; }
     img, svg { display: block; }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        LAYOUT
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .container {
       width: 100%;
       max-width: 1160px;
@@ -51,9 +51,9 @@
       padding: 0 32px;
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        NAV
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     nav {
       position: fixed;
       top: 0;
@@ -69,7 +69,7 @@
       border-bottom: 1px solid transparent;
     }
     nav.scrolled {
-      background: rgba(7, 9, 12, 0.92);
+      background: rgba(255,255,255,0.95);
       border-bottom-color: var(--border);
       backdrop-filter: blur(12px);
     }
@@ -125,9 +125,9 @@
     .btn-nav-primary:hover { background: #0f9e91; transform: translateY(-1px); }
     .btn-nav-primary:active { transform: translateY(0) scale(0.98); }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        HERO
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .hero {
       position: relative;
       height: 100dvh;
@@ -148,7 +148,7 @@
       transform: translate(-50%, -50%);
       width: 800px;
       height: 300px;
-      background: radial-gradient(ellipse at center, rgba(13, 148, 136, 0.09) 0%, transparent 70%);
+      background: radial-gradient(ellipse at center, rgba(13, 148, 136, 0.06) 0%, transparent 70%);
       pointer-events: none;
     }
 
@@ -180,7 +180,7 @@
       stroke-linejoin: round;
     }
 
-    /* M mark — centered, overlays ECG */
+    /* M mark � centered, overlays ECG */
     .hero-mark {
       position: relative;
       z-index: 2;
@@ -296,9 +296,9 @@
       50% { transform: scaleY(1.3); opacity: 1; }
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        STATS BAR
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .stats-bar {
       border-top: 1px solid var(--border);
       border-bottom: 1px solid var(--border);
@@ -338,9 +338,9 @@
       letter-spacing: 0.04em;
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        SECTIONS SHARED
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     section { padding: 96px 0; }
     .section-eyebrow {
       font-size: 10px;
@@ -379,9 +379,9 @@
     .reveal-delay-4 { transition-delay: 0.32s; }
     .reveal-delay-5 { transition-delay: 0.40s; }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        ROLES
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .roles-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
@@ -435,9 +435,9 @@
     }
     .role-card:hover .role-link { gap: 7px; }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        FEATURES
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .features-section { background: var(--surface); }
     .features-grid {
       display: grid;
@@ -478,9 +478,9 @@
       line-height: 1.6;
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        DOCTOR-BOT  (big horizontal feature)
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .doctorbot-section { padding-bottom: 0; }
     .doctorbot-wrap {
       display: grid;
@@ -568,9 +568,9 @@
       justify-content: center;
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        SECURITY
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .security-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -607,9 +607,9 @@
       line-height: 1.6;
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        CTA
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     .cta-section {
       padding: 0;
     }
@@ -677,9 +677,9 @@
     }
     .btn-cta-outline:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.6); }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        FOOTER
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     footer {
       border-top: 1px solid var(--border);
       padding: 48px 0;
@@ -722,9 +722,9 @@
       color: var(--dim);
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        KEYFRAMES
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     @keyframes fadeIn {
       to { opacity: 1; }
     }
@@ -732,9 +732,9 @@
       to { stroke-dashoffset: 0; }
     }
 
-    /* ─────────────────────────────────────────────────────────
+    /* ---------------------------------------------------------
        RESPONSIVE
-    ───────────────────────────────────────────────────────── */
+    --------------------------------------------------------- */
     @media (max-width: 1024px) {
       .roles-grid { grid-template-columns: repeat(3, 1fr); }
       .doctorbot-wrap { grid-template-columns: 1fr; }
@@ -874,9 +874,9 @@
 </head>
 <body>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        NAV
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <nav id="main-nav">
     <a href="#" class="nav-logo">
       <svg width="22" height="18" viewBox="0 0 90 72" fill="none" aria-hidden="true">
@@ -893,14 +893,13 @@
     </div>
 
     <div class="nav-cta">
-      <a href="/login" class="btn-nav-ghost">Patient Login</a>
-      <a href="https://provider.medime.dev" class="btn-nav-provider" target="_blank" rel="noopener">Provider Portal →</a>
+      <a href="https://provider.medime.dev/login" class="btn-nav-provider" target="_blank" rel="noopener">Provider Portal ?</a>
     </div>
   </nav>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        HERO
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section class="hero">
 
     <!-- Full-viewport ECG animation -->
@@ -979,11 +978,11 @@
         Care,<br><span class="hl">coordinated.</span>
       </h1>
       <p class="hero-sub">
-        The complete platform for patients, doctors, hospitals, pharmacies, and labs — built to work as one.
+        The complete platform for patients, doctors, hospitals, pharmacies, and labs � built to work as one.
       </p>
       <div class="hero-ctas">
-        <a href="/register" class="btn-primary">Register as Patient</a>
-        <a href="https://provider.medime.dev" class="btn-ghost" target="_blank" rel="noopener">Provider Portal →</a>
+        <a href="https://apps.apple.com/app/medime" class="btn-primary" target="_blank" rel="noopener">Download on App Store</a>
+        <a href="https://play.google.com/store/apps/details?id=dev.medime.app" class="btn-ghost" target="_blank" rel="noopener">Get it on Google Play</a>
       </div>
     </div>
 
@@ -995,9 +994,9 @@
 
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        STATS BAR
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <div class="stats-bar">
     <div class="stats-inner container">
       <div class="stat-item reveal">
@@ -1015,28 +1014,28 @@
     </div>
   </div>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        ROLES
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section id="roles">
     <div class="container">
       <div class="section-header reveal">
         <div class="section-eyebrow">Built for everyone</div>
         <h2 class="section-title">One platform,<br>every role in healthcare</h2>
-        <p class="section-sub">Whether you're a patient booking a visit or a lab releasing results — MediMe gives you exactly what you need.</p>
+        <p class="section-sub">Whether you're a patient booking a visit or a lab releasing results � MediMe gives you exactly what you need.</p>
       </div>
 
       <div class="roles-grid">
-        <!-- Patient -->
+        <!-- Mobile App -->
         <div class="role-card reveal reveal-delay-1">
           <div class="role-icon">
             <svg width="18" height="18" fill="none" stroke="#2dd4bf" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/>
             </svg>
           </div>
           <div class="role-name">Patients</div>
-          <div class="role-desc">Book appointments, manage prescriptions, track lab results, and chat with our AI doctor assistant.</div>
-          <a href="/register" class="role-link">Get started <span>→</span></a>
+          <div class="role-desc">Book appointments, manage prescriptions, track lab results, and chat with our AI doctor assistant � exclusively via the MediMe mobile app.</div>
+          <a href="https://apps.apple.com/app/medime" class="role-link" target="_blank" rel="noopener">Download the app <span>?</span></a>
         </div>
 
         <!-- Doctor -->
@@ -1048,7 +1047,7 @@
           </div>
           <div class="role-name">Doctors</div>
           <div class="role-desc">Manage patient schedules, write digital prescriptions, issue lab referrals, and grow your practice.</div>
-          <a href="/register" class="role-link">For doctors <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For doctors <span>?</span></a>
         </div>
 
         <!-- Hospital -->
@@ -1060,7 +1059,7 @@
           </div>
           <div class="role-name">Hospitals</div>
           <div class="role-desc">Oversee departments, staff, and appointment flow across your entire institution from one place.</div>
-          <a href="/register" class="role-link">For hospitals <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For hospitals <span>?</span></a>
         </div>
 
         <!-- Pharmacy -->
@@ -1072,7 +1071,7 @@
           </div>
           <div class="role-name">Pharmacies</div>
           <div class="role-desc">Receive and process digital prescriptions, manage inventory, and handle automated refill orders.</div>
-          <a href="/register" class="role-link">For pharmacies <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For pharmacies <span>?</span></a>
         </div>
 
         <!-- Lab -->
@@ -1084,15 +1083,15 @@
           </div>
           <div class="role-name">Laboratories</div>
           <div class="role-desc">Receive test orders from doctors, update processing status, and deliver results directly to patients.</div>
-          <a href="/register" class="role-link">For labs <span>→</span></a>
+          <a href="mailto:sales@medime.dev" class="role-link">For labs <span>?</span></a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        FEATURES
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section id="features" class="features-section">
     <div class="container">
       <div class="section-header reveal">
@@ -1110,7 +1109,7 @@
             </svg>
           </div>
           <div class="feat-name">DoctorBot AI</div>
-          <div class="feat-desc">Powered by Gemini 2.0 Flash. Ask any health question, get evidence-based guidance, and book an appointment in the same conversation.</div>
+          <div class="feat-desc">Powered by MediMe Core AI. Ask any health question, get evidence-based guidance, and book an appointment in the same conversation.</div>
         </div>
 
         <!-- Appointments -->
@@ -1121,7 +1120,7 @@
             </svg>
           </div>
           <div class="feat-name">Smart Scheduling</div>
-          <div class="feat-desc">Real-time availability across all your doctors. Patients book, providers confirm — with push notifications at every step.</div>
+          <div class="feat-desc">Real-time availability across all your doctors. Patients book, providers confirm � with push notifications at every step.</div>
         </div>
 
         <!-- Prescriptions -->
@@ -1165,15 +1164,15 @@
             </svg>
           </div>
           <div class="feat-name">Real-time Analytics</div>
-          <div class="feat-desc">Revenue, appointment volume, patient flow — live dashboards for admins and providers to make informed decisions.</div>
+          <div class="feat-desc">Revenue, appointment volume, patient flow � live dashboards for admins and providers to make informed decisions.</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        DOCTORBOT CALLOUT
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section class="doctorbot-section">
     <div class="container">
       <div class="doctorbot-wrap">
@@ -1182,9 +1181,9 @@
           <div class="section-eyebrow">AI-Powered</div>
           <h2 class="section-title">Your personal<br>health AI</h2>
           <p class="section-sub" style="margin-bottom: 28px;">
-            DoctorBot understands your health history, answers clinical questions, helps you interpret results, and books your next appointment — all in plain language.
+            DoctorBot understands your health history, answers clinical questions, helps you interpret results, and books your next appointment � all in plain language.
           </p>
-          <a href="/register" class="btn-primary">Try DoctorBot free</a>
+          <a href="https://apps.apple.com/app/medime" class="btn-primary" target="_blank" rel="noopener">Download the App</a>
         </div>
 
         <!-- Right: chat mockup -->
@@ -1193,7 +1192,7 @@
             <div class="chat-avatar">AI</div>
             <div>
               <div class="chat-title">DoctorBot</div>
-              <div class="chat-sub">Powered by Gemini 2.0 Flash</div>
+              <div class="chat-sub">Powered by MediMe Core AI</div>
             </div>
             <div class="chat-status">
               <div class="status-dot"></div>
@@ -1203,11 +1202,11 @@
           <div class="chat-body">
             <div class="msg msg-user">My blood pressure reading was 142/91. Should I be concerned?</div>
             <div class="msg msg-bot">A reading of 142/91 falls in the <strong>Stage 2 hypertension</strong> range. While a single reading isn't diagnostic, I'd recommend scheduling a follow-up with a cardiologist to establish a baseline. Would you like me to find available appointments today?</div>
-            <div class="msg msg-user">Yes, please — this week if possible.</div>
+            <div class="msg msg-user">Yes, please � this week if possible.</div>
             <div class="msg msg-bot">Found 3 cardiologists available this week. Dr. Al-Rashid has a slot Thursday at 10:00 AM. Shall I book it for you?</div>
           </div>
           <div class="chat-footer">
-            <div class="chat-input">Ask a health question…</div>
+            <div class="chat-input">Ask a health question�</div>
             <button class="chat-send" aria-label="Send">
               <svg width="12" height="12" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                 <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
@@ -1219,9 +1218,9 @@
     </div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        SECURITY
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section id="security">
     <div class="container">
       <div class="section-header reveal" style="text-align: center; margin-left: auto; margin-right: auto; max-width: 560px;">
@@ -1260,22 +1259,22 @@
             </svg>
           </div>
           <div class="security-name">Full Audit Trail</div>
-          <div class="security-desc">Every action — login, data view, update — is logged with user ID, timestamp, and IP. Complete accountability.</div>
+          <div class="security-desc">Every action � login, data view, update � is logged with user ID, timestamp, and IP. Complete accountability.</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        APP DOWNLOAD
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section class="app-section">
     <div class="app-inner">
       <div class="app-copy">
         <div class="section-eyebrow reveal">Available Now</div>
         <h2 class="reveal">Your health,<br>in your pocket.</h2>
         <p class="reveal reveal-delay-1">
-          Book appointments, track medications, view lab results, and chat with our AI health assistant — all from the MediMe app.
+          Book appointments, track medications, view lab results, and chat with our AI health assistant � all from the MediMe app.
         </p>
         <div class="app-badges reveal reveal-delay-2">
           <a href="https://apps.apple.com/app/medime" class="store-badge" target="_blank" rel="noopener" aria-label="Download on the App Store">
@@ -1324,9 +1323,9 @@
     </div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        CTA
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <section class="cta-section">
     <div class="cta-inner">
       <h2 class="cta-title reveal">Start your healthcare journey today.</h2>
@@ -1334,8 +1333,8 @@
         Join thousands of patients and providers who trust MediMe to keep care coordinated.
       </p>
       <div class="cta-buttons reveal reveal-delay-2">
-        <a href="/register" class="btn-cta-white">Register as Patient</a>
-        <a href="mailto:sales@medime.dev" class="btn-cta-outline">Join as Provider →</a>
+        <a href="https://apps.apple.com/app/medime" class="btn-cta-white" target="_blank" rel="noopener">Download on App Store</a>
+        <a href="mailto:sales@medime.dev" class="btn-cta-outline">Join as Provider ?</a>
       </div>
       <p class="reveal reveal-delay-3" style="margin-top:16px;font-size:13px;color:var(--muted)">
         Provider onboarding is invite-only. Contact <a href="mailto:sales@medime.dev" style="color:var(--accent)">sales@medime.dev</a> to apply.
@@ -1343,9 +1342,9 @@
     </div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        FOOTER
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <footer>
     <div class="container footer-inner">
       <div class="footer-brand">
@@ -1364,16 +1363,16 @@
       </div>
 
       <div class="footer-copy">
-        © 2026 MediMe · Privacy · Terms
+        � 2026 MediMe � Privacy � Terms
       </div>
     </div>
   </footer>
 
-  <!-- ══════════════════════════════════════════════════════════
+  <!-- ----------------------------------------------------------
        JS
-  ═══════════════════════════════════════════════════════════ -->
+  ----------------------------------------------------------- -->
   <script>
-    /* ── ECG draw animation ──────────────────────────────── */
+    /* -- ECG draw animation -------------------------------- */
     window.addEventListener('load', () => {
       const path = document.getElementById('ecg-path');
       const glowPath = document.getElementById('ecg-glow');
@@ -1403,13 +1402,13 @@
       }, 2000);
     });
 
-    /* ── Sticky nav ──────────────────────────────────────── */
+    /* -- Sticky nav ---------------------------------------- */
     const nav = document.getElementById('main-nav');
     window.addEventListener('scroll', () => {
       nav.classList.toggle('scrolled', window.scrollY > 60);
     }, { passive: true });
 
-    /* ── Scroll reveal ───────────────────────────────────── */
+    /* -- Scroll reveal ------------------------------------- */
     const io = new IntersectionObserver((entries) => {
       entries.forEach(e => {
         if (e.isIntersecting) {
@@ -1421,7 +1420,7 @@
 
     document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-    /* ── Smooth anchor scroll ────────────────────────────── */
+    /* -- Smooth anchor scroll ------------------------------ */
     document.querySelectorAll('a[href^="#"]').forEach(a => {
       a.addEventListener('click', e => {
         const id = a.getAttribute('href').slice(1);

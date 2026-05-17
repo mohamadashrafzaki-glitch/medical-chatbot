@@ -23,6 +23,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _toggleMic(BuildContext ctx) async {
+    final messenger = ScaffoldMessenger.of(ctx);
     if (_isListening) {
       await _stt.stop();
       if (mounted) setState(() => _isListening = false);
@@ -32,7 +33,7 @@ class _AppShellState extends State<AppShell> {
       onError: (_) { if (mounted) setState(() => _isListening = false); },
     );
     if (!available) {
-      if (mounted) ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(content: Text('Microphone unavailable')));
+      if (mounted) messenger.showSnackBar(const SnackBar(content: Text('Microphone unavailable')));
       return;
     }
     if (mounted) setState(() => _isListening = true);
@@ -47,7 +48,7 @@ class _AppShellState extends State<AppShell> {
         } else if (words.contains('order') || words.contains('pharmacy') || words.contains('medication')) {
           ctx.go('/pharmacy-order');
         } else {
-          ScaffoldMessenger.of(ctx).showSnackBar(const SnackBar(
+          messenger.showSnackBar(const SnackBar(
             content: Text('Say "book appointment" or "order medication"'),
           ));
         }

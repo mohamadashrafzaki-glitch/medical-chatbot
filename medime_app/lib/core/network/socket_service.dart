@@ -1,9 +1,9 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'api_client.dart';
 
 class SocketService {
-  IO.Socket? _socket;
+  io.Socket? _socket;
   static const _storage = FlutterSecureStorage();
 
   // Derive server URL from API base (strip the /api suffix)
@@ -15,9 +15,9 @@ class SocketService {
     final token = await _storage.read(key: 'access_token');
     if (token == null) return;
 
-    _socket = IO.io(
+    _socket = io.io(
       _serverUrl,
-      IO.OptionBuilder()
+      io.OptionBuilder()
           .setTransports(['websocket'])
           .setAuth({'token': token})
           .disableAutoConnect()

@@ -67,7 +67,7 @@ class _FamilyMemberDetailPageState extends State<FamilyMemberDetailPage> {
         final dt = DateTime.parse(dob);
         final t  = DateTime.now();
         age = t.year - dt.year - ((t.month < dt.month || (t.month == dt.month && t.day < dt.day)) ? 1 : 0);
-        dobFormatted = _monthName(dt.month) + ' ${dt.day}, ${dt.year}';
+        dobFormatted = '${_monthName(dt.month)} ${dt.day}, ${dt.year}';
       } catch (_) {}
     }
 
@@ -123,7 +123,7 @@ class _FamilyMemberDetailPageState extends State<FamilyMemberDetailPage> {
                   if (dobFormatted != null)
                     Expanded(child: _InfoTile(
                       icon: Icons.cake_outlined, label: 'DATE OF BIRTH',
-                      value: dobFormatted!, sub: age != null ? '$age years old' : null,
+                      value: dobFormatted, sub: age != null ? '$age years old' : null,
                     )),
                   if (blood.isNotEmpty)
                     Expanded(child: _InfoTile(
@@ -373,19 +373,6 @@ class _AppointmentCard extends StatelessWidget {
 class _MedCard extends StatelessWidget {
   final Map<String, dynamic> med;
   const _MedCard(this.med);
-  String _formatTime(String? t) {
-    if (t == null || t.isEmpty) return '';
-    try {
-      final parts = t.split(':');
-      int h = int.parse(parts[0]);
-      final m = parts.length > 1 ? parts[1] : '00';
-      final ampm = h >= 12 ? 'PM' : 'AM';
-      h = h % 12;
-      if (h == 0) h = 12;
-      return '$h:$m $ampm';
-    } catch (_) { return t; }
-  }
-
   @override Widget build(BuildContext context) {
     final name     = med['medication_name'] ?? med['name'] ?? '';
     final dosage   = med['dosage'] ?? '';

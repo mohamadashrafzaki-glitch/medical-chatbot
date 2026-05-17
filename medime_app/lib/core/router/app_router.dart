@@ -19,7 +19,6 @@ import '../../presentation/pages/booking/booking_result_page.dart';
 import '../../presentation/pages/booking/doctor_detail_page.dart';
 import '../../presentation/pages/medical_history/medical_history_page.dart';
 import '../../presentation/pages/reports/reports_page.dart';
-import '../../presentation/pages/reports/report_detail_page.dart';
 import '../../presentation/pages/chatbot/chatbot_page.dart';
 import '../../presentation/pages/summary/summary_page.dart';
 import '../../presentation/pages/notifications/notifications_page.dart';
