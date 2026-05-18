@@ -115,7 +115,7 @@ jobs:
             docker compose build backend
 
             echo "=== Restarting backend ==="
-            docker compose up -d backend
+            docker compose up -d --force-recreate backend
 
             echo "=== Recreating website containers (picks up volume mount changes) ==="
             docker compose up -d --no-deps --force-recreate website-provider website-admin website-provider-dash
