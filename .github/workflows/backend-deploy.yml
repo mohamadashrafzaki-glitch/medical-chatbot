@@ -114,22 +114,21 @@ jobs:
             echo "=== Rebuilding backend ==="
             docker compose build backend
 
-            echo "=== Restarting backend ==="
-            docker compose up -d --force-recreate backend
+            echo "=== Full stack restart (fixes broken inter-container DNS) ==="
+            docker compose down --timeout 30 --remove-orphans
+            docker compose up -d
 
-            echo "=== Recreating website containers (picks up volume mount changes) ==="
-            docker compose up -d --no-deps --force-recreate website-provider website-admin website-provider-dash
-
-            echo "=== Reloading nginx configs ==="
-            docker compose exec -T website-provider nginx -s reload || true
-            docker compose exec -T website-admin nginx -s reload || true
-            docker compose exec -T website-provider-dash nginx -s reload || true
-
-            echo "=== Reloading Caddy (picks up new provider.medime.dev block) ==="
-            docker compose --profile production exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
+            echo "=== Waiting for backend to become healthy (up to 60s) ==="
+            for i in $(seq 1 12); do
+              sleep 5
+              if curl -sf http://localhost:3000/api/health > /dev/null 2>&1; then
+                echo "Backend healthy after $((i*5))s"
+                break
+              fi
+              echo "Waiting... attempt $i/12"
+            done
 
             echo "=== Health check ==="
-            sleep 5
             curl -sf http://localhost:3000/api/health && echo "Backend healthy" || echo "WARNING: health check failed"
 
             echo "=== Tail logs ==="
