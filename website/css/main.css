@@ -208,6 +208,13 @@ a { text-decoration: none; color: var(--primary); }
 .btn-sm { padding: 6px 14px; font-size: 13px; }
 .btn-xs { padding: 4px 10px; font-size: 12px; }
 
+/* ── Tabular numerics — stat cards, badges, counts ─────────────────────── */
+.stat-value, .value, [class*="stat-"] .text-2xl,
+[class*="stat-"] .font-bold, .badge-count, .metric {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
 /* ── Dashboard Layout ───────────────────────────────────────────────────── */
 .dashboard { display: flex; min-height: 100dvh; }
 

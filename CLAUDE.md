@@ -252,10 +252,13 @@ All platforms use light mode. Dark mode assets exist but are not active.
 - Light theme defined in `core/theme/app_theme.dart` (`AppTheme.lightTheme`)
 - Primary brand: `#0D9488` (teal-600), scaffold background: `#F0F4F8`, text: slate-900
 
-### Web (`:root` CSS tokens — all three HTML properties)
-- `--bg`: `#f8fafc`, `--surface`: `#ffffff`, `--text-primary`: `#0f172a`
-- `--text-secondary`: `#475569`, `--border`: `#e2e8f0`
-- Files patched: `website/index.html`, `website/landing.html`, `website-provider/landing.html`
+### Web (`:root` CSS tokens — `website/css/main.css`)
+- `--bg`: `#f0f4f8`, `--surface`: `#ffffff`, `--text`: `#111827` (charcoal)
+- `--text-secondary`: `#374151` (~10:1 on white), `--text-tertiary`: `#6b7280`
+- `--border`: `#e2e8f0`
+- `.icon-box` / `.icon-sm/md/lg` utility wraps all inline SVGs (overflow-safe)
+- `.stat-value`, `.value`, `.metric` use `font-variant-numeric: tabular-nums`
+- Patient login links on `medime.dev` redirect to `provider.medime.dev`
 
 ### iOS Build Note
 `flutter build ios --no-codesign` requires macOS + Xcode. Cannot run on Windows 11 CI runners.
