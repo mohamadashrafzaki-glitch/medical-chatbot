@@ -125,8 +125,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           await _storage.deleteAll();
           emit(Unauthenticated());
         } else {
-          // Network/server error — keep user signed in with cached name
-          emit(Authenticated({'firstName': 'User', 'role': 'patient'}));
+          // Network/server error — stay signed in only if tokens still present.
+          // If the Dio interceptor cleared storage (refresh failed), redirect to login.
+          final stillHasToken = await _storage.read(key: 'access_token') != null;
+          if (stillHasToken) {
+            emit(Authenticated({'firstName': 'User', 'role': 'patient'}));
+          } else {
+            emit(Unauthenticated());
+          }
         }
       }
     } else {

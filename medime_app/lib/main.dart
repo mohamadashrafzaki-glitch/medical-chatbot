@@ -35,7 +35,15 @@ void main() async {
   // POST_NOTIFICATIONS runtime permission dialog blocking the test.
   const skipFcm = bool.fromEnvironment('SKIP_FCM', defaultValue: false);
   if (!skipFcm) {
-    await FcmService.initialize(getIt<ApiClient>());
+    try {
+      final apiClient = getIt<ApiClient>();
+      await FcmService.initialize(apiClient).timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => debugPrint('FCM init timed out — continuing'),
+      );
+    } catch (e) {
+      debugPrint('FCM init skipped: $e');
+    }
   }
 
   runApp(const MediMeApp());

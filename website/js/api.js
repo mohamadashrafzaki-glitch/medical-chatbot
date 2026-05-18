@@ -17,17 +17,30 @@ class ApiClient {
     if (this.token) opts.headers['Authorization'] = `Bearer ${this.token}`;
     if (data) opts.body = JSON.stringify(data);
 
-    let res = await fetch(`${API_BASE}${path}`, opts);
+    let res;
+    try {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 12_000);
+      res = await fetch(`${API_BASE}${path}`, { ...opts, signal: ctrl.signal });
+      clearTimeout(tid);
+    } catch (fetchErr) {
+      if (fetchErr.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
+      throw new Error('Cannot reach the server. Check your connection.');
+    }
 
     // Auto-refresh on 401 — singleton promise prevents concurrent refresh race
     if (res.status === 401 && this.refreshToken) {
       if (!this._refreshPromise) {
         this._refreshPromise = (async () => {
           try {
+            const ctrl2 = new AbortController();
+            const tid2 = setTimeout(() => ctrl2.abort(), 12_000);
             const r = await fetch(`${API_BASE}/auth/refresh`, {
+              signal: ctrl2.signal,
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ refreshToken: this.refreshToken }),
             });
+            clearTimeout(tid2);
             if (r.ok) {
               const tokens = await r.json();
               this.token = tokens.accessToken;
@@ -46,7 +59,15 @@ class ApiClient {
       const refreshed = await this._refreshPromise;
       if (refreshed) {
         opts.headers['Authorization'] = `Bearer ${this.token}`;
-        res = await fetch(`${API_BASE}${path}`, opts);
+        try {
+          const ctrl3 = new AbortController();
+          const tid3 = setTimeout(() => ctrl3.abort(), 12_000);
+          res = await fetch(`${API_BASE}${path}`, { ...opts, signal: ctrl3.signal });
+          clearTimeout(tid3);
+        } catch (retryErr) {
+          if (retryErr.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
+          throw new Error('Cannot reach the server. Check your connection.');
+        }
       } else {
         return null;
       }
@@ -137,14 +158,6 @@ function showToast(message, type = 'success') {
 function formatDate(d) {
   if (!d) return '—';
   return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-// Format time (HH:MM:SS → 9:00 AM)
-function formatTime(t) {
-  if (!t) return '—';
-  const [h, m] = t.split(':');
-  const hr = parseInt(h, 10);
-  return `${hr > 12 ? hr - 12 : hr || 12}:${m || '00'} ${hr >= 12 ? 'PM' : 'AM'}`;
 }
 
 // Format time — accepts "HH:MM:SS" or "HH:MM"

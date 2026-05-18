@@ -4,6 +4,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class ApiClient {
   static const String baseUrl = 'https://medime.dev/api';
 
+  /// Called when a token refresh fails — wire this in service_locator.dart
+  /// to dispatch CheckAuthStatus so the BLoC redirects to login.
+  static void Function()? onSessionExpired;
+
   late final Dio _dio;
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
@@ -46,6 +50,7 @@ class ApiClient {
             }
           } catch (_) {
             await _storage.deleteAll();
+            onSessionExpired?.call();
           }
         }
         return handler.next(error);

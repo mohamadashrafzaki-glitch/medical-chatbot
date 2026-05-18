@@ -48,7 +48,7 @@ jobs:
             website/ root@167.99.247.130:/opt/medime/website-provider/
 
       # ── Website: admin portal (admin.medime.dev) ──────────────────────────
-      # Excludes provider dashboards, login, register (admin uses index.html).
+      # Excludes provider dashboards and register; login.html is shared.
       - name: Sync admin website
         run: |
           rsync -avz --delete \
@@ -57,7 +57,6 @@ jobs:
             --exclude='dashboard/lab.html' \
             --exclude='dashboard/pharmacy.html' \
             --exclude='dashboard/staff.html' \
-            --exclude='login.html' \
             --exclude='register.html' \
             --exclude='node_modules/' \
             --exclude='package*.json' \

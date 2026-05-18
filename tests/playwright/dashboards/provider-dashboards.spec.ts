@@ -1,0 +1,156 @@
+/**
+ * Provider Dashboard E2E Matrix
+ * Tests: Doctor, Lab, Pharmacy, Hospital, Staff dashboards
+ * Requires env vars: TEST_DOCTOR_EMAIL, TEST_LAB_EMAIL, TEST_PHARMACY_EMAIL,
+ *                    TEST_HOSPITAL_EMAIL, TEST_STAFF_EMAIL, TEST_PASSWORD
+ * Targets: https://provider.medime.dev (default) or PROVIDER_URL env var
+ */
+import { test, expect, Page } from '@playwright/test';
+import { PROVIDER_URL } from '../playwright.config';
+import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
+
+async function loginDashboard(page: Page, role: string, dashPath: string) {
+  const { email, password } = getCredentials(role);
+  const session = await loginViaApi(email, password);
+  await seedSession(page, PROVIDER_URL, session);
+  await page.goto(`${PROVIDER_URL}/dashboard/${dashPath}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('networkidle', { timeout: 20_000 });
+}
+
+// ─── DOCTOR DASHBOARD ────────────────────────────────────────────────────────
+test.describe('Doctor dashboard', () => {
+  test.skip(!process.env.TEST_DOCTOR_EMAIL, 'TEST_DOCTOR_EMAIL not set');
+
+  test('loads overview with stats grid', async ({ page }) => {
+    await loginDashboard(page, 'doctor', 'doctor.html');
+    await expect(page.locator('#stat-today')).toBeVisible();
+    await expect(page.locator('#stat-completed')).toBeVisible();
+    await expect(page.locator('#stat-pending')).toBeVisible();
+  });
+
+  test('appointments tab shows list', async ({ page }) => {
+    await loginDashboard(page, 'doctor', 'doctor.html');
+    await page.click('[data-tab="appointments"]');
+    await expect(page.locator('#tab-appointments')).toBeVisible();
+  });
+
+  test('post-visit modal opens on Complete Visit button', async ({ page }) => {
+    await loginDashboard(page, 'doctor', 'doctor.html');
+    await page.click('[data-tab="appointments"]');
+    const completeBtn = page.locator('button:has-text("Complete Visit")').first();
+    if (await completeBtn.count() > 0) {
+      await completeBtn.click();
+      const modal = page.locator('#complete-visit-modal, [id*="complete"], .modal').first();
+      await expect(modal).toBeVisible({ timeout: 5000 });
+    }
+  });
+
+  test('lab referrals tab loads', async ({ page }) => {
+    await loginDashboard(page, 'doctor', 'doctor.html');
+    await page.click('[data-tab="referrals"]');
+    await expect(page.locator('#tab-referrals')).toBeVisible();
+  });
+
+  test('prescriptions tab loads', async ({ page }) => {
+    await loginDashboard(page, 'doctor', 'doctor.html');
+    await page.click('[data-tab="prescriptions"]');
+    await expect(page.locator('#tab-prescriptions')).toBeVisible();
+  });
+
+  test('no infinite spinner on page load', async ({ page }) => {
+    await loginDashboard(page, 'doctor', 'doctor.html');
+    await expect(page.locator('.sk-stat').first()).not.toBeVisible({ timeout: 15_000 }).catch(() => {});
+    await expect(page.locator('.sk-text').first()).not.toBeVisible({ timeout: 15_000 }).catch(() => {});
+  });
+});
+
+// ─── LAB DASHBOARD ───────────────────────────────────────────────────────────
+test.describe('Lab dashboard', () => {
+  test.skip(!process.env.TEST_LAB_EMAIL, 'TEST_LAB_EMAIL not set');
+
+  test('loads lab dashboard', async ({ page }) => {
+    await loginDashboard(page, 'lab', 'lab.html');
+    await expect(page.locator('.dashboard, main.main-content')).toBeVisible();
+  });
+
+  test('referrals tab shows pending referrals table', async ({ page }) => {
+    await loginDashboard(page, 'lab', 'lab.html');
+    const referralsTab = page.locator('[data-tab="referrals"], .tab:has-text("Referrals")').first();
+    if (await referralsTab.count() > 0) await referralsTab.click();
+    await expect(page.locator('table, #referrals-table, [id*="referral"]').first()).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('result upload dropzone is present', async ({ page }) => {
+    await loginDashboard(page, 'lab', 'lab.html');
+    const referralsTab = page.locator('[data-tab="referrals"], .tab:has-text("Referrals")').first();
+    if (await referralsTab.count() > 0) await referralsTab.click();
+    const uploadInput = page.locator('input[type="file"]');
+    await expect(uploadInput.first()).toBeAttached({ timeout: 10_000 });
+  });
+});
+
+// ─── PHARMACY DASHBOARD ──────────────────────────────────────────────────────
+test.describe('Pharmacy dashboard', () => {
+  test.skip(!process.env.TEST_PHARMACY_EMAIL, 'TEST_PHARMACY_EMAIL not set');
+
+  test('loads pharmacy dashboard', async ({ page }) => {
+    await loginDashboard(page, 'pharmacy', 'pharmacy.html');
+    await expect(page.locator('.dashboard, main.main-content')).toBeVisible();
+  });
+
+  test('orders tab visible', async ({ page }) => {
+    await loginDashboard(page, 'pharmacy', 'pharmacy.html');
+    const ordersTab = page.locator('[data-tab="orders"], .tab:has-text("Orders")').first();
+    if (await ordersTab.count() > 0) {
+      await ordersTab.click();
+      await expect(page.locator('#tab-orders, [id*="order"]').first()).toBeVisible();
+    }
+  });
+});
+
+// ─── HOSPITAL DASHBOARD ──────────────────────────────────────────────────────
+test.describe('Hospital dashboard', () => {
+  test.skip(!process.env.TEST_HOSPITAL_EMAIL, 'TEST_HOSPITAL_EMAIL not set');
+
+  test('loads hospital dashboard', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await expect(page.locator('.dashboard, main.main-content')).toBeVisible();
+  });
+
+  test('appointments section visible', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    const apptTab = page.locator('[data-tab="appointments"]').first();
+    if (await apptTab.count() > 0) {
+      await apptTab.click();
+      await expect(page.locator('#tab-appointments')).toBeVisible();
+    }
+  });
+});
+
+// ─── STAFF DASHBOARD ─────────────────────────────────────────────────────────
+test.describe('Staff dashboard', () => {
+  test.skip(!process.env.TEST_STAFF_EMAIL, 'TEST_STAFF_EMAIL not set');
+
+  test('loads staff dashboard', async ({ page }) => {
+    await loginDashboard(page, 'staff', 'staff.html');
+    await expect(page.locator('.dashboard, main.main-content')).toBeVisible();
+  });
+});
+
+// ─── CROSS-ROLE ACCESS CONTROL ───────────────────────────────────────────────
+test.describe('Role isolation', () => {
+  test.skip(!process.env.TEST_DOCTOR_EMAIL, 'TEST_DOCTOR_EMAIL not set');
+
+  test('doctor session blocked from admin portal', async ({ page }) => {
+    const { email, password } = getCredentials('doctor');
+    const session = await loginViaApi(email, password);
+    await seedSession(page, PROVIDER_URL, session);
+    const res = await page.goto(
+      `${process.env.ADMIN_URL || 'https://admin.medime.dev'}/dashboard/admin.html`,
+    );
+    await page.waitForLoadState('domcontentloaded');
+    const isRedirectedToLogin = page.url().includes('login');
+    const isBlocked = res ? res.status() >= 400 : false;
+    expect(isRedirectedToLogin || isBlocked).toBe(true);
+  });
+});

@@ -42,4 +42,7 @@ Future<void> setupServiceLocator() async {
   final prefs = await SharedPreferences.getInstance();
   final savedLang = prefs.getString('language') ?? 'en';
   getIt.registerLazySingleton(() => LocaleBloc(initialLang: savedLang));
+
+  // When token refresh fails, kick the BLoC so it re-checks auth and redirects to login.
+  ApiClient.onSessionExpired = () => getIt<AuthBloc>().add(CheckAuthStatus());
 }

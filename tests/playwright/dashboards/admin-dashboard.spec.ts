@@ -1,0 +1,63 @@
+/**
+ * Admin Dashboard E2E Tests
+ * Requires: ADMIN_EMAIL, ADMIN_PASSWORD env vars
+ * Targets: https://admin.medime.dev (default) or ADMIN_URL env var
+ */
+import { test, expect } from '@playwright/test';
+import { ADMIN_URL } from '../playwright.config';
+import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
+
+test.describe('Admin dashboard', () => {
+  test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set');
+
+  async function loginAdmin(page: any) {
+    const { email, password } = getCredentials('admin');
+    const session = await loginViaApi(email, password);
+    await seedSession(page, ADMIN_URL, session);
+    await page.goto(`${ADMIN_URL}/dashboard/admin.html`, { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+  }
+
+  test('loads admin dashboard', async ({ page }) => {
+    await loginAdmin(page);
+    await expect(page.locator('.dashboard, main.main-content')).toBeVisible({ timeout: 15_000 });
+  });
+
+  test('users management tab loads', async ({ page }) => {
+    await loginAdmin(page);
+    const usersTab = page.locator('[data-tab="users"], .nav-item:has-text("Users")').first();
+    if (await usersTab.count() > 0) {
+      await usersTab.click();
+      await expect(page.locator('#tab-users, [id*="user"]').first()).toBeVisible();
+    }
+  });
+
+  test('appointments tab loads', async ({ page }) => {
+    await loginAdmin(page);
+    const apptTab = page.locator('[data-tab="appointments"]').first();
+    if (await apptTab.count() > 0) {
+      await apptTab.click();
+      await expect(page.locator('#tab-appointments')).toBeVisible();
+    }
+  });
+
+  test('no patient self-registration link on admin portal', async ({ page }) => {
+    await loginAdmin(page);
+    const patientRegisterLink = page.locator('a[href*="register"]:not([href*="mailto"])');
+    const count = await patientRegisterLink.count();
+    if (count > 0) {
+      const href = await patientRegisterLink.first().getAttribute('href');
+      expect(href).toMatch(/medime\.dev\/#download|mailto:|app-store|google-play/i);
+    }
+  });
+
+  test('sign out redirects to login', async ({ page }) => {
+    await loginAdmin(page);
+    const signOutLink = page.locator('a:has-text("Sign out"), a:has-text("Logout"), a[onclick*="logout"]').first();
+    if (await signOutLink.count() > 0) {
+      await signOutLink.click();
+      await page.waitForURL(/login/, { timeout: 10_000 });
+      expect(page.url()).toContain('login');
+    }
+  });
+});
