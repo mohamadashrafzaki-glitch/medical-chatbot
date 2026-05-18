@@ -15,8 +15,8 @@ export async function loginViaApi(
 ): Promise<Session> {
   const key = `${API_URL}|${email}`;
   if (_cache.has(key)) return _cache.get(key)!;
-  const ctx = await request.newContext({ baseURL: API_URL });
-  const res = await ctx.post('/auth/login', { data: { email, password } });
+  const ctx = await request.newContext();
+  const res = await ctx.post(`${API_URL}/auth/login`, { data: { email, password } });
   if (!res.ok()) {
     const body = await res.text();
     await ctx.dispose();
@@ -39,11 +39,11 @@ export async function seedSession(page: Page, baseUrl: string, session: Session)
 
 export function getCredentials(role: string): { email: string; password: string } {
   const map: Record<string, { email: string; password: string }> = {
-    doctor:   { email: process.env.TEST_DOCTOR_EMAIL   || '', password: process.env.TEST_PASSWORD || '' },
-    lab:      { email: process.env.TEST_LAB_EMAIL      || '', password: process.env.TEST_PASSWORD || '' },
-    pharmacy: { email: process.env.TEST_PHARMACY_EMAIL || '', password: process.env.TEST_PASSWORD || '' },
-    hospital: { email: process.env.TEST_HOSPITAL_EMAIL || '', password: process.env.TEST_PASSWORD || '' },
-    staff:    { email: process.env.TEST_STAFF_EMAIL    || '', password: process.env.TEST_PASSWORD || '' },
+    doctor:   { email: process.env.TEST_DOCTOR_EMAIL   || '', password: process.env.TEST_DOCTOR_PASSWORD   || process.env.TEST_PASSWORD || '' },
+    lab:      { email: process.env.TEST_LAB_EMAIL      || '', password: process.env.TEST_LAB_PASSWORD      || process.env.TEST_PASSWORD || '' },
+    pharmacy: { email: process.env.TEST_PHARMACY_EMAIL || '', password: process.env.TEST_PHARMACY_PASSWORD || process.env.TEST_PASSWORD || '' },
+    hospital: { email: process.env.TEST_HOSPITAL_EMAIL || '', password: process.env.TEST_HOSPITAL_PASSWORD || process.env.TEST_PASSWORD || '' },
+    staff:    { email: process.env.TEST_STAFF_EMAIL    || '', password: process.env.TEST_STAFF_PASSWORD    || process.env.TEST_PASSWORD || '' },
     admin:    { email: process.env.ADMIN_EMAIL         || '', password: process.env.ADMIN_PASSWORD || '' },
   };
   const creds = map[role];
