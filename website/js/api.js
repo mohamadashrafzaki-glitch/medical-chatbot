@@ -1,5 +1,22 @@
 const API_BASE = '/api';
 
+function showNetworkErrorModal(message, retryFn) {
+  document.getElementById('_net-err')?.remove();
+  const el = document.createElement('div');
+  el.id = '_net-err';
+  el.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;';
+  el.innerHTML = `<div style="background:#111827;color:#f9fafb;border-radius:14px;padding:36px 28px;max-width:400px;width:90%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.6)">
+    <div style="font-size:36px;margin-bottom:12px">⚠️</div>
+    <h3 style="font-size:18px;font-weight:700;margin-bottom:10px;color:#f9fafb">Connection Error</h3>
+    <p style="font-size:14px;color:#d1d5db;margin-bottom:26px;line-height:1.5">${message}</p>
+    <button id="_net-retry" style="background:#0d9488;color:#fff;border:none;border-radius:8px;padding:11px 28px;font-size:14px;font-weight:600;cursor:pointer">Retry</button>
+    <button id="_net-dismiss" style="background:transparent;color:#9ca3af;border:none;padding:11px 16px;font-size:14px;cursor:pointer;margin-left:8px">Dismiss</button>
+  </div>`;
+  document.body.appendChild(el);
+  el.querySelector('#_net-retry').onclick = () => { el.remove(); retryFn?.(); };
+  el.querySelector('#_net-dismiss').onclick = () => el.remove();
+}
+
 class ApiClient {
   constructor() {
     this.token = localStorage.getItem('access_token');
@@ -24,8 +41,9 @@ class ApiClient {
       res = await fetch(`${API_BASE}${path}`, { ...opts, signal: ctrl.signal });
       clearTimeout(tid);
     } catch (fetchErr) {
-      if (fetchErr.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
-      throw new Error('Cannot reach the server. Check your connection.');
+      const msg = fetchErr.name === 'AbortError' ? 'Request timed out. Check your connection and try again.' : 'Cannot reach the server. Check your connection.';
+      showNetworkErrorModal(msg, () => this.request(method, path, data));
+      throw new Error(msg);
     }
 
     // Auto-refresh on 401 — singleton promise prevents concurrent refresh race
@@ -65,8 +83,9 @@ class ApiClient {
           res = await fetch(`${API_BASE}${path}`, { ...opts, signal: ctrl3.signal });
           clearTimeout(tid3);
         } catch (retryErr) {
-          if (retryErr.name === 'AbortError') throw new Error('Request timed out. Check your connection and try again.');
-          throw new Error('Cannot reach the server. Check your connection.');
+          const msg = retryErr.name === 'AbortError' ? 'Request timed out. Check your connection and try again.' : 'Cannot reach the server. Check your connection.';
+          showNetworkErrorModal(msg, () => this.request(method, path, data));
+          throw new Error(msg);
         }
       } else {
         return null;
@@ -74,7 +93,9 @@ class ApiClient {
     }
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Request failed' }));
-      throw new Error(err.error || 'Request failed');
+      const msg = err.error || 'Request failed';
+      if (res.status >= 500) showNetworkErrorModal(res.status === 502 ? 'The server is temporarily unavailable. Please try again shortly.' : msg, () => location.reload());
+      throw new Error(msg);
     }
     return res.json();
   }
