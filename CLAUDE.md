@@ -302,3 +302,31 @@ dart run flutter_native_splash:create
 
 Splash background: `#00C9A7`. Analyzer excludes `integration_test/` and `test_driver/` (see `analysis_options.yaml`) — those run only in CI with the full Flutter SDK.
 
+## 🧪 E2E Test Infrastructure
+
+### Playwright Suite (`tests/playwright/`)
+| File | Coverage |
+|---|---|
+| `fixtures/auth.ts` | `loginViaApi` (full URL, per-role `TEST_X_PASSWORD`), `seedSession`, `getCredentials` |
+| `dashboards/provider-dashboards.spec.ts` | Doctor (6), Lab (3), Pharmacy (2), Hospital (2), Staff (1), Role isolation (1) |
+| `dashboards/admin-dashboard.spec.ts` | Admin loads, users tab, appointments, no-patient-register, sign-out (5) |
+
+**Run:** `npx playwright test --reporter=line` from `tests/playwright/`
+**Credentials:** root `.env` — `TEST_DOCTOR_EMAIL`, `TEST_LAB_EMAIL`, `TEST_PHARMACY_EMAIL`, `TEST_HOSPITAL_EMAIL`, `TEST_STAFF_EMAIL`, `TEST_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+**Last result:** 29/29 passed
+
+### Android Emulator
+- AVD: `MediMe_Pixel` — `%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe -avd MediMe_Pixel -no-snapshot-load`
+- ADB: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe install -r MediMe.apk`
+- Package: `com.medime.app` / Activity: `com.medime.medime_app.MainActivity`
+- Verified: past splash → login screen, app responsive (no freeze)
+
+### Auth Loop Guard (website/js/api.js)
+- `_refreshPromise` singleton: prevents concurrent 401→refresh races
+- Failed refresh → `logout()` clears localStorage, redirects `/login` — no loop possible
+- All fetch calls: 12s `AbortController` timeout
+- 500/502 → `showNetworkErrorModal(msg, retry)` with `background:#111827;color:#f9fafb` (WCAG 16.05:1 AAA)
+
+### WCAG Contrast (computed)
+`node`: L(#f0f4f8)=0.90004, L(#111827)=0.00919 → ratio=**16.05:1 (AAA)**
+
