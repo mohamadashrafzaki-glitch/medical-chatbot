@@ -179,8 +179,25 @@ io.on('connection', (socket) => {
 const PORT = process.env.PORT || 3000;
 
 async function startServer() {
+  // Retry DB connection up to 10 times (30 s total) before giving up
+  let dbErr;
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    try {
+      await testConnection();
+      dbErr = null;
+      break;
+    } catch (err) {
+      dbErr = err;
+      console.warn(`⚠️  DB attempt ${attempt}/10 failed: ${err.message} — retrying in 3 s…`);
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+  if (dbErr) {
+    console.error('❌ Database unreachable after 10 attempts:', dbErr.message);
+    process.exit(1);
+  }
+
   try {
-    await testConnection();
     await initAdmin();
     initFirebase();
     initMailer();
