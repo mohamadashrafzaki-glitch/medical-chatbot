@@ -101,20 +101,17 @@ jobs:
             set -e
             cd /opt/medime
 
-            echo "=== Running DB migrations ==="
-            docker compose exec -T db psql \
-              -U medime_user -d medime_db \
-              < /opt/medime/database/migrations/002_mfa.sql || true
+            echo "=== Running DB migrations (copy into container, then exec) ==="
+            DB=$(docker compose ps -q db)
 
-            echo "=== Migration 007: clinical workflow ==="
-            docker compose exec -T db psql \
-              -U medime_user -d medime_db \
-              < /opt/medime/database/migrations/007_clinical_workflow.sql || true
+            docker cp /opt/medime/database/migrations/002_mfa.sql $DB:/tmp/002.sql
+            docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/002.sql || true
 
-            echo "=== Migration 008: ensure clinical tables ==="
-            docker compose exec -T db psql \
-              -U medime_user -d medime_db \
-              < /opt/medime/database/migrations/008_ensure_clinical_tables.sql || true
+            docker cp /opt/medime/database/migrations/007_clinical_workflow.sql $DB:/tmp/007.sql
+            docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/007.sql || true
+
+            docker cp /opt/medime/database/migrations/008_ensure_clinical_tables.sql $DB:/tmp/008.sql
+            docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/008.sql || true
 
             echo "=== Rebuilding backend ==="
             docker compose build backend
