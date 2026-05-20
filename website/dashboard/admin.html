@@ -579,7 +579,8 @@
 
   async function loadAdminAppointments() {
     try {
-      const data = await api.get('/admin/appointments');
+      const raw = await api.get('/admin/appointments');
+      const data = Array.isArray(raw) ? raw : (raw.appointments || []);
       document.getElementById('appts-tbody').innerHTML = data.length === 0
         ? '<tr><td colspan="8" class="px-6 py-10 text-center text-sm text-slate-400">No appointments found.</td></tr>'
         : data.map(a => `

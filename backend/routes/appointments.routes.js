@@ -23,7 +23,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     );
     if (doctor.rows.length === 0) return res.status(404).json({ error: 'Doctor not found' });
 
-    const fee = doctor.rows[0].consultation_price;
+    const fee = parseFloat(doctor.rows[0].consultation_price);
     const serviceCharge = fee * 0.05;
     const tax = (fee + serviceCharge) * 0.05;
     const insurance = await client.query(
