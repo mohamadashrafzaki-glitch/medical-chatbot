@@ -83,8 +83,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
                 key: Key(n['id'].toString()),
                 background: Container(
                   decoration: BoxDecoration(color: AppColors.success, borderRadius: BorderRadius.circular(12)),
-                  alignment: Alignment.centerRight,
-                  padding: const EdgeInsets.only(right: 16),
+                  alignment: AlignmentDirectional.centerEnd,
+                  padding: const EdgeInsetsDirectional.only(end: 16),
                   child: const Icon(Icons.check, color: Colors.white),
                 ),
                 onDismissed: (_) async {
