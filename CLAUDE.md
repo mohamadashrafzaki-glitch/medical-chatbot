@@ -330,3 +330,39 @@ Splash background: `#00C9A7`. Analyzer excludes `integration_test/` and `test_dr
 ### WCAG Contrast (computed)
 `node`: L(#f0f4f8)=0.90004, L(#111827)=0.00919 → ratio=**16.05:1 (AAA)**
 
+### Android Emulator — Known ADB Limitation
+ADB `input text` with `@` in email breaks Flutter `TextFormField`. `input keyevent 77` and split-input workarounds also fail — Flutter fields ignore low-level key events. TAB does not move focus between Flutter form fields. **Use `integration_test` driver or Appium Flutter plugin for automated Flutter login — raw ADB is not viable.**
+
+### Migration Deployment Convention
+Migrations run via `docker cp` into the DB container, then `psql -f /tmp/file`:
+```bash
+run_migration() {
+  local src=$1 name=$(basename $1)
+  local cid=$(docker compose ps -q db)
+  [ -z "$cid" ] && echo "SKIP $name: db not running" && return 0
+  docker cp "$src" "$cid:/tmp/$name" || { echo "WARN: cp failed"; return 0; }
+  docker compose exec -T db psql -U medime_user -d medime_db -f "/tmp/$name" || echo "WARN: psql failed"
+}
+```
+**Why:** `database/migrations/` is NOT volume-mounted in the `db` container. `psql -f /host/path` silently fails. Stdin redirect conflicts with `appleboy/ssh-action` pipe. `docker cp` is the only reliable approach.
+**Trigger:** `.github/workflows/**`, `database/migrations/**`, `backend/**`, `website/**` all trigger deploy (commit f661006).
+
+### E2E Cross-Platform Verification Matrix (2026-05-20)
+| Step | Platform | Action | Status |
+|---|---|---|---|
+| Login | Web (admin) | admin portal → admin dashboard | ✅ PASS |
+| Login | Web (doctor) | provider portal → doctor dashboard | ✅ PASS |
+| Appointments | Web (doctor) | 7 confirmed appointments loaded | ✅ PASS |
+| Complete Visit | Web (doctor) | POST-VISIT → medical_histories INSERT | ⏳ migration 008 pending deploy |
+| Lab upload | Web (lab) | referrals/:id/upload → R2 + FCM notify | ⏳ blocked on complete-visit |
+| Patient timeline | App | GET /api/medical-history → event list | ⏳ blocked on lab upload |
+| App boot | Android | Splash → login screen, no freeze | ✅ PASS |
+| App login | Android | ADB email entry | ❌ ADB @ limitation (use integration_test) |
+
+### Phase 3 Audit (2026-05-20) — All PASS
+- Gemini copy: zero mentions in all HTML/JS
+- Patient web registration: meta-refresh + JS redirect to `#download`
+- SVG layout enclosures: all `<svg>` have explicit width/height
+- Contrast: all body text ≥ 7:1 AAA
+- doctor.html payload: fixed `notes→referralNotes`, `tests` string→array (f661006)
+
