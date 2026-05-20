@@ -600,12 +600,13 @@
     const notes = document.getElementById('cv-notes').value.trim();
     const nextAction = document.querySelector('input[name="cv-action"]:checked').value;
     if (!diagnosis) { showToast('Diagnosis is required', 'error'); return; }
-    const payload = { diagnosis, notes, nextAction };
+    const payload = { diagnosis, referralNotes: notes, nextAction };
     if (nextAction === 'followup') {
       payload.followupDate = document.getElementById('cv-followup-date').value;
     }
     if (nextAction === 'lab') {
-      payload.tests = document.getElementById('cv-lab-tests').value.trim();
+      payload.tests = document.getElementById('cv-lab-tests').value.trim()
+        .split(',').map(s => s.trim()).filter(Boolean);
       payload.labType = document.getElementById('cv-lab-type').value;
     }
     const btn = document.getElementById('cv-submit-btn');
