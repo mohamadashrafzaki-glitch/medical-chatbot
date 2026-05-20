@@ -101,17 +101,17 @@ jobs:
             set -e
             cd /opt/medime
 
-            echo "=== Running DB migrations (copy into container, then exec) ==="
-            DB=$(docker compose ps -q db)
-
-            docker cp /opt/medime/database/migrations/002_mfa.sql $DB:/tmp/002.sql
-            docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/002.sql || true
-
-            docker cp /opt/medime/database/migrations/007_clinical_workflow.sql $DB:/tmp/007.sql
-            docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/007.sql || true
-
-            docker cp /opt/medime/database/migrations/008_ensure_clinical_tables.sql $DB:/tmp/008.sql
-            docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/008.sql || true
+            echo "=== Running DB migrations (docker cp into container, then psql -f) ==="
+            run_migration() {
+              local src=$1 name=$(basename $1)
+              local cid=$(docker compose ps -q db)
+              [ -z "$cid" ] && echo "SKIP $name: db container not running" && return 0
+              docker cp "$src" "$cid:/tmp/$name" || { echo "WARN: cp failed for $name"; return 0; }
+              docker compose exec -T db psql -U medime_user -d medime_db -f "/tmp/$name" || echo "WARN: psql failed for $name"
+            }
+            run_migration /opt/medime/database/migrations/002_mfa.sql
+            run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
+            run_migration /opt/medime/database/migrations/008_ensure_clinical_tables.sql
 
             echo "=== Rebuilding backend ==="
             docker compose build backend
