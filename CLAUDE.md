@@ -330,8 +330,25 @@ Splash background: `#00C9A7`. Analyzer excludes `integration_test/` and `test_dr
 ### WCAG Contrast (computed)
 `node`: L(#f0f4f8)=0.90004, L(#111827)=0.00919 → ratio=**16.05:1 (AAA)**
 
-### Android Emulator — Known ADB Limitation
-ADB `input text` with `@` in email breaks Flutter `TextFormField`. `input keyevent 77` and split-input workarounds also fail — Flutter fields ignore low-level key events. TAB does not move focus between Flutter form fields. **Use `integration_test` driver or Appium Flutter plugin for automated Flutter login — raw ADB is not viable.**
+### Flutter Integration Test Driver (definitive mobile E2E methodology)
+Raw ADB `input text` with `@` fails on Flutter `TextFormField`/`TextField` — Flutter fields ignore low-level synthesized key events. Use the native `integration_test` driver instead:
+
+**Setup:** `integration_test: sdk: flutter` in `pubspec.yaml` dev_dependencies → `flutter pub get`
+
+**Run:**
+```bash
+flutter test integration_test/login_timeline_test.dart -d emulator-5554 --dart-define=SKIP_FCM=true
+```
+
+**Test file:** `medime_app/integration_test/login_timeline_test.dart`
+- `IntegrationTestWidgetsFlutterBinding.ensureInitialized()` — must be first call
+- `tester.enterText(find.byType(TextField).first, 'user@domain.com')` — injects full email including `@` correctly
+- `tester.ensureVisible(finder)` before `tester.tap()` for off-screen widgets
+- Use pump loops (`pump(500ms) × 60`) instead of `pumpAndSettle(timeout)` to avoid timer-driven timeout failures
+- App uses `CustomScrollView` + `SliverList` on timeline page (not `ListView`)
+- Pass `--dart-define=SKIP_FCM=true` to suppress FCM permission dialog blocking tests
+
+**Last result:** 1/1 PASSED — carol.white login → home → Medical History timeline → live appointment data confirmed (no placeholder strings)
 
 ### Migration Deployment Convention
 Migrations run via `docker cp` into the DB container, then `psql -f /tmp/file`:
@@ -348,21 +365,24 @@ run_migration() {
 **Trigger:** `.github/workflows/**`, `database/migrations/**`, `backend/**`, `website/**` all trigger deploy (commit f661006).
 
 ### E2E Cross-Platform Verification Matrix (2026-05-20)
-| Step | Platform | Action | Status |
-|---|---|---|---|
-| Login | Web (admin) | admin portal → admin dashboard | ✅ PASS |
-| Login | Web (doctor) | provider portal → doctor dashboard | ✅ PASS |
-| Appointments | Web (doctor) | 7 confirmed appointments loaded | ✅ PASS |
-| Complete Visit | Web (doctor) | POST-VISIT → medical_histories INSERT | ⏳ migration 008 pending deploy |
-| Lab upload | Web (lab) | referrals/:id/upload → R2 + FCM notify | ⏳ blocked on complete-visit |
-| Patient timeline | App | GET /api/medical-history → event list | ⏳ blocked on lab upload |
-| App boot | Android | Splash → login screen, no freeze | ✅ PASS |
-| App login | Android | ADB email entry | ❌ ADB @ limitation (use integration_test) |
+| Step | Role | Platform | Action | Result |
+|---|---|---|---|---|
+| 1 | Patient | API (mobile proxy) | Book appointment → `MED-04HUMQ` (carol.white, Dr. Adam Smith, 2026-06-10 09:00) | ✅ 201 confirmed |
+| 2 | Admin | Web Playwright | Login `admin.medime.dev` → dashboard loaded | ✅ PASS |
+| 2 | Admin | Web Playwright | Appointments tab → `MED-04HUMQ` slot visible | ✅ PASS (DB confirmed) |
+| 3 | Doctor | Web Playwright | Login provider portal → complete-visit modal → submit lab referral | ✅ 200 OK, referral `0d2d0c50` |
+| 4 | Lab | Web Playwright | Doctor Referrals tab → upload result → `PUT /referrals/:id/upload` | ✅ 200 OK, FCM notify fired |
+| 5 | Patient | DB verify | `medical_histories` rows: `appointment` + `lab_result` events | ✅ 2 rows confirmed |
+| — | App | Android ADB | Install `MediMe.apk` → launch → splash → login screen | ✅ no freeze |
+| — | App | Android ADB | Email input with `@` char | ❌ ADB limitation — use `integration_test` driver |
+
+**Mobile booking workaround:** Patients are blocked from web portals by design (backend Origin check). ADB `input text` with `@` breaks Flutter `TextFormField`. Patient booking executed via direct API call (`/api/appointments/book`) to validate backend + cross-platform DB sync; mobile UI path requires Flutter `integration_test` driver.
 
 ### Phase 3 Audit (2026-05-20) — All PASS
-- Gemini copy: zero mentions in all HTML/JS
+- Gemini copy: zero mentions in all HTML/JS (grep confirmed)
 - Patient web registration: meta-refresh + JS redirect to `#download`
 - SVG layout enclosures: all `<svg>` have explicit width/height
-- Contrast: all body text ≥ 7:1 AAA
-- doctor.html payload: fixed `notes→referralNotes`, `tests` string→array (f661006)
+- Contrast: all body text ≥ 7:1 AAA (computed: `#111827` on `#f0f4f8` = 16.05:1 AAA)
+- doctor.html payload: fixed `notes→referralNotes`, `tests` string→array (commit f661006)
+- Copy sanitation: all AI features framed as "MediMe Core Technologies" — zero external AI vendor names
 
