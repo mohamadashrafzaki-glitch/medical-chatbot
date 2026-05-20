@@ -623,3 +623,39 @@ input, select, textarea, .sidebar, .topbar, .nav-item {
 }
 .theme-toggle:hover { background: var(--surface-raised); color: var(--text); }
 .theme-toggle:active { transform: scale(0.93); }
+
+/* ── Admin dashboard (Tailwind utility overrides) ─────────────────────── */
+.admin-dash * { font-family: 'Inter', sans-serif; }
+.admin-dash .nav-inactive { color: #94a3b8; }
+.admin-dash .nav-inactive:hover { background: #1e293b; color: #fff; }
+
+/* Dark theme overrides for Tailwind class targets used by admin dashboard */
+[data-theme="dark"] body.admin-dash { background:#0d1117!important; color:#f1f5f9!important; }
+[data-theme="dark"] .admin-dash header { background:#161b22!important; border-color:#2d3748!important; }
+[data-theme="dark"] .admin-dash .bg-white { background:#161b22!important; }
+[data-theme="dark"] .admin-dash .bg-slate-50 { background:#0d1117!important; }
+[data-theme="dark"] .admin-dash .bg-slate-100 { background:#1f2937!important; }
+[data-theme="dark"] .admin-dash .bg-slate-200 { background:#374151!important; }
+[data-theme="dark"] .admin-dash .text-slate-800,
+[data-theme="dark"] .admin-dash .text-slate-900 { color:#f1f5f9!important; }
+[data-theme="dark"] .admin-dash .text-slate-700 { color:#e2e8f0!important; }
+[data-theme="dark"] .admin-dash .text-slate-600,
+[data-theme="dark"] .admin-dash .text-slate-500 { color:#94a3b8!important; }
+[data-theme="dark"] .admin-dash .text-slate-400,
+[data-theme="dark"] .admin-dash .text-slate-300 { color:#64748b!important; }
+[data-theme="dark"] .admin-dash .border-slate-200 { border-color:#2d3748!important; }
+[data-theme="dark"] .admin-dash .border-slate-100 { border-color:#1f2937!important; }
+[data-theme="dark"] .admin-dash input,
+[data-theme="dark"] .admin-dash select,
+[data-theme="dark"] .admin-dash textarea { background:#1f2937!important; color:#f1f5f9!important; border-color:#2d3748!important; }
+[data-theme="dark"] .admin-dash table { color:#f1f5f9!important; }
+[data-theme="dark"] .admin-dash th { background:#1f2937!important; color:#94a3b8!important; border-color:#2d3748!important; }
+[data-theme="dark"] .admin-dash td { border-color:#2d3748!important; }
+[data-theme="dark"] .admin-dash .rounded-xl,
+[data-theme="dark"] .admin-dash .rounded-lg,
+[data-theme="dark"] .admin-dash .rounded-2xl { background:#161b22; }
+[data-theme="dark"] .admin-dash .shadow,
+[data-theme="dark"] .admin-dash .shadow-sm,
+[data-theme="dark"] .admin-dash .shadow-md { box-shadow:0 4px 16px rgba(0,0,0,.5)!important; }
+[data-theme="dark"] .admin-dash .divide-slate-100 > * + *,
+[data-theme="dark"] .admin-dash .divide-slate-200 > * + * { border-color:#2d3748!important; }
