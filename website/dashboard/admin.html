@@ -29,7 +29,53 @@
     [data-theme="dark"] td { border-color:#2d3748!important; }
     [data-theme="dark"] .rounded-xl, [data-theme="dark"] .rounded-lg, [data-theme="dark"] .rounded-2xl { background:#161b22; }
     [data-theme="dark"] .shadow, [data-theme="dark"] .shadow-sm, [data-theme="dark"] .shadow-md { box-shadow:0 4px 16px rgba(0,0,0,.5)!important; }
-    [data-theme="dark"] .divide-slate-100 > * + *, [data-theme="dark"] .divide-slate-200 > * + * { border-color:#2d3748!important; }</style>
+    [data-theme="dark"] .divide-slate-100 > * + *, [data-theme="dark"] .divide-slate-200 > * + * { border-color:#2d3748!important; }
+    /* ── A11y: focus rings (both themes) ── */
+    :focus { outline: none; }
+    button:focus-visible, a:focus-visible, [role="button"]:focus-visible,
+    .nav-link:focus-visible, .lic-pill:focus-visible, .lab-pill:focus-visible,
+    .theme-toggle:focus-visible, [onclick]:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid rgba(13,148,136,.65) !important;
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(13,148,136,.65) !important;
+      outline-offset: 1px;
+    }
+    [data-theme="dark"] button:focus-visible,
+    [data-theme="dark"] a:focus-visible,
+    [data-theme="dark"] [role="button"]:focus-visible,
+    [data-theme="dark"] .nav-link:focus-visible,
+    [data-theme="dark"] .lic-pill:focus-visible,
+    [data-theme="dark"] .lab-pill:focus-visible,
+    [data-theme="dark"] .theme-toggle:focus-visible,
+    [data-theme="dark"] [onclick]:focus-visible,
+    [data-theme="dark"] [tabindex]:focus-visible,
+    [data-theme="dark"] input:focus-visible,
+    [data-theme="dark"] select:focus-visible,
+    [data-theme="dark"] textarea:focus-visible {
+      outline-color: rgba(45,212,191,.65) !important;
+    }
+    .skip-link {
+      position: absolute; left: 8px; top: -40px;
+      background: #0d9488; color: #fff;
+      padding: 8px 14px; border-radius: 6px;
+      font-weight: 600; font-size: 13px; z-index: 1000;
+      transition: top .15s;
+    }
+    .skip-link:focus, .skip-link:focus-visible {
+      top: 8px;
+      outline: 3px solid rgba(13,148,136,.65);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }</style>
 </head>
 <body class="bg-slate-50 text-slate-800">
 
@@ -345,7 +391,7 @@
             <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-2"><svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg> Display</h3>
             <div class="flex items-center justify-between max-w-xs">
               <span class="text-sm text-slate-600">Dark Mode</span>
-              <button id="settings-theme-btn" onclick="settingsThemeToggle()" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none" style="background:#e2e8f0">
+              <button id="settings-theme-btn" onclick="settingsThemeToggle()" type="button" role="switch" aria-checked="false" aria-label="Toggle dark mode" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200" style="background:#e2e8f0">
                 <span id="settings-theme-dot" class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200" style="transform:translateX(4px)"></span>
               </button>
             </div>
