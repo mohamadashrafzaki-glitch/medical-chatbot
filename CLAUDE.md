@@ -209,6 +209,19 @@ Same clinical workflow pages as admin portal with provider-scoped auth.
 ## ⚙️ Flutter Analysis Config
 `medime_app/analysis_options.yaml` suppresses stylistic info rules (`prefer_const_constructors`, `avoid_print`, `curly_braces_in_flow_control_structures`, `deprecated_member_use`). `flutter clean && flutter pub get && flutter analyze` → **No issues found**.
 
+### 🚀 POST-CHANGE VERIFICATION & DEPLOYMENT MANDATE
+After completing ANY code modification, structural refactor, or feature implementation, you must explicitly ask the user if they want to immediately execute the live deployment and asset compilation workflows.
+
+Present this confirmation checkpoint as follows:
+"Would you like to deploy these updates to the live website (medime.dev) and generate fresh testing versions for iOS and Android?"
+
+If the user confirms, you must sequentially execute:
+1. The production web build and asset synchronization to the live web cluster.
+2. The Android production release compilation pipeline targeting the canonical path (`C:\Users\moham\.gemini\antigravity\scratch\medime\MediMe.apk`).
+3. The iOS static type and build verification routines to guarantee the entire ecosystem is 100% live, unified, and ready for immediate ground-truth testing.
+
+---
+
 ## 🚀 Deployment Workflow Summary
 | Step | Location |
 |---|---|
@@ -330,6 +343,38 @@ Splash background: `#00C9A7`. Analyzer excludes `integration_test/` and `test_dr
 ### WCAG Contrast (computed)
 `node`: L(#f0f4f8)=0.90004, L(#111827)=0.00919 → ratio=**16.05:1 (AAA)**
 
+### 🌗 Dark Theme — Token Schema (2026-05-20)
+
+**Flutter (`medime_app/lib/core/theme/app_theme.dart`)**
+- `ThemeMode.system` — follows OS preference (changed from hardcoded `ThemeMode.light`)
+- `AppTheme.darkTheme` already implemented: scaffold `#07090C`, surface `#0F172A`, text `#F1F5F9`, primary `#2DD4BF`
+
+**Web (`website/css/main.css` — `[data-theme="dark"]` block)**
+| Token | Dark value | Light value |
+|---|---|---|
+| `--bg` | `#0d1117` | `#f0f4f8` |
+| `--surface` | `#161b22` | `#ffffff` |
+| `--surface-raised` | `#1f2937` | `#f8fafb` |
+| `--text` | `#f1f5f9` | `#111827` |
+| `--text-secondary` | `#94a3b8` | `#374151` |
+| `--text-tertiary` | `#64748b` | `#6b7280` |
+| `--border` | `#2d3748` | `#e2e8f0` |
+| `--primary` | `#2dd4bf` | `#0d9488` |
+
+**Contrast ratios (AAA = ≥7:1)**
+- Light: `#111827` on `#f0f4f8` = **16.05:1 AAA** ✅
+- Light secondary: `#374151` on `#f0f4f8` = **9.31:1 AAA** ✅
+- Dark: `#f1f5f9` on `#0d1117` = **17.26:1 AAA** ✅
+- Dark secondary: `#94a3b8` on `#0d1117` = **7.37:1 AAA** ✅
+
+**Toggle implementation**
+- `website/js/theme.js` — localStorage key `medime-theme`, 200ms `ease-out` CSS transitions
+- Toggle button (`.theme-toggle`, 36×36px, moon/sun SVG icons) injected into all 6 dashboards
+- Theme applied before first paint (FOUC prevention)
+
+**Tabular-nums**
+- `main.css` lines 214, 369, 564 — `.stat-value`, `.value`, `.metric`, `.font-mono` classes all use `font-variant-numeric: tabular-nums`
+
 ### Flutter Integration Test Driver (definitive mobile E2E methodology)
 Raw ADB `input text` with `@` fails on Flutter `TextFormField`/`TextField` — Flutter fields ignore low-level synthesized key events. Use the native `integration_test` driver instead:
 
@@ -349,6 +394,28 @@ flutter test integration_test/login_timeline_test.dart -d emulator-5554 --dart-d
 - Pass `--dart-define=SKIP_FCM=true` to suppress FCM permission dialog blocking tests
 
 **Last result:** 1/1 PASSED — carol.white login → home → Medical History timeline → live appointment data confirmed (no placeholder strings)
+
+### 🛠️ Admin Portal — Bug Fixes & Features (2026-05-20)
+
+| Fix | Description |
+|---|---|
+| Revenue NaN | `(parseFloat(data.totalRevenue)\|\|0).toFixed(0)` guards null/undefined from backend |
+| Settings Panel | Full account edit (name), password change, dark-mode toggle (calls `PUT /admin/users/:id/profile` and `PUT /admin/users/:id/password`) |
+| Appointments | `raw.appointments` unwrap fixed; fee column uses `tabular-nums`; modal edit works |
+| License Dual View | Two pill tabs: **Pending** (non-verified) + **Verified** (historical ledger); `setLicView()` + `currentLicView` state |
+| Access Control Matrix | Super-admin-only tab; per-sub-admin checkbox grid for 9 tab modules; `PUT /api/admin/users/:id/permissions` writes `admin_permissions` JSONB column |
+| Profile Entry Point | Top-right avatar → dropdown with Edit Profile / Settings / Access Control / Sign Out |
+| Analytics Tab | New sidebar nav + tab with revenue bar chart, appointments donut-style bars, user breakdown table, CSV export (`exportAnalyticsCSV()`) |
+
+**New backend route:** `PUT /api/admin/users/:id/permissions` — `{ tab, enabled }` toggles `admin_permissions` JSONB on `users` table
+
+**New migration:** `database/migrations/009_admin_permissions.sql` — `ALTER TABLE users ADD COLUMN IF NOT EXISTS admin_permissions JSONB DEFAULT '{}'`
+
+**Sub-admin access control flow:**
+1. Super admin opens Access Control tab (only visible to super admin email match)
+2. Grid shows all other admin accounts × 9 tab modules
+3. Checkbox change → `PUT /api/admin/users/:id/permissions` → DB persisted
+4. Sub-admin's `loadAccessControl()` reads their own permissions on login
 
 ### Migration Deployment Convention
 Migrations run via `docker cp` into the DB container, then `psql -f /tmp/file`:

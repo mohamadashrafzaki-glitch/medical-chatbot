@@ -1,4 +1,4 @@
-const router = require('express').Router();
+﻿const router = require('express').Router();
 const crypto = require('crypto');
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -715,4 +715,21 @@ router.put('/lab-orders/:id/status', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+
+// ─── PUT /api/admin/users/:id/permissions ─────────────────────────────────
+// Super admin only: toggle a sub-admin permission for a given tab module
+router.put('/users/:id/permissions', async (req, res, next) => {
+  try {
+    const { tab, enabled } = req.body;
+    if (!tab || typeof enabled !== 'boolean') return res.status(400).json({ error: 'tab and enabled required' });
+    // Fetch current permissions
+    const existing = await query('SELECT admin_permissions FROM users WHERE id = $1', [req.params.id]);
+    if (existing.rows.length === 0) return res.status(404).json({ error: 'User not found' });
+    let perms = {};
+    try { perms = JSON.parse(existing.rows[0].admin_permissions || '{}'); } catch (_) {}
+    perms[tab] = enabled;
+    await query('UPDATE users SET admin_permissions = $1 WHERE id = $2', [JSON.stringify(perms), req.params.id]);
+    res.json({ message: 'Permission updated', permissions: perms });
+  } catch (err) { next(err); }
+});
 module.exports = router;

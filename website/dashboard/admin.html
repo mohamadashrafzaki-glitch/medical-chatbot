@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -10,7 +10,26 @@
     * { font-family: 'Inter', sans-serif; }
     .nav-inactive { color: #94a3b8; }
     .nav-inactive:hover { background: #1e293b; color: #fff; }
-  </style>
+      /* ── Dark theme overrides (Tailwind class targets) ── */
+    [data-theme="dark"] body { background:#0d1117!important; color:#f1f5f9!important; }
+    [data-theme="dark"] header { background:#161b22!important; border-color:#2d3748!important; }
+    [data-theme="dark"] .bg-white { background:#161b22!important; }
+    [data-theme="dark"] .bg-slate-50 { background:#0d1117!important; }
+    [data-theme="dark"] .bg-slate-100 { background:#1f2937!important; }
+    [data-theme="dark"] .bg-slate-200 { background:#374151!important; }
+    [data-theme="dark"] .text-slate-800, [data-theme="dark"] .text-slate-900 { color:#f1f5f9!important; }
+    [data-theme="dark"] .text-slate-700 { color:#e2e8f0!important; }
+    [data-theme="dark"] .text-slate-600, [data-theme="dark"] .text-slate-500 { color:#94a3b8!important; }
+    [data-theme="dark"] .text-slate-400, [data-theme="dark"] .text-slate-300 { color:#64748b!important; }
+    [data-theme="dark"] .border-slate-200 { border-color:#2d3748!important; }
+    [data-theme="dark"] .border-slate-100 { border-color:#1f2937!important; }
+    [data-theme="dark"] input, [data-theme="dark"] select, [data-theme="dark"] textarea { background:#1f2937!important; color:#f1f5f9!important; border-color:#2d3748!important; }
+    [data-theme="dark"] table { color:#f1f5f9!important; }
+    [data-theme="dark"] th { background:#1f2937!important; color:#94a3b8!important; border-color:#2d3748!important; }
+    [data-theme="dark"] td { border-color:#2d3748!important; }
+    [data-theme="dark"] .rounded-xl, [data-theme="dark"] .rounded-lg, [data-theme="dark"] .rounded-2xl { background:#161b22; }
+    [data-theme="dark"] .shadow, [data-theme="dark"] .shadow-sm, [data-theme="dark"] .shadow-md { box-shadow:0 4px 16px rgba(0,0,0,.5)!important; }
+    [data-theme="dark"] .divide-slate-100 > * + *, [data-theme="dark"] .divide-slate-200 > * + * { border-color:#2d3748!important; }</style>
 </head>
 <body class="bg-slate-50 text-slate-800">
 
@@ -37,6 +56,7 @@
       <a href="#" title="Review all appointments" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="appointments"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Appointments</a>
       <a href="#" title="Manage lab order lifecycle" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="lab-orders"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Lab Orders</a>
       <a href="#" title="View security audit trail" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="audit"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6M9 16h6M9 8h6M5 3h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/></svg> Audit Logs</a>
+      <a href="#" title="Platform analytics &amp; export" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="analytics"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg> Analytics</a>
       <a href="#" title="System configuration" class="nav-link nav-inactive flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-tab="settings"><svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings</a>
     </nav>
 
@@ -54,8 +74,31 @@
     <header class="bg-white border-b border-slate-200 px-8 py-4 flex items-center justify-between sticky top-0 z-10">
       <h1 id="page-title" class="text-lg font-semibold text-slate-800">Platform Overview</h1>
       <div class="flex items-center gap-3">
+        <button class="theme-toggle" title="Switch to dark mode" aria-label="Switch to dark mode" style="background:transparent;border:1.5px solid #e2e8f0;border-radius:8px;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:#64748b;flex-shrink:0;transition:all .2s"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
         <span class="text-sm text-slate-400">Admin Portal</span>
-        <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-bold" style="background:#00C9A7" title="Admin account">A</div>
+        <div class="relative">
+          <button id="profile-btn" onclick="toggleProfileMenu()" class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold cursor-pointer hover:opacity-90 transition-opacity" style="background:#00C9A7" aria-label="Profile menu">
+            <span id="profile-initial">A</span>
+          </button>
+          <div id="profile-menu" class="hidden absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-slate-100 z-50 overflow-hidden" style="top:100%">
+            <div class="px-4 py-3 border-b border-slate-100 bg-slate-50">
+              <div id="profile-name-display" class="text-sm font-semibold text-slate-800">Admin</div>
+              <div id="profile-email-display" class="text-xs text-slate-400 mt-0.5 truncate"></div>
+            </div>
+            <button onclick="switchTab('access-control');toggleProfileMenu()" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer">
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              Access Control
+            </button>
+            <button onclick="switchTab('settings');toggleProfileMenu()" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 transition-colors cursor-pointer">
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              Settings
+            </button>
+            <button onclick="api.logout()" class="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors cursor-pointer border-t border-slate-100">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Sign Out
+            </button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -149,7 +192,13 @@
 
       <!-- ── Licenses ── -->
       <section id="tab-licenses" class="hidden">
-        <h2 class="text-lg font-semibold mb-6">License Verification</h2>
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <h2 class="text-lg font-semibold">License Verification</h2>
+          <div class="flex gap-1 bg-slate-100 p-1 rounded-xl">
+            <button class="lic-pill bg-white text-slate-800 shadow-sm px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-view="pending" onclick="setLicView(this,'pending')">Pending</button>
+            <button class="lic-pill text-slate-500 hover:text-slate-700 px-4 py-1.5 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer" data-view="verified" onclick="setLicView(this,'verified')">Verified</button>
+          </div>
+        </div>
         <div id="license-list" class="bg-white rounded-xl shadow-sm p-6 text-sm text-slate-500">Loading…</div>
       </section>
 
@@ -271,8 +320,72 @@
       <!-- ── Settings ── -->
       <section id="tab-settings" class="hidden">
         <h2 class="text-lg font-semibold mb-6">System Settings</h2>
-        <div class="bg-white rounded-xl shadow-sm p-6">
-          <p class="text-sm text-slate-500">Platform configuration and environment settings are managed by the system administrator.</p>
+        <div class="grid gap-6">
+          <!-- Account -->
+          <div class="bg-white rounded-xl shadow-sm p-6">
+            <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-2"><svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> Account</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="block text-xs font-medium text-slate-500 mb-1">First Name</label><input id="settings-fname" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="First name"></div>
+              <div><label class="block text-xs font-medium text-slate-500 mb-1">Last Name</label><input id="settings-lname" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Last name"></div>
+              <div class="sm:col-span-2"><label class="block text-xs font-medium text-slate-500 mb-1">Email</label><input id="settings-email" type="email" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 text-slate-400" disabled></div>
+            </div>
+            <button onclick="saveSettingsAccount()" class="mt-4 px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer">Save Account</button>
+          </div>
+          <!-- Password -->
+          <div class="bg-white rounded-xl shadow-sm p-6">
+            <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-2"><svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Change Password</h3>
+            <div class="grid gap-3 max-w-sm">
+              <div><label class="block text-xs font-medium text-slate-500 mb-1">Current Password</label><input id="settings-cur-pw" type="password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"></div>
+              <div><label class="block text-xs font-medium text-slate-500 mb-1">New Password</label><input id="settings-new-pw" type="password" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"></div>
+            </div>
+            <button onclick="saveSettingsPassword()" class="mt-4 px-5 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer">Change Password</button>
+          </div>
+          <!-- Theme -->
+          <div class="bg-white rounded-xl shadow-sm p-6">
+            <h3 class="font-semibold text-slate-800 mb-4 flex items-center gap-2"><svg class="w-4 h-4 text-teal-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg> Display</h3>
+            <div class="flex items-center justify-between max-w-xs">
+              <span class="text-sm text-slate-600">Dark Mode</span>
+              <button id="settings-theme-btn" onclick="settingsThemeToggle()" class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-200 focus:outline-none" style="background:#e2e8f0">
+                <span id="settings-theme-dot" class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform duration-200" style="transform:translateX(4px)"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Analytics ── -->
+      <section id="tab-analytics" class="hidden">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold">Analytics &amp; Insights</h2>
+          <button onclick="exportAnalyticsCSV()" class="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+        </div>
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div class="bg-white rounded-xl shadow-sm p-6">
+            <h3 class="font-semibold text-slate-700 mb-4 text-sm uppercase tracking-wide">Revenue (last 8 weeks)</h3>
+            <div id="analytics-revenue-chart" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm p-6">
+            <h3 class="font-semibold text-slate-700 mb-4 text-sm uppercase tracking-wide">Appointments by Status</h3>
+            <div id="analytics-appt-chart" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-xl shadow-sm p-6 xl:col-span-2">
+            <h3 class="font-semibold text-slate-700 mb-4 text-sm uppercase tracking-wide">User Growth by Role</h3>
+            <div id="analytics-users-table" class="overflow-x-auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Access Control ── -->
+      <section id="tab-access-control" class="hidden">
+        <div class="flex items-center justify-between mb-6">
+          <h2 class="text-lg font-semibold">Access Control Matrix</h2>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-rose-50 text-rose-700">Super Admin Only</span>
+        </div>
+        <div id="acm-container" class="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div class="px-6 py-10 text-center text-sm text-slate-400">Loading permissions…</div>
         </div>
       </section>
 
@@ -283,6 +396,7 @@
 <!-- Toast -->
 <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2 pointer-events-none"></div>
 
+<script src="../js/theme.js"></script>
 <script src="../js/api.js"></script>
 <script>
   if (!api.isLoggedIn()) { window.location.href = '/login'; }
@@ -293,7 +407,7 @@
     overview: 'Platform Overview', users: 'User Management',
     subscriptions: 'Subscription Management', licenses: 'License Verification',
     appointments: 'Appointments', 'lab-orders': 'Lab Orders',
-    audit: 'Audit Logs', settings: 'System Settings'
+    audit: 'Audit Logs', analytics: 'Analytics & Insights', settings: 'System Settings', 'access-control': 'Access Control'
   };
 
   function switchTab(tab) {
@@ -312,6 +426,8 @@
     if (tab === 'appointments') loadAdminAppointments();
     if (tab === 'lab-orders') loadLabOrders();
     if (tab === 'licenses') loadLicenses();
+    if (tab === 'analytics') loadAnalytics2();
+    if (tab === 'access-control') loadAccessControl();
   }
 
   document.querySelectorAll('.nav-link[data-tab]').forEach(a => {
@@ -327,7 +443,7 @@
       document.getElementById('stat-users').textContent = Object.values(userMap).reduce((a, b) => a + b, 0);
       document.getElementById('stat-doctors').textContent = userMap.doctor || 0;
       document.getElementById('stat-appointments').textContent = data.appointments.reduce((s, a) => s + parseInt(a.count), 0);
-      document.getElementById('stat-revenue').textContent = `$${parseFloat(data.totalRevenue).toFixed(0)}`;
+      document.getElementById('stat-revenue').textContent = `$${(parseFloat(data.totalRevenue)||0).toFixed(0)}`;
       document.getElementById('recent-activity').innerHTML = '<span class="text-emerald-600 font-medium">✓</span> All systems operational.';
     } catch (e) { console.error(e); }
   }
@@ -405,47 +521,73 @@
   }
 
   // ── Licenses ──────────────────────────────────────────────────────
+  let currentLicView = 'pending';
+  function setLicView(btn, view) {
+    currentLicView = view;
+    document.querySelectorAll('.lic-pill').forEach(p => {
+      p.classList.remove('bg-white','text-slate-800','shadow-sm');
+      p.classList.add('text-slate-500');
+    });
+    btn.classList.remove('text-slate-500');
+    btn.classList.add('bg-white','text-slate-800','shadow-sm');
+    loadLicenses();
+  }
+
   async function loadLicenses() {
     const roles = ['doctor', 'hospital', 'pharmacy', 'lab'];
     const el = document.getElementById('license-list');
+    el.innerHTML = '<p class="text-sm text-slate-400">Loading…</p>';
     try {
-      const all = await Promise.all(roles.map(r => api.get(`/admin/users?role=${r}`).then(d => d.users || [])));
-      const providers = all.flat().filter(u => u.verification_status && u.verification_status !== 'verified');
+      const all = await Promise.all(roles.map(r => api.get(`/admin/users?role=${r}&limit=200`).then(d => d.users || [])));
+      const allProviders = all.flat().filter(u => u.verification_status);
+      const isVerifiedView = currentLicView === 'verified';
+      const providers = isVerifiedView
+        ? allProviders.filter(u => u.verification_status === 'verified')
+        : allProviders.filter(u => u.verification_status !== 'verified');
       if (providers.length === 0) {
-        el.innerHTML = '<p class="text-sm text-slate-500">No pending license verifications. All providers are verified.</p>';
+        el.className = 'bg-white rounded-xl shadow-sm p-6 text-sm text-slate-500';
+        el.innerHTML = isVerifiedView
+          ? '<p>No verified providers yet.</p>'
+          : '<p>No pending verifications. All providers are verified.</p>';
         return;
       }
       el.className = 'bg-white rounded-xl shadow-sm overflow-hidden';
+      const actionCol = isVerifiedView
+        ? ''
+        : '<th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>';
       el.innerHTML = `<div class="overflow-x-auto"><table class="w-full">
         <thead><tr class="border-b border-slate-100 bg-slate-50">
-          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Entity</th>
-          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Role</th>
-          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Email</th>
-          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">License #</th>
-          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Status</th>
-          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Entity</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Role</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Email</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">License #</th>
+          <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase">Status</th>
+          ${actionCol}
         </tr></thead>
         <tbody>
-          ${providers.map(u => `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-            <td class="px-6 py-4 text-sm font-semibold">${u.entity_name || ((u.first_name || '') + ' ' + (u.last_name || '')).trim()}</td>
-            <td class="px-6 py-4">${roleBadge(u.role)}</td>
-            <td class="px-6 py-4 text-sm text-slate-500">${u.email}</td>
-            <td class="px-6 py-4 text-sm font-mono text-slate-600">${u.license_number || '—'}</td>
-            <td class="px-6 py-4">${u.verification_status === 'rejected'
-              ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Rejected</span>'
-              : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">Pending</span>'}</td>
-            <td class="px-6 py-4">
-              <div class="flex gap-2">
-                <button onclick="verifyLicense('${u.id}','${u.role}','verified')"
-                  class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium transition-colors duration-150 cursor-pointer">Approve</button>
-                <button onclick="verifyLicense('${u.id}','${u.role}','rejected')"
-                  class="text-xs px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg font-medium transition-colors duration-150 cursor-pointer">Reject</button>
-              </div>
-            </td>
-          </tr>`).join('')}
-        </tbody>
-      </table></div>`;
-    } catch (e) { el.innerHTML = '<p class="text-sm text-red-500">Failed to load license data.</p>'; console.error(e); }
+          ${providers.map(u => {
+            const name = u.entity_name || ((u.first_name||'')+(' ')+(u.last_name||'')).trim();
+            const statusBadge = u.verification_status==='verified'
+              ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Verified</span>'
+              : u.verification_status==='rejected'
+                ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Rejected</span>'
+                : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700">Pending</span>';
+            const actions = isVerifiedView ? '' : `
+              <td class="px-6 py-4"><div class="flex gap-2">
+                <button onclick="verifyLicense('${u.id}','${u.role}','verified')" class="text-xs px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-medium cursor-pointer">Approve</button>
+                <button onclick="verifyLicense('${u.id}','${u.role}','rejected')" class="text-xs px-3 py-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded-lg font-medium cursor-pointer">Reject</button>
+              </div></td>`;
+            return `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+              <td class="px-6 py-4 text-sm font-semibold">${name}</td>
+              <td class="px-6 py-4">${roleBadge(u.role)}</td>
+              <td class="px-6 py-4 text-sm text-slate-500">${u.email}</td>
+              <td class="px-6 py-4 text-sm font-mono tabular-nums text-slate-600">${u.license_number||'—'}</td>
+              <td class="px-6 py-4">${statusBadge}</td>
+              ${actions}
+            </tr>`;
+          }).join('')}
+        </tbody></table></div>`;
+    } catch(e) { el.innerHTML = '<p class="text-sm text-red-500">Failed to load license data.</p>'; console.error(e); }
   }
 
   async function verifyLicense(userId, entityType, status) {
@@ -652,6 +794,13 @@
   }
 
   // Boot
+  const _me = api.getUser();
+  if (_me) {
+    const ini = (_me.firstName || _me.email || 'A')[0].toUpperCase();
+    document.getElementById('profile-initial').textContent = ini;
+    document.getElementById('profile-name-display').textContent = (_me.firstName ? (_me.firstName + ' ' + (_me.lastName||'')).trim() : _me.email) || 'Admin';
+    document.getElementById('profile-email-display').textContent = _me.email || '';
+  }
   switchTab('overview');
   loadAnalytics();
 </script>
