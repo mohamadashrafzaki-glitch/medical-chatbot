@@ -53,6 +53,45 @@ test.describe('Admin portal login', () => {
   });
 });
 
+test.describe('Forgot password page', () => {
+  test('provider portal forgot-password loads with form', async ({ page }) => {
+    await page.goto(`${PROVIDER_URL}/forgot-password.html`);
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.locator('#submit-btn')).toBeVisible();
+    await expect(page.locator('#request-form h2')).toContainText(/forgot password/i);
+  });
+
+  test('admin portal forgot-password reachable', async ({ page }) => {
+    const res = await page.goto(`${ADMIN_URL}/forgot-password`, { waitUntil: 'domcontentloaded' });
+    expect(res?.status()).toBeLessThan(500);
+    await expect(page.locator('#email')).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('empty email shows toast error', async ({ page }) => {
+    await page.goto(`${PROVIDER_URL}/forgot-password.html`);
+    await page.click('#submit-btn');
+    await expect(page.locator('.toast-error')).toBeVisible({ timeout: 3000 });
+  });
+
+  test('login page exposes forgot-password link', async ({ page }) => {
+    await page.goto(`${PROVIDER_URL}/login.html`);
+    const link = page.locator('a[href="/forgot-password.html"]');
+    await expect(link).toBeVisible();
+  });
+});
+
+test.describe('Portal isolation (shared docroot)', () => {
+  test('admin domain blocks provider dashboards', async ({ page }) => {
+    const res = await page.goto(`${ADMIN_URL}/dashboard/doctor.html`);
+    expect(res?.status()).toBe(404);
+  });
+
+  test('provider domain blocks admin dashboard', async ({ page }) => {
+    const res = await page.goto(`${PROVIDER_URL}/dashboard/admin.html`);
+    expect(res?.status()).toBe(404);
+  });
+});
+
 test.describe('Public pages reachability', () => {
   test('provider homepage loads without 5xx', async ({ page }) => {
     const res = await page.goto(`${PROVIDER_URL}/`);
