@@ -3,6 +3,7 @@ const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { encrypt, decrypt } = require('../utils/crypto');
+const { emitToUser } = require('../utils/realtime');
 
 router.use(authenticate);
 
@@ -159,8 +160,7 @@ router.post('/patient-order', authorize('patient'), async (req, res, next) => {
       [req.user.id, `Your order #${orderNum} has been placed and is awaiting confirmation.`]
     );
 
-    const io = req.app.get('io');
-    if (io) io.to(`user:${req.user.id}`).emit('notification', { type: 'order', message: `Order ${orderNum} placed` });
+    emitToUser(req.app, req.user.id, 'notification', { type: 'order', message: `Order ${orderNum} placed` });
 
     res.status(201).json({ orderId, orderNumber: orderNum, total, message: 'Order placed successfully' });
   } catch (err) { next(err); }
