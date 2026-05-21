@@ -396,8 +396,8 @@
 <!-- Toast -->
 <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2 pointer-events-none"></div>
 
-<script src="../js/theme.js"></script>
-<script src="../js/api.js"></script>
+<script src="../js/theme.js?v=8073df7"></script>
+<script src="../js/api.js?v=8073df7"></script>
 <script>
   if (!api.isLoggedIn()) { window.location.href = '/login'; }
   else { const _u = api.getUser(); if (!_u || _u.role !== 'admin') api.logout(); }
