@@ -208,3 +208,100 @@ describe('validate middleware — labOrder schema', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('validate middleware — refillOrderStatus schema', () => {
+  const app = makeApp(schemas.refillOrderStatus);
+
+  it.each(['pending', 'processing', 'shipped', 'delivered', 'cancelled'])('passes with status=%s', async (status) => {
+    const res = await request(app).post('/test').send({ status });
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 with invalid status value', async () => {
+    const res = await request(app).post('/test').send({ status: 'returned' });
+    expect(res.status).toBe(400);
+    expect(res.body.details[0].field).toBe('status');
+  });
+
+  it('returns 400 when status is missing', async () => {
+    const res = await request(app).post('/test').send({});
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('validate middleware — familyMemberCreate schema', () => {
+  const app = makeApp(schemas.familyMemberCreate);
+
+  it('passes with required fields only', async () => {
+    const res = await request(app).post('/test').send({ name: 'Jane Doe', relationship: 'spouse' });
+    expect(res.status).toBe(200);
+  });
+
+  it('passes with all optional fields', async () => {
+    const res = await request(app).post('/test').send({
+      name: 'Jane Doe',
+      relationship: 'spouse',
+      dateOfBirth: '1990-05-15',
+      bloodType: 'A+',
+      primaryDoctor: 'Dr. Smith',
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 when name is missing', async () => {
+    const res = await request(app).post('/test').send({ relationship: 'spouse' });
+    expect(res.status).toBe(400);
+    expect(res.body.details[0].field).toBe('name');
+  });
+
+  it('returns 400 when relationship is missing', async () => {
+    const res = await request(app).post('/test').send({ name: 'Jane' });
+    expect(res.status).toBe(400);
+    expect(res.body.details[0].field).toBe('relationship');
+  });
+});
+
+describe('validate middleware — familyInvite schema', () => {
+  const app = makeApp(schemas.familyInvite);
+
+  it('passes with valid email and relationship', async () => {
+    const res = await request(app).post('/test').send({ contact: 'jane@example.com', relationship: 'sibling' });
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 with non-email contact', async () => {
+    const res = await request(app).post('/test').send({ contact: 'notanemail', relationship: 'sibling' });
+    expect(res.status).toBe(400);
+    expect(res.body.details[0].field).toBe('contact');
+  });
+
+  it('returns 400 when contact is missing', async () => {
+    const res = await request(app).post('/test').send({ relationship: 'sibling' });
+    expect(res.status).toBe(400);
+  });
+
+  it('returns 400 when relationship is missing', async () => {
+    const res = await request(app).post('/test').send({ contact: 'jane@example.com' });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('validate middleware — familyInvitationToken schema', () => {
+  const app = makeApp(schemas.familyInvitationToken);
+
+  it('passes with a token string', async () => {
+    const res = await request(app).post('/test').send({ token: 'abc123def456' });
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 when token is missing', async () => {
+    const res = await request(app).post('/test').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.details[0].field).toBe('token');
+  });
+
+  it('returns 400 when token is empty string', async () => {
+    const res = await request(app).post('/test').send({ token: '' });
+    expect(res.status).toBe(400);
+  });
+});

@@ -1,12 +1,13 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 const { sendPushToUser } = require('../utils/fcm');
 
 router.use(authenticate);
 
 // POST /api/refills/order
-router.post('/order', async (req, res, next) => {
+router.post('/order', validate(schemas.refillOrder), async (req, res, next) => {
   try {
     const { pharmacyId, medications } = req.body;
     const pharmacy = await query('SELECT * FROM pharmacies WHERE id = $1', [pharmacyId]);
@@ -63,7 +64,7 @@ router.get('/orders', async (req, res, next) => {
 });
 
 // PUT /api/refills/orders/:id/status
-router.put('/orders/:id/status', authorize('pharmacy', 'admin'), async (req, res, next) => {
+router.put('/orders/:id/status', authorize('pharmacy', 'admin'), validate(schemas.refillOrderStatus), async (req, res, next) => {
   try {
     const { status } = req.body;
     await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);

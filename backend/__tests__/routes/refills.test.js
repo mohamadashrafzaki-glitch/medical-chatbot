@@ -38,12 +38,22 @@ beforeEach(() => {
   require('../../utils/fcm').sendPushToUser.mockResolvedValue(true);
 });
 
+const PH_UUID = '00000000-0000-0000-0000-000000000001';
+
 describe('POST /order', () => {
+  it('returns 400 when pharmacyId is not a UUID', async () => {
+    const res = await request(makeApp())
+      .post('/order')
+      .send({ pharmacyId: 'not-a-uuid', medications: ['Aspirin'] });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
+  });
+
   it('returns 404 when pharmacy not found', async () => {
     query.mockResolvedValueOnce({ rows: [] });
     const res = await request(makeApp())
       .post('/order')
-      .send({ pharmacyId: 'ph-bad', medications: ['Aspirin'] });
+      .send({ pharmacyId: PH_UUID, medications: ['Aspirin'] });
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('Pharmacy not found');
   });
@@ -63,7 +73,7 @@ describe('POST /order', () => {
       .mockResolvedValueOnce({ rows: [] }); // INSERT notification
     const res = await request(makeApp())
       .post('/order')
-      .send({ pharmacyId: 'ph-1', medications: ['Aspirin'] });
+      .send({ pharmacyId: PH_UUID, medications: ['Aspirin'] });
     expect(res.status).toBe(201);
     expect(res.body.id).toBe('ord-1');
   });
@@ -84,7 +94,7 @@ describe('POST /order', () => {
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] });
 
-    const res = await request(app).post('/order').send({ pharmacyId: 'ph-1', medications: ['Aspirin'] });
+    const res = await request(app).post('/order').send({ pharmacyId: PH_UUID, medications: ['Aspirin'] });
     expect(res.status).toBe(201);
     expect(mockTo).toHaveBeenCalledWith('user:ph-user-1');
     expect(mockEmit).toHaveBeenCalledWith('notification', expect.objectContaining({ type: 'order' }));
