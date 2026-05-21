@@ -31,7 +31,7 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H 167.99.247.130 >> ~/.ssh/known_hosts
+          ssh-keyscan -H ${{ vars.DEPLOY_HOST }} >> ~/.ssh/known_hosts
 
       # ── Website: provider portal (medime.dev) ─────────────────────────────
       # Excludes admin.html, test infra, and build artifacts.
@@ -46,7 +46,7 @@ jobs:
             --exclude='test-results/' \
             --exclude='playwright-report/' \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            website/ root@167.99.247.130:/opt/medime/website-provider/
+            website/ root@${{ vars.DEPLOY_HOST }}:/opt/medime/website-provider/
 
       # ── Website: admin portal (admin.medime.dev) ──────────────────────────
       # Excludes provider dashboards and register; login.html is shared.
@@ -66,7 +66,7 @@ jobs:
             --exclude='test-results/' \
             --exclude='playwright-report/' \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            website/ root@167.99.247.130:/opt/medime/website-admin/
+            website/ root@${{ vars.DEPLOY_HOST }}:/opt/medime/website-admin/
 
       # ── Backend source ─────────────────────────────────────────────────────
       - name: Sync backend source
@@ -74,14 +74,14 @@ jobs:
           rsync -avz --delete \
             --exclude='node_modules/' \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            backend/ root@167.99.247.130:/opt/medime/backend/
+            backend/ root@${{ vars.DEPLOY_HOST }}:/opt/medime/backend/
 
       # ── Database migrations ────────────────────────────────────────────────
       - name: Sync database migrations
         run: |
           rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            database/ root@167.99.247.130:/opt/medime/database/
+            database/ root@${{ vars.DEPLOY_HOST }}:/opt/medime/database/
 
       # ── Nginx configs + compose ────────────────────────────────────────────
       - name: Sync nginx configs and docker-compose
@@ -89,13 +89,13 @@ jobs:
           rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
             nginx-provider.conf nginx-admin.conf nginx-provider-dash.conf docker-compose.yml Caddyfile \
-            root@167.99.247.130:/opt/medime/
+            root@${{ vars.DEPLOY_HOST }}:/opt/medime/
 
       # ── Backend rebuild + restart ──────────────────────────────────────────
       - name: Rebuild and restart backend
         uses: appleboy/ssh-action@v1.0.3
         with:
-          host: 167.99.247.130
+          host: ${{ vars.DEPLOY_HOST }}
           username: root
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           script: |
