@@ -10,7 +10,6 @@ import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
-import '../../blocs/locale/locale_bloc.dart';
 import '../../widgets/widgets.dart';
 
 class HomePage extends StatefulWidget {
@@ -116,23 +115,6 @@ class _HomePageState extends State<HomePage> {
                       PositionedDirectional(end: 6, top: 6, child: Container(width: 8, height: 8,
                         decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle))),
                   ]),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Tooltip(
-                message: Localizations.localeOf(context).languageCode == 'en' ? 'Switch to Arabic' : 'Switch to English',
-                child: InkWell(
-                  onTap: () => context.read<LocaleBloc>().toggleLocale(),
-                  borderRadius: BorderRadius.circular(24),
-                  child: Container(padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: context.appBorderDim, shape: BoxShape.circle),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.language, size: 18),
-                      const SizedBox(width: 2),
-                      Text(Localizations.localeOf(context).languageCode == 'en' ? 'AR' : 'EN',
-                        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700)),
-                    ]),
-                  ),
                 ),
               ),
             ]),

@@ -105,6 +105,9 @@ class AppLocalizations {
     'orderMedications': 'Order Medications',
     'orderMedicationsDesc': 'Order from local pharmacies.',
     'noPharmacies': 'No pharmacies available yet.',
+    'settings': 'Settings',
+    'languageSettings': 'LANGUAGE',
+    'appLanguage': 'App Language',
   };
 
   static const _ar = {
@@ -195,6 +198,9 @@ class AppLocalizations {
     'orderMedications': 'طلب الأدوية',
     'orderMedicationsDesc': 'اطلب من الصيدليات المحلية.',
     'noPharmacies': 'لا توجد صيدليات متاحة بعد.',
+    'settings': 'الإعدادات',
+    'languageSettings': 'اللغة',
+    'appLanguage': 'لغة التطبيق',
   };
 
   String t(String key) {

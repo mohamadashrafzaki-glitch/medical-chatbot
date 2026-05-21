@@ -25,6 +25,7 @@ import '../../presentation/pages/notifications/notifications_page.dart';
 import '../../presentation/pages/lab/lab_results_page.dart';
 import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
+import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/shell/app_shell.dart';
 
 /// Adapts an Auth BLoC stream into a [Listenable] for [GoRouter.refreshListenable].
@@ -105,6 +106,7 @@ class AppRouter {
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
+          GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
           GoRoute(
             path: '/booking-result',
