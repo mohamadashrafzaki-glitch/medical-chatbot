@@ -172,7 +172,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
           itemCount: _messages.length + (_isLoading ? 1 : 0),
           itemBuilder: (_, i) {
             if (i == _messages.length && _isLoading) {
-              return Align(alignment: Alignment.centerLeft, child: Container(
+              return Align(alignment: AlignmentDirectional.centerStart, child: Container(
                 margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(16)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -184,17 +184,17 @@ class _ChatbotPageState extends State<ChatbotPage> {
             final msg = _messages[i];
             final isUser = msg['role'] == 'user';
             return Align(
-              alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
               child: Container(
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(14),
                 constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
                 decoration: BoxDecoration(
                   color: isUser ? AppColors.primary : AppColors.background,
-                  borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
-                    bottomLeft: Radius.circular(isUser ? 16 : 4),
-                    bottomRight: Radius.circular(isUser ? 4 : 16),
+                  borderRadius: BorderRadiusDirectional.only(
+                    topStart: const Radius.circular(16), topEnd: const Radius.circular(16),
+                    bottomStart: Radius.circular(isUser ? 16 : 4),
+                    bottomEnd: Radius.circular(isUser ? 4 : 16),
                   ),
                 ),
                 child: Text(msg['content']!, style: TextStyle(
@@ -206,7 +206,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
 
         // Input bar
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
           decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -2))]),
           child: SafeArea(child: Row(children: [
             Expanded(child: TextField(

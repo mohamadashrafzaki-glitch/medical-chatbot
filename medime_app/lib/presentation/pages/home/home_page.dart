@@ -111,7 +111,7 @@ class _HomePageState extends State<HomePage> {
                       decoration: BoxDecoration(color: AppColors.navyBorder, shape: BoxShape.circle),
                       child: const Icon(Icons.notifications_outlined, size: 22)),
                     if (_unreadCount > 0)
-                      Positioned(right: 6, top: 6, child: Container(width: 8, height: 8,
+                      PositionedDirectional(end: 6, top: 6, child: Container(width: 8, height: 8,
                         decoration: const BoxDecoration(color: AppColors.error, shape: BoxShape.circle))),
                   ]),
                 ),

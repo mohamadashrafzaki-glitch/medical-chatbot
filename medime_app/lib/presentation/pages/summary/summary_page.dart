@@ -60,7 +60,7 @@ class _SummaryItem extends StatelessWidget {
   const _SummaryItem({required this.label, required this.value, required this.color});
   @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 8),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), margin: const EdgeInsets.only(right: 8, top: 2),
+      Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), margin: const EdgeInsetsDirectional.only(end: 8, top: 2),
         decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
         child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color))),
       Expanded(child: Text(value, style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4))),

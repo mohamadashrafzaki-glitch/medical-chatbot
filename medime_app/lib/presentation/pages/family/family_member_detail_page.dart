@@ -84,7 +84,7 @@ class _FamilyMemberDetailPageState extends State<FamilyMemberDetailPage> {
             background: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  begin: AlignmentDirectional.topStart, end: AlignmentDirectional.bottomEnd,
                   colors: [AppColors.primary, const Color(0xFF1D4ED8)],
                 ),
               ),
