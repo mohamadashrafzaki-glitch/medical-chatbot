@@ -1,12 +1,18 @@
 -- Migration 004: Seed test accounts + admin accounts
 -- password123 → bcrypt cost 12: $2a$12$frD.aMqV7UX5DL2dYSKiqOzBEm/dOUq0/yYtC2gCBqIDoAukH5BRa
 -- Idempotent: ON CONFLICT DO UPDATE resets password so accounts always work
+-- Gated: skips automatically when app.env = 'production' (set via PGOPTIONS by deploy.sh)
+-- Safe to re-run (uses IF NOT EXISTS / ON CONFLICT guards throughout)
 
 DO $$
 DECLARE
   pw TEXT := '$2a$12$frD.aMqV7UX5DL2dYSKiqOzBEm/dOUq0/yYtC2gCBqIDoAukH5BRa';
   uid UUID;
 BEGIN
+  IF current_setting('app.env', true) = 'production' THEN
+    RAISE NOTICE 'Migration 004: skipping test accounts (app.env = production)';
+    RETURN;
+  END IF;
 
 -- ─── ADMIN ACCOUNTS ──────────────────────────────────────────────────────────
 
