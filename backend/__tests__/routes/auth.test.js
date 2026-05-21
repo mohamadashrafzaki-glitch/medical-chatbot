@@ -1,0 +1,589 @@
+require('../setup');
+
+const request = require('supertest');
+const express = require('express');
+
+// ---------------------------------------------------------------------------
+// Mocks — must be hoisted before any require() of the route under test.
+// ---------------------------------------------------------------------------
+
+jest.mock('../../config/database', () => ({
+  query: jest.fn(),
+  pool: { connect: jest.fn() },
+}));
+
+jest.mock('../../middleware/auth', () => ({
+  authenticate: (req, _res, next) => {
+    req.user = { id: 'user-123', email: 'test@example.com', role: 'patient', is_active: true };
+    next();
+  },
+  authorize: (..._roles) => (_req, _res, next) => next(),
+}));
+
+jest.mock('../../middleware/rateLimiter', () => ({
+  authRateLimiter: (_req, _res, next) => next(),
+  globalRateLimiter: (_req, _res, next) => next(),
+  chatRateLimiter: (_req, _res, next) => next(),
+}));
+
+jest.mock('../../middleware/validation', () => ({
+  validate: () => (_req, _res, next) => next(),
+  schemas: {},
+}));
+
+jest.mock('../../middleware/audit', () => ({
+  auditLog: () => (_req, _res, next) => next(),
+}));
+
+jest.mock('../../utils/mailer', () => ({
+  sendMail: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../../utils/mfa', () => ({
+  encryptSecret: jest.fn((s) => `enc:${s}`),
+  generateTotpSecret: jest.fn(() => ({ base32: 'TOTPSECRET123' })),
+  generateQrCodeDataUrl: jest.fn().mockResolvedValue('data:image/png;base64,fake'),
+  verifyTotp: jest.fn().mockReturnValue(true),
+}));
+
+jest.mock('../../utils/fcm', () => ({
+  sendPushToUser: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../../utils/jwt', () => ({
+  generateAccessToken: jest.fn(() => 'access-token'),
+  generateRefreshToken: jest.fn(() => 'refresh-token'),
+  hashPassword: jest.fn().mockResolvedValue('hashed-password'),
+  comparePassword: jest.fn().mockResolvedValue(true),
+  hashToken: jest.fn((t) => `hash:${t}`),
+  generateMfaToken: jest.fn(() => 'mfa-token'),
+  verifyMfaToken: jest.fn(() => ({ userId: 'user-123' })),
+}));
+
+// jsonwebtoken is used directly in the /refresh route
+jest.mock('jsonwebtoken', () => ({
+  verify: jest.fn(),
+  sign: jest.fn(() => 'signed-token'),
+}));
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+const { query } = require('../../config/database');
+const { comparePassword, verifyMfaToken } = require('../../utils/jwt');
+const { verifyTotp } = require('../../utils/mfa');
+const jwt = require('jsonwebtoken');
+
+function buildApp() {
+  const app = express();
+  app.use(express.json());
+  app.use('/', require('../../routes/auth.routes'));
+  // Simple error handler so 5xx details surface in tests
+  app.use((err, _req, res, _next) => {
+    res.status(err.status || 500).json({ error: err.message || 'Internal error' });
+  });
+  return app;
+}
+
+let app;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  app = buildApp();
+  // Default: return empty rows (most "not found" paths)
+  query.mockResolvedValue({ rows: [] });
+});
+
+// ---------------------------------------------------------------------------
+// GET /check-email
+// ---------------------------------------------------------------------------
+
+describe('GET /check-email', () => {
+  it('returns 400 when email query param is missing', async () => {
+    const res = await request(app).get('/check-email');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/email required/i);
+  });
+
+  it('returns available:true when no patient exists with that email', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).get('/check-email?email=new@example.com');
+    expect(res.status).toBe(200);
+    expect(res.body.available).toBe(true);
+  });
+
+  it('returns available:false when a patient already has that email', async () => {
+    query.mockResolvedValueOnce({ rows: [{ 1: 1 }] });
+    const res = await request(app).get('/check-email?email=taken@example.com');
+    expect(res.status).toBe(200);
+    expect(res.body.available).toBe(false);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /register
+// ---------------------------------------------------------------------------
+
+describe('POST /register', () => {
+  it('blocks provider self-registration with 403', async () => {
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'doctor', email: 'doc@example.com', password: 'pass1234' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/Provider self-registration/);
+  });
+
+  it('returns 409 when patient email already exists', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'existing-id', role: 'patient', is_email_verified: true }] });
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'existing@example.com', password: 'pass1234', firstName: 'A', lastName: 'B' });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/already have a patient account/i);
+  });
+
+  it('creates new patient and returns 201 with requiresEmailVerification', async () => {
+    // First query: check existing → none
+    query.mockResolvedValueOnce({ rows: [] });
+    // hashPassword (mocked) → insert user
+    query.mockResolvedValueOnce({ rows: [{ id: 'new-id', email: 'new@example.com', role: 'patient' }] });
+    // insert user_profiles
+    query.mockResolvedValueOnce({ rows: [] });
+    // update verification code
+    query.mockResolvedValueOnce({ rows: [] });
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'new@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.requiresEmailVerification).toBe(true);
+    expect(res.body.email).toBe('new@example.com');
+  });
+
+  it('re-sends OTP and returns 201 for existing non-patient unverified user', async () => {
+    // existing.rows → non-patient, not verified
+    query.mockResolvedValueOnce({ rows: [{ id: 'other-id', role: 'doctor', is_email_verified: false }] });
+    // upsert user_profiles
+    query.mockResolvedValueOnce({ rows: [] });
+    // update verification code
+    query.mockResolvedValueOnce({ rows: [] });
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'doc@medime.dev', password: 'pass1234', firstName: 'John', lastName: 'Smith' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.requiresEmailVerification).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /login
+// ---------------------------------------------------------------------------
+
+describe('POST /login', () => {
+  const baseUser = {
+    id: 'u1',
+    email: 'user@example.com',
+    password_hash: 'hash',
+    role: 'patient',
+    is_active: true,
+    failed_login_attempts: 0,
+    locked_until: null,
+    is_email_verified: true,
+    mfa_enabled: false,
+    mfa_preference: null,
+    first_name: 'Test',
+    last_name: 'User',
+  };
+
+  it('returns 401 when user not found', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'nobody@example.com', password: 'pass' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe('Invalid credentials');
+  });
+
+  it('returns 423 when account is locked', async () => {
+    const lockedUntil = new Date(Date.now() + 60000).toISOString();
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, locked_until: lockedUntil }] });
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(423);
+    expect(res.body.error).toMatch(/locked/i);
+  });
+
+  it('returns 403 when account is deactivated', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, is_active: false }] });
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/deactivated/i);
+  });
+
+  it('returns 401 on invalid password and increments failed attempts', async () => {
+    comparePassword.mockResolvedValueOnce(false);
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser }] });
+    query.mockResolvedValueOnce({ rows: [] }); // update failed_login_attempts
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'wrong' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toBe('Invalid credentials');
+  });
+
+  it('returns 403 when email not verified', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, is_email_verified: false }] });
+    query.mockResolvedValueOnce({ rows: [] }); // reset failed attempts
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('email_not_verified');
+  });
+
+  it('returns 206 and mfaToken when MFA is enabled', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, is_email_verified: true, mfa_enabled: true, mfa_preference: 'totp' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // reset failed attempts
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(206);
+    expect(res.body.requiresMfa).toBe(true);
+    expect(res.body.mfaToken).toBe('mfa-token');
+  });
+
+  it('returns 200 with tokens on successful login', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser }] });
+    query.mockResolvedValueOnce({ rows: [] }); // reset failed attempts
+    query.mockResolvedValueOnce({ rows: [] }); // update refresh_token_hash
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body.refreshToken).toBe('refresh-token');
+    expect(res.body.user.email).toBe('user@example.com');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /verify-email
+// ---------------------------------------------------------------------------
+
+describe('POST /verify-email', () => {
+  it('returns 400 when email or code is missing', async () => {
+    const res = await request(app).post('/verify-email').send({ email: 'x@y.com' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Email and code required/i);
+  });
+
+  it('returns 400 when no user found for that email', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/verify-email').send({ email: 'nobody@example.com', code: '123456' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Invalid code');
+  });
+
+  it('returns 400 when verification code is wrong', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{
+        id: 'u1',
+        role: 'patient',
+        email_verification_code: '999999',
+        email_verification_expires_at: new Date(Date.now() + 60000).toISOString(),
+        is_email_verified: false,
+      }],
+    });
+    const res = await request(app).post('/verify-email').send({ email: 'u@example.com', code: '000000' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Invalid or expired/i);
+  });
+
+  it('returns 200 with tokens on valid code', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{
+        id: 'u1',
+        role: 'patient',
+        email_verification_code: '123456',
+        email_verification_expires_at: new Date(Date.now() + 60000).toISOString(),
+        is_email_verified: false,
+      }],
+    });
+    query.mockResolvedValueOnce({ rows: [] }); // mark verified
+    query.mockResolvedValueOnce({ rows: [] }); // update refresh token
+    query.mockResolvedValueOnce({ rows: [{ first_name: 'Jane', last_name: 'Doe' }] }); // get profile
+    const res = await request(app).post('/verify-email').send({ email: 'u@example.com', code: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body.refreshToken).toBe('refresh-token');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /refresh
+// ---------------------------------------------------------------------------
+
+describe('POST /refresh', () => {
+  it('returns 400 when refreshToken is missing', async () => {
+    const res = await request(app).post('/refresh').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Refresh token required/i);
+  });
+
+  it('returns 401 when jwt.verify throws (invalid token)', async () => {
+    jwt.verify.mockImplementationOnce(() => { throw new Error('invalid'); });
+    const res = await request(app).post('/refresh').send({ refreshToken: 'bad-token' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/Invalid refresh token/i);
+  });
+
+  it('returns 401 when stored hash does not match', async () => {
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', refresh_token_hash: 'wrong-hash' }] });
+    const res = await request(app).post('/refresh').send({ refreshToken: 'some-token' });
+    expect(res.status).toBe(401);
+  });
+
+  it('returns 200 with new tokens on valid refresh', async () => {
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    // hashToken('some-valid-token') === 'hash:some-valid-token' per mock
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', refresh_token_hash: 'hash:some-valid-token' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // update hash
+    const res = await request(app).post('/refresh').send({ refreshToken: 'some-valid-token' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body.refreshToken).toBe('refresh-token');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /logout
+// ---------------------------------------------------------------------------
+
+describe('POST /logout', () => {
+  it('returns 200 and clears refresh token', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/logout');
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/Logged out/i);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('refresh_token_hash = NULL'),
+      ['user-123']
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /forgot-password
+// ---------------------------------------------------------------------------
+
+describe('POST /forgot-password', () => {
+  it('returns 400 when email is missing', async () => {
+    const res = await request(app).post('/forgot-password').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Email required/i);
+  });
+
+  it('returns 200 even when no user found (privacy)', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/forgot-password').send({ email: 'nobody@example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/If an account/i);
+  });
+
+  it('returns 200 and sends reset email when user exists', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', email: 'user@example.com' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // delete old tokens
+    query.mockResolvedValueOnce({ rows: [] }); // insert new token
+    const res = await request(app).post('/forgot-password').send({ email: 'user@example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/If an account/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /reset-password
+// ---------------------------------------------------------------------------
+
+describe('POST /reset-password', () => {
+  it('returns 400 when token or newPassword is missing', async () => {
+    const res = await request(app).post('/reset-password').send({ token: 'abc' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Token and new password/i);
+  });
+
+  it('returns 400 when password is too short', async () => {
+    const res = await request(app).post('/reset-password').send({ token: 'abc', newPassword: 'short' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/8 characters/i);
+  });
+
+  it('returns 400 when token is invalid or expired', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/reset-password').send({ token: 'bad-token', newPassword: 'newpass123' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/invalid or has expired/i);
+  });
+
+  it('returns 200 on valid token and updates password', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'tok1', user_id: 'u1' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // update password_hash
+    query.mockResolvedValueOnce({ rows: [] }); // mark token used
+    const res = await request(app)
+      .post('/reset-password')
+      .send({ token: 'valid-token', newPassword: 'newpass123' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/Password reset successfully/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /send-verification
+// ---------------------------------------------------------------------------
+
+describe('POST /send-verification', () => {
+  it('returns 400 when email is missing', async () => {
+    const res = await request(app).post('/send-verification').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Email required/i);
+  });
+
+  it('returns 200 privacy message when no user exists', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/send-verification').send({ email: 'nobody@example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/If the account exists/i);
+  });
+
+  it('returns 200 when email already verified', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', is_email_verified: true }] });
+    const res = await request(app).post('/send-verification').send({ email: 'verified@example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/already verified/i);
+  });
+
+  it('sends code and returns 200 for unverified user', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', is_email_verified: false }] });
+    query.mockResolvedValueOnce({ rows: [] }); // update code
+    const res = await request(app).post('/send-verification').send({ email: 'unverified@example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/If the account exists/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /mfa/setup
+// ---------------------------------------------------------------------------
+
+describe('POST /mfa/setup', () => {
+  it('returns 200 with qrCodeDataUrl and manualEntryKey', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // update mfa_secret_encrypted
+    const res = await request(app).post('/mfa/setup');
+    expect(res.status).toBe(200);
+    expect(res.body.qrCodeDataUrl).toContain('data:image');
+    expect(res.body.manualEntryKey).toBe('TOTPSECRET123');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /mfa/enable
+// ---------------------------------------------------------------------------
+
+describe('POST /mfa/enable', () => {
+  it('returns 400 when totpCode is missing', async () => {
+    const res = await request(app).post('/mfa/enable').send({});
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/TOTP code required/i);
+  });
+
+  it('returns 400 when no mfa_secret_encrypted stored', async () => {
+    query.mockResolvedValueOnce({ rows: [{ mfa_secret_encrypted: null }] });
+    const res = await request(app).post('/mfa/enable').send({ totpCode: '123456' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/setup first/i);
+  });
+
+  it('returns 400 when TOTP code is invalid', async () => {
+    query.mockResolvedValueOnce({ rows: [{ mfa_secret_encrypted: 'enc:SECRET' }] });
+    verifyTotp.mockReturnValueOnce(false);
+    const res = await request(app).post('/mfa/enable').send({ totpCode: '000000' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Invalid TOTP/i);
+  });
+
+  it('returns 200 when TOTP is valid and enables MFA', async () => {
+    query.mockResolvedValueOnce({ rows: [{ mfa_secret_encrypted: 'enc:SECRET' }] });
+    verifyTotp.mockReturnValueOnce(true);
+    query.mockResolvedValueOnce({ rows: [] }); // enable mfa
+    const res = await request(app).post('/mfa/enable').send({ totpCode: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/MFA enabled/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// POST /mfa/verify
+// ---------------------------------------------------------------------------
+
+describe('POST /mfa/verify', () => {
+  it('returns 400 when mfaToken or totpCode is missing', async () => {
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/mfaToken and totpCode required/i);
+  });
+
+  it('returns 401 when mfaToken is invalid', async () => {
+    verifyMfaToken.mockImplementationOnce(() => { throw new Error('invalid'); });
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'bad', totpCode: '123456' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/Invalid or expired MFA token/i);
+  });
+
+  it('returns 401 when TOTP code is wrong', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({
+      rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: 'enc:S', mfa_enabled: true, first_name: 'A', last_name: 'B' }],
+    });
+    verifyTotp.mockReturnValueOnce(false);
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '000000' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/Invalid TOTP/i);
+  });
+
+  it('returns 200 with tokens on valid MFA verification', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({
+      rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: 'enc:S', mfa_enabled: true, first_name: 'A', last_name: 'B' }],
+    });
+    verifyTotp.mockReturnValueOnce(true);
+    query.mockResolvedValueOnce({ rows: [] }); // update refresh token hash
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body.refreshToken).toBe('refresh-token');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DELETE /mfa
+// ---------------------------------------------------------------------------
+
+describe('DELETE /mfa', () => {
+  it('returns 200 and disables MFA', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).delete('/mfa');
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/MFA disabled/i);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('mfa_enabled = FALSE'),
+      ['user-123']
+    );
+  });
+});
