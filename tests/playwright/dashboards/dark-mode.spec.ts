@@ -1,0 +1,113 @@
+/**
+ * Dark Mode E2E Tests
+ * Verifies dark theme (data-theme="dark") is applied across dashboards
+ * when localStorage medime-theme=dark is seeded before page scripts run.
+ *
+ * Requires same env vars as the dashboard suites:
+ *   TEST_DOCTOR_EMAIL, TEST_LAB_EMAIL, ADMIN_EMAIL, TEST_PASSWORD, ADMIN_PASSWORD
+ */
+import { test, expect, Page } from '@playwright/test';
+import { PROVIDER_URL, ADMIN_URL } from '../playwright.config';
+import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
+
+test.use({ colorScheme: 'dark' });
+
+async function loginDark(page: Page, role: string, baseUrl: string, dashPath: string) {
+  // Seed localStorage before any page script runs so theme.js reads 'dark' on first paint
+  await page.addInitScript(() => {
+    localStorage.setItem('medime-theme', 'dark');
+  });
+  const { email, password } = getCredentials(role);
+  const session = await loginViaApi(email, password);
+  await seedSession(page, baseUrl, session);
+  await page.goto(`${baseUrl}/dashboard/${dashPath}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('networkidle', { timeout: 20_000 });
+}
+
+async function assertDarkTheme(page: Page) {
+  const theme = await page.evaluate(() =>
+    document.documentElement.getAttribute('data-theme'),
+  );
+  expect(theme).toBe('dark');
+
+  // Verify the CSS token for dark background is active
+  const bg = await page.evaluate(() =>
+    getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+  );
+  expect(bg).toBe('#0d1117');
+}
+
+// ─── DOCTOR DASHBOARD ────────────────────────────────────────────────────────
+test.describe('Dark mode — Doctor dashboard', () => {
+  test.skip(!process.env.TEST_DOCTOR_EMAIL, 'TEST_DOCTOR_EMAIL not set');
+
+  test('dark theme applied on load', async ({ page }) => {
+    await loginDark(page, 'doctor', PROVIDER_URL, 'doctor.html');
+    await assertDarkTheme(page);
+  });
+
+  test('dark theme persists after tab switch', async ({ page }) => {
+    await loginDark(page, 'doctor', PROVIDER_URL, 'doctor.html');
+    await page.click('[data-tab="appointments"]').catch(() => {});
+    await assertDarkTheme(page);
+  });
+});
+
+// ─── LAB DASHBOARD ───────────────────────────────────────────────────────────
+test.describe('Dark mode — Lab dashboard', () => {
+  test.skip(!process.env.TEST_LAB_EMAIL, 'TEST_LAB_EMAIL not set');
+
+  test('dark theme applied on load', async ({ page }) => {
+    await loginDark(page, 'lab', PROVIDER_URL, 'lab.html');
+    await assertDarkTheme(page);
+  });
+});
+
+// ─── PHARMACY DASHBOARD ──────────────────────────────────────────────────────
+test.describe('Dark mode — Pharmacy dashboard', () => {
+  test.skip(!process.env.TEST_PHARMACY_EMAIL, 'TEST_PHARMACY_EMAIL not set');
+
+  test('dark theme applied on load', async ({ page }) => {
+    await loginDark(page, 'pharmacy', PROVIDER_URL, 'pharmacy.html');
+    await assertDarkTheme(page);
+  });
+});
+
+// ─── ADMIN DASHBOARD ─────────────────────────────────────────────────────────
+test.describe('Dark mode — Admin dashboard', () => {
+  test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set');
+
+  test('dark theme applied on load', async ({ page }) => {
+    await loginDark(page, 'admin', ADMIN_URL, 'admin.html');
+    await assertDarkTheme(page);
+  });
+
+  test('theme toggle switches from dark to light', async ({ page }) => {
+    await loginDark(page, 'admin', ADMIN_URL, 'admin.html');
+    await assertDarkTheme(page);
+
+    const toggleBtn = page.locator('.theme-toggle').first();
+    if (await toggleBtn.count() > 0) {
+      await toggleBtn.click();
+      const afterLight = await page.evaluate(() =>
+        document.documentElement.getAttribute('data-theme'),
+      );
+      expect(afterLight).toBe('light');
+
+      // Toggle back — should restore dark
+      await toggleBtn.click();
+      await assertDarkTheme(page);
+    }
+  });
+
+  test('localStorage medime-theme=dark persists across tab navigations', async ({ page }) => {
+    await loginDark(page, 'admin', ADMIN_URL, 'admin.html');
+    await assertDarkTheme(page);
+
+    const usersTab = page.locator('[data-tab="users"], .nav-item:has-text("Users")').first();
+    if (await usersTab.count() > 0) {
+      await usersTab.click();
+      await assertDarkTheme(page);
+    }
+  });
+});
