@@ -8,6 +8,7 @@ import 'core/network/api_client.dart';
 import 'core/router/app_router.dart';
 import 'core/services/fcm_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/utils/app_logger.dart';
 import 'presentation/blocs/auth/auth_bloc.dart';
 import 'presentation/blocs/locale/locale_bloc.dart';
 
@@ -20,13 +21,13 @@ void main() async {
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   } catch (e) {
-    debugPrint('Firebase init skipped: $e');
+    log.w('Firebase init skipped', error: e);
   }
 
   try {
     await setupServiceLocator();
   } catch (e) {
-    debugPrint('Service locator init error: $e');
+    log.e('Service locator init error', error: e);
   }
 
   // Register FCM token + wire foreground notifications.
@@ -39,10 +40,10 @@ void main() async {
       final apiClient = getIt<ApiClient>();
       await FcmService.initialize(apiClient).timeout(
         const Duration(seconds: 10),
-        onTimeout: () => debugPrint('FCM init timed out — continuing'),
+        onTimeout: () => log.w('FCM init timed out — continuing'),
       );
     } catch (e) {
-      debugPrint('FCM init skipped: $e');
+      log.w('FCM init skipped', error: e);
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../network/api_client.dart';
+import '../utils/app_logger.dart';
 
 @pragma('vm:entry-point')
 Future<void> _onBackgroundMessage(RemoteMessage message) async {}
@@ -75,7 +76,7 @@ class FcmService {
       _messaging.onTokenRefresh.listen((_) => _registerToken(apiClient));
     } catch (e) {
       // Graceful degradation if Firebase is not yet configured
-      debugPrint('FCM init skipped: $e');
+      log.w('FCM init skipped', error: e);
     }
   }
 

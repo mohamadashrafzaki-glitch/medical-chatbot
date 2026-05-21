@@ -42,6 +42,9 @@ dependencies:
   # Voice input
   speech_to_text: ^7.3.0
 
+  # Logging
+  logger: ^2.0.0
+
   # Utilities
   flutter_local_notifications: ^17.2.4
 
