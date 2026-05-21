@@ -21,3 +21,8 @@ staging.medime.dev {
     encode gzip
     reverse_proxy website-staging:80
 }
+
+monitor.medime.dev {
+    encode gzip
+    reverse_proxy uptime-kuma:3001
+}

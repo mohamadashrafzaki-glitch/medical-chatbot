@@ -238,6 +238,24 @@ services:
       - website-provider
       - website-admin
 
+  # Uptime Kuma — HTTP monitoring + alerting (502/504 paging)
+  # Dashboard: https://monitor.medime.dev
+  # Seed script: monitoring/setup-monitors.sh
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: medime-uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "3004:3001"
+    volumes:
+      - uptime_kuma_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:3001 >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
 volumes:
   pgdata:
     driver: local
@@ -246,4 +264,6 @@ volumes:
   caddy_data:
     driver: local
   caddy_config:
+    driver: local
+  uptime_kuma_data:
     driver: local

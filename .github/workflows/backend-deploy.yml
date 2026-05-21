@@ -13,6 +13,7 @@ on:
       - 'nginx-admin.conf'
       - 'nginx-provider-dash.conf'
       - 'Caddyfile'
+      - 'monitoring/**'
       - '.github/workflows/**'
 
 jobs:
@@ -91,6 +92,13 @@ jobs:
             nginx-provider.conf nginx-admin.conf nginx-provider-dash.conf docker-compose.yml Caddyfile \
             root@${{ vars.DEPLOY_HOST }}:/opt/medime/
 
+      # ── Monitoring scripts ─────────────────────────────────────────────────
+      - name: Sync monitoring scripts
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            monitoring/ root@167.99.247.130:/opt/medime/monitoring/
+
       # ── Backend rebuild + restart ──────────────────────────────────────────
       - name: Rebuild and restart backend
         uses: appleboy/ssh-action@v1.0.3
@@ -151,3 +159,12 @@ jobs:
 
             echo "=== Tail logs ==="
             docker compose logs --tail=20 backend
+
+            echo "=== Seeding Uptime Kuma monitors ==="
+            # Source env, run seed script (idempotent — skips existing monitors)
+            set +e
+            export $(grep -v '^#' /opt/medime/.env | grep -v '^$' | xargs -d '\n') 2>/dev/null
+            UPTIME_KUMA_URL=http://localhost:3004 \
+              bash /opt/medime/monitoring/setup-monitors.sh \
+              || echo "WARN: Monitor seeding failed — configure manually at https://monitor.medime.dev"
+            set -e
