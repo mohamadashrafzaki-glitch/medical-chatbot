@@ -12,13 +12,16 @@ const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: parseInt(process.env.RATE_LIMIT_AUTH_MAX) || 10,
   message: { error: 'Too many login attempts. Try again in 15 minutes.' },
-  standardHeaders: true
+  standardHeaders: true,
+  legacyHeaders: false
 });
 
 const chatRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: parseInt(process.env.RATE_LIMIT_CHAT_MAX) || 60,
-  message: { error: 'Chat rate limit reached. Please wait.' }
+  message: { error: 'Chat rate limit reached. Please wait.' },
+  standardHeaders: true,
+  legacyHeaders: false
 });
 
 module.exports = { globalRateLimiter, authRateLimiter, chatRateLimiter };

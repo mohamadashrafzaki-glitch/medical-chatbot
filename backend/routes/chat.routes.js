@@ -113,7 +113,7 @@ router.get('/sessions/:id/messages', async (req, res, next) => {
 });
 
 // POST /api/chat/sessions/:id/summarize
-router.post('/sessions/:id/summarize', async (req, res, next) => {
+router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) => {
   try {
     const messages = await query(
       'SELECT role, content FROM chat_messages WHERE session_id = $1 ORDER BY created_at ASC',
