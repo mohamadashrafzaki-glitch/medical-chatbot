@@ -64,6 +64,7 @@ run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
 run_migration /opt/medime/database/migrations/008_ensure_clinical_tables.sql
 run_migration /opt/medime/database/migrations/009_admin_permissions.sql
 run_migration /opt/medime/database/migrations/010_schema_migrations_table.sql
+run_migration /opt/medime/database/migrations/011_hot_path_indexes.sql
 
 echo "=== Rebuilding backend ==="
 docker compose build backend
