@@ -70,7 +70,7 @@ class _ReportDetailPageState extends State<ReportDetailPage> {
 
   @override void initState() { super.initState(); _load(); }
   Future<void> _load() async {
-    try { _report = (await _reportRepo.getReportDetail(widget.reportId)).toJson(); } catch (_) {}
+    try { _report = await _reportRepo.getReportDetail(widget.reportId); } catch (_) {}
     setState(() => _loading = false);
   }
 

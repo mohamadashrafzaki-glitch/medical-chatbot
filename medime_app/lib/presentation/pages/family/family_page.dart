@@ -4,7 +4,6 @@ import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
-import '../../../data/models/user_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/user_profile_dto.dart';
 import '../../../data/models/family_member_dto.dart';
@@ -83,7 +82,7 @@ class _FamilyPageState extends State<FamilyPage> {
 
                   if (_self != null)
                     _SelfCard(
-                      profile: _self!.toJson(),
+                      profile: _self!,
                       onTap: () => Navigator.push(context, MaterialPageRoute(
                         builder: (_) => FamilyMemberDetailPage(isSelf: true, data: _self!.toJson()),
                       )),

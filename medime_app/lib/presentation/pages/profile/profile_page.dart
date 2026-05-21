@@ -52,7 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      _p = (await _repo.getProfile()).toJson();
+      _p = await _repo.getProfile();
       _populateControllers();
     } catch (_) {}
     setState(() => _loading = false);
