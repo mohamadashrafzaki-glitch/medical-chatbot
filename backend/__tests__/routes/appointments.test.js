@@ -323,6 +323,7 @@ describe('PUT /:id/complete-visit', () => {
     pool.connect.mockResolvedValue(mockClient);
   });
 
+  // Queues 5 common DB calls: doctor lookup, appointment lookup, BEGIN, UPDATE completed, INSERT medical_histories
   function queueBase() {
     mockClient.query
       .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
@@ -332,52 +333,119 @@ describe('PUT /:id/complete-visit', () => {
       .mockResolvedValueOnce({ rows: [] });  // INSERT medical_histories
   }
 
-  test('200 — nextAction=none completes visit without referral', async () => {
+  // Returns all SQL strings passed to mockClient.query
+  function sqlCalls() {
+    return mockClient.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+  }
+
+  test('200 — nextAction=none: marks completed, writes medical_histories, no referral/reminder', async () => {
     queueBase();
     mockClient.query.mockResolvedValueOnce({ rows: [] }); // COMMIT
 
-    const res = await request(app).put('/apt-1/complete-visit').send({ nextAction: 'none', diagnosis: 'Flu' });
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'none', diagnosis: 'Flu' });
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ message: 'Visit completed', nextAction: 'none', referralId: null });
     expect(sendPushToUser).toHaveBeenCalledWith('pat-1', 'Visit Complete', expect.any(String));
+
+    const calls = sqlCalls();
+    expect(calls.some(s => s.includes('UPDATE appointments SET status'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO medical_histories'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO referrals'))).toBe(false);
+    expect(calls.some(s => s.includes('INSERT INTO followup_reminders'))).toBe(false);
   });
 
-  test('200 — nextAction=followup inserts reminder and notification', async () => {
+  test('200 — nextAction=followup: writes medical_histories and followup_reminders row; referralId null', async () => {
     queueBase();
     mockClient.query
       .mockResolvedValueOnce({ rows: [] })   // INSERT followup_reminders
       .mockResolvedValueOnce({ rows: [] })   // INSERT notifications
       .mockResolvedValueOnce({ rows: [] });  // COMMIT
 
-    const res = await request(app).put('/apt-1/complete-visit').send({ nextAction: 'followup' });
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'followup' });
 
     expect(res.status).toBe(200);
     expect(res.body.nextAction).toBe('followup');
+    expect(res.body.referralId).toBeNull();
+
+    const calls = sqlCalls();
+    expect(calls.some(s => s.includes('INSERT INTO medical_histories'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO followup_reminders'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO referrals'))).toBe(false);
+
+    const reminderCall = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO followup_reminders')
+    );
+    expect(reminderCall[1][0]).toBe('pat-1');        // patient_id
+    expect(reminderCall[1][1]).toBe('apt-1');        // appointment_id
+    expect(reminderCall[1][2]).toBeInstanceOf(Date); // fire_at ~7 days from now
   });
 
-  test('200 — nextAction=lab creates referral and lab_order with items', async () => {
+  test('200 — nextAction=lab: writes medical_histories, referrals(type=lab), lab_orders, and all lab_order_items', async () => {
     queueBase();
     mockClient.query
-      .mockResolvedValueOnce({ rows: [{ id: 'ref-1' }] }) // INSERT referrals
-      .mockResolvedValueOnce({ rows: [] })                 // UPDATE referrals SET to_lab_id
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-1' }] })   // INSERT referrals
+      .mockResolvedValueOnce({ rows: [] })                   // UPDATE referrals SET to_lab_id
       .mockResolvedValueOnce({ rows: [{ id: 'order-1' }] }) // INSERT lab_orders
-      .mockResolvedValueOnce({ rows: [] })                 // INSERT lab_order_items (CBC)
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT lab_order_items (CBC)
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT lab_order_items (Lipids)
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });                  // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'lab', labId: 'lab-1', tests: ['CBC', 'Lipids'], diagnosis: 'High cholesterol' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.referralId).toBe('ref-1');
+    expect(res.body.nextAction).toBe('lab');
+
+    const calls = sqlCalls();
+    expect(calls.some(s => s.includes('INSERT INTO medical_histories'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO referrals'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO lab_orders'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO followup_reminders'))).toBe(false);
+
+    const referralCall = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO referrals')
+    );
+    expect(referralCall[1][3]).toBe('lab'); // type param at index 3
+
+    const itemCalls = mockClient.query.mock.calls.filter(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO lab_order_items')
+    );
+    expect(itemCalls).toHaveLength(2);
+    expect(itemCalls.map(c => c[1][1])).toEqual(expect.arrayContaining(['CBC', 'Lipids']));
+  });
+
+  test('200 — nextAction=lab without labId: creates referral but skips lab_orders', async () => {
+    queueBase();
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-2' }] }) // INSERT referrals
       .mockResolvedValueOnce({ rows: [] })                 // INSERT notifications
       .mockResolvedValueOnce({ rows: [] });                // COMMIT
 
     const res = await request(app)
       .put('/apt-1/complete-visit')
-      .send({ nextAction: 'lab', labId: 'lab-1', tests: ['CBC'] });
+      .send({ nextAction: 'lab', tests: ['CBC'] });
 
     expect(res.status).toBe(200);
-    expect(res.body.referralId).toBe('ref-1');
+    expect(res.body.referralId).toBe('ref-2');
+
+    const calls = sqlCalls();
+    expect(calls.some(s => s.includes('INSERT INTO referrals'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO lab_orders'))).toBe(false);
+    expect(calls.some(s => s.includes('INSERT INTO lab_order_items'))).toBe(false);
   });
 
-  test('200 — nextAction=xray creates xray referral', async () => {
+  test('200 — nextAction=xray: writes medical_histories, referrals(type=xray); skips lab_orders', async () => {
     queueBase();
     mockClient.query
-      .mockResolvedValueOnce({ rows: [{ id: 'ref-xray' }] }) // INSERT referrals (no labId → no lab_orders)
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-xray' }] }) // INSERT referrals
       .mockResolvedValueOnce({ rows: [] })                    // INSERT notifications
       .mockResolvedValueOnce({ rows: [] });                   // COMMIT
 
@@ -387,13 +455,27 @@ describe('PUT /:id/complete-visit', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.referralId).toBe('ref-xray');
+    expect(res.body.nextAction).toBe('xray');
+
+    const calls = sqlCalls();
+    expect(calls.some(s => s.includes('INSERT INTO medical_histories'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO referrals'))).toBe(true);
+    expect(calls.some(s => s.includes('INSERT INTO lab_orders'))).toBe(false);
+    expect(calls.some(s => s.includes('INSERT INTO followup_reminders'))).toBe(false);
+
+    const referralCall = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO referrals')
+    );
+    expect(referralCall[1][3]).toBe('xray'); // type param at index 3
   });
 
-  test('403 — user is not a doctor', async () => {
+  test('403 — user is not a doctor; no DB writes beyond doctor lookup', async () => {
     mockClient.query.mockResolvedValueOnce({ rows: [] }); // no doctor row
 
     const res = await request(app).put('/apt-1/complete-visit').send({ nextAction: 'none' });
+
     expect(res.status).toBe(403);
+    expect(sqlCalls().some(s => s.includes('INSERT INTO medical_histories'))).toBe(false);
   });
 
   test('404 — appointment not found', async () => {
@@ -402,7 +484,24 @@ describe('PUT /:id/complete-visit', () => {
       .mockResolvedValueOnce({ rows: [] }); // no appointment
 
     const res = await request(app).put('/apt-1/complete-visit').send({ nextAction: 'none' });
+
     expect(res.status).toBe(404);
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+
+  test('500 — db error during transaction triggers ROLLBACK and releases client', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', patient_id: 'pat-1', appointment_date: '2026-06-10', doc_first: 'Jane', doc_last: 'Doe' }] })
+      .mockResolvedValueOnce({ rows: [] })                    // BEGIN
+      .mockRejectedValueOnce(new Error('DB write failed'));   // UPDATE throws
+
+    const res = await request(app).put('/apt-1/complete-visit').send({ nextAction: 'none' });
+
+    expect(res.status).toBe(500);
+    expect(res.body.error).toBe('DB write failed');
+    expect(sqlCalls()).toContain('ROLLBACK');
+    expect(mockClient.release).toHaveBeenCalled();
   });
 });
 
