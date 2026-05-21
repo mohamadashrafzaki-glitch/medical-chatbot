@@ -4,20 +4,66 @@
 set -e
 cd /opt/medime
 
-echo "=== Running DB migrations (docker cp into container, then psql -f) ==="
+echo "=== Bootstrapping schema_migrations tracking table ==="
+_boot_cid=$(docker compose ps -q db)
+if [ -n "$_boot_cid" ]; then
+  docker compose exec -T db psql -U medime_user -d medime_db -c "
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      id             SERIAL       PRIMARY KEY,
+      migration_name VARCHAR(255) NOT NULL UNIQUE,
+      applied_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+      status         VARCHAR(20)  NOT NULL DEFAULT 'applied'
+                         CHECK (status IN ('applied', 'failed'))
+    );" > /dev/null \
+    && echo "schema_migrations table ready" \
+    || echo "WARN: could not bootstrap schema_migrations — status tracking unavailable"
+fi
+
+# run_migration <path>
+#   SKIP    — already recorded as applied in schema_migrations
+#   APPLIED — ran successfully, recorded in schema_migrations
+#   ERROR   — psql failed; status recorded as 'failed', deploy aborts
 run_migration() {
   local src=$1 name
   name=$(basename "$1")
   local cid
   cid=$(docker compose ps -q db)
   [ -z "$cid" ] && echo "SKIP $name: db container not running" && return 0
-  docker cp "$src" "$cid:/tmp/$name" || { echo "WARN: cp failed for $name"; return 0; }
-  docker compose exec -T db psql -U medime_user -d medime_db -f "/tmp/$name" || echo "WARN: psql failed for $name"
+
+  local applied
+  applied=$(docker compose exec -T db psql -U medime_user -d medime_db -tAc \
+    "SELECT COUNT(*) FROM schema_migrations WHERE migration_name='$name' AND status='applied'" \
+    2>/dev/null | tr -d '[:space:]' || echo "0")
+  if [ "$applied" = "1" ]; then
+    echo "SKIP $name: already applied"
+    return 0
+  fi
+
+  docker cp "$src" "$cid:/tmp/$name" \
+    || { echo "ERROR $name: docker cp failed"; return 1; }
+
+  if docker compose exec -T db psql -U medime_user -d medime_db -f "/tmp/$name"; then
+    docker compose exec -T db psql -U medime_user -d medime_db -c \
+      "INSERT INTO schema_migrations (migration_name, status) VALUES ('$name', 'applied')
+       ON CONFLICT (migration_name) DO UPDATE SET applied_at = NOW(), status = 'applied';" \
+      > /dev/null 2>&1 || true
+    echo "APPLIED $name"
+  else
+    docker compose exec -T db psql -U medime_user -d medime_db -c \
+      "INSERT INTO schema_migrations (migration_name, status) VALUES ('$name', 'failed')
+       ON CONFLICT (migration_name) DO UPDATE SET applied_at = NOW(), status = 'failed';" \
+      > /dev/null 2>&1 || true
+    echo "ERROR $name: psql failed"
+    return 1
+  fi
 }
+
+echo "=== Running DB migrations ==="
 run_migration /opt/medime/database/migrations/002_mfa.sql
 run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
 run_migration /opt/medime/database/migrations/008_ensure_clinical_tables.sql
 run_migration /opt/medime/database/migrations/009_admin_permissions.sql
+run_migration /opt/medime/database/migrations/010_schema_migrations_table.sql
 
 echo "=== Rebuilding backend ==="
 docker compose build backend
