@@ -1,0 +1,846 @@
+// MediMe Database ER Diagram — dbdiagram.io DSL (DBML)
+// Source: database/schema.sql + migrations 007 (clinical workflow), 009 (admin permissions)
+// Import at: https://dbdiagram.io/d  → "Import" → paste this file
+// Last updated: 2026-05-22
+
+//// ── ENUMS ─────────────────────────────────────────────────────────────────
+
+Enum user_role {
+  patient
+  doctor
+  hospital
+  pharmacy
+  lab
+  staff
+  admin
+}
+
+Enum appointment_status {
+  pending
+  confirmed
+  completed
+  cancelled
+  no_show
+}
+
+Enum order_status {
+  pending
+  processing
+  shipped
+  delivered
+  cancelled
+}
+
+Enum notification_type {
+  alert
+  appointment
+  medication
+  update
+  invitation
+  system
+}
+
+Enum subscription_tier {
+  basic
+  premium
+}
+
+Enum schedule_item_type {
+  medication
+  appointment
+  reminder
+  test
+}
+
+Enum invitation_status {
+  pending
+  accepted
+  declined
+  expired
+}
+
+Enum chat_role {
+  user
+  assistant
+  system
+}
+
+Enum verification_status {
+  pending
+  verified
+  rejected
+}
+
+Enum lab_order_status {
+  pending
+  sample_collected
+  processing
+  results_ready
+  delivered
+  cancelled
+}
+
+Enum lab_order_source {
+  doctor_referral
+  walk_in
+}
+
+//// ── TABLE GROUPS ──────────────────────────────────────────────────────────
+
+TableGroup core_users {
+  users
+  user_profiles
+  insurance_info
+  payment_methods
+  user_consents
+  data_deletion_requests
+  audit_logs
+  password_reset_tokens
+  entity_staff
+}
+
+TableGroup providers {
+  doctors
+  doctor_locations
+  doctor_availability
+  hospitals
+  hospital_departments
+  pharmacies
+  pharmacy_inventory
+  labs
+  lab_tests
+}
+
+TableGroup hospital_relations {
+  hospital_doctors
+  hospital_pharmacies
+  hospital_labs
+}
+
+TableGroup clinical {
+  appointments
+  prescriptions
+  prescription_items
+  referrals
+  medical_histories
+  followup_reminders
+  reports
+  report_medications
+  report_attachments
+}
+
+TableGroup medications_orders {
+  medications
+  medication_logs
+  refill_orders
+  refill_order_items
+  lab_orders
+  lab_order_items
+  lab_results
+  lab_result_items
+}
+
+TableGroup patient_features {
+  family_members
+  family_invitations
+  chat_sessions
+  chat_messages
+  chat_summaries
+  schedule_items
+  notifications
+  subscriptions
+}
+
+TableGroup crm {
+  doctor_crm_patients
+  doctor_crm_revenue
+  pharmacy_crm_sales
+  lab_crm_patients
+}
+
+//// ── TABLES ────────────────────────────────────────────────────────────────
+
+// ── Core Users ──────────────────────────────────────────────────────────────
+
+Table users {
+  id uuid [pk]
+  email varchar [not null, unique]
+  password_hash varchar [not null]
+  role user_role [not null, default: 'patient']
+  is_active boolean [default: true]
+  preferred_language varchar(5) [default: 'en']
+  last_login_at timestamptz
+  failed_login_attempts integer [default: 0]
+  locked_until timestamptz
+  refresh_token_hash varchar
+  fcm_token text
+  admin_permissions jsonb [note: 'migration 009 — sub-admin tab ACL; JSONB {}']
+  created_at timestamptz [default: `NOW()`]
+  updated_at timestamptz [default: `NOW()`]
+
+  Note: 'Central identity table. All provider entities (doctors/hospitals/pharmacies/labs) own a user row here (1-1). Patients are role=patient. Admins role=admin.'
+}
+
+Table user_profiles {
+  id uuid [pk]
+  user_id uuid [not null, unique, ref: > users.id]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  phone varchar(20)
+  date_of_birth date
+  gender varchar(10)
+  blood_type varchar(5)
+  avatar_url text
+  city varchar(100)
+  country varchar(100)
+  emergency_contact_encrypted text [note: 'AES-256-CBC — never query with WHERE']
+  allergies_encrypted text [note: 'AES-256-CBC — never query with WHERE']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table insurance_info {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  provider varchar(255) [not null]
+  member_id varchar(100) [not null]
+  coverage_percentage decimal(5,2) [default: 0]
+  is_primary boolean [default: true]
+  created_at timestamptz
+}
+
+Table payment_methods {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  card_type varchar(20)
+  last_four varchar(4) [not null]
+  is_default boolean [default: false]
+  token_encrypted text [note: 'AES-256-CBC — payment gateway token']
+  created_at timestamptz
+}
+
+Table password_reset_tokens {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  token_hash text [not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  created_at timestamptz
+}
+
+Table user_consents {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  consent_type varchar(100) [not null]
+  granted boolean [not null]
+  ip_address inet
+  user_agent text
+  created_at timestamptz
+
+  Note: 'GDPR consent ledger — immutable append-only.'
+}
+
+Table data_deletion_requests {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  requested_at timestamptz
+  completed_at timestamptz
+  status varchar(20) [default: 'pending']
+  requested_by_ip inet
+
+  Note: 'GDPR right-to-erasure tracking. No FK cascade — retain record after user deletion.'
+}
+
+Table audit_logs {
+  id uuid [pk]
+  user_id uuid [ref: > users.id]
+  action varchar(100) [not null]
+  resource_type varchar(100)
+  resource_id uuid
+  details jsonb
+  ip_address inet
+  created_at timestamptz
+
+  Note: 'HIPAA audit trail — never DELETE. user_id nullable: system actions have no actor.'
+}
+
+Table entity_staff {
+  id uuid [pk]
+  entity_user_id uuid [not null, ref: > users.id, note: 'Owner: doctor/pharmacy/hospital/lab user']
+  staff_user_id uuid [ref: > users.id, note: 'Linked app account (nullable if invite pending)']
+  staff_name varchar(200) [not null]
+  staff_email varchar(255)
+  role_name varchar(100) [not null]
+  permissions jsonb [default: '[]']
+  is_active boolean [default: true]
+  notes text
+  created_by uuid [ref: > users.id]
+  created_at timestamptz
+  updated_at timestamptz
+
+  Note: 'Staff roster for any provider entity. entity_user_id is the owning provider user.'
+}
+
+// ── Providers ───────────────────────────────────────────────────────────────
+
+Table doctors {
+  id uuid [pk]
+  user_id uuid [not null, unique, ref: > users.id]
+  specialization varchar(100) [not null]
+  bio text
+  license_number varchar(100) [not null]
+  license_verified verification_status [default: 'pending']
+  license_expires_at timestamptz
+  education text
+  fellowship text
+  experience_years integer [default: 0]
+  consultation_price decimal(10,2) [default: 0]
+  currency varchar(3) [default: 'USD']
+  is_available_today boolean [default: false]
+  rating decimal(3,2) [default: 0]
+  subscription_tier subscription_tier [default: 'basic']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table doctor_locations {
+  id uuid [pk]
+  doctor_id uuid [not null, ref: > doctors.id]
+  facility_name varchar(255) [not null]
+  facility_type varchar(50)
+  city varchar(100)
+  country varchar(100)
+  area varchar(100)
+  is_primary boolean [default: true]
+  created_at timestamptz
+
+  Note: 'Doctors work across multiple facilities. appointments.location_id FK points here.'
+}
+
+Table doctor_availability {
+  id uuid [pk]
+  doctor_id uuid [not null, ref: > doctors.id]
+  day_of_week integer [not null, note: '0=Sunday 6=Saturday']
+  start_time time [not null]
+  end_time time [not null]
+  slot_duration_minutes integer [default: 30]
+  is_active boolean [default: true]
+}
+
+Table hospitals {
+  id uuid [pk]
+  user_id uuid [not null, unique, ref: > users.id]
+  name varchar(255) [not null]
+  license_number varchar(100) [not null]
+  license_verified verification_status [default: 'pending']
+  license_expires_at timestamptz
+  address text
+  city varchar(100)
+  country varchar(100)
+  phone varchar(20)
+  description text
+  subscription_tier subscription_tier [default: 'basic']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table hospital_departments {
+  id uuid [pk]
+  hospital_id uuid [not null, ref: > hospitals.id]
+  name varchar(255) [not null]
+  head_doctor_id uuid [ref: > doctors.id, note: 'SET NULL on doctor delete']
+  created_at timestamptz
+}
+
+Table pharmacies {
+  id uuid [pk]
+  user_id uuid [not null, unique, ref: > users.id]
+  name varchar(255) [not null]
+  license_number varchar(100) [not null]
+  license_verified verification_status [default: 'pending']
+  license_expires_at timestamptz
+  address text
+  city varchar(100)
+  country varchar(100)
+  phone varchar(20)
+  delivery_available boolean [default: true]
+  delivery_fee decimal(10,2) [default: 0]
+  delivery_time varchar(100)
+  subscription_tier subscription_tier [default: 'basic']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table pharmacy_inventory {
+  id uuid [pk]
+  pharmacy_id uuid [not null, ref: > pharmacies.id]
+  medication_name varchar(255) [not null]
+  dosage varchar(100)
+  quantity_in_stock integer [default: 0]
+  unit_price decimal(10,2) [default: 0]
+  reorder_level integer [default: 10]
+  expiry_date date
+  batch_number_encrypted text [note: 'AES-256-CBC']
+  supplier_notes_encrypted text [note: 'AES-256-CBC']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table labs {
+  id uuid [pk]
+  user_id uuid [not null, unique, ref: > users.id]
+  name varchar(255) [not null]
+  license_number varchar(100) [not null]
+  license_verified verification_status [default: 'pending']
+  license_expires_at timestamptz
+  address text
+  city varchar(100)
+  country varchar(100)
+  phone varchar(20)
+  description text
+  available_services text[]
+  subscription_tier subscription_tier [default: 'basic']
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table lab_tests {
+  id uuid [pk]
+  lab_id uuid [not null, ref: > labs.id]
+  test_name varchar(255) [not null]
+  test_code varchar(50)
+  description text
+  price decimal(10,2) [default: 0]
+  turnaround_hours integer [default: 24]
+  is_available boolean [default: true]
+  created_at timestamptz
+
+  Note: 'Lab test catalog. Distinct from lab_order_items which capture billed actuals.'
+}
+
+// ── Hospital Relations (M:M junction tables) ─────────────────────────────────
+
+Table hospital_doctors {
+  id uuid [pk]
+  hospital_id uuid [not null, ref: > hospitals.id]
+  doctor_id uuid [not null, ref: > doctors.id]
+  assigned_at timestamptz
+  is_active boolean [default: true]
+
+  indexes {
+    (hospital_id, doctor_id) [unique]
+  }
+}
+
+Table hospital_pharmacies {
+  id uuid [pk]
+  hospital_id uuid [not null, ref: > hospitals.id]
+  pharmacy_id uuid [not null, ref: > pharmacies.id]
+  assigned_at timestamptz
+  is_active boolean [default: true]
+
+  indexes {
+    (hospital_id, pharmacy_id) [unique]
+  }
+}
+
+Table hospital_labs {
+  id uuid [pk]
+  hospital_id uuid [not null, ref: > hospitals.id]
+  lab_id uuid [not null, ref: > labs.id]
+  assigned_at timestamptz
+  is_active boolean [default: true]
+
+  indexes {
+    (hospital_id, lab_id) [unique]
+  }
+}
+
+// ── Clinical ─────────────────────────────────────────────────────────────────
+
+Table appointments {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  doctor_id uuid [not null, ref: > doctors.id]
+  location_id uuid [ref: > doctor_locations.id]
+  appointment_date date [not null]
+  start_time time [not null]
+  status appointment_status [default: 'pending']
+  appointment_type varchar(100)
+  notes text
+  consultation_fee decimal(10,2)
+  total_due decimal(10,2)
+  confirmation_id varchar(20)
+  created_at timestamptz
+  updated_at timestamptz
+
+  indexes {
+    (doctor_id, appointment_date, start_time) [name: 'idx_appointments_no_double_book', note: 'UNIQUE WHERE status NOT IN (cancelled, no_show) — migration 007']
+    (patient_id, status) [name: 'idx_appointments_patient_status']
+  }
+
+  Note: 'Hub of the clinical domain. Referenced by prescriptions, referrals, medical_histories, followup_reminders.'
+}
+
+Table prescriptions {
+  id uuid [pk]
+  appointment_id uuid [ref: > appointments.id, note: 'nullable — standalone prescriptions allowed']
+  patient_id uuid [not null, ref: > users.id]
+  doctor_id uuid [not null, ref: > doctors.id]
+  diagnosis text
+  symptoms text
+  notes text
+  is_active boolean [default: true]
+  prescribed_at timestamptz
+}
+
+Table prescription_items {
+  id uuid [pk]
+  prescription_id uuid [not null, ref: > prescriptions.id]
+  medication_name varchar(255) [not null]
+  dosage varchar(100)
+  frequency varchar(100)
+  duration varchar(100)
+  instructions text
+}
+
+Table referrals {
+  id uuid [pk]
+  from_doctor_id uuid [not null, ref: > doctors.id]
+  to_doctor_id uuid [ref: > doctors.id, note: 'nullable — may refer to lab instead']
+  to_lab_id uuid [ref: > labs.id, note: 'SET NULL on lab delete; FK added post-labs']
+  patient_id uuid [not null, ref: > users.id]
+  reason text [not null]
+  urgency varchar(20) [default: 'normal']
+  status varchar(20) [default: 'pending']
+  appointment_id uuid [ref: > appointments.id, note: 'migration 007; SET NULL on delete']
+  type varchar(20) [default: 'lab', note: 'migration 007']
+  results_payload_url text [note: 'migration 007 — Cloudflare R2 key for result file']
+  results_uploaded_at timestamptz [note: 'migration 007']
+  notes text [note: 'migration 007']
+  created_at timestamptz
+}
+
+Table medical_histories {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  event_type varchar(30) [not null, note: 'appointment | lab_result | referral | prescription | followup']
+  event_date date [not null]
+  appointment_id uuid [ref: > appointments.id, note: 'SET NULL on delete — preserve history']
+  referral_id uuid [ref: > referrals.id, note: 'SET NULL on delete — preserve history']
+  doctor_name varchar(200)
+  diagnosis text
+  notes text
+  document_url text
+  created_at timestamptz
+
+  indexes {
+    (patient_id, event_date) [name: 'idx_medical_histories_patient', note: 'DESC order — hot patient timeline read']
+  }
+
+  Note: 'Immutable patient event log (migration 007). INSERT-only. Written by post-visit dispatcher and lab upload handler.'
+}
+
+Table followup_reminders {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  appointment_id uuid [ref: > appointments.id, note: 'CASCADE delete — reminder tied to appointment lifecycle']
+  fire_at timestamptz [not null]
+  fired boolean [default: false]
+  created_at timestamptz
+
+  indexes {
+    fire_at [name: 'idx_followup_reminders_pending', note: 'partial WHERE fired = false']
+  }
+
+  Note: '7-day push reminder scheduler (migration 007). Partial index on fire_at WHERE fired=false.'
+}
+
+Table reports {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  doctor_id uuid [ref: > doctors.id, note: 'nullable — patient may self-add report']
+  title varchar(255) [not null]
+  report_date date [not null]
+  doctor_name varchar(255)
+  location varchar(255)
+  symptoms text
+  diagnosis text
+  color_class varchar(50)
+  text_color_class varchar(50)
+  created_at timestamptz
+}
+
+Table report_medications {
+  id uuid [pk]
+  report_id uuid [not null, ref: > reports.id]
+  medication_info text [not null]
+}
+
+Table report_attachments {
+  id uuid [pk]
+  report_id uuid [not null, ref: > reports.id]
+  file_name varchar(255) [not null]
+  file_type varchar(50)
+  file_url text
+  encryption_key_id varchar(100) [note: 'AES-256-CBC key reference for R2 object']
+  uploaded_by uuid [ref: > users.id]
+  created_at timestamptz
+}
+
+// ── Medications & Orders ─────────────────────────────────────────────────────
+
+Table medications {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  name varchar(255) [not null]
+  dosage varchar(100)
+  frequency varchar(100)
+  schedule_times text[]
+  prescribing_doctor varchar(255)
+  next_dose_time timestamptz
+  stock_doses integer [default: 0]
+  total_doses integer [default: 0]
+  is_taken boolean [default: false]
+  color_class varchar(50)
+  bg_class varchar(50)
+  price decimal(10,2) [default: 0]
+  created_at timestamptz
+  updated_at timestamptz
+
+  Note: 'Patient medication tracker. Separate from prescription_items — may be self-managed by patient.'
+}
+
+Table medication_logs {
+  id uuid [pk]
+  medication_id uuid [not null, ref: > medications.id]
+  patient_id uuid [not null, ref: > users.id]
+  taken_at timestamptz
+  was_taken boolean [default: true]
+}
+
+Table refill_orders {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  pharmacy_id uuid [not null, ref: > pharmacies.id]
+  order_number varchar(20) [not null, unique]
+  status order_status [default: 'pending']
+  subtotal decimal(10,2) [default: 0]
+  delivery_fee decimal(10,2) [default: 0]
+  total decimal(10,2) [default: 0]
+  delivery_address text
+  delivery_time varchar(100)
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table refill_order_items {
+  id uuid [pk]
+  order_id uuid [not null, ref: > refill_orders.id]
+  medication_name varchar(255) [not null]
+  dosage varchar(100)
+  quantity integer [default: 1]
+  unit_price decimal(10,2) [default: 0]
+}
+
+Table lab_orders {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  lab_id uuid [not null, ref: > labs.id]
+  referring_doctor_id uuid [ref: > doctors.id, note: 'nullable — walk-in orders have no referrer']
+  order_number varchar(20) [not null, unique]
+  source lab_order_source [default: 'walk_in']
+  status lab_order_status [default: 'pending']
+  notes text
+  scheduled_date date
+  scheduled_time time
+  total decimal(10,2) [default: 0]
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table lab_order_items {
+  id uuid [pk]
+  order_id uuid [not null, ref: > lab_orders.id]
+  test_name varchar(255) [not null]
+  test_code varchar(50)
+  unit_price decimal(10,2) [default: 0]
+}
+
+Table lab_results {
+  id uuid [pk]
+  order_id uuid [not null, ref: > lab_orders.id]
+  patient_id uuid [not null, ref: > users.id]
+  lab_id uuid [not null, ref: > labs.id]
+  result_date date [not null]
+  notes text
+  file_url text
+  encryption_key_id varchar(100) [note: 'AES-256-CBC key reference for R2 object']
+  iv text [note: 'AES-256-CBC IV stored alongside encrypted file metadata']
+  is_released boolean [default: false]
+  released_at timestamptz
+  created_at timestamptz
+}
+
+Table lab_result_items {
+  id uuid [pk]
+  result_id uuid [not null, ref: > lab_results.id]
+  test_name varchar(255) [not null]
+  value text
+  unit varchar(50)
+  reference_range varchar(100)
+  flag varchar(20) [default: 'normal']
+}
+
+// ── Patient Features ─────────────────────────────────────────────────────────
+
+Table family_members {
+  id uuid [pk]
+  primary_user_id uuid [not null, ref: > users.id]
+  member_user_id uuid [ref: > users.id, note: 'SET NULL if linked member deletes account']
+  name varchar(255) [not null]
+  relationship varchar(50) [not null]
+  date_of_birth date
+  blood_type varchar(5)
+  primary_doctor varchar(255)
+  avatar_url text
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table family_invitations {
+  id uuid [pk]
+  inviter_id uuid [not null, ref: > users.id]
+  invitee_contact varchar(255)
+  relationship varchar(50)
+  status invitation_status [default: 'pending']
+  token varchar(255) [not null, unique]
+  expires_at timestamptz [not null]
+  created_at timestamptz
+}
+
+Table chat_sessions {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  title varchar(255)
+  is_active boolean [default: true]
+  created_at timestamptz
+  updated_at timestamptz
+
+  Note: 'DoctorBot (Gemini 2.0 Flash) conversation sessions.'
+}
+
+Table chat_messages {
+  id uuid [pk]
+  session_id uuid [not null, ref: > chat_sessions.id]
+  role chat_role [not null]
+  content text [not null]
+  created_at timestamptz
+}
+
+Table chat_summaries {
+  id uuid [pk]
+  session_id uuid [not null, ref: > chat_sessions.id]
+  patient_id uuid [not null, ref: > users.id]
+  title varchar(255)
+  symptoms text
+  recommendations text
+  alert_message text
+  generated_at timestamptz
+}
+
+Table schedule_items {
+  id uuid [pk]
+  patient_id uuid [not null, ref: > users.id]
+  item_date date [not null]
+  item_time time [not null]
+  item_type schedule_item_type [not null]
+  title varchar(255) [not null]
+  detail text
+  notes text
+  instructions text
+  location varchar(255)
+  doctor_name varchar(255)
+  facility varchar(255)
+  department varchar(255)
+  is_completed boolean [default: false]
+  icon_name varchar(50)
+  color_class varchar(50)
+  text_color_class varchar(50)
+  created_at timestamptz
+  updated_at timestamptz
+}
+
+Table notifications {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  type notification_type [not null]
+  title varchar(255)
+  message text [not null]
+  icon_name varchar(50)
+  color_class varchar(50)
+  bg_class varchar(50)
+  is_read boolean [default: false]
+  created_at timestamptz
+
+  indexes {
+    (user_id, is_read) [name: 'idx_notifications_user_unread']
+  }
+}
+
+Table subscriptions {
+  id uuid [pk]
+  user_id uuid [not null, ref: > users.id]
+  tier subscription_tier [not null, default: 'basic']
+  started_at timestamptz
+  expires_at timestamptz
+  is_active boolean [default: true]
+  features jsonb [default: '{}']
+  monthly_price decimal(10,2) [default: 0]
+  created_at timestamptz
+}
+
+// ── CRM (Premium tier) ───────────────────────────────────────────────────────
+
+Table doctor_crm_patients {
+  id uuid [pk]
+  doctor_id uuid [not null, ref: > doctors.id]
+  patient_name varchar(255) [not null]
+  patient_phone varchar(20)
+  patient_email varchar(255)
+  notes text
+  app_user_id uuid [ref: > users.id, note: 'SET NULL — optional link to app account']
+  created_at timestamptz
+}
+
+Table doctor_crm_revenue {
+  id uuid [pk]
+  doctor_id uuid [not null, ref: > doctors.id]
+  crm_patient_id uuid [ref: > doctor_crm_patients.id]
+  amount decimal(10,2) [not null]
+  description text
+  payment_type varchar(50)
+  revenue_date date [not null]
+  created_at timestamptz
+}
+
+Table pharmacy_crm_sales {
+  id uuid [pk]
+  pharmacy_id uuid [not null, ref: > pharmacies.id]
+  customer_name varchar(255)
+  items jsonb [not null, default: '[]']
+  total decimal(10,2) [default: 0]
+  payment_type varchar(50)
+  sale_date timestamptz
+}
+
+Table lab_crm_patients {
+  id uuid [pk]
+  lab_id uuid [not null, ref: > labs.id]
+  patient_name varchar(255) [not null]
+  patient_phone varchar(20)
+  patient_email varchar(255)
+  notes text
+  app_user_id uuid [ref: > users.id, note: 'SET NULL — optional link to app account']
+  created_at timestamptz
+}
