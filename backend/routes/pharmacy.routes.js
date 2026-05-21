@@ -1,7 +1,6 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
-const { auditLog } = require('../middleware/audit');
 const { validate, schemas } = require('../middleware/validation');
 const { encrypt } = require('../utils/crypto');
 
@@ -61,7 +60,6 @@ async function resolveInventoryPharmacy(user, inventoryId) {
 router.put('/inventory/:id',
   authorize('pharmacy', 'admin', 'staff'),
   validate(schemas.pharmacyInventory),
-  auditLog('inventory.update', 'pharmacy_inventory'),
   async (req, res, next) => {
     try {
       const access = await resolveInventoryPharmacy(req.user, req.params.id);

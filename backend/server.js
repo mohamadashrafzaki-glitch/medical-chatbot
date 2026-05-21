@@ -15,6 +15,7 @@ const { initMailer } = require('./utils/mailer');
 const { startFollowupWorker } = require('./workers/followup');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
+const { autoAudit } = require('./middleware/audit');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -77,6 +78,9 @@ if (process.env.NODE_ENV !== 'test') {
 
 // ── Rate Limiting ──
 app.use(globalRateLimiter);
+
+// ── Audit Logging (all state-changing routes) ──
+app.use('/api', autoAudit);
 
 // ── Correlation ID ──
 app.use((req, res, next) => {

@@ -26,4 +26,48 @@ const auditLog = (action, resourceType) => {
   };
 };
 
-module.exports = { auditLog };
+const METHOD_TO_ACTION = {
+  POST: 'create',
+  PUT: 'update',
+  PATCH: 'update',
+  DELETE: 'delete',
+};
+
+// Global middleware: logs every state-changing request (POST/PUT/PATCH/DELETE).
+// Derives resource type and ID from the URL path. req.user may be populated
+// later by authenticate middleware — captured at res.on('finish') time.
+const autoAudit = (req, res, next) => {
+  const action = METHOD_TO_ACTION[req.method];
+  if (!action) return next();
+
+  res.on('finish', async () => {
+    try {
+      const urlPath = (req.originalUrl || req.path || '').split('?')[0];
+      const segments = urlPath.replace(/^\/api\//, '').split('/').filter(Boolean);
+      const resourceType = segments[0] || 'unknown';
+      // Extract first UUID-like or numeric segment after the resource name
+      const resourceId = segments.slice(1).find(seg =>
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg) ||
+        /^\d+$/.test(seg)
+      ) || null;
+
+      await query(
+        `INSERT INTO audit_logs (user_id, action, resource_type, resource_id, details, ip_address)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          req.user?.id || null,
+          action,
+          resourceType,
+          resourceId,
+          JSON.stringify({ method: req.method, path: urlPath, status: res.statusCode }),
+          req.ip,
+        ]
+      );
+    } catch (err) {
+      console.error('Audit log error:', err.message);
+    }
+  });
+  next();
+};
+
+module.exports = { auditLog, autoAudit };
