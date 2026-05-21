@@ -5,6 +5,8 @@ Handles secure file upload/download with encryption at rest.
 import os
 import uuid
 import base64
+import hmac
+import hashlib
 from io import BytesIO
 from datetime import datetime
 
@@ -125,6 +127,11 @@ def decrypt_file(encrypted_data: bytes, iv: bytes) -> bytes:
     return unpadder.update(padded) + unpadder.finalize()
 
 
+def compute_hmac(data: bytes) -> str:
+    """Compute HMAC-SHA256 of data using master key. Returns hex digest."""
+    return hmac.new(MASTER_KEY, data, hashlib.sha256).hexdigest()
+
+
 # ── Models ──
 class UploadRequest(BaseModel):
     file_name: str
@@ -163,6 +170,9 @@ async def upload_file(req: UploadRequest):
         # Encrypt
         encrypted_data, iv = encrypt_file(raw_data)
 
+        # Integrity tag over ciphertext
+        hmac_hex = compute_hmac(encrypted_data)
+
         # Generate unique key
         file_ext = os.path.splitext(req.file_name)[1] or ".bin"
         file_key = f"{req.user_id}/{uuid.uuid4().hex}{file_ext}.enc"
@@ -178,6 +188,7 @@ async def upload_file(req: UploadRequest):
                 "iv": base64.b64encode(iv).decode(),
                 "encrypted": "aes-256-cbc",
                 "uploaded-by": req.user_id,
+                "hmac-sha256": hmac_hex,
             },
         )
 
@@ -203,6 +214,15 @@ async def download_file(req: DownloadRequest):
         response = s3_client.get_object(Bucket=BUCKET, Key=req.file_key)
         encrypted_data = response["Body"].read()
 
+        # Verify HMAC-SHA256 integrity before decryption
+        metadata = response.get("Metadata", {})
+        stored_hmac = metadata.get("hmac-sha256", "")
+        if not stored_hmac:
+            raise HTTPException(status_code=422, detail="Integrity metadata missing")
+        computed_hmac = compute_hmac(encrypted_data)
+        if not hmac.compare_digest(stored_hmac, computed_hmac):
+            raise HTTPException(status_code=422, detail="File integrity check failed: HMAC mismatch")
+
         # Get IV
         iv = base64.b64decode(req.iv)
 
@@ -214,6 +234,8 @@ async def download_file(req: DownloadRequest):
             "original_name": response.get("Metadata", {}).get("original-name", "file"),
             "size_bytes": len(decrypted_data),
         }
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
 
