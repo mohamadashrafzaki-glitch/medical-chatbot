@@ -16,7 +16,8 @@
       "<rootDir>/__tests__/setup.js"
     ],
     "testMatch": [
-      "**/__tests__/**/*.test.js"
+      "**/__tests__/**/*.test.js",
+      "**/tests/security/**/*.spec.js"
     ],
     "collectCoverageFrom": [
       "routes/**/*.js",

@@ -1,6 +1,7 @@
 ﻿const router = require('express').Router();
 const crypto = require('crypto');
 const { query } = require('../config/database');
+const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
 const { sendPushToUser } = require('../utils/fcm');
 const { hashPassword } = require('../utils/jwt');
@@ -234,7 +235,7 @@ router.put('/users/:id/profile', async (req, res, next) => {
          chronic_diseases       = COALESCE($10, chronic_diseases)
        WHERE user_id = $11`,
       [firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
-       allergies, chronicDiseases, req.params.id]
+       allergies !== undefined ? encrypt(allergies) : null, chronicDiseases, req.params.id]
     );
     res.json({ message: 'Profile updated' });
   } catch (err) { next(err); }
@@ -396,6 +397,7 @@ router.get('/entity-profile/:userId', async (req, res, next) => {
     );
     if (!userResult.rows.length) return res.status(404).json({ error: 'User not found' });
     const user = userResult.rows[0];
+    user.allergies = decrypt(user.allergies);
 
     let entity = null;
     const entityQueries = {
