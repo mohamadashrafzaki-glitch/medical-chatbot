@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../cache/offline_cache_interceptor.dart';
 
 class ApiClient {
   static const String baseUrl = 'https://medime.dev/api';
@@ -19,6 +20,7 @@ class ApiClient {
       headers: {'Content-Type': 'application/json'},
     ));
 
+    _dio.interceptors.add(OfflineCacheInterceptor());
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) async {
         final token = await _storage.read(key: 'access_token');
