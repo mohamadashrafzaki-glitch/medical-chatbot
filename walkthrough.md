@@ -154,7 +154,7 @@ Three files require manual generation after Firebase project creation:
 
 ## Phase 5: Two-Website Architecture
 
-### Provider Portal — `website-provider/` (port 3001)
+### Provider Portal — `website/` deployed to `website-provider` container (port 3001)
 
 **Public homepage** (`index.html`) with:
 - Hero section with download CTAs
@@ -166,12 +166,12 @@ Three files require manual generation after Firebase project creation:
 
 | Dashboard | Features |
 |-----------|----------|
-| [Doctor](website-provider/dashboard/doctor.html) | Overview, appointments, patients, prescriptions, lab referrals, CRM (premium), profile |
-| [Pharmacy](website-provider/dashboard/pharmacy.html) | Overview, orders pipeline, inventory (premium), sales CRM (premium), profile |
-| [Lab](website-provider/dashboard/lab.html) | Orders (with workflow buttons), results upload + patient release, test catalog (premium), CRM (premium), profile |
-| [Hospital](website-provider/dashboard/hospital.html) | Overview, appointments, departments, patients, **staff management** (assign/toggle doctor/pharmacy/lab), profile |
+| [Doctor](website/dashboard/doctor.html) | Overview, appointments, patients, prescriptions, lab referrals, CRM (premium), profile |
+| [Pharmacy](website/dashboard/pharmacy.html) | Overview, orders pipeline, inventory (premium), sales CRM (premium), profile |
+| [Lab](website/dashboard/lab.html) | Orders (with workflow buttons), results upload + patient release, test catalog (premium), CRM (premium), profile |
+| [Hospital](website/dashboard/hospital.html) | Overview, appointments, departments, patients, **staff management** (assign/toggle doctor/pharmacy/lab), profile |
 
-### Admin Portal — `website-admin/` (port 3002)
+### Admin Portal — `website/` deployed to `website-admin` container (port 3002)
 
 Completely separate site — no register link, "Restricted Access" red banner:
 

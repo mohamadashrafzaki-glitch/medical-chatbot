@@ -1,4 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <path d="M 10,30 A 20,20,0,0,1,50,30 A 20,20,0,0,1,90,30 Q 90,61,50,91 Q 10,61,10,30 Z"
-        fill="none" stroke="#3ECFB3" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

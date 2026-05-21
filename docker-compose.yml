@@ -95,7 +95,7 @@ services:
     ports:
       - "3001:80"
     volumes:
-      - ./website-provider:/usr/share/nginx/html:ro
+      - ./website:/usr/share/nginx/html:ro
       - ./nginx-provider.conf:/etc/nginx/conf.d/default.conf:ro
 
   # Admin Portal — restricted, admin-only
@@ -108,7 +108,7 @@ services:
     ports:
       - "3002:80"
     volumes:
-      - ./website-admin:/usr/share/nginx/html:ro
+      - ./website:/usr/share/nginx/html:ro
       - ./nginx-admin.conf:/etc/nginx/conf.d/default.conf:ro
 
   # Provider Portal — doctor, lab, pharmacy, hospital, staff dashboards (provider.medime.dev)
@@ -121,7 +121,7 @@ services:
     ports:
       - "3003:80"
     volumes:
-      - ./website-provider:/usr/share/nginx/html:ro
+      - ./website:/usr/share/nginx/html:ro
       - ./nginx-provider-dash.conf:/etc/nginx/conf.d/default.conf:ro
 
   # Caddy — production TLS reverse proxy (automatic Let's Encrypt)
