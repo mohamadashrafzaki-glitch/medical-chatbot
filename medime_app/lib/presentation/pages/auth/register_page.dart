@@ -9,6 +9,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/color_extensions.dart';
 import '../../blocs/auth/auth_bloc.dart';
+import '../../blocs/locale/locale_bloc.dart';
 
 // ── Password strength ────────────────────────────────────────────────────────
 
@@ -86,6 +87,9 @@ class _RegisterPageState extends State<RegisterPage> {
   String? _maritalStatus;
   DateTime? _dob;
 
+  // Step 2 — language preference
+  String _preferredLanguage = 'en';
+
   // Step 3 — medical
   String? _bloodType;
   final _chronicC     = TextEditingController();
@@ -145,8 +149,12 @@ class _RegisterPageState extends State<RegisterPage> {
           curr is Authenticated || curr is AuthError || curr is AuthLoading ||
           curr is EmailVerificationRequired,
       listener: (ctx, state) {
-        if (state is Authenticated) context.go('/');
+        if (state is Authenticated) {
+          ctx.read<LocaleBloc>().setLocale(_preferredLanguage);
+          context.go('/');
+        }
         if (state is EmailVerificationRequired) {
+          ctx.read<LocaleBloc>().setLocale(_preferredLanguage);
           context.go('/verify-email', extra: state.email);
         }
         if (state is AuthError) setState(() => _errorMessage = state.message);
@@ -359,6 +367,13 @@ class _RegisterPageState extends State<RegisterPage> {
         ]),
       ),
     ),
+    const SizedBox(height: 12),
+
+    // Preferred language
+    _LanguagePicker(
+      value: _preferredLanguage,
+      onChanged: (lang) => setState(() => _preferredLanguage = lang),
+    ),
     const SizedBox(height: 20),
 
     Row(children: [
@@ -528,5 +543,61 @@ class _ErrorBanner extends StatelessWidget {
       const SizedBox(width: 10),
       Expanded(child: Text(message, style: TextStyle(color: AppColors.error, fontSize: 13.5, height: 1.4))),
     ]),
+  );
+}
+
+class _LanguagePicker extends StatelessWidget {
+  final String value;
+  final ValueChanged<String> onChanged;
+  const _LanguagePicker({required this.value, required this.onChanged});
+
+  static const _langs = [
+    ('en', 'English', '🇬🇧'),
+    ('ar', 'العربية', '🇸🇦'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(children: [
+        Icon(Icons.language, size: 20, color: context.appOnSurfaceMuted),
+        const SizedBox(width: 8),
+        Text('Preferred Language',
+          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.appOnSurface)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: _langs.map((lang) {
+        final (code, label, flag) = lang;
+        final selected = value == code;
+        return Expanded(child: Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: GestureDetector(
+            onTap: () => onChanged(code),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: selected ? AppColors.primary.withOpacity(0.08) : Colors.transparent,
+                border: Border.all(
+                  color: selected ? AppColors.primary : context.appBorder,
+                  width: selected ? 2 : 1,
+                ),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(flag, style: const TextStyle(fontSize: 22)),
+                const SizedBox(height: 4),
+                Text(label,
+                  style: TextStyle(
+                    fontSize: 13, fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: selected ? AppColors.primary : context.appOnSurface,
+                  )),
+              ]),
+            ),
+          ),
+        ));
+      }).toList()),
+    ],
   );
 }
