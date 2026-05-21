@@ -7,6 +7,10 @@ import { test, expect } from '@playwright/test';
 import { ADMIN_URL } from '../playwright.config';
 import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('medime-theme', 'dark'));
+});
+
 test.describe('Admin dashboard', () => {
   test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set');
 

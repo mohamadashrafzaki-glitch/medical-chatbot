@@ -9,6 +9,10 @@ import { test, expect, Page } from '@playwright/test';
 import { PROVIDER_URL } from '../playwright.config';
 import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('medime-theme', 'dark'));
+});
+
 async function loginDashboard(page: Page, role: string, dashPath: string) {
   const { email, password } = getCredentials(role);
   const session = await loginViaApi(email, password);
