@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# Seeds Uptime Kuma with MediMe monitors and email alerting.
+# Idempotent — safe to run on every deploy.
+# 502/504 and other non-2xx responses trigger email to ALERT_EMAIL.
+#
+# Required env vars:
+#   UPTIME_KUMA_ADMIN_PASSWORD
+#   RESEND_API_KEY (or SMTP_PASS)
+#
+# Optional:
+#   UPTIME_KUMA_URL          default: http://localhost:3004
+#   UPTIME_KUMA_ADMIN_USER   default: admin
+#   SMTP_HOST                default: smtp.resend.com
+#   SMTP_PORT                default: 587
+#   SMTP_USER                default: resend
+#   SMTP_FROM                default: alerts@medime.dev
+#   ALERT_EMAIL              default: value of ADMIN_EMAIL
+
+set -euo pipefail
+
+UK_BASE="${UPTIME_KUMA_URL:-http://localhost:3004}"
+UK_USER="${UPTIME_KUMA_ADMIN_USER:-admin}"
+UK_PASS="${UPTIME_KUMA_ADMIN_PASSWORD:?UPTIME_KUMA_ADMIN_PASSWORD must be set}"
+
+ALERT_TO="${ALERT_EMAIL:-${ADMIN_EMAIL:-admin@medime.dev}}"
+SMTP_PASSWORD="${RESEND_API_KEY:-${SMTP_PASS:-}}"
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+wait_ready() {
+  echo "[monitor] Waiting for Uptime Kuma at $UK_BASE..."
+  for i in $(seq 1 30); do
+    if curl -sf --max-time 5 "$UK_BASE" >/dev/null 2>&1; then
+      echo "[monitor] Uptime Kuma ready."
+      return 0
+    fi
+    sleep 3
+  done
+  echo "[monitor] ERROR: Uptime Kuma not reachable after 90s" >&2
+  exit 1
+}
+
+uk_post() {
+  local path="$1"; shift
+  curl -sf -X POST "$UK_BASE/api$path" \
+    -H 'Content-Type: application/json' \
+    "$@"
+}
+
+uk_auth_post() {
+  local path="$1"; shift
+  curl -sf -X POST "$UK_BASE/api$path" \
+    -H 'Content-Type: application/json' \
+    -H "Authorization: Bearer $TOKEN" \
+    "$@"
+}
+
+# ── first-time setup ─────────────────────────────────────────────────────────
+
+wait_ready
+
+echo "[monitor] Creating admin user (no-op if already exists)..."
+uk_post /setup \
+  -d "{\"username\":\"$UK_USER\",\"password\":\"$UK_PASS\"}" \
+  >/dev/null 2>&1 || true
+
+echo "[monitor] Authenticating..."
+LOGIN_RESP=$(uk_post /login \
+  -d "{\"username\":\"$UK_USER\",\"password\":\"$UK_PASS\",\"token\":\"\"}")
+
+TOKEN=$(printf '%s' "$LOGIN_RESP" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin).get('token',''))")
+
+if [ -z "$TOKEN" ]; then
+  echo "[monitor] ERROR: login failed — verify UPTIME_KUMA_ADMIN_PASSWORD" >&2
+  exit 1
+fi
+echo "[monitor] Authenticated."
+
+# ── notification ─────────────────────────────────────────────────────────────
+
+echo "[monitor] Creating SMTP notification (Resend-compatible)..."
+NOTIF_RESP=$(uk_auth_post /notification \
+  -d "{
+    \"name\": \"MediMe Email Alerts\",
+    \"type\": \"smtp\",
+    \"isDefault\": true,
+    \"applyExisting\": true,
+    \"smtpHost\": \"${SMTP_HOST:-smtp.resend.com}\",
+    \"smtpPort\": ${SMTP_PORT:-587},
+    \"smtpSecure\": false,
+    \"smtpUsername\": \"${SMTP_USER:-resend}\",
+    \"smtpPassword\": \"$SMTP_PASSWORD\",
+    \"smtpFrom\": \"${SMTP_FROM:-alerts@medime.dev}\",
+    \"smtpTo\": \"$ALERT_TO\"
+  }" 2>/dev/null || echo '{}')
+
+NOTIF_ID=$(printf '%s' "$NOTIF_RESP" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))" 2>/dev/null || echo "")
+
+if [ -n "$NOTIF_ID" ]; then
+  echo "[monitor] Notification created (id=$NOTIF_ID, to=$ALERT_TO)."
+else
+  echo "[monitor] WARN: Could not create notification — email alerts may not work."
+fi
+
+# ── monitors ─────────────────────────────────────────────────────────────────
+
+create_monitor() {
+  local name="$1" url="$2" interval="${3:-60}"
+  local notif_list="{}"
+  [ -n "$NOTIF_ID" ] && notif_list="{\"$NOTIF_ID\":true}"
+
+  uk_auth_post /monitor -d "{
+    \"type\": \"http\",
+    \"name\": \"$name\",
+    \"url\": \"$url\",
+    \"method\": \"GET\",
+    \"interval\": $interval,
+    \"retryInterval\": 30,
+    \"maxretries\": 2,
+    \"timeout\": 30,
+    \"accepted_statecodes\": [\"200-299\"],
+    \"notificationIDList\": $notif_list
+  }" >/dev/null 2>&1 \
+    && echo "[monitor] Created: $name" \
+    || echo "[monitor] WARN: $name may already exist — skipping."
+}
+
+# Internal health probes — detect service failures before they reach Caddy
+create_monitor "Backend API"     "http://backend:3000/api/health"   60
+create_monitor "File Service"    "http://file-service:8000/health"  120
+
+# Edge probes via public URLs — catches Caddy 502/504 and DNS issues
+create_monitor "medime.dev"          "https://medime.dev"          60
+create_monitor "admin.medime.dev"    "https://admin.medime.dev"    60
+create_monitor "provider.medime.dev" "https://provider.medime.dev" 60
+
+echo "[monitor] Done. All monitors seeded."
