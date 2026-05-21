@@ -18,7 +18,7 @@ class _AppShellState extends State<AppShell> {
     if (location == '/') return 0;
     if (location.startsWith('/schedule')) return 1;
     if (location.startsWith('/medications')) return 2;
-    if (location.startsWith('/family')) return 3;
+    if (location.startsWith('/settings')) return 3;
     return -1;
   }
 
@@ -107,8 +107,8 @@ class _AppShellState extends State<AppShell> {
                 ),
                 _NavItem(icon: Icons.medication_rounded, label: l.t('meds'), isSelected: index == 2,
                     onTap: () => context.go('/medications')),
-                _NavItem(icon: Icons.people_rounded, label: l.t('family'), isSelected: index == 3,
-                    onTap: () => context.go('/family')),
+                _NavItem(icon: Icons.settings_rounded, label: 'Settings', isSelected: index == 3,
+                    onTap: () => context.go('/settings')),
               ],
             ),
           ),

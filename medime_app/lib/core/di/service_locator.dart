@@ -13,6 +13,7 @@ import '../../data/repositories/report_repository.dart';
 import '../../data/repositories/notification_repository.dart';
 import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../presentation/blocs/locale/locale_bloc.dart';
+import '../../presentation/blocs/theme/theme_cubit.dart';
 
 final getIt = GetIt.instance;
 
@@ -42,6 +43,9 @@ Future<void> setupServiceLocator() async {
   final prefs = await SharedPreferences.getInstance();
   final savedLang = prefs.getString('language') ?? 'en';
   getIt.registerLazySingleton(() => LocaleBloc(initialLang: savedLang));
+
+  final savedTheme = ThemeCubit.modeFromString(prefs.getString('theme_mode'));
+  getIt.registerLazySingleton(() => ThemeCubit(initial: savedTheme));
 
   // When token refresh fails, kick the BLoC so it re-checks auth and redirects to login.
   ApiClient.onSessionExpired = () => getIt<AuthBloc>().add(CheckAuthStatus());
