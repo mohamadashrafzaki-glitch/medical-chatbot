@@ -6,7 +6,9 @@
   "directories": {
     "test": "tests"
   },
-  "scripts": {},
+  "scripts": {
+    "test:load": "k6 run tests/load/book-double-booking.js"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Moussa6503Mohamed/MediMe_Final.git"
