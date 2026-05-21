@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { sendPushToUser } = require('../utils/fcm');
+const { emitToUser } = require('../utils/realtime');
 
 router.use(authenticate);
 
@@ -36,8 +37,7 @@ router.post('/order', async (req, res, next) => {
       VALUES ($1, 'alert', 'New Refill Order', $2, 'Pill', 'text-blue-600', 'bg-blue-50')`,
       [pharmacy.rows[0].user_id, `New refill order #${orderNumber} received`]);
 
-    const io = req.app.get('io');
-    if (io) io.to(`user:${pharmacy.rows[0].user_id}`).emit('notification', { type: 'order', orderNumber });
+    emitToUser(req.app, pharmacy.rows[0].user_id, 'notification', { type: 'order', orderNumber });
     sendPushToUser(pharmacy.rows[0].user_id, 'New Refill Order', `Order #${orderNumber} received`).catch(() => {});
 
     res.status(201).json(order.rows[0]);

@@ -4,6 +4,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { v4: uuidv4 } = require('uuid');
 const { sendPushToUser } = require('../utils/fcm');
+const { emitToUser } = require('../utils/realtime');
 
 router.use(authenticate);
 
@@ -73,8 +74,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 
     await client.query('COMMIT');
 
-    const io = req.app.get('io');
-    if (io) io.to(`user:${req.user.id}`).emit('notification', { type: 'appointment', message: 'Appointment confirmed' });
+    emitToUser(req.app, req.user.id, 'notification', { type: 'appointment', message: 'Appointment confirmed' });
     sendPushToUser(req.user.id, 'Appointment Confirmed', `Your appointment on ${appointmentDate} at ${startTime} is confirmed.`).catch(() => {});
 
     res.status(201).json(result.rows[0]);
@@ -236,8 +236,7 @@ router.put('/:id/complete-visit', authorize('doctor'), async (req, res, next) =>
 
     await client.query('COMMIT');
 
-    const io = req.app.get('io');
-    if (io) io.to(`user:${apt.patient_id}`).emit('appointment_completed', { appointmentId: req.params.id, nextAction });
+    emitToUser(req.app, apt.patient_id, 'appointment_completed', { appointmentId: req.params.id, nextAction });
 
     const pushMsg = nextAction === 'followup'
       ? 'Your doctor recommends a follow-up within 7 days.'
@@ -282,8 +281,7 @@ router.put('/referrals/:id/upload', authorize('lab', 'hospital'), async (req, re
       [patient_id, req.params.id, resultsPayloadUrl]
     );
 
-    const io = req.app.get('io');
-    if (io) io.to(`user:${patient_id}`).emit('referral_result_ready', { referralId: req.params.id });
+    emitToUser(req.app, patient_id, 'referral_result_ready', { referralId: req.params.id });
     sendPushToUser(patient_id, 'Test Results Ready', 'Your results are available. Schedule a follow-up to review them.').catch(() => {});
 
     res.json({ message: 'Results uploaded', referralId: req.params.id });
