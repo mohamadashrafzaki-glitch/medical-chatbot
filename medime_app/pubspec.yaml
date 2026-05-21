@@ -48,6 +48,10 @@ dependencies:
   # Utilities
   flutter_local_notifications: ^17.2.4
 
+  # Offline cache
+  sqflite: ^2.3.0
+  path: ^1.9.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
