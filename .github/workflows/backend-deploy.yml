@@ -14,6 +14,7 @@ on:
       - 'nginx-provider-dash.conf'
       - 'Caddyfile'
       - 'monitoring/**'
+      - 'scripts/deploy.sh'
       - '.github/workflows/**'
 
 jobs:
@@ -97,74 +98,19 @@ jobs:
         run: |
           rsync -avz \
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
-            monitoring/ root@167.99.247.130:/opt/medime/monitoring/
+            monitoring/ root@${{ vars.DEPLOY_HOST }}:/opt/medime/monitoring/
+
+      # ── Deploy script ──────────────────────────────────────────────────────
+      - name: Sync deploy script
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            scripts/deploy.sh root@${{ vars.DEPLOY_HOST }}:/opt/medime/scripts/deploy.sh
 
       # ── Backend rebuild + restart ──────────────────────────────────────────
       - name: Rebuild and restart backend
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ vars.DEPLOY_HOST }}
-          username: root
-          key: ${{ secrets.SSH_PRIVATE_KEY }}
-          script: |
-            set -e
-            cd /opt/medime
-
-            echo "=== Running DB migrations (docker cp into container, then psql -f) ==="
-            run_migration() {
-              local src=$1 name=$(basename $1)
-              local cid=$(docker compose ps -q db)
-              [ -z "$cid" ] && echo "SKIP $name: db container not running" && return 0
-              docker cp "$src" "$cid:/tmp/$name" || { echo "WARN: cp failed for $name"; return 0; }
-              docker compose exec -T db psql -U medime_user -d medime_db -f "/tmp/$name" || echo "WARN: psql failed for $name"
-            }
-            run_migration /opt/medime/database/migrations/002_mfa.sql
-            run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
-            run_migration /opt/medime/database/migrations/008_ensure_clinical_tables.sql
-            run_migration /opt/medime/database/migrations/009_admin_permissions.sql
-
-            echo "=== Rebuilding backend ==="
-            docker compose build backend
-
-            # Rolling restart: recreate only the backend container.
-            # Root cause of the original DNS issue: nginx resolves proxy_pass hostnames at
-            # startup time. After a backend rebuild the container gets a new internal IP;
-            # Docker's embedded DNS (127.0.0.11) updates immediately, but nginx still
-            # routes to the stale IP from its last startup — producing 502s.
-            # Old fix: full down/up (~30 s downtime). New fix:
-            #   1. Recreate backend only — nginx + db + file-service stay up.
-            #   2. Nginx configs now use resolver 127.0.0.11 + proxy_pass via variable,
-            #      so Docker DNS is re-queried every 30 s without any nginx restart.
-            #   3. Graceful nginx reload picks up any config file changes (zero-downtime).
-            echo "=== Rolling restart: recreate backend only ==="
-            docker compose up -d --no-deps backend
-
-            echo "=== Graceful nginx reload (picks up config changes, no downtime) ==="
-            docker compose exec -T website-provider      nginx -s reload || true
-            docker compose exec -T website-admin         nginx -s reload || true
-            docker compose exec -T website-provider-dash nginx -s reload || true
-
-            echo "=== Waiting for backend to become healthy (up to 60s) ==="
-            for i in $(seq 1 12); do
-              sleep 5
-              if curl -sf http://localhost:3000/api/health > /dev/null 2>&1; then
-                echo "Backend healthy after $((i*5))s"
-                break
-              fi
-              echo "Waiting... attempt $i/12"
-            done
-
-            echo "=== Health check ==="
-            curl -sf http://localhost:3000/api/health && echo "Backend healthy" || echo "WARNING: health check failed"
-
-            echo "=== Tail logs ==="
-            docker compose logs --tail=20 backend
-
-            echo "=== Seeding Uptime Kuma monitors ==="
-            # Source env, run seed script (idempotent — skips existing monitors)
-            set +e
-            export $(grep -v '^#' /opt/medime/.env | grep -v '^$' | xargs -d '\n') 2>/dev/null
-            UPTIME_KUMA_URL=http://localhost:3004 \
-              bash /opt/medime/monitoring/setup-monitors.sh \
-              || echo "WARN: Monitor seeding failed — configure manually at https://monitor.medime.dev"
-            set -e
+        run: |
+          ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=no \
+            root@${{ vars.DEPLOY_HOST }} \
+            'bash -s' < scripts/deploy.sh
