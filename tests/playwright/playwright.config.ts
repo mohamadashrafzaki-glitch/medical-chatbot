@@ -64,5 +64,13 @@ export default defineConfig({
         baseURL: ADMIN_URL,
       },
     },
+    {
+      name: 'dark-mode',
+      testMatch: /dashboards\/dark-mode\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        colorScheme: 'dark',
+      },
+    },
   ],
 });
