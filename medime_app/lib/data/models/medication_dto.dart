@@ -1,53 +1,22 @@
-// Medication-domain DTOs — plain Dart, no code generation required.
+﻿import 'package:freezed_annotation/freezed_annotation.dart';
 
-class MedicationDto {
-  final String? id;
-  final String? name;
-  final String? dosage;
-  final String? frequency;
-  final bool taken;
-  final int stockDoses;
-  final int totalDoses;
-  final String? startDate;
-  final String? endDate;
-  final String? notes;
+part 'medication_dto.freezed.dart';
+part 'medication_dto.g.dart';
 
-  const MedicationDto({
-    this.id,
-    this.name,
-    this.dosage,
-    this.frequency,
-    this.taken = false,
-    this.stockDoses = 0,
-    this.totalDoses = 0,
-    this.startDate,
-    this.endDate,
-    this.notes,
-  });
+@freezed
+class MedicationDto with _$MedicationDto {
+  const factory MedicationDto({
+    String? id,
+    String? name,
+    String? dosage,
+    String? frequency,
+    @JsonKey(name: 'schedule_times') List<String>? scheduleTimes,
+    @JsonKey(name: 'stock_doses') int? stockDoses,
+    @JsonKey(name: 'total_doses') int? totalDoses,
+    @JsonKey(name: 'is_taken') bool? isTaken,
+    @JsonKey(name: 'last_taken_at') String? lastTakenAt,
+  }) = _MedicationDto;
 
-  factory MedicationDto.fromJson(Map<String, dynamic> json) => MedicationDto(
-        id: json['id']?.toString(),
-        name: json['name'] as String?,
-        dosage: json['dosage'] as String?,
-        frequency: json['frequency'] as String?,
-        taken: json['taken'] == true,
-        stockDoses: (json['stockDoses'] ?? json['stock_doses'] ?? 0) as int,
-        totalDoses: (json['totalDoses'] ?? json['total_doses'] ?? 0) as int,
-        startDate: (json['startDate'] ?? json['start_date']) as String?,
-        endDate: (json['endDate'] ?? json['end_date']) as String?,
-        notes: json['notes'] as String?,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'dosage': dosage,
-        'frequency': frequency,
-        'taken': taken,
-        'stockDoses': stockDoses,
-        'totalDoses': totalDoses,
-        'startDate': startDate,
-        'endDate': endDate,
-        'notes': notes,
-      };
+  factory MedicationDto.fromJson(Map<String, dynamic> json) =>
+      _$MedicationDtoFromJson(json);
 }

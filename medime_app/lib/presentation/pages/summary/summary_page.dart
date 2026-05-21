@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../data/models/chat_summary_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class SummaryPage extends StatefulWidget {
@@ -12,7 +13,7 @@ class SummaryPage extends StatefulWidget {
 
 class _SummaryPageState extends State<SummaryPage> {
   final _chatRepo = getIt<ChatRepository>();
-  List _summaries = [];
+  List<ChatSummaryDto> _summaries = [];
   bool _loading = true;
 
   @override void initState() { super.initState(); _load(); }
@@ -44,11 +45,11 @@ class _SummaryPageState extends State<SummaryPage> {
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
                   boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8)]),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s['title'] ?? 'Summary', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  Text(s.title ?? 'Summary', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
-                  if (s['symptoms'] != null) _SummaryItem(label: 'Symptoms', value: s['symptoms'], color: AppColors.warning),
-                  if (s['recommendations'] != null) _SummaryItem(label: 'Recs', value: s['recommendations'], color: AppColors.success),
-                  if (s['alert_message'] != null) _SummaryItem(label: 'Action', value: s['alert_message'], color: AppColors.error),
+                  if (s.symptoms != null) _SummaryItem(label: 'Symptoms', value: s.symptoms!, color: AppColors.warning),
+                  if (s.recommendations != null) _SummaryItem(label: 'Recs', value: s.recommendations!, color: AppColors.success),
+                  if (s.alertMessage != null) _SummaryItem(label: 'Action', value: s.alertMessage!, color: AppColors.error),
                 ]),
               );
             }),

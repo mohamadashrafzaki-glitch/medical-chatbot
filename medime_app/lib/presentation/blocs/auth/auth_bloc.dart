@@ -1,7 +1,8 @@
-import 'package:flutter_bloc/flutter_bloc.dart';
+﻿import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../core/utils/error_handler.dart';
+import '../../../data/models/user_profile_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 // Events
@@ -51,7 +52,7 @@ abstract class AuthState extends Equatable {
 class AuthInitial extends AuthState {}
 class AuthLoading extends AuthState {}
 class Authenticated extends AuthState {
-  final Map<String, dynamic> user;
+  final UserProfileDto user;
   Authenticated(this.user);
   @override List<Object?> get props => [user];
 }
@@ -102,34 +103,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (token != null) {
       try {
         final user = await _authRepo.getProfile();
-        final normalized = {
-          ...user,
-          'firstName': user['first_name'] ?? user['firstName'],
-          'lastName': user['last_name'] ?? user['lastName'],
-        };
-        final roles = List<String>.from(normalized['roles'] as List? ?? [normalized['role']]);
+        final roles = user.roles ?? (user.role != null ? [user.role!] : <String>[]);
         if (!roles.contains('patient')) {
           await _storage.deleteAll();
           emit(Unauthenticated());
-        } else if (normalized['is_email_verified'] == false) {
+        } else if (user.isEmailVerified == false) {
           await _storage.deleteAll();
-          emit(EmailVerificationRequired(normalized['email'] as String? ?? ''));
+          emit(EmailVerificationRequired(user.email ?? ''));
         } else {
-          emit(Authenticated(normalized));
+          emit(Authenticated(user));
         }
       } catch (e) {
         final msg = friendlyError(e);
-        // 401/403 → session expired, clear and go to login
         if (msg.contains('session') || msg.contains('Incorrect email') ||
             msg.contains('permission')) {
           await _storage.deleteAll();
           emit(Unauthenticated());
         } else {
-          // Network/server error — stay signed in only if tokens still present.
-          // If the Dio interceptor cleared storage (refresh failed), redirect to login.
           final stillHasToken = await _storage.read(key: 'access_token') != null;
           if (stillHasToken) {
-            emit(Authenticated({'firstName': 'User', 'role': 'patient'}));
+            emit(Authenticated(const UserProfileDto(firstName: 'User', role: 'patient')));
           } else {
             emit(Unauthenticated());
           }
@@ -144,22 +137,26 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final result = await _authRepo.login(event.email, event.password);
-      if (result['requiresEmailVerification'] == true) {
-        emit(EmailVerificationRequired(result['email'] as String));
+      if (result.requiresEmailVerification == true) {
+        emit(EmailVerificationRequired(result.email ?? ''));
         return;
       }
-      if (result['requiresMfa'] == true) {
-        emit(MfaRequired(result['mfaToken'] as String, result['mfaPreference'] as String? ?? 'totp'));
+      if (result.requiresMfa == true) {
+        emit(MfaRequired(result.mfaToken ?? '', result.mfaPreference ?? 'totp'));
         return;
       }
-      final user = result['user'] as Map<String, dynamic>;
-      final roles = List<String>.from(user['roles'] as List? ?? [user['role']]);
+      final user = result.user;
+      if (user == null) {
+        emit(AuthError('Login failed. Please try again.'));
+        return;
+      }
+      final roles = user.roles ?? (user.role != null ? [user.role!] : <String>[]);
       if (!roles.contains('patient')) {
         emit(AuthError('This app is for patients only. Healthcare providers should use the MediMe provider portal at medime.dev.'));
         return;
       }
-      await _storage.write(key: 'access_token', value: result['accessToken']);
-      await _storage.write(key: 'refresh_token', value: result['refreshToken']);
+      await _storage.write(key: 'access_token', value: result.accessToken);
+      await _storage.write(key: 'refresh_token', value: result.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
       final msg = friendlyError(e, fallback: 'Login failed. Please check your email and password.');
@@ -175,13 +172,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final result = await _authRepo.register(event.data);
-      if (result['requiresEmailVerification'] == true) {
-        emit(EmailVerificationRequired(result['email'] as String));
+      if (result.requiresEmailVerification == true) {
+        emit(EmailVerificationRequired(result.email ?? ''));
         return;
       }
-      await _storage.write(key: 'access_token', value: result['accessToken']);
-      await _storage.write(key: 'refresh_token', value: result['refreshToken']);
-      emit(Authenticated(result['user']));
+      await _storage.write(key: 'access_token', value: result.accessToken);
+      await _storage.write(key: 'refresh_token', value: result.refreshToken);
+      final user = result.user ?? const UserProfileDto(role: 'patient');
+      emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(friendlyError(e, fallback: 'Registration failed. Please check your details and try again.')));
     }
@@ -197,9 +195,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final result = await _authRepo.verifyEmail(event.email, event.code);
-      final user = result['user'] as Map<String, dynamic>;
-      await _storage.write(key: 'access_token', value: result['accessToken']);
-      await _storage.write(key: 'refresh_token', value: result['refreshToken']);
+      final user = result.user;
+      if (user == null) {
+        emit(AuthError('Verification failed. Please try again.'));
+        return;
+      }
+      await _storage.write(key: 'access_token', value: result.accessToken);
+      await _storage.write(key: 'refresh_token', value: result.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(friendlyError(e, fallback: 'Invalid or expired verification code.')));
@@ -216,9 +218,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final result = await _authRepo.verifyMfa(event.mfaToken, event.totpCode);
-      final user = result['user'] as Map<String, dynamic>;
-      await _storage.write(key: 'access_token', value: result['accessToken']);
-      await _storage.write(key: 'refresh_token', value: result['refreshToken']);
+      final user = result.user;
+      if (user == null) {
+        emit(AuthError('MFA verification failed.'));
+        return;
+      }
+      await _storage.write(key: 'access_token', value: result.accessToken);
+      await _storage.write(key: 'refresh_token', value: result.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(friendlyError(e, fallback: 'Invalid authentication code.')));
@@ -229,7 +235,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final result = await _authRepo.setupMfa();
-      emit(MfaSetupReady(result['qrCodeDataUrl'] as String, result['manualEntryKey'] as String));
+      emit(MfaSetupReady(result.qrCodeDataUrl, result.manualEntryKey));
     } catch (e) {
       emit(AuthError(friendlyError(e, fallback: 'Failed to set up MFA.')));
     }

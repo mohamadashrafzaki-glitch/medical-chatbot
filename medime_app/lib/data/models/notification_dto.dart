@@ -1,43 +1,21 @@
-// Notification-domain DTOs — plain Dart, no code generation required.
+﻿import 'package:freezed_annotation/freezed_annotation.dart';
 
-class NotificationDto {
-  final String? id;
-  final String? title;
-  final String? body;
-  final String? type;
-  final bool isRead;
-  final String? createdAt;
-  final Map<String, dynamic> data;
+part 'notification_dto.freezed.dart';
+part 'notification_dto.g.dart';
 
-  const NotificationDto({
-    this.id,
-    this.title,
-    this.body,
-    this.type,
-    this.isRead = false,
-    this.createdAt,
-    this.data = const {},
-  });
+@freezed
+class NotificationDto with _$NotificationDto {
+  const factory NotificationDto({
+    String? id,
+    String? title,
+    String? message,
+    @JsonKey(name: 'is_read') bool? isRead,
+    String? type,
+    @JsonKey(name: 'bg_class') String? bgClass,
+    @JsonKey(name: 'color_class') String? colorClass,
+    @JsonKey(name: 'icon_name') String? iconName,
+  }) = _NotificationDto;
 
-  factory NotificationDto.fromJson(Map<String, dynamic> json) => NotificationDto(
-        id: json['id']?.toString(),
-        title: json['title'] as String?,
-        body: json['body'] as String?,
-        type: json['type'] as String?,
-        isRead: json['is_read'] == true || json['isRead'] == true,
-        createdAt: (json['createdAt'] ?? json['created_at']) as String?,
-        data: json['data'] is Map<String, dynamic>
-            ? json['data'] as Map<String, dynamic>
-            : const {},
-      );
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'body': body,
-        'type': type,
-        'is_read': isRead,
-        'createdAt': createdAt,
-        'data': data,
-      };
+  factory NotificationDto.fromJson(Map<String, dynamic> json) =>
+      _$NotificationDtoFromJson(json);
 }

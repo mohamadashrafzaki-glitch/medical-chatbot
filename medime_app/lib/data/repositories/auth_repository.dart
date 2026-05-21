@@ -1,18 +1,29 @@
-import '../../core/network/api_client.dart';
-import '../models/models.dart';
+﻿import '../../core/network/api_client.dart';
+import '../models/auth_response_dto.dart';
+import '../models/chat_response_dto.dart';
+import '../models/chat_summary_dto.dart';
+import '../models/doctor_dto.dart';
+import '../models/family_invitation_dto.dart';
+import '../models/family_member_dto.dart';
+import '../models/medication_dto.dart';
+import '../models/mfa_setup_dto.dart';
+import '../models/notification_dto.dart';
+import '../models/report_dto.dart';
+import '../models/schedule_item_dto.dart';
+import '../models/user_profile_dto.dart';
 
 class AuthRepository {
   final ApiClient _api;
   AuthRepository(this._api);
 
-  Future<LoginResponseDto> login(String email, String password) async {
+  Future<AuthResponseDto> login(String email, String password) async {
     final response = await _api.post('/auth/login', data: {'email': email, 'password': password});
-    return LoginResponseDto.fromJson(response.data as Map<String, dynamic>);
+    return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
   }
 
-  Future<RegisterResponseDto> register(Map<String, dynamic> data) async {
+  Future<AuthResponseDto> register(Map<String, dynamic> data) async {
     final response = await _api.post('/auth/register', data: data);
-    return RegisterResponseDto.fromJson(response.data as Map<String, dynamic>);
+    return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
   }
 
   Future<void> logout() async {
@@ -26,18 +37,18 @@ class AuthRepository {
     });
   }
 
-  Future<UserDto> getProfile() async {
+  Future<UserProfileDto> getProfile() async {
     final response = await _api.get('/users/profile');
-    return UserDto.fromJson(response.data as Map<String, dynamic>);
+    return UserProfileDto.fromJson(response.data as Map<String, dynamic>);
   }
 
   Future<void> sendVerification(String email) async {
     await _api.post('/auth/send-verification', data: {'email': email});
   }
 
-  Future<VerifyEmailResponseDto> verifyEmail(String email, String code) async {
+  Future<AuthResponseDto> verifyEmail(String email, String code) async {
     final r = await _api.post('/auth/verify-email', data: {'email': email, 'code': code});
-    return VerifyEmailResponseDto.fromJson(r.data as Map<String, dynamic>);
+    return AuthResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 
   Future<MfaSetupDto> setupMfa() async {
@@ -49,9 +60,9 @@ class AuthRepository {
     await _api.post('/auth/mfa/enable', data: {'totpCode': totpCode});
   }
 
-  Future<MfaVerifyResponseDto> verifyMfa(String mfaToken, String totpCode) async {
+  Future<AuthResponseDto> verifyMfa(String mfaToken, String totpCode) async {
     final r = await _api.post('/auth/mfa/verify', data: {'mfaToken': mfaToken, 'totpCode': totpCode});
-    return MfaVerifyResponseDto.fromJson(r.data as Map<String, dynamic>);
+    return AuthResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 
   Future<void> disableMfa() async {
@@ -63,9 +74,9 @@ class UserRepository {
   final ApiClient _api;
   UserRepository(this._api);
 
-  Future<UserDto> getProfile() async {
+  Future<UserProfileDto> getProfile() async {
     final r = await _api.get('/users/profile');
-    return UserDto.fromJson(r.data as Map<String, dynamic>);
+    return UserProfileDto.fromJson(r.data as Map<String, dynamic>);
   }
 
   Future<void> updateProfile(Map<String, dynamic> data) async {
@@ -101,16 +112,16 @@ class UserRepository {
     });
   }
 
-  Future<List<dynamic>> getAppointments({String? status}) async {
+  Future<List<Map<String, dynamic>>> getAppointments({String? status}) async {
     final r = await _api.get('/appointments', queryParams: {
       if (status != null) 'status': status,
     });
-    return r.data as List<dynamic>;
+    return List<Map<String, dynamic>>.from(r.data as List);
   }
 
   Future<List<ReportDto>> getReports() async {
     final r = await _api.get('/reports');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => ReportDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -126,7 +137,7 @@ class DoctorRepository {
       if (city != null) 'city': city,
       if (country != null) 'country': country,
     });
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => DoctorDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -141,9 +152,9 @@ class DoctorRepository {
     return DoctorDto.fromJson(r.data as Map<String, dynamic>);
   }
 
-  Future<DoctorAvailabilityDto> getAvailability(String id, String date) async {
+  Future<Map<String, dynamic>> getAvailability(String id, String date) async {
     final r = await _api.get('/doctors/$id/availability', queryParams: {'date': date});
-    return DoctorAvailabilityDto.fromJson(r.data as Map<String, dynamic>);
+    return r.data as Map<String, dynamic>;
   }
 }
 
@@ -153,7 +164,7 @@ class MedicationRepository {
 
   Future<List<MedicationDto>> getMedications() async {
     final r = await _api.get('/medications');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => MedicationDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -182,7 +193,7 @@ class ScheduleRepository {
 
   Future<List<ScheduleItemDto>> getSchedule({String? date}) async {
     final r = await _api.get('/schedule', queryParams: {if (date != null) 'date': date});
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => ScheduleItemDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -214,9 +225,11 @@ class ChatRepository {
     return r.data as List<dynamic>;
   }
 
-  Future<List<dynamic>> getSummaries() async {
+  Future<List<ChatSummaryDto>> getSummaries() async {
     final r = await _api.get('/chat/summaries');
-    return r.data as List<dynamic>;
+    return (r.data as List)
+        .map((e) => ChatSummaryDto.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }
 
@@ -226,7 +239,7 @@ class FamilyRepository {
 
   Future<List<FamilyMemberDto>> getMembers() async {
     final r = await _api.get('/family/members');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => FamilyMemberDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -241,7 +254,7 @@ class FamilyRepository {
 
   Future<List<FamilyInvitationDto>> getReceivedInvitations() async {
     final r = await _api.get('/family/invitations/received');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => FamilyInvitationDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -256,7 +269,7 @@ class FamilyRepository {
 
   Future<List<FamilyInvitationDto>> getSentInvitations() async {
     final r = await _api.get('/family/invitations/sent');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => FamilyInvitationDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -272,7 +285,7 @@ class ReportRepository {
 
   Future<List<ReportDto>> getReports() async {
     final r = await _api.get('/reports');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => ReportDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -289,14 +302,14 @@ class NotificationRepository {
 
   Future<List<NotificationDto>> getNotifications() async {
     final r = await _api.get('/notifications');
-    return (r.data as List<dynamic>)
+    return (r.data as List)
         .map((e) => NotificationDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<int> getUnreadCount() async {
     final r = await _api.get('/notifications/unread-count');
-    return r.data['count'] as int;
+    return (r.data as Map<String, dynamic>)['count'] as int;
   }
 
   Future<void> markAsRead(String id) async {

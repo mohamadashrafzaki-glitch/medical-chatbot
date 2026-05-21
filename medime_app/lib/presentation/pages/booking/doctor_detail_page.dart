@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/error_handler.dart';
-import '../../../data/models/models.dart';
+import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import 'booking_result_page.dart';
 
@@ -143,8 +143,8 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
         const SizedBox(height: 24),
         _InfoRow(icon: Icons.school, label: 'Education', value: d.education ?? 'N/A'),
         _InfoRow(icon: Icons.workspace_premium, label: 'Fellowship', value: d.fellowship ?? 'N/A'),
-        _InfoRow(icon: Icons.timer, label: 'Experience', value: '${d.experienceYears} Years'),
-        _InfoRow(icon: Icons.attach_money, label: 'Price', value: '\$${d.consultationPrice}'),
+        _InfoRow(icon: Icons.timer, label: 'Experience', value: '${d.experienceYears ?? 0} Years'),
+        _InfoRow(icon: Icons.attach_money, label: 'Price', value: '\$${d.consultationPrice ?? 0}'),
         const SizedBox(height: 24),
         if (d.bio != null) ...[
           const Text('About', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),

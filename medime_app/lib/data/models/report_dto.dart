@@ -1,45 +1,21 @@
-// Report-domain DTOs — plain Dart, no code generation required.
+﻿import 'package:freezed_annotation/freezed_annotation.dart';
 
-class ReportDto {
-  final String? id;
-  final String? title;
-  final String? type;
-  final String? status;
-  final String? createdAt;
-  final String? fileUrl;
-  final String? doctorName;
-  final String? notes;
+part 'report_dto.freezed.dart';
+part 'report_dto.g.dart';
 
-  const ReportDto({
-    this.id,
-    this.title,
-    this.type,
-    this.status,
-    this.createdAt,
-    this.fileUrl,
-    this.doctorName,
-    this.notes,
-  });
+@freezed
+class ReportDto with _$ReportDto {
+  const factory ReportDto({
+    String? id,
+    String? title,
+    @JsonKey(name: 'doctor_name') String? doctorName,
+    @JsonKey(name: 'report_date') String? reportDate,
+    String? location,
+    String? symptoms,
+    String? diagnosis,
+    List<dynamic>? medications,
+  }) = _ReportDto;
 
-  factory ReportDto.fromJson(Map<String, dynamic> json) => ReportDto(
-        id: json['id']?.toString(),
-        title: json['title'] as String?,
-        type: json['type'] as String?,
-        status: json['status'] as String?,
-        createdAt: (json['createdAt'] ?? json['created_at']) as String?,
-        fileUrl: (json['fileUrl'] ?? json['file_url']) as String?,
-        doctorName: (json['doctorName'] ?? json['doctor_name']) as String?,
-        notes: json['notes'] as String?,
-      );
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'type': type,
-        'status': status,
-        'createdAt': createdAt,
-        'fileUrl': fileUrl,
-        'doctorName': doctorName,
-        'notes': notes,
-      };
+  factory ReportDto.fromJson(Map<String, dynamic> json) =>
+      _$ReportDtoFromJson(json);
 }
