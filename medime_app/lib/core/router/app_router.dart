@@ -106,6 +106,7 @@ class AppRouter {
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
+          GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
           GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(
