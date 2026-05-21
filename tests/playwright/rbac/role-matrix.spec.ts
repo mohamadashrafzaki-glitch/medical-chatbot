@@ -1,13 +1,15 @@
 import { test, expect, request } from '@playwright/test';
-import { ensureTestAccounts, TEST_EMAILS, TEST_PASSWORD, Role } from '../fixtures/seed';
-import { loginViaApi } from '../fixtures/auth';
+import { ensureTestAccounts } from '../fixtures/seed';
+import { loginViaApi, getCredentials } from '../fixtures/auth';
 
-const API = process.env.API_URL || 'http://localhost:3000';
+const API = (process.env.API_URL || 'http://localhost:3000').replace(/\/api\/?$/, '');
 
 test.beforeAll(async () => { await ensureTestAccounts(); });
 
-// (role)  → endpoints that must return 403 for that role
-const FORBIDDEN: Record<Role, Array<{ method: 'GET'|'PUT'|'POST'|'DELETE'; path: string; body?: any }>> = {
+type Role = 'patient' | 'doctor' | 'pharmacy' | 'lab' | 'hospital';
+
+// (role)  → endpoints that must return 401/403 for that role
+const FORBIDDEN: Record<Role, Array<{ method: 'GET' | 'PUT' | 'POST' | 'DELETE'; path: string; body?: unknown }>> = {
   patient: [
     { method: 'GET',  path: '/api/admin/users' },
     { method: 'GET',  path: '/api/lab/orders' },
@@ -40,7 +42,8 @@ const FORBIDDEN: Record<Role, Array<{ method: 'GET'|'PUT'|'POST'|'DELETE'; path:
 
 for (const role of Object.keys(FORBIDDEN) as Role[]) {
   test(`RBAC: ${role} is forbidden from cross-role endpoints`, async () => {
-    const session = await loginViaApi(role);
+    const { email, password } = getCredentials(role);
+    const session = await loginViaApi(email, password);
     const ctx = await request.newContext({
       baseURL: API,
       extraHTTPHeaders: { Authorization: `Bearer ${session.accessToken}` },

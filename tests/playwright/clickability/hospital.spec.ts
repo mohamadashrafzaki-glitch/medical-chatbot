@@ -3,13 +3,13 @@ import { ensureTestAccounts } from '../fixtures/seed';
 import { loginAs } from '../fixtures/auth';
 import { exerciseAllClickables, assertClickReport } from '../fixtures/clickability';
 
-const PROVIDER_URL = process.env.PROVIDER_URL || 'http://localhost:3001';
+const PROVIDER_URL = process.env.PROVIDER_URL || 'https://provider.medime.dev';
 
 test.beforeAll(async () => { await ensureTestAccounts(); });
 
 test('clickability: hospital dashboard', async ({ page }) => {
   await loginAs(page, 'hospital', PROVIDER_URL);
-  await page.goto('/dashboard/hospital.html');
+  await page.goto(`${PROVIDER_URL}/dashboard/hospital.html`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 });
   const report = await exerciseAllClickables(page, {
     skipText: ['Sign Out', 'Logout', 'Delete', 'Deactivate', 'Cancel'],

@@ -1,19 +1,22 @@
 import { test, expect } from '@playwright/test';
-import { ensureTestAccounts, TEST_EMAILS, TEST_PASSWORD, Role } from '../fixtures/seed';
+import { ensureTestAccounts, TEST_EMAILS, TEST_PASSWORD } from '../fixtures/seed';
 
-test.beforeAll(async () => { await ensureTestAccounts(); });
+const PROVIDER_URL = process.env.PROVIDER_URL || 'https://provider.medime.dev';
 
-const expectedDashboard: Record<Role, RegExp> = {
+type ProviderRole = 'doctor' | 'pharmacy' | 'lab' | 'hospital';
+
+const expectedDashboard: Record<ProviderRole, RegExp> = {
   doctor:   /dashboard\/doctor\.html$/,
   pharmacy: /dashboard\/pharmacy\.html$/,
   lab:      /dashboard\/lab\.html$/,
   hospital: /dashboard\/hospital\.html$/,
-  patient:  /.+/, // not used
 };
 
-for (const role of ['doctor', 'pharmacy', 'lab', 'hospital'] as Role[]) {
+test.beforeAll(async () => { await ensureTestAccounts(); });
+
+for (const role of ['doctor', 'pharmacy', 'lab', 'hospital'] as ProviderRole[]) {
   test(`provider login: ${role} lands on own dashboard`, async ({ page }) => {
-    await page.goto('/login.html');
+    await page.goto(`${PROVIDER_URL}/login.html`);
     await page.fill('#email', TEST_EMAILS[role]);
     await page.fill('#password', TEST_PASSWORD);
     await page.click('#login-btn');
@@ -23,17 +26,16 @@ for (const role of ['doctor', 'pharmacy', 'lab', 'hospital'] as Role[]) {
 }
 
 test('provider login: wrong password rejected', async ({ page }) => {
-  await page.goto('/login.html');
+  await page.goto(`${PROVIDER_URL}/login.html`);
   await page.fill('#email', TEST_EMAILS.doctor);
   await page.fill('#password', 'WRONG_PASSWORD');
   await page.click('#login-btn');
-  // Should NOT navigate to a dashboard
   await page.waitForTimeout(2000);
   await expect(page).toHaveURL(/login\.html/);
 });
 
 test('provider login: patient blocked from provider portal', async ({ page }) => {
-  await page.goto('/login.html');
+  await page.goto(`${PROVIDER_URL}/login.html`);
   await page.fill('#email', TEST_EMAILS.patient);
   await page.fill('#password', TEST_PASSWORD);
   await page.click('#login-btn');
@@ -41,15 +43,14 @@ test('provider login: patient blocked from provider portal', async ({ page }) =>
   await expect(page).toHaveURL(/login\.html/);
 });
 
-test('provider login: cross-role URL access redirects', async ({ page }) => {
-  // Log in as doctor, then try to visit lab.html directly.
-  await page.goto('/login.html');
+test('provider login: cross-role URL access redirects to own dashboard', async ({ page }) => {
+  await page.goto(`${PROVIDER_URL}/login.html`);
   await page.fill('#email', TEST_EMAILS.doctor);
   await page.fill('#password', TEST_PASSWORD);
   await page.click('#login-btn');
   await page.waitForURL(/dashboard\/doctor\.html$/, { timeout: 10_000 });
 
-  await page.goto('/dashboard/lab.html');
-  // lab.html has: if (_user.role !== 'lab') location.href = `${role}.html`
+  // lab.html guards: if (_user.role !== 'lab') redirect to own role dashboard
+  await page.goto(`${PROVIDER_URL}/dashboard/lab.html`);
   await page.waitForURL(/dashboard\/doctor\.html$/, { timeout: 5_000 });
 });

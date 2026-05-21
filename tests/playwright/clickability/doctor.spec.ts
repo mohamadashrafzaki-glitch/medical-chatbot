@@ -7,13 +7,15 @@ const PROVIDER_URL = process.env.PROVIDER_URL || 'http://localhost:3001';
 
 test.beforeAll(async () => { await ensureTestAccounts(); });
 
-test('clickability: pharmacy dashboard', async ({ page }) => {
-  await loginAs(page, 'pharmacy', PROVIDER_URL);
-  await page.goto('/dashboard/pharmacy.html');
+test('clickability: doctor dashboard — every control responds', async ({ page }) => {
+  await loginAs(page, 'doctor', PROVIDER_URL);
+  await page.goto(`${PROVIDER_URL}/dashboard/doctor.html`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 });
+
   const report = await exerciseAllClickables(page, {
     skipText: ['Sign Out', 'Logout', 'Delete', 'Deactivate', 'Cancel'],
+    skipPattern: /api\.logout|window\.location.*login/i,
   });
-  console.log(`pharmacy clickability:`, JSON.stringify(report, null, 2));
-  assertClickReport(report, 'pharmacy');
+  console.log(`doctor clickability:`, JSON.stringify(report, null, 2));
+  assertClickReport(report, 'doctor');
 });
