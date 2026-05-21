@@ -659,3 +659,62 @@ input, select, textarea, .sidebar, .topbar, .nav-item {
 [data-theme="dark"] .admin-dash .shadow-md { box-shadow:0 4px 16px rgba(0,0,0,.5)!important; }
 [data-theme="dark"] .admin-dash .divide-slate-100 > * + *,
 [data-theme="dark"] .admin-dash .divide-slate-200 > * + * { border-color:#2d3748!important; }
+
+/* ── A11y: Global focus rings (v2026-05-20) ─────────────────────────────── */
+:focus { outline: none; }
+
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible,
+.btn:focus-visible,
+.tab:focus-visible,
+.theme-toggle:focus-visible,
+.lic-pill:focus-visible,
+.lab-pill:focus-visible,
+.nav-link:focus-visible,
+.sidebar nav a:focus-visible,
+[onclick]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 1px;
+}
+
+/* Skip-link — hidden until focused via keyboard Tab from the start of page  */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -40px;
+  background: var(--primary);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 13px;
+  z-index: 1000;
+  transition: top .15s;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 8px;
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+  color: #fff;
+}
+
+/* Reduced-motion override — respects user OS preference for less animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}
