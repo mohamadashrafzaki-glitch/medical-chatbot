@@ -5,6 +5,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
 import 'family_member_detail_page.dart';
+import '../../widgets/widgets.dart';
 
 class FamilyPage extends StatefulWidget {
   const FamilyPage({super.key});
@@ -51,19 +52,10 @@ class _FamilyPageState extends State<FamilyPage> {
                 children: [
                   // Pending invitations received
                   if (_pendingInvitations.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(children: [
-                        Container(width: 4, height: 16, decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(2))),
-                        const SizedBox(width: 8),
-                        Text('Pending Invitations', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.textPrimary)),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
-                          child: Text('${_pendingInvitations.length}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
-                        ),
-                      ]),
+                    AppSectionHeader(
+                      title: 'Pending Invitations',
+                      color: AppColors.primary,
+                      count: _pendingInvitations.length,
                     ),
                     ..._pendingInvitations.map((inv) => _InvitationCard(
                       invitation: Map<String, dynamic>.from(inv),
@@ -75,13 +67,9 @@ class _FamilyPageState extends State<FamilyPage> {
 
                   // Sent invitations (awaiting response)
                   if (_sentInvitations.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(children: [
-                        Container(width: 4, height: 16, decoration: BoxDecoration(color: AppColors.warning, borderRadius: BorderRadius.circular(2))),
-                        const SizedBox(width: 8),
-                        Text('Sent Invitations', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.textPrimary)),
-                      ]),
+                    AppSectionHeader(
+                      title: 'Sent Invitations',
+                      color: AppColors.warning,
                     ),
                     ..._sentInvitations.map((inv) => _SentInvitationCard(
                       invitation: Map<String, dynamic>.from(inv),
@@ -98,13 +86,9 @@ class _FamilyPageState extends State<FamilyPage> {
                       )),
                     ),
                   if (_members.isNotEmpty) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(children: [
-                        Container(width: 4, height: 16, decoration: BoxDecoration(color: AppColors.success, borderRadius: BorderRadius.circular(2))),
-                        const SizedBox(width: 8),
-                        Text('Family Members', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.textPrimary)),
-                      ]),
+                    AppSectionHeader(
+                      title: 'Family Members',
+                      color: AppColors.success,
                     ),
                   ],
                   ..._members.asMap().entries.map((e) => _MemberCard(
@@ -115,16 +99,14 @@ class _FamilyPageState extends State<FamilyPage> {
                     )),
                   )),
                   if (_members.isEmpty && _pendingInvitations.isEmpty && _sentInvitations.isEmpty)
-                    Center(child: Padding(
-                      padding: const EdgeInsets.only(top: 48),
-                      child: Column(children: [
-                        Icon(Icons.people_outline, size: 56, color: AppColors.textLight),
-                        const SizedBox(height: 12),
-                        Text('No family members yet', style: TextStyle(color: AppColors.textSecondary, fontSize: 15)),
-                        const SizedBox(height: 4),
-                        Text('Tap + to invite someone', style: TextStyle(color: AppColors.textLight, fontSize: 13)),
-                      ]),
-                    )),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 48),
+                      child: AppEmptyState(
+                        icon: Icons.people_outline,
+                        title: 'No family members yet',
+                        subtitle: 'Tap + to invite someone',
+                      ),
+                    ),
                 ],
               ),
             ),

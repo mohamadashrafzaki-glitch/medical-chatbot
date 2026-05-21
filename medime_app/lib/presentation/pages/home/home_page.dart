@@ -10,6 +10,7 @@ import '../../../data/repositories/auth_repository.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
+import '../../widgets/widgets.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -210,7 +211,7 @@ class _HomePageState extends State<HomePage> {
               GridView.count(
                 crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.15,
-                children: List.generate(9, (_) => const _ShimmerBox(width: double.infinity, height: double.infinity, radius: 16)),
+                children: List.generate(9, (_) => const AppShimmerBox(width: double.infinity, height: double.infinity, radius: 16)),
               )
             else
             GridView.count(
@@ -245,43 +246,6 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _ShimmerBox extends StatefulWidget {
-  final double width;
-  final double height;
-  final double radius;
-  const _ShimmerBox({required this.width, required this.height, this.radius = 8});
-  @override
-  State<_ShimmerBox> createState() => _ShimmerBoxState();
-}
-
-class _ShimmerBoxState extends State<_ShimmerBox> with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _anim;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))..repeat(reverse: true);
-    _anim = Tween<double>(begin: 0.35, end: 0.75).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() { _ctrl.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _anim,
-    builder: (_, __) => Container(
-      width: widget.width == double.infinity ? null : widget.width,
-      height: widget.height == double.infinity ? null : widget.height,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(widget.radius),
-        color: AppColors.navyBorder.withValues(alpha: _anim.value),
-      ),
-    ),
-  );
-}
-
 class _AppointmentSkeleton extends StatelessWidget {
   const _AppointmentSkeleton();
   @override
@@ -289,16 +253,16 @@ class _AppointmentSkeleton extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Row(children: [
-        const _ShimmerBox(width: 20, height: 20, radius: 4),
+        const AppShimmerBox(width: 20, height: 20, radius: 4),
         const SizedBox(width: 8),
-        const _ShimmerBox(width: 130, height: 16),
+        const AppShimmerBox(width: 130, height: 16),
       ]),
       const SizedBox(height: 14),
-      const _ShimmerBox(width: double.infinity, height: 16),
+      const AppShimmerBox(width: double.infinity, height: 16),
       const SizedBox(height: 6),
-      const _ShimmerBox(width: 110, height: 12),
+      const AppShimmerBox(width: 110, height: 12),
       const SizedBox(height: 14),
-      const _ShimmerBox(width: double.infinity, height: 36, radius: 8),
+      const AppShimmerBox(width: double.infinity, height: 36, radius: 8),
     ],
   );
 }

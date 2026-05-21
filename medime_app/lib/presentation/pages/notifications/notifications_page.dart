@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../widgets/widgets.dart';
 
 class NotificationsPage extends StatefulWidget {
   const NotificationsPage({super.key});
@@ -72,9 +73,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
       ]),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : _notifications.isEmpty
-          ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.notifications_off, size: 64, color: AppColors.textLight),
-              SizedBox(height: 12), Text('You are all caught up!', style: TextStyle(color: AppColors.textSecondary))]))
+          ? const AppEmptyState(
+              icon: Icons.notifications_off,
+              title: 'You are all caught up!',
+              iconSize: 64,
+            )
           : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _notifications.length,
             itemBuilder: (_, i) {
               final n = _notifications[i];
