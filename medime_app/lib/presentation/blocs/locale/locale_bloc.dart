@@ -22,12 +22,6 @@ class LocaleBloc extends Cubit<LocaleState> {
   }
 
   Future<void> setLocale(String languageCode) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('language', languageCode);
-    emit(LocaleState(Locale(languageCode)));
-  }
-
-  Future<void> setLocale(String languageCode) async {
     if (state.locale.languageCode == languageCode) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('language', languageCode);
