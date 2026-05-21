@@ -72,5 +72,12 @@ export default defineConfig({
         colorScheme: 'dark',
       },
     },
+    {
+      name: 'a11y',
+      testMatch: /a11y\/.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
   ],
 });
