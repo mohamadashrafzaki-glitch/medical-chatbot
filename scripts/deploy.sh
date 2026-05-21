@@ -12,7 +12,7 @@ run_migration() {
   cid=$(docker compose ps -q db)
   [ -z "$cid" ] && echo "SKIP $name: db container not running" && return 0
   docker cp "$src" "$cid:/tmp/$name" || { echo "WARN: cp failed for $name"; return 0; }
-  docker compose exec -T db psql -U medime_user -d medime_db -f "/tmp/$name" || echo "WARN: psql failed for $name"
+  docker compose exec -T -e "PGOPTIONS=-c app.env=production" db psql -U medime_user -d medime_db -f "/tmp/$name" || echo "WARN: psql failed for $name"
 }
 run_migration /opt/medime/database/migrations/002_mfa.sql
 run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
