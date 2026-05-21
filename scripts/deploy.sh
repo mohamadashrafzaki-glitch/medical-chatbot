@@ -60,11 +60,18 @@ run_migration() {
 
 echo "=== Running DB migrations ==="
 run_migration /opt/medime/database/migrations/002_mfa.sql
+run_migration /opt/medime/database/migrations/003_admin_setup.sql
+run_migration /opt/medime/database/migrations/004_test_accounts.sql
+run_migration /opt/medime/database/migrations/005_roles.sql
+run_migration /opt/medime/database/migrations/006_pending_email.sql
 run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
 run_migration /opt/medime/database/migrations/008_ensure_clinical_tables.sql
 run_migration /opt/medime/database/migrations/009_admin_permissions.sql
 run_migration /opt/medime/database/migrations/010_schema_migrations_table.sql
 run_migration /opt/medime/database/migrations/011_hot_path_indexes.sql
+run_migration /opt/medime/database/migrations/012_backfill_entity_staff.sql
+run_migration /opt/medime/database/migrations/013_backfill_password_reset_tokens.sql
+run_migration /opt/medime/database/migrations/014_backfill_performance_indexes.sql
 
 echo "=== Rebuilding backend ==="
 docker compose build backend
