@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/di/service_locator.dart';
 import '../../widgets/widgets.dart';
@@ -35,7 +36,7 @@ class _MedicalHistoryPageState extends State<MedicalHistoryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.appCanvas,
       body: RefreshIndicator(
         onRefresh: _load,
         child: CustomScrollView(
@@ -43,12 +44,12 @@ class _MedicalHistoryPageState extends State<MedicalHistoryPage> {
           slivers: [
             SliverAppBar(
               pinned: true,
-              backgroundColor: AppColors.navy,
-              foregroundColor: Colors.white,
+              backgroundColor: context.appSurface,
+              foregroundColor: context.appOnSurface,
               title: const Text('Medical History', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
               bottom: PreferredSize(
                 preferredSize: const Size.fromHeight(1),
-                child: Container(height: 1, color: AppColors.navyBorder),
+                child: Container(height: 1, color: context.appBorderDim),
               ),
             ),
             if (_loading)
@@ -138,9 +139,9 @@ class _TimelineEvent extends StatelessWidget {
         Expanded(child: Container(
           margin: const EdgeInsets.only(bottom: 16),
           decoration: BoxDecoration(
-            color: AppColors.navy,
+            color: context.appSurface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.navyBorder),
+            border: Border.all(color: context.appBorderDim),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
           ),
           child: Material(
@@ -163,7 +164,7 @@ class _TimelineEvent extends StatelessWidget {
                     AppStatusBadge(label: _label, color: color),
                     const Spacer(),
                     Text(event['event_date'] ?? '',
-                        style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+                        style: TextStyle(fontSize: 11, color: context.appOnSurfaceMuted)),
                   ]),
                   if (event['doctor_name'] != null) ...[
                     const SizedBox(height: 8),
@@ -173,13 +174,13 @@ class _TimelineEvent extends StatelessWidget {
                   if (event['diagnosis'] != null) ...[
                     const SizedBox(height: 4),
                     Text(event['diagnosis'].toString(),
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted),
                         maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                   if (event['notes'] != null) ...[
                     const SizedBox(height: 4),
                     Text(event['notes'].toString(),
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary.withValues(alpha: 0.7)),
+                        style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted.withValues(alpha: 0.7)),
                         maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                   if (event['document_url'] != null) ...[

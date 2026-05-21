@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../widgets/widgets.dart';
@@ -63,8 +64,8 @@ class _BookingPageState extends State<BookingPage> {
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text('Dr. ${d['first_name']} ${d['last_name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                      Text(d['specialization'] ?? '', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                      Text(d['facility_name'] ?? '', style: TextStyle(fontSize: 12, color: AppColors.textLight)),
+                      Text(d['specialization'] ?? '', style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted)),
+                      Text(d['facility_name'] ?? '', style: TextStyle(fontSize: 12, color: context.appOnSurfaceDim)),
                     ])),
                     Column(children: [
                       Text('\$${d['consultation_price']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary)),

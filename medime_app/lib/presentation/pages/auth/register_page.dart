@@ -7,6 +7,7 @@ import '../../../core/data/countries_cities.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../blocs/auth/auth_bloc.dart';
 
 // ── Password strength ────────────────────────────────────────────────────────
@@ -164,7 +165,7 @@ class _RegisterPageState extends State<RegisterPage> {
               child: Column(children: [
                 Text('MediMe', style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.primary)),
                 const SizedBox(height: 4),
-                Text('Create Your Account', style: TextStyle(fontSize: 15, color: AppColors.textSecondary)),
+                Text('Create Your Account', style: TextStyle(fontSize: 15, color: context.appOnSurfaceMuted)),
                 const SizedBox(height: 12),
                 _StepIndicator(step: _step),
                 const SizedBox(height: 20),
@@ -256,7 +257,7 @@ class _RegisterPageState extends State<RegisterPage> {
       const SizedBox(height: 4),
       Text(
         '8+ chars · Uppercase · Number · Special character',
-        style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
+        style: TextStyle(fontSize: 11, color: context.appOnSurfaceMuted),
       ),
     ],
 
@@ -326,7 +327,7 @@ class _RegisterPageState extends State<RegisterPage> {
               .map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
       onChanged: _selectedCountry == null ? null : (v) => setState(() => _selectedCity = v),
       hint: Text(_selectedCountry == null ? 'Select country first' : 'Select city',
-        style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+        style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 14)),
     ),
     const SizedBox(height: 12),
 
@@ -347,14 +348,14 @@ class _RegisterPageState extends State<RegisterPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         decoration: BoxDecoration(
-          border: Border.all(color: AppColors.divider), borderRadius: BorderRadius.circular(12)),
+          border: Border.all(color: context.appBorder), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          Icon(Icons.cake_outlined, size: 20, color: AppColors.textSecondary),
+          Icon(Icons.cake_outlined, size: 20, color: context.appOnSurfaceMuted),
           const SizedBox(width: 12),
           Text(_dob == null ? 'Date of Birth' : '${_dob!.day}/${_dob!.month}/${_dob!.year}',
-            style: TextStyle(color: _dob == null ? AppColors.textSecondary : AppColors.textPrimary, fontSize: 15)),
+            style: TextStyle(color: _dob == null ? context.appOnSurfaceMuted : context.appOnSurface, fontSize: 15)),
           const Spacer(),
-          Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+          Icon(Icons.arrow_drop_down, color: context.appOnSurfaceMuted),
         ]),
       ),
     ),
@@ -400,14 +401,14 @@ class _RegisterPageState extends State<RegisterPage> {
       decoration: BoxDecoration(
         color: _organDonor ? AppColors.primary.withOpacity(0.06) : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _organDonor ? AppColors.primary.withOpacity(0.3) : AppColors.divider),
+        border: Border.all(color: _organDonor ? AppColors.primary.withOpacity(0.3) : context.appBorder),
       ),
       child: Row(children: [
-        Icon(Icons.favorite, color: _organDonor ? AppColors.primary : AppColors.textSecondary, size: 22),
+        Icon(Icons.favorite, color: _organDonor ? AppColors.primary : context.appOnSurfaceMuted, size: 22),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('Organ Donor', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-          Text('I consent to organ donation', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text('I consent to organ donation', style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted)),
         ])),
         Switch(value: _organDonor, onChanged: (v) => setState(() => _organDonor = v),
           activeColor: AppColors.primary),
@@ -469,7 +470,7 @@ class _StepIndicator extends StatelessWidget {
       width: i + 1 == step ? 32 : 20, height: 6,
       margin: const EdgeInsets.symmetric(horizontal: 3),
       decoration: BoxDecoration(
-        color: i + 1 <= step ? AppColors.primary : AppColors.divider,
+        color: i + 1 <= step ? AppColors.primary : context.appBorder,
         borderRadius: BorderRadius.circular(3)),
     )),
   );

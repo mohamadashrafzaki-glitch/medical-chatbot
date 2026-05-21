@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -51,7 +52,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
-      _p = await _repo.getProfile();
+      _p = (await _repo.getProfile()).toJson();
       _populateControllers();
     } catch (_) {}
     setState(() => _loading = false);
@@ -131,7 +132,7 @@ class _ProfilePageState extends State<ProfilePage> {
           title: const Text('Verify New Email'),
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('A 6-digit code was sent to $newEmail',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 13)),
             const SizedBox(height: 16),
             TextField(
               controller: otpC,
@@ -404,7 +405,7 @@ class _InfoRow extends StatelessWidget {
   @override Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 145, child: Text(label, style: TextStyle(color: AppColors.textSecondary, fontSize: 14))),
+      SizedBox(width: 145, child: Text(label, style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 14))),
       Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14))),
     ]),
   );
@@ -416,12 +417,12 @@ class _OrganDonorRow extends StatelessWidget {
   @override Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 4),
     child: Row(children: [
-      SizedBox(width: 145, child: Text('Organ Donor', style: TextStyle(color: AppColors.textSecondary, fontSize: 14))),
-      Icon(Icons.favorite, size: 16, color: value ? Colors.red : AppColors.textLight),
+      SizedBox(width: 145, child: Text('Organ Donor', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 14))),
+      Icon(Icons.favorite, size: 16, color: value ? Colors.red : context.appOnSurfaceDim),
       const SizedBox(width: 6),
       Text(value ? 'Yes — registered donor' : 'Not registered',
         style: TextStyle(fontWeight: FontWeight.w500, fontSize: 14,
-          color: value ? Colors.red.shade700 : AppColors.textSecondary)),
+          color: value ? Colors.red.shade700 : context.appOnSurfaceMuted)),
     ]),
   );
 }
@@ -477,14 +478,14 @@ class _DateRow extends StatelessWidget {
       },
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: BoxDecoration(border: Border.all(color: AppColors.divider), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(border: Border.all(color: context.appBorder), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          Icon(icon, size: 20, color: AppColors.textSecondary),
+          Icon(icon, size: 20, color: context.appOnSurfaceMuted),
           const SizedBox(width: 12),
           Text(value == null ? label : '${value!.day}/${value!.month}/${value!.year}',
-            style: TextStyle(fontSize: 15, color: value == null ? AppColors.textSecondary : AppColors.textPrimary)),
+            style: TextStyle(fontSize: 15, color: value == null ? context.appOnSurfaceMuted : context.appOnSurface)),
           const Spacer(),
-          Icon(Icons.arrow_drop_down, color: AppColors.textSecondary),
+          Icon(Icons.arrow_drop_down, color: context.appOnSurfaceMuted),
         ]),
       ),
     ),
@@ -503,10 +504,10 @@ class _ToggleRow extends StatelessWidget {
     decoration: BoxDecoration(
       color: value ? Colors.red.shade50 : Colors.grey.shade50,
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: value ? Colors.red.shade200 : AppColors.divider),
+      border: Border.all(color: value ? Colors.red.shade200 : context.appBorder),
     ),
     child: Row(children: [
-      Icon(icon, size: 20, color: value ? Colors.red : AppColors.textSecondary),
+      Icon(icon, size: 20, color: value ? Colors.red : context.appOnSurfaceMuted),
       const SizedBox(width: 10),
       Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 15))),
       Switch(value: value, onChanged: onChanged, activeThumbColor: Colors.red),

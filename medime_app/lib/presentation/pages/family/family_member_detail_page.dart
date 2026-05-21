@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -194,7 +195,7 @@ class _FamilyMemberDetailPageState extends State<FamilyMemberDetailPage> {
                     Text(
                       'Full medical data is only visible when this family member joins MediMe and links their account.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13, height: 1.5),
+                      style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 13, height: 1.5),
                     ),
                   ]),
                 ),
@@ -236,7 +237,7 @@ class _SectionTitle extends StatelessWidget {
     child: Row(children: [
       Icon(icon, size: 18, color: AppColors.primary),
       const SizedBox(width: 8),
-      Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+      Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.appOnSurface)),
     ]),
   );
 }
@@ -251,10 +252,10 @@ class _InfoTile extends StatelessWidget {
     Icon(icon, size: 20, color: iconColor ?? AppColors.primary),
     const SizedBox(width: 10),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary, letterSpacing: 0.5)),
+      Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: context.appOnSurfaceMuted, letterSpacing: 0.5)),
       const SizedBox(height: 2),
       Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-      if (sub != null) Text(sub!, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      if (sub != null) Text(sub!, style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted)),
     ])),
   ]);
 }
@@ -265,9 +266,9 @@ class _LabelRow extends StatelessWidget {
   @override Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+      Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: context.appOnSurfaceMuted)),
       const SizedBox(height: 2),
-      Text(value, style: TextStyle(fontSize: 14, color: AppColors.textPrimary, height: 1.4)),
+      Text(value, style: TextStyle(fontSize: 14, color: context.appOnSurface, height: 1.4)),
     ]),
   );
 }
@@ -299,7 +300,7 @@ class _ListTile2 extends StatelessWidget {
     const SizedBox(width: 12),
     Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-      Text(subtitle, style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+      Text(subtitle, style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 13)),
     ]),
   ]);
 }
@@ -337,7 +338,7 @@ class _AppointmentCard extends StatelessWidget {
     final date    = appt['appointment_date'] ?? '';
     final time    = appt['start_time'] ?? '';
     final status  = appt['status'] ?? '';
-    final statusColor = status == 'confirmed' ? const Color(0xFF16A34A) : AppColors.textSecondary;
+    final statusColor = status == 'confirmed' ? const Color(0xFF16A34A) : context.appOnSurfaceMuted;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
@@ -354,8 +355,8 @@ class _AppointmentCard extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_fmtTime(time), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           Text('Dr. $drFirst $drLast', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-          if (spec.isNotEmpty) Text(spec, style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-          Text(_fmtDate(date), style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+          if (spec.isNotEmpty) Text(spec, style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 12)),
+          Text(_fmtDate(date), style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 11)),
         ])),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -397,7 +398,7 @@ class _MedCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            Text('$dosage · $freq', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            Text('$dosage · $freq', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 12)),
           ])),
           if (lowStock)
             Container(
@@ -415,7 +416,7 @@ class _MedCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
           ),
           const SizedBox(height: 4),
-          Text('$taken / $total doses', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+          Text('$taken / $total doses', style: TextStyle(fontSize: 11, color: context.appOnSurfaceMuted)),
         ],
       ]),
     );
@@ -440,9 +441,9 @@ class _ReportTile extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(title, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
           if (date.isNotEmpty) Text(date.toString().split('T')[0],
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted)),
         ])),
-        Icon(Icons.download_outlined, size: 20, color: AppColors.textLight),
+        Icon(Icons.download_outlined, size: 20, color: context.appOnSurfaceDim),
       ]),
     );
   }

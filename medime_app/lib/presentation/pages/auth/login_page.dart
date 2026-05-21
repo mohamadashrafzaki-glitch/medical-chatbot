@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../blocs/auth/auth_bloc.dart';
 
@@ -61,7 +62,7 @@ class _LoginPageState extends State<LoginPage> {
                     )),
                     const SizedBox(height: 4),
                     Text(l.t('tagline'), style: TextStyle(
-                      fontSize: 16, color: AppColors.textSecondary,
+                      fontSize: 16, color: context.appOnSurfaceMuted,
                     )),
                     const SizedBox(height: 40),
 
@@ -77,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Center(child: Text('Welcome Back', style: TextStyle(
-                            fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+                            fontSize: 24, fontWeight: FontWeight.w700, color: context.appOnSurface,
                           ))),
                           const SizedBox(height: 28),
 
@@ -179,7 +180,7 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Flexible(child: Text(l.t('dontHaveAccount'), style: TextStyle(color: AppColors.textSecondary))),
+                        Flexible(child: Text(l.t('dontHaveAccount'), style: TextStyle(color: context.appOnSurfaceMuted))),
                         TextButton(
                           onPressed: () => context.go('/register'),
                           child: Text(l.t('createAccount'), style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),

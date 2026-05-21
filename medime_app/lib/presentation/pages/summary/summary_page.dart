@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -28,12 +29,12 @@ class _SummaryPageState extends State<SummaryPage> {
       body: _loading ? const Center(child: CircularProgressIndicator())
         : _summaries.isEmpty
           ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.summarize, size: 64, color: AppColors.textLight),
+              Icon(Icons.summarize, size: 64, color: context.appOnSurfaceDim),
               const SizedBox(height: 16),
               Text(l.t('noSummaries'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Text(l.t('chatFirstThenSummary'),
-                style: TextStyle(color: AppColors.textSecondary), textAlign: TextAlign.center),
+                style: TextStyle(color: context.appOnSurfaceMuted), textAlign: TextAlign.center),
             ])))
           : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _summaries.length,
             itemBuilder: (_, i) {
@@ -63,6 +64,6 @@ class _SummaryItem extends StatelessWidget {
       Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), margin: const EdgeInsetsDirectional.only(end: 8, top: 2),
         decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
         child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color))),
-      Expanded(child: Text(value, style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4))),
+      Expanded(child: Text(value, style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted, height: 1.4))),
     ]));
 }

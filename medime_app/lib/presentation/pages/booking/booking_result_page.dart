@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 
 enum BookingResultType { success, slotConflict, error }
 
@@ -25,9 +26,9 @@ class BookingResultPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.appCanvas,
       appBar: AppBar(
-        backgroundColor: AppColors.navy,
+        backgroundColor: context.appSurface,
         foregroundColor: Colors.white,
         automaticallyImplyLeading: false,
         title: Text(
@@ -91,22 +92,22 @@ class _SuccessView extends StatelessWidget {
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
+                color: context.appOnSurface,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               'You\'ll receive a reminder before your visit.',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: AppColors.navy,
+                color: context.appSurfaceRaised,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.navyBorder),
+                border: Border.all(color: context.appBorderDim),
               ),
               child: Column(
                 children: [
@@ -133,7 +134,7 @@ class _SuccessView extends StatelessWidget {
             const SizedBox(height: 12),
             TextButton(
               onPressed: () => context.go('/'),
-              child: Text('Back to Home', style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
+              child: Text('Back to Home', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 14)),
             ),
           ],
         ),
@@ -197,13 +198,13 @@ class _ConflictViewState extends State<_ConflictView> with SingleTickerProviderS
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.appOnSurface,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   'Someone just booked that time slot. Please select a different time.',
-                  style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+                  style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.5),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 36),
@@ -252,12 +253,12 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               'Booking Failed',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.appOnSurface),
             ),
             const SizedBox(height: 12),
             Text(
               message,
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+              style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.5),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 36),
@@ -296,12 +297,12 @@ class _DetailRow extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(label, style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+              Text(label, style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted)),
+              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.appOnSurface)),
             ],
           ),
         ),
-        if (!isLast) Divider(height: 1, color: AppColors.navyBorder),
+        if (!isLast) Divider(height: 1, color: context.appBorderDim),
       ],
     );
   }

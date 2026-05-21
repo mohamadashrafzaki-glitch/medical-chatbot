@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../core/utils/error_handler.dart';
@@ -57,7 +58,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 )),
                 const SizedBox(height: 4),
                 Text('Reset your password', style: TextStyle(
-                  fontSize: 16, color: AppColors.textSecondary,
+                  fontSize: 16, color: context.appOnSurfaceMuted,
                 )),
                 const SizedBox(height: 40),
 
@@ -111,13 +112,13 @@ class _FormView extends StatelessWidget {
       )),
       const SizedBox(height: 20),
       Center(child: Text('Forgot Password?', style: TextStyle(
-        fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+        fontSize: 22, fontWeight: FontWeight.w700, color: context.appOnSurface,
       ))),
       const SizedBox(height: 8),
       Center(child: Text(
         'Enter your email address and we\'ll send you a link to reset your password.',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.5),
+        style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.5),
       )),
       const SizedBox(height: 28),
 
@@ -184,7 +185,7 @@ class _SuccessView extends StatelessWidget {
       Text(
         'We sent a password reset link to\n$email',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, color: AppColors.textSecondary, height: 1.6),
+        style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.6),
       ),
       const SizedBox(height: 16),
       Container(
@@ -199,7 +200,7 @@ class _SuccessView extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Text(
             'The link expires in 1 hour. If you don\'t see the email, check your spam folder.',
-            style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.5),
+            style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted, height: 1.5),
           )),
         ]),
       ),

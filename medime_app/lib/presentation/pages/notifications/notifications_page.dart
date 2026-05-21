@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../widgets/widgets.dart';
@@ -109,7 +110,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       color: isRead ? Colors.white : _colorFor(n['bg_class']).withOpacity(0.06),
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
-                        color: isRead ? AppColors.divider.withOpacity(0.5) : _colorFor(n['color_class']).withOpacity(0.3),
+                        color: isRead ? context.appBorder.withOpacity(0.5) : _colorFor(n['color_class']).withOpacity(0.3),
                         width: isRead ? 1.0 : 1.5,
                       ),
                     ),
@@ -121,7 +122,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text(n['title'] ?? '', style: TextStyle(fontWeight: isRead ? FontWeight.w400 : FontWeight.w700, fontSize: 13)),
                         const SizedBox(height: 2),
-                        Text(n['message'] ?? '', style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4)),
+                        Text(n['message'] ?? '', style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted, height: 1.4)),
                       ])),
                       if (!isRead)
                         Container(width: 8, height: 8, margin: const EdgeInsets.only(top: 4),

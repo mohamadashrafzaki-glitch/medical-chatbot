@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -50,13 +51,13 @@ class _SchedulePageState extends State<SchedulePage> {
                 decoration: BoxDecoration(
                   color: isSelected ? AppColors.primary : Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: isSelected ? null : Border.all(color: AppColors.divider),
+                  border: isSelected ? null : Border.all(color: context.appBorder),
                 ),
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text('$day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : AppColors.textPrimary)),
+                    color: isSelected ? Colors.white : context.appOnSurface)),
                   Text(_weekday(day), style: TextStyle(fontSize: 10,
-                    color: isSelected ? Colors.white.withOpacity(0.8) : AppColors.textSecondary)),
+                    color: isSelected ? Colors.white.withOpacity(0.8) : context.appOnSurfaceMuted)),
                 ]),
               ),
             );
@@ -139,7 +140,7 @@ class _ScheduleCard extends StatelessWidget {
         title: Text(item['title'] ?? '', style: TextStyle(fontWeight: FontWeight.w600,
           decoration: isCompleted ? TextDecoration.lineThrough : null)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(formatTime(item['item_time']), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(formatTime(item['item_time']), style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted)),
           if (item['detail'] != null) Text(item['detail'], style: const TextStyle(fontSize: 11)),
         ]),
         trailing: onToggle == null
@@ -155,7 +156,7 @@ class _ScheduleCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: isCompleted ? AppColors.success : Colors.white,
                     shape: BoxShape.circle,
-                    border: Border.all(color: isCompleted ? AppColors.success : AppColors.divider, width: 2),
+                    border: Border.all(color: isCompleted ? AppColors.success : context.appBorder, width: 2),
                   ),
                   child: isCompleted ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
                 ),

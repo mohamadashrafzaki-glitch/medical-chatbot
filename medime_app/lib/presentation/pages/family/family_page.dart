@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
+import '../../../data/models/user_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import 'family_member_detail_page.dart';
 import '../../widgets/widgets.dart';
@@ -18,7 +20,7 @@ class _FamilyPageState extends State<FamilyPage> {
   List _members = [];
   List _pendingInvitations = [];
   List _sentInvitations = [];
-  Map<String, dynamic>? _self;
+  UserDto? _self;
   bool _loading = true;
 
   @override
@@ -80,9 +82,9 @@ class _FamilyPageState extends State<FamilyPage> {
 
                   if (_self != null)
                     _SelfCard(
-                      profile: _self!,
+                      profile: _self!.toJson(),
                       onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => FamilyMemberDetailPage(isSelf: true, data: _self!),
+                        builder: (_) => FamilyMemberDetailPage(isSelf: true, data: _self!.toJson()),
                       )),
                     ),
                   if (_members.isNotEmpty) ...[
@@ -303,7 +305,7 @@ class _SelfCard extends StatelessWidget {
               ),
             ]),
             const SizedBox(height: 3),
-            Text('Tap to view full profile', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Text('Tap to view full profile', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 13)),
             if (age != null || blood.isNotEmpty) ...[
               const SizedBox(height: 4),
               Row(children: [
@@ -314,7 +316,7 @@ class _SelfCard extends StatelessWidget {
               ]),
             ],
           ])),
-          Icon(Icons.chevron_right, color: AppColors.textLight),
+          Icon(Icons.chevron_right, color: context.appOnSurfaceDim),
         ]),
       ),
     );
@@ -368,13 +370,13 @@ class _MemberCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-            Text(member['relationship'] ?? '', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Text(member['relationship'] ?? '', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 13)),
             if (member['blood_type'] != null) ...[
               const SizedBox(height: 3),
               _Chip(member['blood_type'], Icons.bloodtype_outlined),
             ],
           ])),
-          Icon(Icons.chevron_right, color: AppColors.textLight),
+          Icon(Icons.chevron_right, color: context.appOnSurfaceDim),
         ]),
       ),
     );
@@ -412,7 +414,7 @@ class _InvitationCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-            Text('Invited you as $relationship', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Text('Invited you as $relationship', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 13)),
           ])),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -473,7 +475,7 @@ class _SentInvitationCard extends StatelessWidget {
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(email, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
           Text('Invited as $relationship · Awaiting response',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 12)),
         ])),
         TextButton(
           onPressed: onCancel,

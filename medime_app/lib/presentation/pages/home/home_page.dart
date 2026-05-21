@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/error_handler.dart';
@@ -77,8 +78,8 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final state = context.watch<AuthBloc>().state;
-    final u = state is Authenticated ? state.user : <String, dynamic>{};
-    final userName = (u['first_name'] ?? u['firstName'] ?? 'User').toString();
+    final u = state is Authenticated ? state.user : null;
+    final userName = u?.firstName ?? 'User';
     return RefreshIndicator(
         onRefresh: _loadData,
         child: SingleChildScrollView(
@@ -99,7 +100,7 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.t('welcomeBack'), style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                Text(l.t('welcomeBack'), style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted)),
                 Text(userName, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               ])),
               Tooltip(
@@ -109,7 +110,7 @@ class _HomePageState extends State<HomePage> {
                   borderRadius: BorderRadius.circular(24),
                   child: Stack(children: [
                     Container(padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(color: AppColors.navyBorder, shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: context.appBorderDim, shape: BoxShape.circle),
                       child: const Icon(Icons.notifications_outlined, size: 22)),
                     if (_unreadCount > 0)
                       PositionedDirectional(end: 6, top: 6, child: Container(width: 8, height: 8,
@@ -124,7 +125,7 @@ class _HomePageState extends State<HomePage> {
                   onTap: () => context.read<LocaleBloc>().toggleLocale(),
                   borderRadius: BorderRadius.circular(24),
                   child: Container(padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: AppColors.navyBorder, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: context.appBorderDim, shape: BoxShape.circle),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.language, size: 18),
                       const SizedBox(width: 2),
@@ -162,7 +163,7 @@ class _HomePageState extends State<HomePage> {
                         Text('Low stock: ${_lowStockMed!['name'] ?? 'Medication'}',
                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                         Text('Tap to manage refill.',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                          style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted)),
                       ])),
                     ]),
                   ),
@@ -174,8 +175,8 @@ class _HomePageState extends State<HomePage> {
             // ── Next Appointment ──
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border)),
+              decoration: BoxDecoration(color: context.appSurfaceRaised, borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: context.appBorder)),
               child: _loading
                 ? _AppointmentSkeleton()
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -191,10 +192,10 @@ class _HomePageState extends State<HomePage> {
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                       Text(
                         '${_nextAppointment!['appointment_date'] ?? ''} ${formatTime(_nextAppointment!['start_time'])}'.trim(),
-                        style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                        style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted)),
                     ] else
                       Text('No upcoming appointments',
-                        style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
+                        style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted)),
                     const SizedBox(height: 12),
                     SizedBox(width: double.infinity, child: OutlinedButton(
                       onPressed: () => context.go('/schedule'),

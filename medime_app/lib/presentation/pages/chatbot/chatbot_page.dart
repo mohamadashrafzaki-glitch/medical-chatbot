@@ -6,6 +6,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/color_extensions.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class ChatbotPage extends StatefulWidget {
@@ -138,8 +139,8 @@ class _ChatbotPageState extends State<ChatbotPage> {
 
     try {
       final result = await _chatRepo.sendMessage(text, sessionId: _sessionId);
-      _sessionId = result['sessionId'];
-      setState(() { _messages.add({'role': 'assistant', 'content': result['response']}); _isLoading = false; });
+      _sessionId = result.sessionId;
+      setState(() { _messages.add({'role': 'assistant', 'content': result.reply ?? result.message ?? ''}); _isLoading = false; });
     } catch (e) {
       setState(() { _messages.add({'role': 'assistant', 'content': 'Sorry, I encountered an error. Please try again.'}); _isLoading = false; });
     }
@@ -174,7 +175,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
             if (i == _messages.length && _isLoading) {
               return Align(alignment: AlignmentDirectional.centerStart, child: Container(
                 margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(color: context.appCanvas, borderRadius: BorderRadius.circular(16)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary)),
                   const SizedBox(width: 8), const Text('Thinking...', style: TextStyle(fontSize: 13)),
@@ -190,7 +191,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
                 padding: const EdgeInsets.all(14),
                 constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
                 decoration: BoxDecoration(
-                  color: isUser ? AppColors.primary : AppColors.background,
+                  color: isUser ? AppColors.primary : context.appCanvas,
                   borderRadius: BorderRadiusDirectional.only(
                     topStart: const Radius.circular(16), topEnd: const Radius.circular(16),
                     bottomStart: Radius.circular(isUser ? 16 : 4),
@@ -198,7 +199,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
                   ),
                 ),
                 child: Text(msg['content']!, style: TextStyle(
-                  color: isUser ? Colors.white : AppColors.textPrimary, fontSize: 14, height: 1.4)),
+                  color: isUser ? Colors.white : context.appOnSurface, fontSize: 14, height: 1.4)),
               ),
             );
           },
@@ -217,7 +218,7 @@ class _ChatbotPageState extends State<ChatbotPage> {
                     ? 'Listening...'
                     : AppLocalizations.of(context).t('askDoctorBot'),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                filled: true, fillColor: AppColors.background,
+                filled: true, fillColor: context.appCanvas,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               ),
             )),
@@ -228,12 +229,12 @@ class _ChatbotPageState extends State<ChatbotPage> {
                 duration: const Duration(milliseconds: 200),
                 width: 44, height: 44,
                 decoration: BoxDecoration(
-                  color: _isListening ? AppColors.error : AppColors.background,
+                  color: _isListening ? AppColors.error : context.appCanvas,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   _isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                  color: _isListening ? Colors.white : AppColors.textSecondary, size: 20),
+                  color: _isListening ? Colors.white : context.appOnSurfaceMuted, size: 20),
               ),
             ),
             const SizedBox(width: 8),
