@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:medime_app/core/network/api_client.dart';
+import 'package:medime_app/data/models/doctor_dto.dart';
 import 'package:medime_app/data/repositories/auth_repository.dart';
 import 'package:medime_app/presentation/pages/booking/booking_page.dart';
 
@@ -20,11 +21,11 @@ class _FakeApiClient extends ApiClient {
 
 class _FakeDoctorRepository extends DoctorRepository {
   final List<String> _specialties;
-  final List<dynamic> _doctors;
+  final List<Map<String, dynamic>> _doctors;
 
   _FakeDoctorRepository({
     List<String> specialties = const [],
-    List<dynamic> doctors = const [],
+    List<Map<String, dynamic>> doctors = const [],
   })  : _specialties = specialties,
         _doctors = doctors,
         super(_FakeApiClient());
@@ -33,9 +34,9 @@ class _FakeDoctorRepository extends DoctorRepository {
   Future<List<String>> getSpecialties() async => _specialties;
 
   @override
-  Future<List<dynamic>> searchDoctors(
+  Future<List<DoctorDto>> searchDoctors(
           {String? specialty, String? city, String? country}) async =>
-      _doctors;
+      _doctors.map(DoctorDto.fromJson).toList();
 }
 
 Widget _wrap(Widget child) => MaterialApp(home: child);
