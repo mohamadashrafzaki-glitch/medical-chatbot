@@ -72,5 +72,36 @@ export default defineConfig({
         colorScheme: 'dark',
       },
     },
+    {
+      name: 'provider-clickability',
+      testMatch: /clickability\/(doctor|lab|hospital|pharmacy)\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+      },
+    },
+    {
+      name: 'admin-clickability',
+      testMatch: /clickability\/admin\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: ADMIN_URL,
+      },
+    },
+    {
+      name: 'rbac',
+      testMatch: /rbac\/.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
+    {
+      name: 'journey',
+      testMatch: /medime-full-journey\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+      },
+    },
   ],
 });

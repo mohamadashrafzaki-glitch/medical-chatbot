@@ -4,10 +4,12 @@
 
 ```
 tests/
-├── e2e/                                Playwright (web)
-│   ├── auth/                           login & redirect specs
+├── playwright/                         Playwright (web) — canonical E2E suite
+│   ├── auth/                           login, redirect, lockout, admin-login specs
 │   ├── rbac/                           cross-role 401/403 matrix
 │   ├── clickability/                   per-dashboard click-every-control sweep
+│   ├── dashboards/                     dashboard smoke tests (provider, admin, dark-mode)
+│   ├── medime-full-journey.spec.ts     9-step cross-role end-to-end journey
 │   └── fixtures/                       seed, auth, clickability helpers
 ├── generate_test_report.js             aggregator → MEDIME_MASTER_TEST_REPORT.md
 └── run-all.sh                          single entry point

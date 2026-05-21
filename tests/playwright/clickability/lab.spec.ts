@@ -9,7 +9,7 @@ test.beforeAll(async () => { await ensureTestAccounts(); });
 
 test('clickability: lab dashboard', async ({ page }) => {
   await loginAs(page, 'lab', PROVIDER_URL);
-  await page.goto('/dashboard/lab.html');
+  await page.goto(`${PROVIDER_URL}/dashboard/lab.html`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 });
   const report = await exerciseAllClickables(page, {
     skipText: ['Sign Out', 'Logout', 'Delete', 'Deactivate', 'Cancel', 'Release'],

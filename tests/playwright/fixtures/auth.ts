@@ -1,5 +1,6 @@
 import { Page, request } from '@playwright/test';
 import { API_URL } from '../playwright.config';
+import { TEST_PASSWORD } from './seed';
 
 export interface Session {
   accessToken: string;
@@ -38,15 +39,31 @@ export async function seedSession(page: Page, baseUrl: string, session: Session)
 }
 
 export function getCredentials(role: string): { email: string; password: string } {
+  const defaultPw = process.env.TEST_PASSWORD || TEST_PASSWORD;
   const map: Record<string, { email: string; password: string }> = {
-    doctor:   { email: process.env.TEST_DOCTOR_EMAIL   || '', password: process.env.TEST_DOCTOR_PASSWORD   || process.env.TEST_PASSWORD || '' },
-    lab:      { email: process.env.TEST_LAB_EMAIL      || '', password: process.env.TEST_LAB_PASSWORD      || process.env.TEST_PASSWORD || '' },
-    pharmacy: { email: process.env.TEST_PHARMACY_EMAIL || '', password: process.env.TEST_PHARMACY_PASSWORD || process.env.TEST_PASSWORD || '' },
-    hospital: { email: process.env.TEST_HOSPITAL_EMAIL || '', password: process.env.TEST_HOSPITAL_PASSWORD || process.env.TEST_PASSWORD || '' },
-    staff:    { email: process.env.TEST_STAFF_EMAIL    || '', password: process.env.TEST_STAFF_PASSWORD    || process.env.TEST_PASSWORD || '' },
+    patient:  { email: process.env.TEST_PATIENT_EMAIL  || 'patient.e2e@medime.dev', password: process.env.TEST_PATIENT_PASSWORD  || defaultPw },
+    doctor:   { email: process.env.TEST_DOCTOR_EMAIL   || '', password: process.env.TEST_DOCTOR_PASSWORD   || defaultPw },
+    lab:      { email: process.env.TEST_LAB_EMAIL      || '', password: process.env.TEST_LAB_PASSWORD      || defaultPw },
+    pharmacy: { email: process.env.TEST_PHARMACY_EMAIL || '', password: process.env.TEST_PHARMACY_PASSWORD || defaultPw },
+    hospital: { email: process.env.TEST_HOSPITAL_EMAIL || '', password: process.env.TEST_HOSPITAL_PASSWORD || defaultPw },
+    staff:    { email: process.env.TEST_STAFF_EMAIL    || '', password: process.env.TEST_STAFF_PASSWORD    || defaultPw },
     admin:    { email: process.env.ADMIN_EMAIL         || '', password: process.env.ADMIN_PASSWORD || '' },
   };
   const creds = map[role];
   if (!creds?.email) throw new Error(`No credentials for role "${role}" — set TEST_${role.toUpperCase()}_EMAIL and TEST_PASSWORD env vars`);
   return creds;
+}
+
+// Convenience: login by role name (looks up credentials from env vars).
+export async function loginAsRole(role: string): Promise<Session> {
+  const { email, password } = getCredentials(role);
+  return loginViaApi(email, password);
+}
+
+// Convenience: login and seed localStorage so dashboards see a valid session.
+export async function loginAs(page: Page, role: string, baseUrl: string): Promise<Session> {
+  const { email, password } = getCredentials(role);
+  const session = await loginViaApi(email, password);
+  await seedSession(page, baseUrl, session);
+  return session;
 }

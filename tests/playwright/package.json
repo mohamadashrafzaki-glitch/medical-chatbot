@@ -6,7 +6,10 @@
     "test": "npx playwright test",
     "test:auth": "npx playwright test --project=auth",
     "test:provider": "npx playwright test --project=provider-dashboards",
-    "test:admin": "npx playwright test --project=admin-dashboard"
+    "test:admin": "npx playwright test --project=admin-dashboard",
+    "test:click": "npx playwright test --project=provider-clickability --project=admin-clickability",
+    "test:rbac": "npx playwright test --project=rbac",
+    "test:journey": "npx playwright test --project=journey"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",

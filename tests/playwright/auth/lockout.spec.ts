@@ -1,13 +1,11 @@
 import { test, expect, request } from '@playwright/test';
-import { ensureTestAccounts, TEST_EMAILS, TEST_PASSWORD } from '../fixtures/seed';
+import { ensureTestAccounts, TEST_PASSWORD } from '../fixtures/seed';
 
-const API = process.env.API_URL || 'http://localhost:3000';
+const API = (process.env.API_URL || 'http://localhost:3000').replace(/\/api\/?$/, '');
 
 test.beforeAll(async () => { await ensureTestAccounts(); });
 
 test('rate-limit / lockout after repeated wrong password', async () => {
-  // Dedicated burner — register a one-off account so the 5-strike account
-  // lockout has a row to count against, and so other specs are unaffected.
   const ctx = await request.newContext({ baseURL: API });
   const target = 'lockout-burner.e2e@medime.dev';
 
