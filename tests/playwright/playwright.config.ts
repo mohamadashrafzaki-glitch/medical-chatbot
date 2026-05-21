@@ -79,5 +79,13 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
       },
     },
+    {
+      name: 'cross-platform-parity',
+      testMatch: /dashboards\/cross-platform-parity\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: ADMIN_URL,
+      },
+    },
   ],
 });
