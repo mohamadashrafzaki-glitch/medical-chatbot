@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/di/service_locator.dart';
+import '../../widgets/widgets.dart';
 
 class MedicalHistoryPage extends StatefulWidget {
   const MedicalHistoryPage({super.key});
@@ -53,16 +54,12 @@ class _MedicalHistoryPageState extends State<MedicalHistoryPage> {
             if (_loading)
               const SliverFillRemaining(child: Center(child: CircularProgressIndicator()))
             else if (_events.isEmpty)
-              SliverFillRemaining(
-                child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.history_rounded, size: 56, color: AppColors.textSecondary.withValues(alpha: 0.4)),
-                  const SizedBox(height: 12),
-                  Text('No medical history yet',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 15)),
-                  const SizedBox(height: 4),
-                  Text('Your visits, referrals and results will appear here.',
-                      style: TextStyle(color: AppColors.textSecondary.withValues(alpha: 0.6), fontSize: 13)),
-                ])),
+              const SliverFillRemaining(
+                child: AppEmptyState(
+                  icon: Icons.history_rounded,
+                  title: 'No medical history yet',
+                  subtitle: 'Your visits, referrals and results will appear here.',
+                ),
               )
             else
               SliverPadding(
@@ -163,14 +160,7 @@ class _TimelineEvent extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: color.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(_label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color)),
-                    ),
+                    AppStatusBadge(label: _label, color: color),
                     const Spacer(),
                     Text(event['event_date'] ?? '',
                         style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),

@@ -3,6 +3,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../widgets/widgets.dart';
 
 class LabResultsPage extends StatefulWidget {
   const LabResultsPage({super.key});
@@ -100,8 +101,7 @@ class _LabResultsPageState extends State<LabResultsPage> with SingleTickerProvid
           controller: ctrl,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            Center(child: Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)))),
+            const AppBottomSheetHandle(),
             const SizedBox(height: 16),
             Text(result['lab_name'] ?? 'Lab Result',
               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -235,8 +235,7 @@ class _LabResultsPageState extends State<LabResultsPage> with SingleTickerProvid
           controller: ctrl,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
           children: [
-            Center(child: Container(width: 40, height: 4,
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2)))),
+            const AppBottomSheetHandle(),
             const SizedBox(height: 16),
             Row(children: [
               Expanded(child: Text(o['lab_name'] ?? 'Lab Order',
@@ -310,26 +309,18 @@ class _LabResultsPageState extends State<LabResultsPage> with SingleTickerProvid
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.error_outline, size: 48, color: AppColors.error),
-                  const SizedBox(height: 12),
-                  Text(_error!, style: const TextStyle(fontSize: 16)),
-                  const SizedBox(height: 16),
-                  ElevatedButton(onPressed: _load, child: const Text('Retry')),
-                ]))
+              ? AppErrorState(message: _error!, onRetry: _load)
               : TabBarView(
                   controller: _tabs,
                   children: [
                     // ── Tab 1: Released Results ──
                     _results.isEmpty
-                        ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.science_outlined, size: 64, color: Colors.teal.withOpacity(0.35)),
-                            const SizedBox(height: 16),
-                            const Text('No lab results yet.', style: TextStyle(fontSize: 16, color: Colors.grey)),
-                            const SizedBox(height: 8),
-                            const Text('Results released by your lab will appear here.',
-                              style: TextStyle(fontSize: 13, color: Colors.grey), textAlign: TextAlign.center),
-                          ]))
+                        ? const AppEmptyState(
+                            icon: Icons.science_outlined,
+                            title: 'No lab results yet.',
+                            subtitle: 'Results released by your lab will appear here.',
+                            iconSize: 64,
+                          )
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.builder(
@@ -372,11 +363,11 @@ class _LabResultsPageState extends State<LabResultsPage> with SingleTickerProvid
 
                     // ── Tab 2: Pending Orders ──
                     pendingOrders.isEmpty
-                        ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.check_circle_outline, size: 64, color: Colors.green.withOpacity(0.35)),
-                            const SizedBox(height: 16),
-                            const Text('No pending lab tests.', style: TextStyle(fontSize: 16, color: Colors.grey)),
-                          ]))
+                        ? const AppEmptyState(
+                            icon: Icons.check_circle_outline,
+                            title: 'No pending lab tests.',
+                            iconSize: 64,
+                          )
                         : RefreshIndicator(
                             onRefresh: _load,
                             child: ListView.builder(

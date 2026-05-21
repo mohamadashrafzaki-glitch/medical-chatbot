@@ -5,6 +5,7 @@ import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../core/utils/error_handler.dart';
+import '../../widgets/widgets.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -66,7 +67,7 @@ class _SchedulePageState extends State<SchedulePage> {
         Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
-            ? Center(child: Text(l.t('noActivities'), style: TextStyle(color: AppColors.textSecondary)))
+            ? AppEmptyState(icon: Icons.calendar_today_outlined, title: l.t('noActivities'))
             : ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _items.length,
@@ -142,17 +143,11 @@ class _ScheduleCard extends StatelessWidget {
           if (item['detail'] != null) Text(item['detail'], style: const TextStyle(fontSize: 11)),
         ]),
         trailing: onToggle == null
-            // Appointment-only rows: show a status badge, not a toggle
-            ? Container(
+            ? AppStatusBadge(
+                label: (item['status'] ?? 'confirmed').toString().toUpperCase(),
+                color: AppColors.primary,
+                fontSize: 9,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  (item['status'] ?? 'confirmed').toString().toUpperCase(),
-                  style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.primary),
-                ),
               )
             : GestureDetector(
                 onTap: onToggle,

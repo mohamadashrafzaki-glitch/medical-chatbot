@@ -4,6 +4,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../widgets/widgets.dart';
 
 class ReportsPage extends StatefulWidget {
   const ReportsPage({super.key});
@@ -27,7 +28,7 @@ class _ReportsPageState extends State<ReportsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(l.t('doctorReportsTitle'))),
       body: _loading ? const Center(child: CircularProgressIndicator())
-        : _reports.isEmpty ? Center(child: Text(l.t('noReports')))
+        : _reports.isEmpty ? AppEmptyState(icon: Icons.description_outlined, title: l.t('noReports'))
         : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _reports.length,
           itemBuilder: (_, i) {
             final r = _reports[i];

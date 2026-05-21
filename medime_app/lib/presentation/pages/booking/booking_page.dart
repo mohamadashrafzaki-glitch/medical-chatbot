@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../widgets/widgets.dart';
 
 class BookingPage extends StatefulWidget {
   const BookingPage({super.key});
@@ -53,10 +54,7 @@ class _BookingPageState extends State<BookingPage> {
           : ListView.builder(padding: const EdgeInsets.symmetric(horizontal: 16), itemCount: _doctors.length,
             itemBuilder: (_, i) {
               final d = _doctors[i];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8)]),
+              return AppListCard(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     CircleAvatar(radius: 24, backgroundColor: AppColors.primary,
