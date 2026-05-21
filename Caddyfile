@@ -16,3 +16,8 @@ provider.medime.dev {
     encode gzip
     reverse_proxy website-provider-dash:80
 }
+
+staging.medime.dev {
+    encode gzip
+    reverse_proxy website-staging:80
+}

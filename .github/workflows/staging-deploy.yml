@@ -1,0 +1,117 @@
+name: Deploy to Staging
+
+on:
+  push:
+    branches: [staging]
+    paths:
+      - 'backend/**'
+      - 'database/migrations/**'
+      - 'file-service/**'
+      - 'website/**'
+      - 'docker-compose.yml'
+      - 'nginx-staging.conf'
+      - 'Caddyfile'
+      - '.github/workflows/staging-deploy.yml'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H 167.99.247.130 >> ~/.ssh/known_hosts
+
+      # ── Website (shared docroot used by website-staging) ──────────────────
+      - name: Sync website
+        run: |
+          rsync -avz --delete \
+            --exclude='node_modules/' \
+            --exclude='package*.json' \
+            --exclude='playwright*' \
+            --exclude='tests/' \
+            --exclude='test-results/' \
+            --exclude='playwright-report/' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            website/ root@167.99.247.130:/opt/medime/website/
+
+      # ── Backend source ─────────────────────────────────────────────────────
+      - name: Sync backend source
+        run: |
+          rsync -avz --delete \
+            --exclude='node_modules/' \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            backend/ root@167.99.247.130:/opt/medime/backend/
+
+      # ── Database migrations ────────────────────────────────────────────────
+      - name: Sync database migrations
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            database/ root@167.99.247.130:/opt/medime/database/
+
+      # ── Configs ────────────────────────────────────────────────────────────
+      - name: Sync nginx-staging config and docker-compose
+        run: |
+          rsync -avz \
+            -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no" \
+            nginx-staging.conf docker-compose.yml Caddyfile \
+            root@167.99.247.130:/opt/medime/
+
+      # ── Staging rebuild + start ────────────────────────────────────────────
+      - name: Rebuild and start staging
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: 167.99.247.130
+          username: root
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          script: |
+            set -e
+            cd /opt/medime
+
+            echo "=== Building staging backend ==="
+            docker compose --profile staging build backend-staging
+
+            echo "=== Starting staging services (leaves production running) ==="
+            docker compose --profile staging up -d
+
+            echo "=== Running migrations against staging DB ==="
+            run_migration() {
+              local src=$1 name=$(basename $1)
+              local cid=$(docker compose ps -q db-staging)
+              [ -z "$cid" ] && echo "SKIP $name: db-staging not running" && return 0
+              docker cp "$src" "$cid:/tmp/$name" || { echo "WARN: cp failed for $name"; return 0; }
+              docker compose exec -T db-staging psql -U medime_user -d medime_staging_db -f "/tmp/$name" || echo "WARN: psql failed for $name"
+            }
+            run_migration /opt/medime/database/migrations/002_mfa.sql
+            run_migration /opt/medime/database/migrations/007_clinical_workflow.sql
+            run_migration /opt/medime/database/migrations/008_ensure_clinical_tables.sql
+            run_migration /opt/medime/database/migrations/009_admin_permissions.sql
+
+            echo "=== Reloading Caddy to pick up staging.medime.dev vhost ==="
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || echo "WARN: Caddy reload skipped (production profile may not be running)"
+
+            echo "=== Waiting for staging backend to become healthy (up to 60s) ==="
+            for i in $(seq 1 12); do
+              sleep 5
+              if docker compose exec -T backend-staging wget -qO- http://localhost:3000/api/health > /dev/null 2>&1; then
+                echo "Staging backend healthy after $((i*5))s"
+                break
+              fi
+              echo "Waiting... attempt $i/12"
+            done
+
+            echo "=== Staging health check ==="
+            docker compose exec -T backend-staging wget -qO- http://localhost:3000/api/health && echo "Staging backend healthy" || echo "WARNING: staging health check failed"
+
+            echo "=== Staging container status ==="
+            docker compose ps db-staging backend-staging website-staging
