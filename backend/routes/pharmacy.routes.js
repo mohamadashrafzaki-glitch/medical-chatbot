@@ -3,7 +3,7 @@ const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { auditLog } = require('../middleware/audit');
 const { validate, schemas } = require('../middleware/validation');
-const { encrypt } = require('../utils/crypto');
+const { encrypt, decrypt } = require('../utils/crypto');
 
 router.use(authenticate);
 
@@ -290,7 +290,15 @@ router.get('/inventory', async (req, res, next) => {
     if (pharmacy.subscription_tier !== 'premium') return res.status(403).json({ error: 'Premium subscription required' });
 
     const result = await query('SELECT * FROM pharmacy_inventory WHERE pharmacy_id = $1 ORDER BY medication_name', [pharmacy.id]);
-    res.json(result.rows);
+    const rows = result.rows.map(row => {
+      const r = { ...row };
+      r.batch_number = decrypt(r.batch_number_encrypted);
+      r.supplier_notes = decrypt(r.supplier_notes_encrypted);
+      delete r.batch_number_encrypted;
+      delete r.supplier_notes_encrypted;
+      return r;
+    });
+    res.json(rows);
   } catch (err) { next(err); }
 });
 

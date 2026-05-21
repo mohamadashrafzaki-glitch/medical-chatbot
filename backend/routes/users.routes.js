@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
 const { query } = require('../config/database');
+const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { auditLog } = require('../middleware/audit');
@@ -24,6 +25,7 @@ router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
     if (base.rows.length === 0) return res.status(404).json({ error: 'Profile not found' });
 
     const profile = base.rows[0];
+    profile.allergies = decrypt(profile.allergies);
 
     // Attach subscription_tier from the role-specific table
     const tierTableMap = {
@@ -59,7 +61,7 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          chronic_diseases    = COALESCE($10, chronic_diseases)
        WHERE user_id = $11`,
       [firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
-       allergies, chronicDiseases, req.user.id]
+       allergies !== undefined ? encrypt(allergies) : null, chronicDiseases, req.user.id]
     );
     if (language) {
       await query('UPDATE users SET preferred_language = $1 WHERE id = $2', [language, req.user.id]);
