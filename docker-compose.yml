@@ -145,6 +145,80 @@ services:
       R2_BUCKET_NAME: ${R2_BUCKET_NAME:-medime-files}
       BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-7}
 
+  # ── Staging environment ───────────────────────────────────────────────────
+  # Start with: docker compose --profile staging up -d
+  # Requires DNS: staging.medime.dev → 167.99.247.130
+
+  db-staging:
+    image: postgres:16-alpine
+    container_name: medime-db-staging
+    restart: unless-stopped
+    profiles: ["staging"]
+    environment:
+      POSTGRES_USER: medime_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-medime_secure_pass}
+      POSTGRES_DB: medime_staging_db
+    volumes:
+      - pgdata-staging:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medime_user -d medime_staging_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend-staging:
+    build: ./backend
+    container_name: medime-backend-staging
+    restart: unless-stopped
+    profiles: ["staging"]
+    depends_on:
+      db-staging:
+        condition: service_healthy
+      file-service:
+        condition: service_started
+    environment:
+      PORT: 3000
+      NODE_ENV: staging
+      DATABASE_URL: postgresql://medime_user:${DB_PASSWORD:-medime_secure_pass}@db-staging:5432/medime_staging_db
+      DB_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-jwt-secret-key}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-refresh-secret-key}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      FILE_SERVICE_URL: http://file-service:8000
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME:-medime-files}
+      AES_ENCRYPTION_KEY: ${AES_ENCRYPTION_KEY}
+      CORS_ORIGIN: https://staging.medime.dev
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      FIREBASE_PRIVATE_KEY: ${FIREBASE_PRIVATE_KEY}
+      FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL}
+      RESEND_API_KEY: ${RESEND_API_KEY}
+      SMTP_FROM: ${SMTP_FROM}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  website-staging:
+    image: nginx:alpine
+    container_name: medime-website-staging
+    restart: unless-stopped
+    profiles: ["staging"]
+    depends_on:
+      - backend-staging
+    volumes:
+      - ./website:/usr/share/nginx/html:ro
+      - ./nginx-staging.conf:/etc/nginx/conf.d/default.conf:ro
+
   # Caddy — production TLS reverse proxy (automatic Let's Encrypt)
   # Only starts with: docker compose --profile production up -d
   caddy:
@@ -166,6 +240,8 @@ services:
 
 volumes:
   pgdata:
+    driver: local
+  pgdata-staging:
     driver: local
   caddy_data:
     driver: local
