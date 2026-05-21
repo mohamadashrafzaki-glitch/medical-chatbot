@@ -118,9 +118,23 @@ jobs:
             echo "=== Rebuilding backend ==="
             docker compose build backend
 
-            echo "=== Full stack restart (fixes broken inter-container DNS) ==="
-            docker compose down --timeout 30 --remove-orphans
-            docker compose up -d
+            # Rolling restart: recreate only the backend container.
+            # Root cause of the original DNS issue: nginx resolves proxy_pass hostnames at
+            # startup time. After a backend rebuild the container gets a new internal IP;
+            # Docker's embedded DNS (127.0.0.11) updates immediately, but nginx still
+            # routes to the stale IP from its last startup — producing 502s.
+            # Old fix: full down/up (~30 s downtime). New fix:
+            #   1. Recreate backend only — nginx + db + file-service stay up.
+            #   2. Nginx configs now use resolver 127.0.0.11 + proxy_pass via variable,
+            #      so Docker DNS is re-queried every 30 s without any nginx restart.
+            #   3. Graceful nginx reload picks up any config file changes (zero-downtime).
+            echo "=== Rolling restart: recreate backend only ==="
+            docker compose up -d --no-deps backend
+
+            echo "=== Graceful nginx reload (picks up config changes, no downtime) ==="
+            docker compose exec -T website-provider      nginx -s reload || true
+            docker compose exec -T website-admin         nginx -s reload || true
+            docker compose exec -T website-provider-dash nginx -s reload || true
 
             echo "=== Waiting for backend to become healthy (up to 60s) ==="
             for i in $(seq 1 12); do
