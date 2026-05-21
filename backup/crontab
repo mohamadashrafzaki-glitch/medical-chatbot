@@ -1,0 +1,2 @@
+# Daily PostgreSQL backup at 02:00 UTC
+0 2 * * * /usr/local/bin/backup.sh >> /var/log/db-backup.log 2>&1
