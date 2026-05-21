@@ -161,7 +161,28 @@ const schemas = {
     expiryDate: Joi.date().iso().allow(null, ''),
     batchNumber: Joi.string().max(64).allow(null, ''),
     supplierNotes: Joi.string().max(2000).allow(null, '')
-  }).min(1)
+  }).min(1),
+
+  refillOrderStatus: Joi.object({
+    status: Joi.string().valid('pending', 'processing', 'shipped', 'delivered', 'cancelled').required()
+  }),
+
+  familyMemberCreate: Joi.object({
+    name: Joi.string().min(1).max(255).required(),
+    relationship: Joi.string().min(1).max(50).required(),
+    dateOfBirth: Joi.date().iso().allow(null, ''),
+    bloodType: Joi.string().max(5).allow(null, ''),
+    primaryDoctor: Joi.string().max(255).allow(null, '')
+  }),
+
+  familyInvite: Joi.object({
+    contact: Joi.string().email().required(),
+    relationship: Joi.string().min(1).max(50).required()
+  }),
+
+  familyInvitationToken: Joi.object({
+    token: Joi.string().min(1).required()
+  })
 };
 
 module.exports = { validate, schemas };

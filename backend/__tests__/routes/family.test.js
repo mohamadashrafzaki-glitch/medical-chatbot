@@ -97,14 +97,14 @@ describe('Family Routes', () => {
       const res = await request(app).post('/invite').send({ relationship: 'sibling' });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/email address is required/i);
+      expect(res.body.error).toBe('Validation failed');
     });
 
     it('returns 400 when contact has no @ sign', async () => {
       const res = await request(app).post('/invite').send({ contact: 'notanemail', relationship: 'sibling' });
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toMatch(/valid email/i);
+      expect(res.body.error).toBe('Validation failed');
     });
 
     it('returns 400 when user tries to invite themselves', async () => {
@@ -225,7 +225,7 @@ describe('Family Routes', () => {
       const res = await request(app).post('/accept-invitation').send({});
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Token required');
+      expect(res.body.error).toBe('Validation failed');
     });
 
     it('returns 404 when token is invalid or expired', async () => {
@@ -267,7 +267,7 @@ describe('Family Routes', () => {
       const res = await request(app).post('/decline-invitation').send({});
 
       expect(res.status).toBe(400);
-      expect(res.body.error).toBe('Token required');
+      expect(res.body.error).toBe('Validation failed');
     });
 
     it('declines invitation and returns success message', async () => {

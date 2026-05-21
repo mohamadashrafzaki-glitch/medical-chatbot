@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 const { sendMail } = require('../utils/mailer');
 const crypto = require('crypto');
 
@@ -27,7 +28,7 @@ router.get('/members', authorize('patient'), async (req, res, next) => {
 });
 
 // POST /api/family/members
-router.post('/members', authorize('patient'), async (req, res, next) => {
+router.post('/members', authorize('patient'), validate(schemas.familyMemberCreate), async (req, res, next) => {
   try {
     const { name, relationship, dateOfBirth, bloodType, primaryDoctor } = req.body;
     const result = await query(
@@ -40,12 +41,9 @@ router.post('/members', authorize('patient'), async (req, res, next) => {
 });
 
 // POST /api/family/invite
-router.post('/invite', authorize('patient'), async (req, res, next) => {
+router.post('/invite', authorize('patient'), validate(schemas.familyInvite), async (req, res, next) => {
   try {
     const { contact, relationship } = req.body;
-    if (!contact || !contact.trim()) return res.status(400).json({ error: 'Email address is required.' });
-    if (!contact.includes('@')) return res.status(400).json({ error: 'Please provide a valid email address.' });
-
     const email = contact.trim().toLowerCase();
 
     // Get inviter name
@@ -183,10 +181,9 @@ router.get('/invitations/received', authorize('patient'), async (req, res, next)
 });
 
 // POST /api/family/accept-invitation
-router.post('/accept-invitation', authorize('patient'), async (req, res, next) => {
+router.post('/accept-invitation', authorize('patient'), validate(schemas.familyInvitationToken), async (req, res, next) => {
   try {
     const { token } = req.body;
-    if (!token) return res.status(400).json({ error: 'Token required' });
 
     const invitation = await query(
       `SELECT * FROM family_invitations WHERE token = $1 AND status = 'pending' AND expires_at > NOW()`,
@@ -232,10 +229,9 @@ router.post('/accept-invitation', authorize('patient'), async (req, res, next) =
 });
 
 // POST /api/family/decline-invitation
-router.post('/decline-invitation', authorize('patient'), async (req, res, next) => {
+router.post('/decline-invitation', authorize('patient'), validate(schemas.familyInvitationToken), async (req, res, next) => {
   try {
     const { token } = req.body;
-    if (!token) return res.status(400).json({ error: 'Token required' });
 
     await query(
       `UPDATE family_invitations SET status = 'declined' WHERE token = $1 AND status = 'pending'`,
