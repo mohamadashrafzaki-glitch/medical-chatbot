@@ -1,9 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/models/user_profile_dto.dart';
+import '../../../data/models/family_member_dto.dart';
+import '../../../data/models/family_invitation_dto.dart';
 import 'family_member_detail_page.dart';
 
 class FamilyPage extends StatefulWidget {
@@ -14,10 +17,10 @@ class FamilyPage extends StatefulWidget {
 class _FamilyPageState extends State<FamilyPage> {
   final _familyRepo = getIt<FamilyRepository>();
   final _userRepo   = getIt<UserRepository>();
-  List _members = [];
-  List _pendingInvitations = [];
-  List _sentInvitations = [];
-  Map<String, dynamic>? _self;
+  List<FamilyMemberDto> _members = [];
+  List<FamilyInvitationDto> _pendingInvitations = [];
+  List<FamilyInvitationDto> _sentInvitations = [];
+  UserProfileDto? _self;
   bool _loading = true;
 
   @override
@@ -49,7 +52,6 @@ class _FamilyPageState extends State<FamilyPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  // Pending invitations received
                   if (_pendingInvitations.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -66,14 +68,13 @@ class _FamilyPageState extends State<FamilyPage> {
                       ]),
                     ),
                     ..._pendingInvitations.map((inv) => _InvitationCard(
-                      invitation: Map<String, dynamic>.from(inv),
+                      invitation: inv,
                       onAccept: () => _respondToInvitation(inv, accept: true),
                       onDecline: () => _respondToInvitation(inv, accept: false),
                     )),
                     const SizedBox(height: 8),
                   ],
 
-                  // Sent invitations (awaiting response)
                   if (_sentInvitations.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -84,7 +85,7 @@ class _FamilyPageState extends State<FamilyPage> {
                       ]),
                     ),
                     ..._sentInvitations.map((inv) => _SentInvitationCard(
-                      invitation: Map<String, dynamic>.from(inv),
+                      invitation: inv,
                       onCancel: () => _cancelInvitation(inv),
                     )),
                     const SizedBox(height: 8),
@@ -94,7 +95,7 @@ class _FamilyPageState extends State<FamilyPage> {
                     _SelfCard(
                       profile: _self!,
                       onTap: () => Navigator.push(context, MaterialPageRoute(
-                        builder: (_) => FamilyMemberDetailPage(isSelf: true, data: _self!),
+                        builder: (_) => FamilyMemberDetailPage(isSelf: true, data: _self!.toJson()),
                       )),
                     ),
                   if (_members.isNotEmpty) ...[
@@ -111,7 +112,7 @@ class _FamilyPageState extends State<FamilyPage> {
                     member: e.value,
                     index: e.key,
                     onTap: () => Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => FamilyMemberDetailPage(isSelf: false, data: Map<String, dynamic>.from(e.value)),
+                      builder: (_) => FamilyMemberDetailPage(isSelf: false, data: e.value.toJson()),
                     )),
                   )),
                   if (_members.isEmpty && _pendingInvitations.isEmpty && _sentInvitations.isEmpty)
@@ -131,8 +132,8 @@ class _FamilyPageState extends State<FamilyPage> {
     );
   }
 
-  Future<void> _respondToInvitation(Map inv, {required bool accept}) async {
-    final token = inv['token'] as String;
+  Future<void> _respondToInvitation(FamilyInvitationDto inv, {required bool accept}) async {
+    final token = inv.token ?? '';
     try {
       if (accept) {
         await _familyRepo.acceptInvitation(token);
@@ -152,13 +153,13 @@ class _FamilyPageState extends State<FamilyPage> {
     }
   }
 
-  Future<void> _cancelInvitation(Map inv) async {
-    final id = inv['id']?.toString() ?? '';
+  Future<void> _cancelInvitation(FamilyInvitationDto inv) async {
+    final id = inv.id ?? '';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Cancel Invitation'),
-        content: Text('Cancel the invitation sent to ${inv['email'] ?? 'this contact'}?'),
+        content: Text('Cancel the invitation sent to ${inv.email ?? 'this contact'}?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
           TextButton(
@@ -252,7 +253,7 @@ class _FamilyPageState extends State<FamilyPage> {
                         behavior: SnackBarBehavior.floating,
                       ),
                     );
-                    _load(); // refresh so sent invitation appears immediately
+                    _load();
                   }
                 } catch (e) {
                   setDlgState(() {
@@ -272,20 +273,19 @@ class _FamilyPageState extends State<FamilyPage> {
   }
 }
 
-// ── Self card ──────────────────────────────────────────────────────────────
 class _SelfCard extends StatelessWidget {
-  final Map<String, dynamic> profile;
+  final UserProfileDto profile;
   final VoidCallback onTap;
   const _SelfCard({required this.profile, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final first = profile['first_name'] ?? '';
-    final last  = profile['last_name']  ?? '';
+    final first = profile.firstName ?? '';
+    final last  = profile.lastName  ?? '';
     final name  = '$first $last'.trim().ifEmpty('You');
     final initials = [first, last].where((s) => s.isNotEmpty).map((s) => s[0]).join().toUpperCase();
-    final blood = profile['blood_type'] ?? '';
-    final dob   = profile['date_of_birth'];
+    final blood = profile.bloodType ?? '';
+    final dob   = profile.dateOfBirth;
     int? age;
     if (dob != null) {
       try {
@@ -327,7 +327,7 @@ class _SelfCard extends StatelessWidget {
               Row(children: [
                 if (age != null) _Chip('$age yrs', Icons.cake_outlined),
                 if (blood.isNotEmpty) ...[const SizedBox(width: 6), _Chip(blood, Icons.bloodtype_outlined)],
-                if (profile['organ_donor'] == true) ...[const SizedBox(width: 6),
+                if (profile.organDonor == true) ...[const SizedBox(width: 6),
                   _Chip('Donor', Icons.favorite, color: Colors.red)],
               ]),
             ],
@@ -356,16 +356,15 @@ class _Chip extends StatelessWidget {
   );
 }
 
-// ── Family member card ──────────────────────────────────────────────────────
 class _MemberCard extends StatelessWidget {
-  final Map<String, dynamic> member;
+  final FamilyMemberDto member;
   final int index;
   final VoidCallback onTap;
   const _MemberCard({required this.member, required this.index, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    final name = member['name'] ?? 'Unknown';
+    final name = member.name ?? 'Unknown';
     final initials = name.split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase();
     final colors = [AppColors.cardIndigo, AppColors.cardOrange, AppColors.cardPink, AppColors.success];
     final avatarColor = colors[index % colors.length];
@@ -386,10 +385,10 @@ class _MemberCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-            Text(member['relationship'] ?? '', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-            if (member['blood_type'] != null) ...[
+            Text(member.relationship ?? '', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            if (member.bloodType != null) ...[
               const SizedBox(height: 3),
-              _Chip(member['blood_type'], Icons.bloodtype_outlined),
+              _Chip(member.bloodType!, Icons.bloodtype_outlined),
             ],
           ])),
           Icon(Icons.chevron_right, color: AppColors.textLight),
@@ -399,19 +398,18 @@ class _MemberCard extends StatelessWidget {
   }
 }
 
-// ── Pending invitation card ─────────────────────────────────────────────────
 class _InvitationCard extends StatelessWidget {
-  final Map<String, dynamic> invitation;
+  final FamilyInvitationDto invitation;
   final VoidCallback onAccept, onDecline;
   const _InvitationCard({required this.invitation, required this.onAccept, required this.onDecline});
 
   @override
   Widget build(BuildContext context) {
-    final first = invitation['first_name'] as String? ?? '';
-    final last  = invitation['last_name']  as String? ?? '';
-    final name  = '$first $last'.trim().ifEmpty(invitation['inviter_email'] as String? ?? 'Someone');
+    final first = invitation.firstName ?? '';
+    final last  = invitation.lastName  ?? '';
+    final name  = '$first $last'.trim().ifEmpty(invitation.inviterEmail ?? 'Someone');
     final initials = name.split(' ').where((w) => w.isNotEmpty).map((w) => w[0]).take(2).join().toUpperCase();
-    final relationship = invitation['relationship'] as String? ?? '';
+    final relationship = invitation.relationship ?? '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -466,14 +464,14 @@ class _InvitationCard extends StatelessWidget {
 }
 
 class _SentInvitationCard extends StatelessWidget {
-  final Map<String, dynamic> invitation;
+  final FamilyInvitationDto invitation;
   final VoidCallback onCancel;
   const _SentInvitationCard({required this.invitation, required this.onCancel});
 
   @override
   Widget build(BuildContext context) {
-    final email        = invitation['email'] as String? ?? 'Unknown';
-    final relationship = invitation['relationship'] as String? ?? '';
+    final email        = invitation.email ?? 'Unknown';
+    final relationship = invitation.relationship ?? '';
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),

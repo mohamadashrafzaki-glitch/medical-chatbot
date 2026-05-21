@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/models/user_profile_dto.dart';
 import '../../blocs/auth/auth_bloc.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -14,12 +15,11 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   final _repo = getIt<UserRepository>();
-  Map<String, dynamic> _p = {};
+  UserProfileDto? _p;
   bool _loading = true;
   bool _editing = false;
   bool _saving  = false;
 
-  // Editable controllers
   late final TextEditingController _firstC, _lastC, _phoneC, _cityC, _countryC,
       _chronicC, _operationsC, _transplantsC, _currentPwC, _newPwC, _confirmPwC,
       _emailC;
@@ -58,33 +58,32 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _populateControllers() {
-    _firstC.text   = _p['first_name'] ?? '';
-    _lastC.text    = _p['last_name']  ?? '';
-    _emailC.text   = _p['email']      ?? '';
-    _phoneC.text   = _p['phone']      ?? '';
-    _cityC.text    = _p['city']       ?? '';
-    _countryC.text = _p['country']    ?? '';
-    _chronicC.text    = _p['chronic_diseases']    ?? '';
-    _operationsC.text = _p['previous_operations'] ?? '';
-    _transplantsC.text= _p['transplants']         ?? '';
-    _organDonor = _p['organ_donor'] == true;
-    final g = (_p['gender'] ?? '').toString().toLowerCase();
+    _firstC.text   = _p?.firstName ?? '';
+    _lastC.text    = _p?.lastName  ?? '';
+    _emailC.text   = _p?.email     ?? '';
+    _phoneC.text   = _p?.phone     ?? '';
+    _cityC.text    = _p?.city      ?? '';
+    _countryC.text = _p?.country   ?? '';
+    _chronicC.text    = _p?.chronicDiseases    ?? '';
+    _operationsC.text = _p?.previousOperations ?? '';
+    _transplantsC.text= _p?.transplants        ?? '';
+    _organDonor = _p?.organDonor == true;
+    final g = (_p?.gender ?? '').toLowerCase();
     _gender  = g == 'male' ? 'Male' : g == 'female' ? 'Female' : g == 'other' ? 'Other' : null;
-    final b = _p['blood_type'] ?? '';
+    final b = _p?.bloodType ?? '';
     _blood   = ['A+','A-','B+','B-','O+','O-','AB+','AB-'].contains(b) ? b : null;
-    final m = (_p['marital_status'] ?? '').toString().toLowerCase();
+    final m = (_p?.maritalStatus ?? '').toLowerCase();
     _marital = m.isEmpty ? null : '${m[0].toUpperCase()}${m.substring(1)}';
-    if (_p['date_of_birth'] != null) {
-      try { _dob = DateTime.parse(_p['date_of_birth']); } catch (_) {}
+    if (_p?.dateOfBirth != null) {
+      try { _dob = DateTime.parse(_p!.dateOfBirth!); } catch (_) {}
     }
   }
 
   Future<void> _save() async {
     setState(() => _saving = true);
     try {
-      // Handle email change separately (requires OTP)
       final newEmail = _emailC.text.trim();
-      final currentEmail = _p['email'] ?? '';
+      final currentEmail = _p?.email ?? '';
       if (newEmail.isNotEmpty && newEmail != currentEmail) {
         await _repo.requestEmailChange(newEmail);
         setState(() => _saving = false);
@@ -203,9 +202,11 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    final name = '${_p['first_name'] ?? ''} ${_p['last_name'] ?? ''}'.trim();
-    final initials = [_p['first_name'], _p['last_name']]
-        .where((s) => s != null && s.isNotEmpty).map((s) => s![0]).join().toUpperCase();
+    final firstName = _p?.firstName ?? '';
+    final lastName  = _p?.lastName  ?? '';
+    final name = '$firstName $lastName'.trim();
+    final initials = [firstName, lastName]
+        .where((s) => s.isNotEmpty).map((s) => s[0]).join().toUpperCase();
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -235,7 +236,6 @@ class _ProfilePageState extends State<ProfilePage> {
         padding: const EdgeInsets.all(20),
         child: Column(children: [
 
-          // ── Avatar + name ────────────────────────────────────────────────
           Container(
             width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 28),
             decoration: BoxDecoration(
@@ -250,7 +250,7 @@ class _ProfilePageState extends State<ProfilePage> {
               Text(name.isEmpty ? 'New User' : name,
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
-              Text(_p['email'] ?? '', style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 14)),
+              Text(_p?.email ?? '', style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 14)),
               if (_dob != null && _age() > 0) ...[
                 const SizedBox(height: 6),
                 Container(
@@ -263,7 +263,6 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 20),
 
-          // ── Personal Information ─────────────────────────────────────────
           _SectionCard(
             title: 'Personal Information',
             icon: Icons.person_outline,
@@ -283,18 +282,17 @@ class _ProfilePageState extends State<ProfilePage> {
               _EditRow('Country', _countryC, Icons.public),
             ] : [
               _InfoRow('Full Name',      name.isEmpty ? '—' : name),
-              _InfoRow('Email',          _p['email']   ?? '—'),
-              _InfoRow('Phone',          _p['phone']   ?? '—'),
-              _InfoRow('Gender',         _cap(_p['gender'])),
-              _InfoRow('Marital Status', _cap(_p['marital_status'])),
-              _InfoRow('Date of Birth',  _formatDob(_p['date_of_birth'])),
+              _InfoRow('Email',          _p?.email         ?? '—'),
+              _InfoRow('Phone',          _p?.phone         ?? '—'),
+              _InfoRow('Gender',         _cap(_p?.gender)),
+              _InfoRow('Marital Status', _cap(_p?.maritalStatus)),
+              _InfoRow('Date of Birth',  _formatDob(_p?.dateOfBirth)),
               _InfoRow('Age',            _dob != null && _age() > 0 ? '${_age()} years' : '—'),
-              _InfoRow('Location',       [_p['city'], _p['country']].where((v) => v != null && v.isNotEmpty).join(', ').ifEmpty('—')),
+              _InfoRow('Location',       [_p?.city, _p?.country].whereType<String>().where((v) => v.isNotEmpty).join(', ').ifEmpty('—')),
             ],
           ),
           const SizedBox(height: 16),
 
-          // ── Medical Information ──────────────────────────────────────────
           _SectionCard(
             title: 'Medical Information',
             icon: Icons.medical_information_outlined,
@@ -308,16 +306,15 @@ class _ProfilePageState extends State<ProfilePage> {
               _ToggleRow('Organ Donor', _organDonor, Icons.favorite,
                 onChanged: (v) => setState(() => _organDonor = v)),
             ] : [
-              _InfoRow('Blood Type',          _p['blood_type']          ?? '—'),
-              _InfoRow('Chronic Diseases',    _p['chronic_diseases']    ?? '—'),
-              _InfoRow('Previous Operations', _p['previous_operations'] ?? '—'),
-              _InfoRow('Transplants',         _p['transplants']         ?? '—'),
-              _OrganDonorRow(_p['organ_donor'] == true),
+              _InfoRow('Blood Type',          _p?.bloodType          ?? '—'),
+              _InfoRow('Chronic Diseases',    _p?.chronicDiseases    ?? '—'),
+              _InfoRow('Previous Operations', _p?.previousOperations ?? '—'),
+              _InfoRow('Transplants',         _p?.transplants        ?? '—'),
+              _OrganDonorRow(_p?.organDonor == true),
             ],
           ),
           const SizedBox(height: 16),
 
-          // ── Change Password ──────────────────────────────────────────────
           _SectionCard(
             title: 'Change Password',
             icon: Icons.lock_outline,
@@ -338,7 +335,6 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 24),
 
-          // ── Sign Out ────────────────────────────────────────────────────
           SizedBox(width: double.infinity, child: OutlinedButton.icon(
             onPressed: () {
               context.read<AuthBloc>().add(LogoutRequested());
@@ -356,22 +352,20 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  String _cap(dynamic v) {
-    if (v == null || v.toString().isEmpty) return '—';
-    final s = v.toString();
-    return '${s[0].toUpperCase()}${s.substring(1)}';
+  String _cap(String? v) {
+    if (v == null || v.isEmpty) return '—';
+    return '${v[0].toUpperCase()}${v.substring(1)}';
   }
 
-  String _formatDob(dynamic v) {
+  String _formatDob(String? v) {
     if (v == null) return '—';
     try {
-      final d = DateTime.parse(v.toString());
+      final d = DateTime.parse(v);
       return '${d.day}/${d.month}/${d.year}';
-    } catch (_) { return v.toString(); }
+    } catch (_) { return v; }
   }
 }
 
-// ── Section card ─────────────────────────────────────────────────────────────
 class _SectionCard extends StatelessWidget {
   final String title;
   final IconData icon;
@@ -397,7 +391,6 @@ class _SectionCard extends StatelessWidget {
   );
 }
 
-// ── Read-only row ─────────────────────────────────────────────────────────────
 class _InfoRow extends StatelessWidget {
   final String label, value;
   const _InfoRow(this.label, this.value);
@@ -426,7 +419,6 @@ class _OrganDonorRow extends StatelessWidget {
   );
 }
 
-// ── Edit-mode rows ────────────────────────────────────────────────────────────
 class _EditRow extends StatelessWidget {
   final String label;
   final TextEditingController controller;

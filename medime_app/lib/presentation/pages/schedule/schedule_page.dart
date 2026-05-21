@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
-import '../../../data/repositories/auth_repository.dart';
 import '../../../core/utils/error_handler.dart';
+import '../../../data/models/schedule_item_dto.dart';
+import '../../../data/repositories/auth_repository.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -14,7 +15,7 @@ class SchedulePage extends StatefulWidget {
 class _SchedulePageState extends State<SchedulePage> {
   int _selectedDay = DateTime.now().day;
   final _scheduleRepo = getIt<ScheduleRepository>();
-  List _items = [];
+  List<ScheduleItemDto> _items = [];
   bool _loading = true;
 
   @override
@@ -37,7 +38,6 @@ class _SchedulePageState extends State<SchedulePage> {
         IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => context.go('/booking')),
       ]),
       body: Column(children: [
-        // Day selector
         SizedBox(height: 72, child: ListView.builder(
           scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16),
           itemCount: 31, itemBuilder: (_, i) {
@@ -62,7 +62,6 @@ class _SchedulePageState extends State<SchedulePage> {
           },
         )),
         const SizedBox(height: 16),
-        // Schedule list
         Expanded(child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _items.isEmpty
@@ -71,11 +70,11 @@ class _SchedulePageState extends State<SchedulePage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _items.length,
                 itemBuilder: (_, i) {
-                  final isApptOnly = _items[i]['is_appointment_only'] == true;
+                  final isApptOnly = _items[i].isAppointmentOnly == true;
                   return _ScheduleCard(
                     item: _items[i],
                     onToggle: isApptOnly ? null : () async {
-                      try { await _scheduleRepo.toggleItem(_items[i]['id'].toString()); } catch (_) {}
+                      try { await _scheduleRepo.toggleItem(_items[i].id ?? ''); } catch (_) {}
                       _loadSchedule();
                     },
                   );
@@ -98,7 +97,7 @@ class _SchedulePageState extends State<SchedulePage> {
 }
 
 class _ScheduleCard extends StatelessWidget {
-  final Map<String, dynamic> item;
+  final ScheduleItemDto item;
   final VoidCallback? onToggle;
   const _ScheduleCard({required this.item, required this.onToggle});
 
@@ -122,11 +121,11 @@ class _ScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isCompleted = item['is_completed'] == true;
+    final isCompleted = item.isCompleted == true;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: _parseColor(item['color_class']),
+        color: _parseColor(item.colorClass),
         borderRadius: BorderRadius.circular(16),
         border: isCompleted ? Border.all(color: AppColors.success, width: 2) : null,
       ),
@@ -134,15 +133,14 @@ class _ScheduleCard extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         leading: Container(padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(color: Colors.white.withOpacity(0.7), borderRadius: BorderRadius.circular(12)),
-          child: Icon(_iconFor(item['item_type']), size: 24)),
-        title: Text(item['title'] ?? '', style: TextStyle(fontWeight: FontWeight.w600,
+          child: Icon(_iconFor(item.itemType), size: 24)),
+        title: Text(item.title ?? '', style: TextStyle(fontWeight: FontWeight.w600,
           decoration: isCompleted ? TextDecoration.lineThrough : null)),
         subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(formatTime(item['item_time']), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          if (item['detail'] != null) Text(item['detail'], style: const TextStyle(fontSize: 11)),
+          Text(formatTime(item.itemTime), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          if (item.detail != null) Text(item.detail!, style: const TextStyle(fontSize: 11)),
         ]),
         trailing: onToggle == null
-            // Appointment-only rows: show a status badge, not a toggle
             ? Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -150,7 +148,7 @@ class _ScheduleCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  (item['status'] ?? 'confirmed').toString().toUpperCase(),
+                  (item.status ?? 'confirmed').toUpperCase(),
                   style: TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: AppColors.primary),
                 ),
               )

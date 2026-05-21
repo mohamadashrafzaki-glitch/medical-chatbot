@@ -1,9 +1,10 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/error_handler.dart';
+import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import 'booking_result_page.dart';
 
@@ -16,7 +17,7 @@ class DoctorDetailPage extends StatefulWidget {
 class _DoctorDetailPageState extends State<DoctorDetailPage> {
   final _doctorRepo = getIt<DoctorRepository>();
   final _api = getIt<ApiClient>();
-  Map<String, dynamic>? _doctor;
+  DoctorDto? _doctor;
   bool _loading = true;
 
   @override
@@ -46,7 +47,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
             Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: AppColors.divider, borderRadius: BorderRadius.circular(2)))),
             const SizedBox(height: 16),
             Text('Book Appointment', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-            Text('Dr. ${_doctor!['first_name']} ${_doctor!['last_name']}',
+            Text('Dr. ${_doctor!.firstName} ${_doctor!.lastName}',
               style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
             const SizedBox(height: 24),
 
@@ -96,7 +97,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
 
   Future<void> _bookAppointment(DateTime date, String time) async {
     final dateStr = '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    final doctorName = 'Dr. ${_doctor!['first_name']} ${_doctor!['last_name']}';
+    final doctorName = 'Dr. ${_doctor!.firstName} ${_doctor!.lastName}';
     try {
       final resp = await _api.post('/appointments/book', data: {
         'doctorId': widget.doctorId,
@@ -134,21 +135,21 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
       appBar: AppBar(title: const Text('Doctor Details')),
       body: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Center(child: CircleAvatar(radius: 48, backgroundColor: AppColors.primary,
-          child: Text('${d['first_name']?[0] ?? ''}${d['last_name']?[0] ?? ''}',
+          child: Text('${d.firstName?[0] ?? ''}${d.lastName?[0] ?? ''}',
             style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700)))),
         const SizedBox(height: 16),
-        Center(child: Text('Dr. ${d['first_name']} ${d['last_name']}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
-        Center(child: Text(d['specialization'] ?? '', style: TextStyle(fontSize: 15, color: AppColors.textSecondary))),
+        Center(child: Text('Dr. ${d.firstName} ${d.lastName}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700))),
+        Center(child: Text(d.specialization ?? '', style: TextStyle(fontSize: 15, color: AppColors.textSecondary))),
         const SizedBox(height: 24),
-        _InfoRow(icon: Icons.school, label: 'Education', value: d['education'] ?? 'N/A'),
-        _InfoRow(icon: Icons.workspace_premium, label: 'Fellowship', value: d['fellowship'] ?? 'N/A'),
-        _InfoRow(icon: Icons.timer, label: 'Experience', value: '${d['experience_years'] ?? 0} Years'),
-        _InfoRow(icon: Icons.attach_money, label: 'Price', value: '\$${d['consultation_price'] ?? 0}'),
+        _InfoRow(icon: Icons.school, label: 'Education', value: d.education ?? 'N/A'),
+        _InfoRow(icon: Icons.workspace_premium, label: 'Fellowship', value: d.fellowship ?? 'N/A'),
+        _InfoRow(icon: Icons.timer, label: 'Experience', value: '${d.experienceYears ?? 0} Years'),
+        _InfoRow(icon: Icons.attach_money, label: 'Price', value: '\$${d.consultationPrice ?? 0}'),
         const SizedBox(height: 24),
-        if (d['bio'] != null) ...[
+        if (d.bio != null) ...[
           const Text('About', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Text(d['bio'], style: TextStyle(color: AppColors.textSecondary, height: 1.5)),
+          Text(d.bio!, style: TextStyle(color: AppColors.textSecondary, height: 1.5)),
         ],
         const SizedBox(height: 32),
         SizedBox(width: double.infinity, height: 52, child: ElevatedButton(

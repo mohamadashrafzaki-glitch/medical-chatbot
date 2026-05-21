@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
@@ -76,8 +76,8 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final state = context.watch<AuthBloc>().state;
-    final u = state is Authenticated ? state.user : <String, dynamic>{};
-    final userName = (u['first_name'] ?? u['firstName'] ?? 'User').toString();
+    final u = state is Authenticated ? state.user : null;
+    final userName = u?.firstName ?? 'User';
     return RefreshIndicator(
         onRefresh: _loadData,
         child: SingleChildScrollView(
@@ -342,3 +342,4 @@ class _ActionCard extends StatelessWidget {
     );
   }
 }
+

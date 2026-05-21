@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/models/medication_dto.dart';
 
 class MedicationPage extends StatefulWidget {
   const MedicationPage({super.key});
@@ -13,7 +14,7 @@ class MedicationPage extends StatefulWidget {
 
 class _MedicationPageState extends State<MedicationPage> {
   final _medRepo = getIt<MedicationRepository>();
-  List _meds = [];
+  List<MedicationDto> _meds = [];
   final Set<String> _cart = {};
   bool _loading = true;
 
@@ -37,13 +38,19 @@ class _MedicationPageState extends State<MedicationPage> {
       ]),
       body: _loading ? const Center(child: CircularProgressIndicator())
         : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _meds.length,
-          itemBuilder: (_, i) => _MedCard(med: _meds[i], inCart: _cart.contains(_meds[i]['name']),
-            onToggleTaken: () async { await _medRepo.toggleTaken(_meds[i]['id']); _load(); },
-            onToggleCart: () => setState(() {
-              _cart.contains(_meds[i]['name']) ? _cart.remove(_meds[i]['name']) : _cart.add(_meds[i]['name']);
-            }),
-            onUpdateDoses: () => _showUpdateDosesDialog(_meds[i]),
-          )),
+          itemBuilder: (_, i) {
+            final med = _meds[i];
+            final medName = med.name ?? '';
+            return _MedCard(
+              med: med,
+              inCart: _cart.contains(medName),
+              onToggleTaken: () async { await _medRepo.toggleTaken(med.id ?? ''); _load(); },
+              onToggleCart: () => setState(() {
+                _cart.contains(medName) ? _cart.remove(medName) : _cart.add(medName);
+              }),
+              onUpdateDoses: () => _showUpdateDosesDialog(med),
+            );
+          }),
     );
   }
 
@@ -161,12 +168,12 @@ class _MedicationPageState extends State<MedicationPage> {
     );
   }
 
-  Future<void> _showUpdateDosesDialog(Map<String, dynamic> med) async {
+  Future<void> _showUpdateDosesDialog(MedicationDto med) async {
     final dosesC = TextEditingController();
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Doses received — ${med['name'] ?? 'medication'}'),
+        title: Text('Doses received — ${med.name ?? 'medication'}'),
         content: TextField(
           controller: dosesC,
           keyboardType: TextInputType.number,
@@ -180,7 +187,7 @@ class _MedicationPageState extends State<MedicationPage> {
               if (doses == null || doses <= 0) return;
               Navigator.pop(ctx);
               try {
-                await _medRepo.updateMedicationDoses(med['id'], doses, doses);
+                await _medRepo.updateMedicationDoses(med.id ?? '', doses, doses);
                 _load();
               } catch (e) {
                 if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -212,7 +219,7 @@ class _MedicationPageState extends State<MedicationPage> {
 }
 
 class _MedCard extends StatelessWidget {
-  final Map<String, dynamic> med;
+  final MedicationDto med;
   final bool inCart;
   final VoidCallback onToggleTaken, onToggleCart;
   final VoidCallback? onUpdateDoses;
@@ -220,12 +227,12 @@ class _MedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stock = med['stock_doses'] ?? 0;
-    final total = med['total_doses'] ?? 1;
+    final stock = med.stockDoses ?? 0;
+    final total = med.totalDoses ?? 1;
     final isLow = stock < (total * 0.2);
-    final isTaken = med['is_taken'] == true;
+    final isTaken = med.isTaken == true;
 
-    final lastTakenStr = med['last_taken_at'] as String?;
+    final lastTakenStr = med.lastTakenAt;
     final lastTaken = lastTakenStr != null ? DateTime.tryParse(lastTakenStr) : null;
     String? sinceLastDose;
     if (!isTaken && lastTaken != null) {
@@ -248,10 +255,10 @@ class _MedCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(med['name'] ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            Text('${med['dosage'] ?? ''} · ${med['frequency'] ?? ''}', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-            if ((med['schedule_times'] as List?)?.isNotEmpty == true)
-              Text('At: ${(med['schedule_times'] as List).join(' · ')}',
+            Text(med.name ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            Text('${med.dosage ?? ''} · ${med.frequency ?? ''}', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            if (med.scheduleTimes?.isNotEmpty == true)
+              Text('At: ${med.scheduleTimes!.join(' · ')}',
                 style: TextStyle(fontSize: 11, color: AppColors.primary, fontWeight: FontWeight.w500)),
           ])),
           if (isLow) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -259,7 +266,6 @@ class _MedCard extends StatelessWidget {
             child: Text('LOW STOCK', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.error))),
         ]),
         const SizedBox(height: 12),
-        // Stock bar
         ClipRRect(borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(value: total > 0 ? stock / total : 0, minHeight: 6,
             backgroundColor: AppColors.divider, color: isLow ? AppColors.error : AppColors.success)),
@@ -274,7 +280,6 @@ class _MedCard extends StatelessWidget {
           ]),
         ],
         const SizedBox(height: 12),
-        // total == 0 means prescribed but not yet filled; show Order+Received instead of Take+Refill
         if (total == 0)
           Row(children: [
             Expanded(child: OutlinedButton.icon(

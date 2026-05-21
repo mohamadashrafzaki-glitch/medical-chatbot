@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class BookingPage extends StatefulWidget {
@@ -12,7 +13,7 @@ class BookingPage extends StatefulWidget {
 class _BookingPageState extends State<BookingPage> {
   final _doctorRepo = getIt<DoctorRepository>();
   List<String> _specialties = [];
-  List _doctors = [];
+  List<DoctorDto> _doctors = [];
   String? _selectedSpecialty;
   bool _loading = true;
 
@@ -60,17 +61,17 @@ class _BookingPageState extends State<BookingPage> {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     CircleAvatar(radius: 24, backgroundColor: AppColors.primary,
-                      child: Text('${d['first_name']?[0] ?? ''}${d['last_name']?[0] ?? ''}',
+                      child: Text('${d.firstName?[0] ?? ''}${d.lastName?[0] ?? ''}',
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
                     const SizedBox(width: 12),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Dr. ${d['first_name']} ${d['last_name']}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                      Text(d['specialization'] ?? '', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                      Text(d['facility_name'] ?? '', style: TextStyle(fontSize: 12, color: AppColors.textLight)),
+                      Text('Dr. ${d.firstName} ${d.lastName}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      Text(d.specialization ?? '', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                      Text(d.facilityName ?? '', style: TextStyle(fontSize: 12, color: AppColors.textLight)),
                     ])),
                     Column(children: [
-                      Text('\$${d['consultation_price']}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary)),
-                      if (d['is_available_today'] == true) Container(
+                      Text('\$${d.consultationPrice}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary)),
+                      if (d.isAvailableToday == true) Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: AppColors.success.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
                         child: Text('Available', style: TextStyle(fontSize: 10, color: AppColors.success, fontWeight: FontWeight.w600))),
@@ -78,9 +79,9 @@ class _BookingPageState extends State<BookingPage> {
                   ]),
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: OutlinedButton(onPressed: () => context.go('/doctor/${d['id']}'), child: const Text('View Details'))),
+                    Expanded(child: OutlinedButton(onPressed: () => context.go('/doctor/${d.id}'), child: const Text('View Details'))),
                     const SizedBox(width: 8),
-                    Expanded(child: ElevatedButton(onPressed: () => context.go('/doctor/${d['id']}'), child: const Text('Book'))),
+                    Expanded(child: ElevatedButton(onPressed: () => context.go('/doctor/${d.id}'), child: const Text('Book'))),
                   ]),
                 ]),
               );

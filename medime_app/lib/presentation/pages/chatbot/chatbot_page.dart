@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -6,6 +6,7 @@ import '../../../core/di/service_locator.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/models/chat_response_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class ChatbotPage extends StatefulWidget {
@@ -137,9 +138,9 @@ class _ChatbotPageState extends State<ChatbotPage> {
     _scrollToBottom();
 
     try {
-      final result = await _chatRepo.sendMessage(text, sessionId: _sessionId);
-      _sessionId = result['sessionId'];
-      setState(() { _messages.add({'role': 'assistant', 'content': result['response']}); _isLoading = false; });
+      final ChatResponseDto result = await _chatRepo.sendMessage(text, sessionId: _sessionId);
+      _sessionId = result.sessionId;
+      setState(() { _messages.add({'role': 'assistant', 'content': result.response ?? ''}); _isLoading = false; });
     } catch (e) {
       setState(() { _messages.add({'role': 'assistant', 'content': 'Sorry, I encountered an error. Please try again.'}); _isLoading = false; });
     }
@@ -249,3 +250,4 @@ class _ChatbotPageState extends State<ChatbotPage> {
     );
   }
 }
+
