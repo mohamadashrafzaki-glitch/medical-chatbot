@@ -1,33 +1,65 @@
+'use strict';
+
 const { query } = require('../config/database');
 const { sendPushToUser } = require('../utils/fcm');
 
-const POLL_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+const SCAN_INTERVAL_MS = 60 * 1000; // 1 min — discover newly inserted rows
+const LOOKAHEAD_PARAM = '1 hour';   // schedule timers up to 1 hour ahead
 
-async function runFollowupBatch() {
+const scheduled = new Set(); // reminder IDs with a pending setTimeout
+
+const logger = {
+  info:  (msg, ctx = {}) =>
+    process.stdout.write(JSON.stringify({ level: 'info',  msg, ...ctx, ts: new Date().toISOString() }) + '\n'),
+  warn:  (msg, ctx = {}) =>
+    process.stderr.write(JSON.stringify({ level: 'warn',  msg, ...ctx, ts: new Date().toISOString() }) + '\n'),
+  error: (msg, ctx = {}) =>
+    process.stderr.write(JSON.stringify({ level: 'error', msg, ...ctx, ts: new Date().toISOString() }) + '\n'),
+};
+
+async function fireReminder(row) {
   try {
-    const due = await query(
-      `SELECT id, patient_id FROM followup_reminders
-       WHERE fired = false AND fire_at <= NOW()
-       LIMIT 100`
+    await sendPushToUser(
+      row.patient_id,
+      'Follow-up Reminder',
+      'Your doctor scheduled a follow-up visit. Tap to book your appointment.'
     );
-    if (due.rows.length === 0) return;
+    await query('UPDATE followup_reminders SET fired = true WHERE id = $1', [row.id]);
+    logger.info('followup fired', { reminderId: row.id, patientId: row.patient_id });
+  } catch (err) {
+    logger.error('followup fire failed', { reminderId: row.id, error: err.message });
+  } finally {
+    scheduled.delete(row.id);
+  }
+}
 
-    for (const row of due.rows) {
-      try {
-        await sendPushToUser(row.patient_id, 'Follow-up Reminder', 'Your doctor scheduled a follow-up visit. Tap to book your appointment.');
-        await query('UPDATE followup_reminders SET fired = true WHERE id = $1', [row.id]);
-      } catch (err) {
-        console.error(`followup worker: failed for reminder ${row.id}:`, err.message);
-      }
+function scheduleReminder(row) {
+  if (scheduled.has(row.id)) return;
+  const delayMs = Math.max(0, new Date(row.fire_at).getTime() - Date.now());
+  scheduled.add(row.id);
+  setTimeout(() => fireReminder(row), delayMs);
+  logger.info('followup scheduled', { reminderId: row.id, fireAt: row.fire_at, delayMs });
+}
+
+async function scanAndSchedule() {
+  try {
+    const { rows } = await query(
+      `SELECT id, patient_id, fire_at FROM followup_reminders
+       WHERE fired = false AND fire_at <= NOW() + $1::INTERVAL
+       LIMIT 500`,
+      [LOOKAHEAD_PARAM]
+    );
+    for (const row of rows) {
+      scheduleReminder(row);
     }
   } catch (err) {
-    console.error('followup worker: batch error:', err.message);
+    logger.error('followup scan error', { error: err.message });
   }
 }
 
 function startFollowupWorker() {
-  runFollowupBatch();
-  setInterval(runFollowupBatch, POLL_INTERVAL_MS);
+  scanAndSchedule();
+  setInterval(scanAndSchedule, SCAN_INTERVAL_MS);
 }
 
-module.exports = { startFollowupWorker };
+module.exports = { startFollowupWorker, fireReminder, scheduleReminder, scanAndSchedule, logger, _scheduled: scheduled };
