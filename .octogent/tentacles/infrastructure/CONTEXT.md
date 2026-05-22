@@ -1,0 +1,40 @@
+# Infrastructure
+
+Docker Compose stack on DigitalOcean droplet 167.99.247.130, fronted by Caddy → nginx subdomains.
+
+## Scope
+- `docker-compose.yml` — 5+ services: `db` (postgres:16-alpine), `backend` (Node), `file-service` (Python), 3 nginx containers (`website-provider`, `website-admin`, `website-provider-dash`), `caddy` (production profile)
+- `Caddyfile` — three vhosts: `medime.dev`/`www` → website-provider; `admin.medime.dev` → website-admin; `provider.medime.dev` → website-provider-dash
+- `nginx.conf`, `nginx-admin.conf`, `nginx-provider.conf`, `nginx-provider-dash.conf` — internal port 80 servers (Caddy terminates TLS)
+- `.github/workflows/` — `backend-deploy.yml` (main path), `staging-deploy.yml` (staging env), `android-build.yml`, `ios-build.yml`, `playwright.yml`
+- `deploy_live.sh` — manual deploy helper (rsync + ssh)
+- `MediMe ssh key` / `MediMe ssh key.pub` — local dev keys. Production deploy uses `SSH_PRIVATE_KEY` GitHub secret only
+
+## Key Decisions
+- **TLS only at Caddy edge**: Internal nginx servers listen on port 80. `server_name` must match the public domain Caddy proxies for. Changing one without the other breaks routing.
+- **Dual-config nginx pattern**: admin and provider portals are separate nginx containers with separate configs. CSP edits, `add_header`s, security rules must be duplicated. KB refs: `csp-and-nginx-architecture`, `medime-nginx-dual-config`.
+- **CSP allowlist for Tailwind CDN**: `script-src` must include `https://cdn.tailwindcss.com` or dashboard icons explode. Fix needed in both `nginx-admin.conf` and `nginx-provider-dash.conf`.
+- **Deploy paths trigger** (`backend-deploy.yml:on.push.paths`): `backend/**`, `database/migrations/**`, `file-service/**`, `website/**`, `docker-compose.yml`, nginx configs, `Caddyfile`, `.github/workflows/**`.
+- **Migration step runs inside SSH**: `docker cp` migration → `psql -f /tmp/...` inside db container (not via volume mount). Each migration explicitly listed in `backend-deploy.yml:113-117`.
+- **Full-stack restart on every deploy**: `docker compose down --timeout 30 --remove-orphans && docker compose up -d` — fixes broken inter-container DNS after backend rebuild. Tradeoff: ~30s downtime.
+- **Health gate**: 12 × 5s loop hitting `http://localhost:3000/api/health` post-deploy.
+- **Per-target rsync excludes**: `backend-deploy.yml` rsyncs `website/` to three remote roots with mutually exclusive `--exclude` lists.
+- **No CDN**: nginx serves static assets directly; no cache-bust by default.
+
+## Conventions
+- Server IP `167.99.247.130` hardcoded in `backend-deploy.yml`. Migration needs workflow + Caddy + nginx + DNS update.
+- Compose service names == DNS names inside the network: `db`, `backend`, `file-service`, `website-provider`, `website-admin`, `website-provider-dash`, `caddy`.
+- Resend HTTP API used for email (DigitalOcean blocks outbound SMTP) — keep `RESEND_API_KEY` set; never re-enable nodemailer SMTP path.
+- Caddy reads `Caddyfile` from `/opt/medime/Caddyfile`; auto-cert via Let's Encrypt on first start.
+- Postgres data persists in `pgdata` named volume — never `docker volume rm pgdata` without explicit backup.
+- All env vars injected via `${VAR}` in compose; required ones documented in `.env.example`.
+
+<!-- octogent:suggested-skills:start -->
+## Suggested Skills
+
+You can use these skills if you need to.
+
+- `ecc:docker-patterns`
+- `ecc:deployment-patterns`
+- `ecc:github-ops`
+<!-- octogent:suggested-skills:end -->

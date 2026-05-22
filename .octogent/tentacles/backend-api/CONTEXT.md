@@ -1,0 +1,32 @@
+# Backend API
+
+Express/Socket.IO server: 19 route modules, JWT+RBAC, post-visit clinical dispatcher.
+
+## Scope
+- `backend/server.js` — Express + Socket.IO bootstrap (helmet CSP, HPP, compression, morgan, global rate limiter, graceful shutdown)
+- `backend/routes/*.routes.js` — 19 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history
+- `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas)
+- `backend/config/` — `database.js` (pg Pool)
+- `backend/utils/` — `crypto.js`, `fcm.js`, `initAdmin.js`, `jwt.js`, `mailer.js` (Resend HTTP, NOT SMTP), `mfa.js` (speakeasy TOTP), `realtime.js` (Socket.IO emit helper — `req.app.get('io')` wrapper extracted from route handlers)
+- `backend/workers/followup.js` — 5-min poll of `followup_reminders` → FCM push
+- `backend/tests/` — Jest + supertest; `backend/tests/security/` covers jwt-tampering, path-traversal, rbac, upload-encryption
+
+## Key Decisions
+- **JWT shape**: short-lived access + SHA-256-hashed refresh stored in `users.refresh_token_hash`. `authenticate` middleware emits `code: 'TOKEN_EXPIRED'` on expiry so clients trigger refresh (`middleware/auth.js:28`).
+- **RBAC factory**: `authorize(...allowedRoles)` returns Express middleware. Routes pair `authenticate` then `authorize('doctor', ...)`. No global role check.
+- **Post-visit dispatcher** (`PUT /api/appointments/:id/complete-visit`): one endpoint writes `medical_histories`, creates `referrals` and/or `followup_reminders`, fires FCM and Socket.IO `referral_result_ready`.
+- **Double-booking guard**: `POST /api/appointments/book` runs `SELECT ... FOR UPDATE` in a transaction; relies on partial unique index `idx_appointments_no_double_book` from migration 007. Returns 409 on race.
+- **Patient/web split**: `auth.routes.js` checks Origin/Referer — patient role hitting web portals gets 403. Mobile (no Origin header) passes.
+- **Socket.IO bridge**: `app.set('io', io)`; routes pull `req.app.get('io')` to emit `new_notification`, `refill_update`, `referral_result_ready`.
+- **Admin auto-provision**: `utils/initAdmin.js` runs at startup using `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+- **Mailer**: Resend HTTP (DigitalOcean blocks outbound SMTP).
+- **Sub-admin ACL** (migration 009): `users.admin_permissions` JSONB; `PUT /api/admin/users/:id/permissions` toggles `{ tab, enabled }`.
+
+## Conventions
+- Each route file starts with `router.use(authenticate)` then per-route `authorize(...)`. Public routes (login, register, forgot-password) declared above `router.use(authenticate)` in `auth.routes.js`.
+- Joi schemas in `middleware/validation.js` exported as `schemas.<name>`; route uses `validate(schemas.<name>)`.
+- Encrypted columns use `_encrypted` suffix; AES-256-CBC applied in `utils/crypto.js` before insert, decrypted on select.
+- Multi-statement work uses `pool.connect()` + `BEGIN`/`COMMIT`/`ROLLBACK`; never raw `query` for transactions.
+- Error responses: `{ error: string, code?: string }`. No stack traces in prod.
+- `console.log` allowed only in workers and `initAdmin.js`; never in request handlers.
+- CORS allowlist hardcoded in `server.js:56` — provider/admin/www subdomains only.
