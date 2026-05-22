@@ -72,6 +72,7 @@ run_migration /opt/medime/database/migrations/011_hot_path_indexes.sql
 run_migration /opt/medime/database/migrations/012_backfill_entity_staff.sql
 run_migration /opt/medime/database/migrations/013_backfill_password_reset_tokens.sql
 run_migration /opt/medime/database/migrations/014_backfill_performance_indexes.sql
+run_migration /opt/medime/database/migrations/015_crm.sql
 
 echo "=== Rebuilding backend ==="
 docker compose build backend
