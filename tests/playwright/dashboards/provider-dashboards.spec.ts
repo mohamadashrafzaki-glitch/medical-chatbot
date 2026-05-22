@@ -168,20 +168,69 @@ test.describe('Staff dashboard', () => {
     await expect(page.locator('.dashboard, main.main-content').first()).toBeVisible();
   });
 
-  test('appointments tab shows list', async ({ page }) => {
+  test('appointments tab shows stats and table structure', async ({ page }) => {
     await loginDashboard(page, 'staff', 'staff.html');
     await page.click('[data-tab="appointments"]');
     await expect(page.locator('#tab-appointments')).toBeVisible();
-    const rows = page.locator('#appointments-tbody tr, #tab-appointments tr, #tab-appointments .appointment-card');
-    await page.waitForTimeout(2000);
-    const count = await rows.count();
-    expect(count).toBeGreaterThanOrEqual(0);
+
+    // Wait for skeleton rows to clear
+    await page.waitForFunction(
+      () => !document.querySelector('#appts-tbody .sk-row'),
+      { timeout: 10_000 },
+    ).catch(() => {});
+
+    // Stat cards must be visible and populated with a numeric string
+    await expect(page.locator('#stat-pending')).toBeVisible();
+    await expect(page.locator('#stat-confirmed')).toBeVisible();
+    const pendingText = await page.locator('#stat-pending').textContent();
+    const confirmedText = await page.locator('#stat-confirmed').textContent();
+    expect(pendingText?.trim()).toMatch(/^\d+$/);
+    expect(confirmedText?.trim()).toMatch(/^\d+$/);
+
+    // Table must have the 5 expected column headers
+    const headers = page.locator('#tab-appointments table thead th');
+    await expect(headers).toHaveCount(5);
+
+    // Tbody must be present (rows or empty-state message)
+    await expect(page.locator('#appts-tbody')).toBeAttached();
+    const rowCount = await page.locator('#appts-tbody tr').count();
+    expect(rowCount).toBeGreaterThanOrEqual(1);
   });
 
-  test('profile tab shows profile form', async ({ page }) => {
+  test('profile tab shows populated profile fields', async ({ page }) => {
     await loginDashboard(page, 'staff', 'staff.html');
     await page.click('[data-tab="profile"]');
     await expect(page.locator('#tab-profile')).toBeVisible();
+
+    // Profile fields must be rendered
+    await expect(page.locator('#prof-name')).toBeVisible();
+    await expect(page.locator('#prof-email')).toBeVisible();
+
+    // Email field should contain an @ once the API call resolves
+    await page.waitForFunction(
+      () => (document.querySelector('#prof-email') as HTMLElement | null)?.textContent?.includes('@') ?? false,
+      { timeout: 10_000 },
+    ).catch(() => {});
+    const emailText = await page.locator('#prof-email').textContent();
+    expect(emailText?.trim()).toMatch(/@/);
+  });
+
+  test('tab navigation toggles section visibility', async ({ page }) => {
+    await loginDashboard(page, 'staff', 'staff.html');
+
+    // Default: appointments visible, profile hidden
+    await expect(page.locator('#tab-appointments')).toBeVisible();
+    await expect(page.locator('#tab-profile')).not.toBeVisible();
+
+    // Switch to profile
+    await page.click('[data-tab="profile"]');
+    await expect(page.locator('#tab-profile')).toBeVisible();
+    await expect(page.locator('#tab-appointments')).not.toBeVisible();
+
+    // Switch back to appointments
+    await page.click('[data-tab="appointments"]');
+    await expect(page.locator('#tab-appointments')).toBeVisible();
+    await expect(page.locator('#tab-profile')).not.toBeVisible();
   });
 });
 
