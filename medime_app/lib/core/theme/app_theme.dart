@@ -16,9 +16,10 @@ class AppColors {
   static const muted       = Color(0xFF475569); // mid-gray text
 
   // ── Accent: single teal system — no purple, no pink ─────────────────────
-  static const primary     = Color(0xFF0D9488); // teal-600
-  static const primaryDark = Color(0xFF0F766E); // teal-700
-  static const accent      = Color(0xFF2DD4BF); // teal-400 (light highlight)
+  static const primary      = Color(0xFF0D9488); // teal-600 (light-mode safe)
+  static const primaryDark  = Color(0xFF0F766E); // teal-700
+  static const accent       = Color(0xFF00C9A7); // brand primary teal
+  static const secondary    = Color(0xFF1A7FFF); // brand secondary blue
 
   // ── Text ────────────────────────────────────────────────────────────────
   static const textPrimary   = Color(0xFFF1F5F9); // slate-100
@@ -58,8 +59,6 @@ class AppColors {
   static const background = navyDark;
   static const surface    = navy;
   static const divider    = border;
-  // Remap secondary → primary (removed purple from palette)
-  static const secondary  = primary;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,11 +74,11 @@ class AppTheme {
         onPrimary:            Colors.white,
         primaryContainer:     Color(0xFFCCFBF1),
         onPrimaryContainer:   Color(0xFF00403A),
-        secondary:            Color(0xFF2DD4BF),
+        secondary:            Color(0xFF00C9A7),
         onSecondary:          Color(0xFF003733),
         secondaryContainer:   Color(0xFFB2F5EA),
         onSecondaryContainer: Color(0xFF00524C),
-        tertiary:             Color(0xFF3B82F6),
+        tertiary:             Color(0xFF1A7FFF),
         onTertiary:           Colors.white,
         tertiaryContainer:    Color(0xFFDEEAFD),
         onTertiaryContainer:  Color(0xFF0A2966),
