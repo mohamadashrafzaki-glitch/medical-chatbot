@@ -1,5 +1,6 @@
 // MediMe Database ER Diagram — dbdiagram.io DSL (DBML)
-// Source: database/schema.sql + migrations 007 (clinical workflow), 009 (admin permissions)
+// Source: database/schema.sql + migrations 002–015
+// Reflects schema as of migration 015 (CRM unified schema)
 // Import at: https://dbdiagram.io/d  → "Import" → paste this file
 // Last updated: 2026-05-22
 
@@ -152,10 +153,14 @@ TableGroup patient_features {
 }
 
 TableGroup crm {
-  doctor_crm_patients
-  doctor_crm_revenue
-  pharmacy_crm_sales
-  lab_crm_patients
+  crm_pipeline_stages
+  crm_contacts
+  crm_interactions
+  crm_tasks
+}
+
+TableGroup system {
+  schema_migrations
 }
 
 //// ── TABLES ────────────────────────────────────────────────────────────────
@@ -167,6 +172,7 @@ Table users {
   email varchar [not null, unique]
   password_hash varchar [not null]
   role user_role [not null, default: 'patient']
+  roles text[] [note: 'migration 005 — multi-role array, mirrors role column']
   is_active boolean [default: true]
   preferred_language varchar(5) [default: 'en']
   last_login_at timestamptz
@@ -174,6 +180,18 @@ Table users {
   locked_until timestamptz
   refresh_token_hash varchar
   fcm_token text
+  // migration 002 — email verification & MFA
+  is_email_verified boolean [not null, default: false]
+  mfa_enabled boolean [not null, default: false]
+  mfa_secret_encrypted text [note: 'AES-256-CBC — TOTP secret']
+  mfa_preference varchar(20) [not null, default: 'none']
+  email_verification_code varchar(6)
+  email_verification_expires_at timestamptz
+  // migration 006 — pending email change
+  pending_email text
+  pending_email_code varchar(6)
+  pending_email_expires_at timestamptz
+  // migration 009 — sub-admin tab ACL
   admin_permissions jsonb [note: 'migration 009 — sub-admin tab ACL; JSONB {}']
   created_at timestamptz [default: `NOW()`]
   updated_at timestamptz [default: `NOW()`]
@@ -800,47 +818,90 @@ Table subscriptions {
   created_at timestamptz
 }
 
-// ── CRM (Premium tier) ───────────────────────────────────────────────────────
+// ── CRM (Premium tier — migration 015 unified schema) ────────────────────────
+// Old tables doctor_crm_patients, doctor_crm_revenue, pharmacy_crm_sales,
+// lab_crm_patients were dropped by migration 015. Data migrated to crm_contacts
+// and crm_interactions.
 
-Table doctor_crm_patients {
+Table crm_pipeline_stages {
   id uuid [pk]
-  doctor_id uuid [not null, ref: > doctors.id]
-  patient_name varchar(255) [not null]
-  patient_phone varchar(20)
-  patient_email varchar(255)
+  role user_role [not null, note: 'doctor | hospital | lab | pharmacy']
+  stage_key text [not null]
+  label text [not null]
+  position integer [not null]
+  color text [not null, default: '#64748b']
+  is_terminal boolean [not null, default: false]
+
+  indexes {
+    (role, stage_key) [unique]
+  }
+
+  Note: 'Seeded pipeline stages per role. doctor: 5 stages, hospital: 6, lab: 5, pharmacy: 6.'
+}
+
+Table crm_contacts {
+  id uuid [pk]
+  owner_id uuid [not null, ref: > users.id, note: 'CASCADE — the provider who owns this contact']
+  owner_role user_role [not null]
+  pipeline_stage text [not null, note: 'FK-by-convention to crm_pipeline_stages.stage_key']
+  full_name text [not null]
+  phone text
+  email text
+  app_user_id uuid [ref: > users.id, note: 'SET NULL — linked patient app account']
+  tags text[] [not null, default: '{}']
   notes text
-  app_user_id uuid [ref: > users.id, note: 'SET NULL — optional link to app account']
-  created_at timestamptz
+  source text [not null, default: 'manual', note: 'manual | csv_import | app_link']
+  stage_updated_at timestamptz [not null]
+  deleted_at timestamptz [note: 'soft-delete — NULL means active']
+  created_at timestamptz [not null]
+
+  indexes {
+    owner_id [name: 'idx_crm_contacts_owner', note: 'partial WHERE deleted_at IS NULL']
+    app_user_id [name: 'idx_crm_contacts_app_user', note: 'partial WHERE app_user_id IS NOT NULL']
+    (pipeline_stage, owner_id) [name: 'idx_crm_contacts_stage', note: 'partial WHERE deleted_at IS NULL']
+  }
+
+  Note: 'Unified CRM contact — replaces doctor_crm_patients, lab_crm_patients, pharmacy_crm_sales (migration 015).'
 }
 
-Table doctor_crm_revenue {
+Table crm_interactions {
   id uuid [pk]
-  doctor_id uuid [not null, ref: > doctors.id]
-  crm_patient_id uuid [ref: > doctor_crm_patients.id]
-  amount decimal(10,2) [not null]
-  description text
-  payment_type varchar(50)
-  revenue_date date [not null]
-  created_at timestamptz
-}
-
-Table pharmacy_crm_sales {
-  id uuid [pk]
-  pharmacy_id uuid [not null, ref: > pharmacies.id]
-  customer_name varchar(255)
-  items jsonb [not null, default: '[]']
-  total decimal(10,2) [default: 0]
-  payment_type varchar(50)
-  sale_date timestamptz
-}
-
-Table lab_crm_patients {
-  id uuid [pk]
-  lab_id uuid [not null, ref: > labs.id]
-  patient_name varchar(255) [not null]
-  patient_phone varchar(20)
-  patient_email varchar(255)
+  contact_id uuid [not null, ref: > crm_contacts.id, note: 'CASCADE']
+  type text [not null, note: 'call | message | visit | note | revenue']
+  metadata jsonb [not null, default: '{}', note: 'e.g. {amount, currency} for revenue type']
   notes text
-  app_user_id uuid [ref: > users.id, note: 'SET NULL — optional link to app account']
-  created_at timestamptz
+  logged_by uuid [ref: > users.id, note: 'SET NULL on user delete']
+  logged_at timestamptz [not null]
+
+  indexes {
+    contact_id [name: 'idx_crm_interactions_contact']
+  }
+}
+
+Table crm_tasks {
+  id uuid [pk]
+  contact_id uuid [not null, ref: > crm_contacts.id, note: 'CASCADE']
+  owner_id uuid [not null, ref: > users.id, note: 'CASCADE']
+  title text [not null]
+  due_at timestamptz
+  priority text [not null, default: 'medium', note: 'low | medium | high']
+  done boolean [not null, default: false]
+  auto_created boolean [not null, default: false]
+  created_at timestamptz [not null]
+
+  indexes {
+    (owner_id, done, due_at) [name: 'idx_crm_tasks_owner']
+    contact_id [name: 'idx_crm_tasks_contact']
+  }
+}
+
+// ── System ───────────────────────────────────────────────────────────────────
+
+Table schema_migrations {
+  id serial [pk]
+  migration_name varchar(255) [not null, unique]
+  applied_at timestamptz [not null]
+  status varchar(20) [not null, default: 'applied', note: 'applied | failed']
+
+  Note: 'Migration tracking table (migration 010). Records each applied/failed migration run.'
 }

@@ -1,6 +1,6 @@
 # MediMe ER Diagram
 
-**Source:** `database/schema.sql` + migrations 007 (clinical workflow), 009 (admin permissions)  
+**Source:** `database/schema.sql` + migrations 002–015 (as of migration 015 — CRM unified schema)  
 **Format:** [dbdiagram.io](https://dbdiagram.io) DBML — see `er-diagram.dbml`
 
 ## How to view
@@ -19,7 +19,8 @@
 | `clinical` | 9 | Appointments, prescriptions, referrals, medical history, followup reminders, reports |
 | `medications_orders` | 8 | Medication tracker, refill orders, lab orders, lab results |
 | `patient_features` | 8 | Family, chat (DoctorBot), schedule, notifications, subscriptions |
-| `crm` | 4 | Premium CRM — doctor revenue, pharmacy sales, lab patients |
+| `crm` | 4 | Premium CRM — unified pipeline: contacts, interactions, tasks, pipeline stages |
+| `system` | 1 | Migration tracking (`schema_migrations`) |
 
 ## Key cross-cutting joins
 
@@ -56,5 +57,17 @@ entity_staff.staff_user_id  → users (staff app account, nullable)
 
 | Migration | Change |
 |---|---|
-| `007_clinical_workflow.sql` | Adds `medical_histories`, `followup_reminders`; extends `referrals` with `appointment_id`, `type`, `results_payload_url`, etc.; partial unique index `idx_appointments_no_double_book` |
+| `002_mfa.sql` | Adds `users.is_email_verified`, `mfa_enabled`, `mfa_secret_encrypted`, `mfa_preference`, `email_verification_code`, `email_verification_expires_at` |
+| `003_admin_setup.sql` | Seeds superadmin account |
+| `004_test_accounts.sql` | Seeds test provider accounts |
+| `005_roles.sql` | Adds `users.roles TEXT[]` for multi-role support |
+| `006_pending_email.sql` | Adds `users.pending_email`, `pending_email_code`, `pending_email_expires_at` |
+| `007_clinical_workflow.sql` | Adds `medical_histories`, `followup_reminders`; extends `referrals` with `appointment_id`, `type`, `results_payload_url`, `results_uploaded_at`, `notes`; partial unique index `idx_appointments_no_double_book` |
+| `008_ensure_clinical_tables.sql` | Idempotent guard to ensure clinical tables from 007 exist |
 | `009_admin_permissions.sql` | Adds `users.admin_permissions JSONB` for sub-admin tab ACL |
+| `010_schema_migrations_table.sql` | Adds `schema_migrations` tracking table |
+| `011_hot_path_indexes.sql` | Adds hot-path indexes on clinical queries |
+| `012_backfill_entity_staff.sql` | Backfills `entity_staff` table (now in base schema) |
+| `013_backfill_password_reset_tokens.sql` | Backfills `password_reset_tokens` table (now in base schema) |
+| `014_backfill_performance_indexes.sql` | Adds performance indexes across all major tables |
+| `015_crm.sql` | Replaces old CRM tables (`doctor_crm_patients`, `doctor_crm_revenue`, `pharmacy_crm_sales`, `lab_crm_patients`) with unified `crm_pipeline_stages`, `crm_contacts`, `crm_interactions`, `crm_tasks`; migrates data; drops old tables |
