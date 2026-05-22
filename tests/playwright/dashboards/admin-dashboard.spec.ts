@@ -64,4 +64,44 @@ test.describe('Admin dashboard', () => {
       expect(page.url()).toContain('login');
     }
   });
+
+  test.describe('Analytics tab', () => {
+    async function openAnalytics(page: any) {
+      await loginAdmin(page);
+      const analyticsTab = page.locator('[data-tab="analytics"]').first();
+      await analyticsTab.click();
+      await expect(page.locator('#tab-analytics')).toBeVisible({ timeout: 10_000 });
+    }
+
+    test('analytics tab loads and is visible', async ({ page }) => {
+      await openAnalytics(page);
+      await expect(page.locator('#tab-analytics')).toBeVisible();
+    });
+
+    test('revenue bar chart container renders', async ({ page }) => {
+      await openAnalytics(page);
+      await expect(page.locator('#analytics-revenue-chart')).toBeVisible();
+    });
+
+    test('appointments donut bars container renders', async ({ page }) => {
+      await openAnalytics(page);
+      await expect(page.locator('#analytics-appt-chart')).toBeVisible();
+    });
+
+    test('user breakdown table renders', async ({ page }) => {
+      await openAnalytics(page);
+      await expect(page.locator('#analytics-users-table')).toBeVisible();
+    });
+
+    test('exportAnalyticsCSV button exists and is clickable', async ({ page }) => {
+      await openAnalytics(page);
+      const exportBtn = page.locator('button[onclick*="exportAnalyticsCSV"]').first();
+      await expect(exportBtn).toBeVisible();
+      await expect(exportBtn).toBeEnabled();
+      const [download] = await Promise.all([
+        page.waitForEvent('download', { timeout: 5_000 }).catch(() => null),
+        exportBtn.click(),
+      ]);
+    });
+  });
 });
