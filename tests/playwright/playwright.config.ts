@@ -124,6 +124,14 @@ export default defineConfig({
       },
     },
     {
+      name: 'crm-dashboard',
+      testMatch: /dashboards\/crm-dashboard\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: ADMIN_URL,
+      },
+    },
+    {
       name: 'rbac',
       testMatch: /rbac\/.*\.spec\.ts/,
       use: {
