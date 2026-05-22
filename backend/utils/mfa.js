@@ -4,6 +4,22 @@ const crypto = require('crypto');
 
 const ALGORITHM = 'aes-256-cbc';
 
+// In-process TOTP replay guard: maps "<secret-digest>:<token>" → expiry (epoch ms).
+// Covers a 90-second window (3 × 30 s TOTP steps: previous, current, next).
+// Not cluster-safe; sufficient for single-node deployments.
+const _usedCodes = new Map();
+
+function _pruneUsedCodes() {
+  const now = Date.now();
+  for (const [k, exp] of _usedCodes) {
+    if (now > exp) _usedCodes.delete(k);
+  }
+}
+
+function _replayKey(plainSecret, token) {
+  return crypto.createHash('sha256').update(plainSecret).digest('hex').slice(0, 16) + ':' + String(token);
+}
+
 function _key() {
   const hex = process.env.AES_ENCRYPTION_KEY;
   if (!hex || hex.length !== 64) throw new Error('AES_ENCRYPTION_KEY must be 64 hex chars (32 bytes)');
@@ -39,12 +55,23 @@ async function generateQrCodeDataUrl(secretBase32, email) {
 
 function verifyTotp(encryptedSecret, token) {
   const plain = decryptSecret(encryptedSecret);
-  return speakeasy.totp.verify({
+
+  _pruneUsedCodes();
+  const key = _replayKey(plain, token);
+  if (_usedCodes.has(key)) return false;
+
+  const valid = speakeasy.totp.verify({
     secret: plain,
     encoding: 'base32',
     token: String(token),
     window: 1,
   });
+
+  if (valid) {
+    _usedCodes.set(key, Date.now() + 90_000);
+  }
+
+  return valid;
 }
 
 module.exports = { encryptSecret, decryptSecret, generateTotpSecret, generateQrCodeDataUrl, verifyTotp };
