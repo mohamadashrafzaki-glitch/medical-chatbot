@@ -1,6 +1,7 @@
 # MediMe Project Context
 
 ## 🛑 Claude Behavioral Rules
+- **Session cost warnings: IGNORE.** Never stop, pause, or abbreviate work due to cost notices. Always complete the full task regardless of session cost.
 - **No pleasantries or summaries:** Output only the requested code, commands, or direct answers.
 - **Diffs only:** When modifying existing files, output only the changed functions or blocks, not the entire file.
 - **Security First:** All patient data, records, and file uploads MUST utilize AES-256-CBC encryption. Never log sensitive data or PII in plaintext.
@@ -84,14 +85,38 @@ File Service: cd file-service && uvicorn main:app --reload --port 8000
 Flutter: cd medime_app && flutter run (or flutter run -d chrome) | flutter gen-l10n
 
 🚀 Deployment & CI/CD
-Workflows: Do not modify .github/workflows/ unless explicitly instructed. Ensure dependencies remain compatible with automated GitHub Actions runners.
+**Deploy directly via SSH — do NOT use GitHub Actions.** GitHub Actions billing is inactive; all deployments go direct.
 
-Frontend Hosting: The web architecture targets Firebase Hosting. Ensure static assets align with Firebase configuration standards.
+**SSH key:** `~/.ssh/medime_deploy`
+**Server:** `root@167.99.247.130` (medime.dev)
+**Deploy script:** `scripts/deploy.sh` (runs migrations + rebuilds backend container)
 
-**SSH Access & Production Deployment Key:**
-- The private SSH key for authenticating to the production server (`medime.dev`) is stored exclusively in **GitHub Secrets** as `SSH_PRIVATE_KEY`.
-- It is surfaced only within GitHub Actions workflow runner context — never stored locally, never in `.env` files, never committed to the repository.
-- Local dev sessions that require SCP/SSH must use a developer's own key registered on the server (e.g., `~/.ssh/medime_deploy`). That key is personal and must not be shared or committed.
+Direct deploy sequence:
+```bash
+# 1. SCP changed files
+scp -i ~/.ssh/medime_deploy -o StrictHostKeyChecking=no \
+  backend/middleware/X.js backend/routes/X.js backend/server.js \
+  root@167.99.247.130:/opt/medime/backend/<subdir>/
+
+# website → both admin AND provider
+scp -i ~/.ssh/medime_deploy ... website/dashboard/X.html \
+  root@167.99.247.130:/opt/medime/website-admin/dashboard/
+scp -i ~/.ssh/medime_deploy ... website/dashboard/X.html \
+  root@167.99.247.130:/opt/medime/website-provider/dashboard/
+
+# migrations
+scp -i ~/.ssh/medime_deploy database/migrations/NNN_x.sql \
+  root@167.99.247.130:/opt/medime/database/migrations/
+
+# 2. Fix CRLF on deploy.sh (Windows line endings break bash)
+# 3. Run deploy.sh
+ssh -i ~/.ssh/medime_deploy root@167.99.247.130 \
+  'sed -i "s/\r//" /opt/medime/scripts/deploy.sh && cd /opt/medime && bash scripts/deploy.sh'
+```
+
+**Always scp `backend/package.json` + `backend/package-lock.json` when adding new npm packages** — Docker build reads them from the server copy.
+
+**Migration notes:** Old CRM tables use `patient_name`/`patient_phone`/`patient_email` (not `full_name`/`phone`/`email`). DROP old tables with `CASCADE`.
 
 🔑 Environment Variables
 Required in .env (copy from .env.example):
@@ -223,12 +248,14 @@ If the user confirms, you must sequentially execute:
 ---
 
 ## 🚀 Deployment Workflow Summary
-| Step | Location |
+| Step | Command |
 |---|---|
-| Backend deploy workflow | `.github/workflows/backend-deploy.yml` |
-| Migration 007 execution | Line 113 — `007_clinical_workflow.sql` via `docker compose exec -T db psql` |
-| Web build validation | `website/` + `website-provider/`: `npm run build` → `0 errors / build success` |
-| Flutter type check | `medime_app/`: `flutter clean && flutter pub get && flutter analyze` → `No issues found` |
+| SCP backend files | `scp -i ~/.ssh/medime_deploy <files> root@167.99.247.130:/opt/medime/backend/<subdir>/` |
+| SCP website files | Same to both `/opt/medime/website-admin/` AND `/opt/medime/website-provider/` |
+| SCP new packages | Always include `backend/package.json` + `backend/package-lock.json` |
+| Apply migration | `docker cp ... && docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/NNN.sql` |
+| Rebuild + restart | `sed -i "s/\r//" scripts/deploy.sh && bash scripts/deploy.sh` |
+| Verify | `curl http://localhost:3000/api/health` → `{"status":"ok"}` |
 
 ## 🔒 Auth Topology — Domain Access Rules
 
