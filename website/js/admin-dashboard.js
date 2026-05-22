@@ -27,6 +27,19 @@ function switchTab(tab) {
   if (tab === 'licenses') loadLicenses();
   if (tab === 'analytics') loadAnalytics2();
   if (tab === 'access-control') loadAccessControl();
+  if (tab === 'settings') {
+    const u = api.getUser();
+    if (u) {
+      document.getElementById('settings-email').value = u.email || '';
+      document.getElementById('settings-fname').value = u.firstName || '';
+      document.getElementById('settings-lname').value = u.lastName || '';
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const btn = document.getElementById('settings-theme-btn');
+      const dot = document.getElementById('settings-theme-dot');
+      if (btn) { btn.style.background = isDark ? '#00C9A7' : '#e2e8f0'; btn.setAttribute('aria-checked', String(isDark)); }
+      if (dot) dot.style.transform = isDark ? 'translateX(28px)' : 'translateX(4px)';
+    }
+  }
 }
 
 document.querySelectorAll('.nav-link[data-tab]').forEach(a => {
@@ -391,7 +404,150 @@ function toast(msg, type = 'success') {
   setTimeout(() => el.remove(), 3000);
 }
 
-// Boot
+// ── Profile Menu ───────────────────────────────────────────────────
+function toggleProfileMenu() {
+  document.getElementById('profile-menu').classList.toggle('hidden');
+}
+document.addEventListener('click', e => {
+  const btn = document.getElementById('profile-btn');
+  const menu = document.getElementById('profile-menu');
+  if (btn && menu && !btn.contains(e.target) && !menu.contains(e.target)) menu.classList.add('hidden');
+});
+
+// ── Settings ───────────────────────────────────────────────────────
+async function saveSettingsAccount() {
+  const me = api.getUser();
+  if (!me) return;
+  const fname = document.getElementById('settings-fname').value.trim();
+  const lname = document.getElementById('settings-lname').value.trim();
+  try {
+    await api.put(`/admin/users/${me.id}/profile`, { firstName: fname, lastName: lname });
+    document.getElementById('profile-name-display').textContent = (fname + ' ' + lname).trim() || me.email;
+    document.getElementById('profile-initial').textContent = (fname || me.email || 'A')[0].toUpperCase();
+    toast('Account updated');
+  } catch (e) { toast(e.message || 'Failed to save', 'error'); }
+}
+
+async function saveSettingsPassword() {
+  const me = api.getUser();
+  if (!me) return;
+  const cur = document.getElementById('settings-cur-pw').value;
+  const nw = document.getElementById('settings-new-pw').value;
+  if (!cur || !nw) { toast('Both fields required', 'error'); return; }
+  try {
+    await api.put(`/admin/users/${me.id}/password`, { currentPassword: cur, newPassword: nw });
+    document.getElementById('settings-cur-pw').value = '';
+    document.getElementById('settings-new-pw').value = '';
+    toast('Password changed');
+  } catch (e) { toast(e.message || 'Failed to change password', 'error'); }
+}
+
+function settingsThemeToggle() {
+  const btn = document.getElementById('settings-theme-btn');
+  const dot = document.getElementById('settings-theme-dot');
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const next = isDark ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('medime-theme', next);
+  btn.style.background = next === 'dark' ? '#00C9A7' : '#e2e8f0';
+  dot.style.transform = next === 'dark' ? 'translateX(28px)' : 'translateX(4px)';
+  btn.setAttribute('aria-checked', String(next === 'dark'));
+}
+
+// ── Analytics ──────────────────────────────────────────────────────
+async function loadAnalytics2() {
+  try {
+    const data = await api.get('/admin/analytics');
+    const userMap = {};
+    (data.users || []).forEach(u => { userMap[u.role] = parseInt(u.count) || 0; });
+
+    const apptGroups = {};
+    (data.appointments || []).forEach(a => { apptGroups[a.status] = (apptGroups[a.status] || 0) + (parseInt(a.count) || 0); });
+    const totalAppts = Object.values(apptGroups).reduce((s, v) => s + v, 0) || 1;
+    const apptColors = { pending: '#f59e0b', confirmed: '#10b981', completed: '#3b82f6', cancelled: '#ef4444' };
+    document.getElementById('analytics-appt-chart').innerHTML = Object.entries(apptGroups).map(([status, count]) => {
+      const pct = Math.round((count / totalAppts) * 100);
+      return `<div class="flex items-center gap-3 text-sm">
+        <div class="w-28 shrink-0 text-slate-600 capitalize">${status}</div>
+        <div class="flex-1 bg-slate-100 rounded-full h-2 overflow-hidden">
+          <div style="width:${pct}%;background:${apptColors[status] || '#6b7280'};height:100%;border-radius:999px"></div>
+        </div>
+        <div class="w-20 text-right font-medium tabular-nums">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></div>
+      </div>`;
+    }).join('') || '<p class="text-sm text-slate-400">No appointment data.</p>';
+
+    const rev = parseFloat(data.totalRevenue) || 0;
+    document.getElementById('analytics-revenue-chart').innerHTML = `<div class="flex items-end gap-3 h-24">
+      <div class="flex flex-col justify-end h-full flex-1">
+        <div style="height:${Math.min(100, rev > 0 ? 80 : 20)}%;background:linear-gradient(180deg,#00C9A7,#1A7FFF);border-radius:4px 4px 0 0" title="$${rev.toFixed(0)}"></div>
+      </div>
+    </div>
+    <p class="text-sm text-slate-600 mt-2 tabular-nums font-medium">Total: $${rev.toFixed(2)}</p>`;
+
+    const roles = ['doctor', 'hospital', 'pharmacy', 'lab', 'staff', 'patient', 'admin'];
+    document.getElementById('analytics-users-table').innerHTML = `<table class="w-full text-sm">
+      <thead><tr class="border-b border-slate-100"><th class="text-left py-2 font-semibold text-slate-500 text-xs uppercase tracking-wide">Role</th><th class="text-right py-2 font-semibold text-slate-500 text-xs uppercase tracking-wide">Count</th></tr></thead>
+      <tbody>${roles.map(r => `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+        <td class="py-2.5 capitalize text-slate-700">${r}</td>
+        <td class="py-2.5 text-right font-medium tabular-nums">${userMap[r] || 0}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  } catch (e) { console.error(e); }
+}
+
+function exportAnalyticsCSV() {
+  api.get('/admin/analytics').then(data => {
+    const rows = [['Role', 'Users']];
+    (data.users || []).forEach(u => rows.push([u.role, u.count]));
+    rows.push([]);
+    rows.push(['Status', 'Appointments']);
+    (data.appointments || []).forEach(a => rows.push([a.status, a.count]));
+    rows.push([]);
+    rows.push(['Total Revenue', (parseFloat(data.totalRevenue) || 0).toFixed(2)]);
+    const csv = rows.map(r => r.join(',')).join('\n');
+    const a = document.createElement('a');
+    a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+    a.download = `medime-analytics-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+  }).catch(e => toast(e.message || 'Export failed', 'error'));
+}
+
+// ── Access Control ─────────────────────────────────────────────────
+const ACM_TABS = ['overview', 'users', 'subscriptions', 'licenses', 'appointments', 'lab-orders', 'audit', 'analytics', 'settings'];
+
+async function loadAccessControl() {
+  const me = api.getUser();
+  const container = document.getElementById('acm-container');
+  if (!me) return;
+  try {
+    const data = await api.get('/admin/users?role=admin&limit=100');
+    const admins = (data.users || []).filter(u => u.email !== me.email);
+    if (admins.length === 0) {
+      container.innerHTML = '<div class="px-6 py-10 text-center text-sm text-slate-400">No sub-admins found.</div>';
+      return;
+    }
+    container.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-sm">
+      <thead><tr class="border-b border-slate-100 bg-slate-50">
+        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Admin</th>
+        ${ACM_TABS.map(t => `<th class="px-3 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide text-center">${t.replace('-', ' ')}</th>`).join('')}
+      </tr></thead>
+      <tbody>${admins.map(u => {
+        const perms = u.admin_permissions || {};
+        return `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+          <td class="px-6 py-3 font-medium text-slate-800">${u.first_name || ''} ${u.last_name || ''}<br><span class="text-xs text-slate-400 font-normal">${u.email}</span></td>
+          ${ACM_TABS.map(t => `<td class="px-3 py-3 text-center"><input type="checkbox" ${perms[t] !== false ? 'checked' : ''} onchange="setPermission('${u.id}','${t}',this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer"></td>`).join('')}
+        </tr>`;
+      }).join('')}</tbody></table></div>`;
+  } catch (e) { container.innerHTML = '<div class="px-6 py-10 text-center text-sm text-red-400">Failed to load permissions.</div>'; }
+}
+
+async function setPermission(userId, tab, enabled) {
+  try {
+    await api.put(`/admin/users/${userId}/permissions`, { tab, enabled });
+  } catch (e) { toast(e.message || 'Failed to update permission', 'error'); }
+}
+
+// ── Boot
 const _me = api.getUser();
 if (_me) {
   const ini = (_me.firstName || _me.email || 'A')[0].toUpperCase();
@@ -414,3 +570,9 @@ window.updateLabOrderStatus = updateLabOrderStatus;
 window.openApptModal = openApptModal;
 window.saveAppt = saveAppt;
 window.toast = toast;
+window.toggleProfileMenu = toggleProfileMenu;
+window.saveSettingsAccount = saveSettingsAccount;
+window.saveSettingsPassword = saveSettingsPassword;
+window.settingsThemeToggle = settingsThemeToggle;
+window.exportAnalyticsCSV = exportAnalyticsCSV;
+window.setPermission = setPermission;

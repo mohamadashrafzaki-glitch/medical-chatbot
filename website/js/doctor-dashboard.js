@@ -138,7 +138,7 @@ async function loadAppointments(status = '') {
     }).join('');
 
     document.getElementById('today-schedule').innerHTML = todayAppts.length
-      ? todayAppts.map(a => `<p style="padding:8px 0;border-bottom:1px solid var(--border)"><strong>${formatTime(a.start_time)}</strong> — ${a.patient_first} ${a.patient_last} (${a.appointment_type || 'Consultation'}) <span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}" style="font-size:10px">${a.status}</span></p>`).join('')
+      ? todayAppts.map(a => `<p style="padding:8px 0;border-bottom:1px solid var(--border)"><strong>${formatTime(a.start_time)}</strong> — ${a.patient_first || ''} ${a.patient_last || ''} (${a.appointment_type || 'Consultation'}) <span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}" style="font-size:10px">${a.status}</span></p>`).join('')
       : '<p style="color:var(--text-secondary)">No appointments today.</p>';
   } catch (e) { console.error(e); }
 }

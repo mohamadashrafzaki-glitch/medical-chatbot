@@ -239,7 +239,7 @@ async function loadOrders() {
         <td><strong>${o.order_number}</strong></td>
         <td>${o.first_name || ''} ${o.last_name || ''}</td>
         <td>${items}</td>
-        <td>$${parseFloat(o.total).toFixed(2)}</td>
+        <td>$${(parseFloat(o.total) || 0).toFixed(2)}</td>
         <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${o.status}</span></td>
         <td>
           ${o.status === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','processing')">Process</button>` : ''}
