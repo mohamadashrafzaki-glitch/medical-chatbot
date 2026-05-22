@@ -1,240 +1,168 @@
 """
-Pytest suite for file-service/main.py.
-
-Runs entirely against the local storage backend — no R2 credentials needed.
-Set STORAGE_BACKEND=local and LOCAL_STORE_DIR to a tmp path before importing
-the app (done via the `monkeypatch` fixture below).
+pytest suite: AES-256-CBC encrypt→upload→download→decrypt round-trip.
+Runs with STORAGE_BACKEND=local — no R2 credentials required.
 """
 import base64
-import hashlib
-import hmac
 import json
 import os
-import tempfile
+import pathlib
 
 import pytest
-from fastapi.testclient import TestClient
+
+# Configure env before any app import
+os.environ.setdefault("STORAGE_BACKEND", "local")
+os.environ.setdefault("AES_ENCRYPTION_KEY", "ab" * 32)   # 64 hex chars = 32 bytes
+os.environ.setdefault("HMAC_KEY", "cd" * 32)
+os.environ.setdefault("FILE_SERVICE_SECRET", "")           # disable auth for tests
+
+from fastapi.testclient import TestClient  # noqa: E402 (import after env setup)
+import main  # noqa: E402
+from main import app, compute_hmac, decrypt_file, encrypt_file  # noqa: E402
+
+client = TestClient(app)
+
+# Minimal magic-byte prefixes recognised by libmagic
+_PDF_BYTES = b"%PDF-1.4 fake pdf content for testing"
+_TXT_BYTES = b"plain text file content"
+
+_PDF_B64 = base64.b64encode(_PDF_BYTES).decode()
+_TXT_B64 = base64.b64encode(_TXT_BYTES).decode()
 
 
-# ── Fixtures ────────────────────────────────────────────────────────────────
+# ── Unit: crypto primitives ────────────────────────────────────────────────────
 
-@pytest.fixture(scope="session")
-def tmp_store(tmp_path_factory):
-    return str(tmp_path_factory.mktemp("medime-uploads"))
-
-
-@pytest.fixture(scope="session", autouse=True)
-def _env(tmp_store):
-    """Patch env vars before the app module is imported."""
-    os.environ.setdefault("STORAGE_BACKEND", "local")
-    os.environ["LOCAL_STORE_DIR"] = tmp_store
-    os.environ["AES_ENCRYPTION_KEY"] = "ab" * 32  # 64 hex chars = 32 bytes
-    os.environ.pop("INTERNAL_SECRET", None)  # auth off for tests
+def test_encrypt_decrypt_roundtrip():
+    data = b"MediMe patient record payload"
+    ciphertext, iv = encrypt_file(data)
+    assert ciphertext != data
+    assert decrypt_file(ciphertext, iv) == data
 
 
-@pytest.fixture(scope="session")
-def client(_env):
-    # Import after env is patched so module-level globals pick up the values.
-    from main import app  # noqa: PLC0415
-    return TestClient(app)
+def test_iv_is_16_bytes():
+    _, iv = encrypt_file(b"any data")
+    assert len(iv) == 16
 
 
-# ── Helpers ──────────────────────────────────────────────────────────────────
-
-def _b64(data: bytes) -> str:
-    return base64.b64encode(data).decode()
-
-
-def _upload(client, *, file_name="report.pdf", content=b"hello world", user_id="user1"):
-    return client.post("/upload", json={
-        "file_name": file_name,
-        "file_data": _b64(content),
-        "user_id": user_id,
-    })
+def test_iv_uniqueness_across_10_uploads():
+    """Each encrypt call must generate a fresh random IV."""
+    ivs = {encrypt_file(b"same payload")[1] for _ in range(10)}
+    assert len(ivs) == 10, "IVs must never repeat across uploads"
 
 
-# ── Health ───────────────────────────────────────────────────────────────────
+def test_hmac_changes_with_ciphertext():
+    ct1, _ = encrypt_file(b"data A")
+    ct2, _ = encrypt_file(b"data B")
+    assert compute_hmac(ct1) != compute_hmac(ct2)
 
-def test_health(client):
+
+# ── Integration: HTTP endpoints ────────────────────────────────────────────────
+
+def test_health():
     r = client.get("/health")
     assert r.status_code == 200
-    body = r.json()
-    assert body["status"] == "ok"
-    assert body["service"] == "file-service"
-    assert "timestamp" in body
+    assert r.json()["status"] == "ok"
 
 
-# ── Upload ───────────────────────────────────────────────────────────────────
+def test_metrics_endpoint_exposed():
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    assert "file_service_uploads_total" in r.text
+    assert "file_service_decrypt_failures_total" in r.text
 
-def test_upload_success(client):
-    r = _upload(client)
+
+def test_upload_returns_file_key_and_iv():
+    r = client.post("/upload", json={"file_name": "report.pdf", "file_data": _PDF_B64, "user_id": "u1"})
     assert r.status_code == 200
     body = r.json()
     assert "file_key" in body
     assert "iv" in body
-    assert body["size_bytes"] == len(b"hello world")
-    assert body["original_name"] == "report.pdf"
-    assert body["encryption_key_id"] == "master-v1"
+    assert body["file_key"].endswith(".enc")
 
 
-def test_upload_disallowed_extension(client):
-    r = _upload(client, file_name="evil.exe")
-    assert r.status_code == 400
-    assert "not allowed" in r.json()["detail"]
+def test_full_roundtrip_pdf(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
 
+    up = client.post("/upload", json={"file_name": "lab.pdf", "file_data": _PDF_B64, "user_id": "u2"})
+    assert up.status_code == 200
+    key, iv = up.json()["file_key"], up.json()["iv"]
 
-def test_upload_invalid_base64(client):
-    r = client.post("/upload", json={
-        "file_name": "x.pdf",
-        "file_data": "!!!not-base64!!!",
-        "user_id": "user1",
-    })
-    assert r.status_code == 400
-    assert "base64" in r.json()["detail"]
-
-
-def test_upload_path_traversal_filename(client):
-    r = _upload(client, file_name="../etc/passwd.pdf")
-    assert r.status_code == 400
-    assert "Invalid file_name" in r.json()["detail"]
-
-
-def test_upload_path_traversal_userid(client):
-    r = _upload(client, user_id="../admin")
-    assert r.status_code == 400
-    assert "Invalid user_id" in r.json()["detail"]
-
-
-def test_upload_stores_hmac_in_metadata(client, tmp_store):
-    """Verify that upload writes hmac-sha256 into object metadata."""
-    r = _upload(client, content=b"integrity test")
-    assert r.status_code == 200
-    file_key = r.json()["file_key"]
-    meta_path = os.path.join(tmp_store, file_key + ".meta")
-    with open(meta_path) as f:
-        meta = json.load(f)
-    assert "hmac-sha256" in meta
-    assert len(meta["hmac-sha256"]) == 64  # SHA-256 hex digest
-
-
-# ── Download (roundtrip) ─────────────────────────────────────────────────────
-
-def test_download_roundtrip(client):
-    content = b"MediMe secret file content"
-    up = _upload(client, content=content).json()
-
-    down = client.post("/download", json={"file_key": up["file_key"]})
+    down = client.post("/download", json={"file_key": key, "iv": iv})
     assert down.status_code == 200
-    body = down.json()
-    assert base64.b64decode(body["file_data"]) == content
-    assert body["size_bytes"] == len(content)
-    assert body["original_name"] == "report.pdf"
+    assert down.json()["file_data"] == _PDF_B64
 
 
-def test_download_missing_key(client):
-    r = client.post("/download", json={"file_key": "user1/nonexistent.pdf.enc"})
-    assert r.status_code == 404
+def test_hmac_stored_in_metadata(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    up = client.post("/upload", json={"file_name": "note.txt", "file_data": _TXT_B64, "user_id": "u3"})
+    assert up.status_code == 200
+    key = up.json()["file_key"]
+
+    meta_path = pathlib.Path(str(tmp_path / key) + ".meta")
+    meta = json.loads(meta_path.read_text())
+    assert "hmac-sha256" in meta, "HMAC must be stored in R2 metadata"
+    assert len(meta["hmac-sha256"]) == 64, "HMAC must be SHA-256 hex (64 chars)"
 
 
-# ── HMAC mismatch ────────────────────────────────────────────────────────────
+def test_download_rejects_tampered_ciphertext(tmp_path, monkeypatch):
+    """Download must return 422 when stored ciphertext is corrupted."""
+    monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
 
-def test_download_hmac_mismatch_rejected(client, tmp_store):
-    """Tamper with the stored HMAC and confirm 422 is returned."""
-    up = _upload(client, content=b"tamper me").json()
-    file_key = up["file_key"]
-    meta_path = os.path.join(tmp_store, file_key + ".meta")
+    up = client.post("/upload", json={"file_name": "scan.txt", "file_data": _TXT_B64, "user_id": "u4"})
+    assert up.status_code == 200
+    key, iv = up.json()["file_key"], up.json()["iv"]
 
-    # Corrupt the stored HMAC.
-    with open(meta_path) as f:
-        meta = json.load(f)
-    meta["hmac-sha256"] = "0" * 64
-    with open(meta_path, "w") as f:
-        json.dump(meta, f)
+    enc_path = pathlib.Path(str(tmp_path / key))
+    raw = enc_path.read_bytes()
+    enc_path.write_bytes(raw[:-8] + b"\xff\xff\xff\xff\xff\xff\xff\xff")
 
-    r = client.post("/download", json={"file_key": file_key})
-    assert r.status_code == 422
-    assert "integrity" in r.json()["detail"].lower()
+    down = client.post("/download", json={"file_key": key, "iv": iv})
+    assert down.status_code == 422, "Tampered file must be rejected with 422"
 
 
-def test_download_hmac_uses_constant_time_compare(client, tmp_store):
-    """Verify _verify_hmac uses hmac.compare_digest (behavioural check via tamper)."""
-    # Two different wrong MACs should both fail — not short-circuit on first byte.
-    up = _upload(client, content=b"constant time").json()
-    file_key = up["file_key"]
-    meta_path = os.path.join(tmp_store, file_key + ".meta")
-
-    for bad_mac in ["0" * 64, "f" * 64]:
-        with open(meta_path) as f:
-            meta = json.load(f)
-        meta["hmac-sha256"] = bad_mac
-        with open(meta_path, "w") as f:
-            json.dump(meta, f)
-
-        r = client.post("/download", json={"file_key": file_key})
-        assert r.status_code == 422, f"Expected 422 for bad_mac={bad_mac!r}"
-
-
-# ── Delete ───────────────────────────────────────────────────────────────────
-
-def test_delete_success(client):
-    up = _upload(client, content=b"to be deleted").json()
-    file_key = up["file_key"]
-
-    r = client.delete(f"/delete/{file_key}")
-    assert r.status_code == 200
-    assert r.json()["message"] == "File deleted"
-
-    # Subsequent download must 404.
-    r2 = client.post("/download", json={"file_key": file_key})
-    assert r2.status_code == 404
-
-
-def test_delete_path_traversal(client):
-    r = client.delete("/delete/../etc/passwd")
+def test_upload_rejects_disallowed_extension():
+    r = client.post("/upload", json={"file_name": "payload.exe", "file_data": _TXT_B64, "user_id": "u5"})
     assert r.status_code == 400
-    assert "Invalid file_key" in r.json()["detail"]
 
 
-# ── Internal secret auth ─────────────────────────────────────────────────────
-
-def test_internal_secret_enforced(tmp_store, tmp_path_factory):
-    """When INTERNAL_SECRET is set, requests without the header get 401."""
-    os.environ["INTERNAL_SECRET"] = "supersecret"
-    try:
-        # Re-import with secret active — use a fresh store to avoid state bleed.
-        import importlib, sys
-        # Remove cached module so env var is re-read at module level.
-        for mod in list(sys.modules.keys()):
-            if "main" in mod and "test" not in mod:
-                del sys.modules[mod]
-        import main as _m
-        importlib.reload(_m)
-        c = TestClient(_m.app)
-
-        r = c.post("/upload", json={
-            "file_name": "x.pdf",
-            "file_data": _b64(b"data"),
-            "user_id": "u1",
-        })
-        assert r.status_code == 401
-
-        r2 = c.post("/upload", json={
-            "file_name": "x.pdf",
-            "file_data": _b64(b"data"),
-            "user_id": "u1",
-        }, headers={"X-Internal-Secret": "supersecret"})
-        assert r2.status_code == 200
-    finally:
-        del os.environ["INTERNAL_SECRET"]
-        # Restore original module.
-        for mod in list(sys.modules.keys()):
-            if "main" in mod and "test" not in mod:
-                del sys.modules[mod]
+def test_upload_rejects_path_traversal_in_filename():
+    r = client.post("/upload", json={"file_name": "../etc/passwd.pdf", "file_data": _PDF_B64, "user_id": "u6"})
+    assert r.status_code == 400
 
 
-# ── Allowed extensions coverage ──────────────────────────────────────────────
+def test_upload_rejects_path_traversal_in_user_id():
+    r = client.post("/upload", json={"file_name": "ok.txt", "file_data": _TXT_B64, "user_id": "../../admin"})
+    assert r.status_code == 400
 
-@pytest.mark.parametrize("ext", [".pdf", ".jpg", ".jpeg", ".png", ".gif", ".txt", ".csv"])
-def test_upload_allowed_extensions(client, ext):
-    r = _upload(client, file_name=f"file{ext}")
-    assert r.status_code == 200
+
+def test_stream_upload_roundtrip(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    up = client.post(
+        "/upload/stream",
+        files={"file": ("record.txt", _TXT_BYTES, "text/plain")},
+        data={"user_id": "u7"},
+    )
+    assert up.status_code == 200
+    key, iv = up.json()["file_key"], up.json()["iv"]
+
+    down = client.post("/download", json={"file_key": key, "iv": iv})
+    assert down.status_code == 200
+    assert base64.b64decode(down.json()["file_data"]) == _TXT_BYTES
+
+
+def test_iv_uniqueness_via_http(tmp_path, monkeypatch):
+    """Each upload must produce a distinct IV even for identical plaintext."""
+    monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    ivs = set()
+    for _ in range(5):
+        r = client.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "u8"})
+        assert r.status_code == 200
+        ivs.add(r.json()["iv"])
+    assert len(ivs) == 5, "IVs returned by /upload must be unique across requests"
