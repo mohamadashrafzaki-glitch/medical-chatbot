@@ -109,10 +109,10 @@ BEGIN
     SELECT
       doctor_id,
       'doctor',
-      COALESCE(pipeline_stage, 'new_patient'),
-      COALESCE(full_name, name, 'Unknown'),
-      phone,
-      email,
+      'new_patient',
+      COALESCE(patient_name, 'Unknown'),
+      patient_phone,
+      patient_email,
       app_user_id,
       notes,
       'manual',
@@ -126,44 +126,37 @@ BEGIN
     SELECT
       lab_id,
       'lab',
-      COALESCE(pipeline_stage, 'referral_in'),
-      COALESCE(full_name, name, 'Unknown'),
-      phone,
-      email,
+      'referral_in',
+      COALESCE(patient_name, 'Unknown'),
+      patient_phone,
+      patient_email,
       'manual',
       COALESCE(created_at, NOW())
     FROM lab_crm_patients;
   END IF;
 
-  -- pharmacy_crm_sales -> crm_contacts
+  -- pharmacy_crm_sales -> crm_contacts + crm_interactions
   IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'pharmacy_crm_sales') THEN
-    INSERT INTO crm_contacts (owner_id, owner_role, pipeline_stage, full_name, phone, email, source, created_at)
+    INSERT INTO crm_contacts (owner_id, owner_role, pipeline_stage, full_name, source, created_at)
     SELECT
       pharmacy_id,
       'pharmacy',
-      COALESCE(pipeline_stage, 'new_rx'),
-      COALESCE(full_name, customer_name, 'Unknown'),
-      phone,
-      email,
+      'new_rx',
+      COALESCE(customer_name, 'Unknown'),
       'manual',
-      COALESCE(created_at, NOW())
+      COALESCE(sale_date, NOW())
     FROM pharmacy_crm_sales;
 
-    -- pharmacy_crm_sales revenue -> crm_interactions
-    -- NOTE: Revenue rows have no direct contact FK. Each row is linked to the owner's
-    -- oldest contact to avoid fan-out duplication. Rows with no contact are skipped.
-    INSERT INTO crm_interactions (contact_id, type, metadata, notes, logged_by, logged_at)
+    INSERT INTO crm_interactions (contact_id, type, metadata, logged_at)
     SELECT
       (SELECT id FROM crm_contacts
        WHERE owner_id = s.pharmacy_id AND owner_role = 'pharmacy'
        ORDER BY created_at ASC LIMIT 1),
       'revenue',
-      jsonb_build_object('amount', s.total_amount, 'currency', COALESCE(s.currency, 'USD')),
-      s.notes,
-      s.pharmacy_id,
-      COALESCE(s.sale_date, s.created_at, NOW())
+      jsonb_build_object('amount', s.total, 'currency', 'USD'),
+      COALESCE(s.sale_date, NOW())
     FROM pharmacy_crm_sales s
-    WHERE s.total_amount IS NOT NULL
+    WHERE s.total IS NOT NULL AND s.total > 0
       AND EXISTS (
         SELECT 1 FROM crm_contacts
         WHERE owner_id = s.pharmacy_id AND owner_role = 'pharmacy'
@@ -180,10 +173,10 @@ BEGIN
        WHERE owner_id = r.doctor_id AND owner_role = 'doctor'
        ORDER BY created_at ASC LIMIT 1),
       'revenue',
-      jsonb_build_object('amount', r.amount, 'currency', COALESCE(r.currency, 'USD')),
-      r.notes,
+      jsonb_build_object('amount', r.amount, 'currency', 'USD'),
+      r.description,
       r.doctor_id,
-      COALESCE(r.created_at, NOW())
+      COALESCE(r.revenue_date::timestamptz, r.created_at, NOW())
     FROM doctor_crm_revenue r
     WHERE r.amount IS NOT NULL
       AND EXISTS (
@@ -194,9 +187,9 @@ BEGIN
 END $$;
 
 -- 8. DROP OLD TABLES
-DROP TABLE IF EXISTS doctor_crm_patients;
-DROP TABLE IF EXISTS doctor_crm_revenue;
-DROP TABLE IF EXISTS lab_crm_patients;
-DROP TABLE IF EXISTS pharmacy_crm_sales;
+DROP TABLE IF EXISTS doctor_crm_revenue CASCADE;
+DROP TABLE IF EXISTS doctor_crm_patients CASCADE;
+DROP TABLE IF EXISTS lab_crm_patients CASCADE;
+DROP TABLE IF EXISTS pharmacy_crm_sales CASCADE;
 
 COMMIT;
