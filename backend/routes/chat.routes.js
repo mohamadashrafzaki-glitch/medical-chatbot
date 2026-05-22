@@ -104,6 +104,11 @@ router.get('/sessions', async (req, res, next) => {
 // GET /api/chat/sessions/:id/messages
 router.get('/sessions/:id/messages', async (req, res, next) => {
   try {
+    const session = await query(
+      'SELECT id FROM chat_sessions WHERE id = $1 AND patient_id = $2',
+      [req.params.id, req.user.id]
+    );
+    if (session.rows.length === 0) return res.status(404).json({ error: 'Session not found' });
     const result = await query(
       'SELECT * FROM chat_messages WHERE session_id = $1 ORDER BY created_at ASC',
       [req.params.id]

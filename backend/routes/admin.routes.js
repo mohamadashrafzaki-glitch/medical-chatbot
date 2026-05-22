@@ -16,7 +16,7 @@ router.use(authenticate);
 // ─── GET /api/admin/users ─────────────────────────────────────────────────────
 // For provider roles (doctor/pharmacy/hospital/lab) joins the entity table to
 // return license_number, verification_status, entity_id, and subscription_tier.
-router.get('/users', async (req, res, next) => {
+router.get('/users', authorize('admin'), async (req, res, next) => {
   try {
     const { role, page = 1, limit = 20, search } = req.query;
     const offset = (page - 1) * limit;
@@ -198,6 +198,10 @@ router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), validate(sche
     res.status(201).json({ message: 'Account created successfully', userId: user.id, email, role });
   } catch (err) { next(err); }
 });
+
+// All routes below require admin role. POST /create-user and GET /users above
+// have their own per-route authorize to support provider access where needed.
+router.use(authorize('admin'));
 
 // ─── PUT /api/admin/users/:id/password ───────────────────────────────────────
 // Admin can force-reset any user's password (no current-password required).
