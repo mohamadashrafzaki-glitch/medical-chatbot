@@ -131,12 +131,9 @@ router.get('/', async (req, res, next) => {
 });
 
 // PUT /api/appointments/:id/status (doctor: confirm or complete)
-router.put('/:id/status', authorize('doctor'), async (req, res, next) => {
+router.put('/:id/status', authorize('doctor'), validate(schemas.appointmentStatus), async (req, res, next) => {
   try {
     const { status } = req.body;
-    if (!['confirmed', 'completed', 'no_show'].includes(status)) {
-      return res.status(400).json({ error: 'Invalid status' });
-    }
     const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
     const result = await query(
@@ -255,10 +252,9 @@ router.put('/:id/complete-visit', authorize('doctor'), async (req, res, next) =>
 });
 
 // PUT /api/appointments/referrals/:id/upload — lab/radiology uploads result
-router.put('/referrals/:id/upload', authorize('lab', 'hospital'), async (req, res, next) => {
+router.put('/referrals/:id/upload', authorize('lab', 'hospital'), validate(schemas.referralUpload), async (req, res, next) => {
   try {
     const { resultsPayloadUrl } = req.body;
-    if (!resultsPayloadUrl) return res.status(400).json({ error: 'resultsPayloadUrl required' });
 
     const ref = await query(
       `UPDATE referrals SET results_payload_url = $1, results_uploaded_at = NOW(), status = 'uploaded'

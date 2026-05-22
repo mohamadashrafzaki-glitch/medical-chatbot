@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 
 router.use(authenticate);
 
@@ -65,7 +66,7 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // POST /api/schedule
-router.post('/', async (req, res, next) => {
+router.post('/', validate(schemas.scheduleItem), async (req, res, next) => {
   try {
     const { itemDate, itemTime, itemType, title, detail, notes, instructions, location, doctorName, facility, department, iconName, colorClass, textColorClass } = req.body;
     const result = await query(

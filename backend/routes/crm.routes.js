@@ -5,6 +5,7 @@ const multer = require('multer');
 const { parse } = require('csv-parse/sync');
 const { pool } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 const { requirePremium } = require('../middleware/premium');
 const { logAudit } = require('../middleware/audit');
 
@@ -66,7 +67,7 @@ router.get('/contacts', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/contacts', async (req, res, next) => {
+router.post('/contacts', validate(schemas.crmContact), async (req, res, next) => {
   try {
     const { full_name, phone, email, pipeline_stage, tags = [], notes, app_user_id } = req.body;
     if (!full_name) return res.status(400).json({ error: 'full_name required' });
@@ -332,7 +333,7 @@ router.get('/contacts/:id/interactions', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/contacts/:id/interactions', async (req, res, next) => {
+router.post('/contacts/:id/interactions', validate(schemas.crmInteraction), async (req, res, next) => {
   try {
     const { rows: [c] } = await pool.query(
       `SELECT id FROM crm_contacts WHERE id = $1 AND owner_id = $2 AND deleted_at IS NULL`,
@@ -377,7 +378,7 @@ router.get('/tasks', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/tasks', async (req, res, next) => {
+router.post('/tasks', validate(schemas.crmTask), async (req, res, next) => {
   try {
     const { contact_id, title, due_at, priority = 'medium' } = req.body;
     if (!contact_id || !title) return res.status(400).json({ error: 'contact_id and title required' });
@@ -395,7 +396,7 @@ router.post('/tasks', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.put('/tasks/:id', async (req, res, next) => {
+router.put('/tasks/:id', validate(schemas.crmTaskUpdate), async (req, res, next) => {
   try {
     const { title, due_at, priority, done } = req.body;
     const { rows: [task] } = await pool.query(

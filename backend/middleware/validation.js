@@ -182,7 +182,222 @@ const schemas = {
 
   familyInvitationToken: Joi.object({
     token: Joi.string().min(1).required()
-  })
+  }),
+
+  // POST /api/users/insurance
+  insurance: Joi.object({
+    provider: Joi.string().min(1).max(255).required(),
+    memberId: Joi.string().max(100).required(),
+    coveragePercentage: Joi.number().min(0).max(100).default(0)
+  }),
+
+  // PUT /api/users/change-password
+  changePassword: Joi.object({
+    currentPassword: Joi.string().required(),
+    newPassword: Joi.string().min(8).max(128).required()
+  }),
+
+  // PUT /api/users/fcm-token
+  fcmToken: Joi.object({
+    fcmToken: Joi.string().min(1).max(4096).required()
+  }),
+
+  // POST /api/schedule
+  scheduleItem: Joi.object({
+    itemDate: Joi.date().iso().required(),
+    itemTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/).required(),
+    itemType: Joi.string().valid('appointment', 'medication', 'lab', 'reminder', 'other').required(),
+    title: Joi.string().min(1).max(255).required(),
+    detail: Joi.string().max(500).allow(null, ''),
+    notes: Joi.string().max(2000).allow(null, ''),
+    instructions: Joi.string().max(2000).allow(null, ''),
+    location: Joi.string().max(255).allow(null, ''),
+    doctorName: Joi.string().max(255).allow(null, ''),
+    facility: Joi.string().max(255).allow(null, ''),
+    department: Joi.string().max(255).allow(null, ''),
+    iconName: Joi.string().max(64).allow(null, ''),
+    colorClass: Joi.string().max(64).allow(null, ''),
+    textColorClass: Joi.string().max(64).allow(null, '')
+  }),
+
+  // POST /api/staff/team & POST /api/admin/entity-staff
+  staffCreate: Joi.object({
+    staffName: Joi.string().min(1).max(255).required(),
+    staffEmail: Joi.string().email().required(),
+    roleName: Joi.string().min(1).max(100).required(),
+    permissions: Joi.array().items(Joi.string().max(100)).default([]),
+    notes: Joi.string().max(1000).allow(null, ''),
+    // admin route only
+    entityUserId: Joi.string().uuid()
+  }),
+
+  // PUT /api/staff/team/:staffId
+  staffUpdate: Joi.object({
+    staffName: Joi.string().min(1).max(255).required(),
+    roleName: Joi.string().min(1).max(100).required(),
+    permissions: Joi.array().items(Joi.string().max(100)).default([]),
+    notes: Joi.string().max(1000).allow(null, ''),
+    isActive: Joi.boolean()
+  }),
+
+  // PUT /api/staff/me/password
+  staffPassword: Joi.object({
+    newPassword: Joi.string().min(8).max(128).required()
+  }),
+
+  // POST /api/admin/create-user
+  adminCreateUser: Joi.object({
+    email: Joi.string().email().required(),
+    role: Joi.string().valid('doctor', 'hospital', 'pharmacy', 'lab', 'admin', 'patient').required(),
+    firstName: Joi.string().min(1).max(100).required(),
+    lastName: Joi.string().min(1).max(100).required(),
+    phone: Joi.string().max(20).allow(null, ''),
+    // doctor
+    specialization: Joi.string().max(100).allow(null, ''),
+    bio: Joi.string().max(2000).allow(null, ''),
+    experienceYears: Joi.number().integer().min(0).allow(null),
+    consultationPrice: Joi.number().min(0).allow(null),
+    licenseNumber: Joi.string().max(100).allow(null, ''),
+    licenseExpiresAt: Joi.date().iso().allow(null, ''),
+    // hospital / pharmacy / lab
+    entityName: Joi.string().max(255).allow(null, ''),
+    address: Joi.string().max(500).allow(null, ''),
+    city: Joi.string().max(100).allow(null, ''),
+    country: Joi.string().max(100).allow(null, ''),
+    entityPhone: Joi.string().max(20).allow(null, ''),
+    // pharmacy-specific
+    deliveryAvailable: Joi.boolean().allow(null),
+    deliveryFee: Joi.number().min(0).allow(null),
+    deliveryTime: Joi.string().max(100).allow(null, ''),
+    // lab-specific
+    description: Joi.string().max(2000).allow(null, ''),
+    availableServices: Joi.array().items(Joi.string().max(100)).max(50).default([]),
+    // patient-specific
+    dateOfBirth: Joi.date().iso().allow(null, ''),
+    gender: Joi.string().valid('male', 'female', 'other').allow(null, ''),
+    bloodType: Joi.string().max(5).allow(null, ''),
+    // subscription
+    subscriptionTier: Joi.string().valid('basic', 'premium', 'enterprise').allow(null)
+  }),
+
+  // PUT /api/admin/users/:id/password
+  adminResetPassword: Joi.object({
+    newPassword: Joi.string().min(8).max(128).required()
+  }),
+
+  // PUT /api/admin/users/:id/profile
+  adminUpdateProfile: Joi.object({
+    firstName: Joi.string().min(1).max(100).allow(null, ''),
+    lastName: Joi.string().min(1).max(100).allow(null, ''),
+    phone: Joi.string().max(20).allow(null, ''),
+    dateOfBirth: Joi.date().iso().allow(null, ''),
+    gender: Joi.string().valid('male', 'female', 'other').allow(null, ''),
+    bloodType: Joi.string().max(5).allow(null, ''),
+    city: Joi.string().max(100).allow(null, ''),
+    country: Joi.string().max(100).allow(null, ''),
+    allergies: Joi.string().max(2000).allow(null, ''),
+    chronicDiseases: Joi.string().max(2000).allow(null, '')
+  }),
+
+  // PUT /api/admin/users/:id/permissions
+  adminPermission: Joi.object({
+    tab: Joi.string().min(1).max(100).required(),
+    enabled: Joi.boolean().required()
+  }),
+
+  // POST /api/admin/subscriptions/activate
+  subscriptionActivate: Joi.object({
+    userId: Joi.string().uuid().required(),
+    tier: Joi.string().valid('basic', 'premium', 'enterprise').required(),
+    features: Joi.alternatives().try(
+      Joi.array().items(Joi.string()),
+      Joi.object()
+    ).allow(null),
+    monthlyPrice: Joi.number().min(0).allow(null),
+    price: Joi.number().min(0).allow(null),
+    expiresAt: Joi.date().iso().allow(null, '')
+  }),
+
+  // PUT /api/admin/subscriptions/:id
+  subscriptionUpdate: Joi.object({
+    tier: Joi.string().valid('basic', 'premium', 'enterprise').required(),
+    features: Joi.alternatives().try(
+      Joi.array().items(Joi.string()),
+      Joi.object()
+    ).allow(null),
+    monthlyPrice: Joi.number().min(0).allow(null)
+  }),
+
+  // PUT /api/admin/verify-license/:userId
+  verifyLicense: Joi.object({
+    status: Joi.string().valid('verified', 'rejected', 'pending').required(),
+    entityType: Joi.string().valid('doctor', 'hospital', 'pharmacy', 'lab').required(),
+    licenseExpiresAt: Joi.date().iso().allow(null, '')
+  }),
+
+  // PUT /api/admin/appointments/:id
+  adminUpdateAppointment: Joi.object({
+    status: Joi.string().valid('confirmed', 'completed', 'cancelled', 'no_show', 'pending'),
+    appointmentDate: Joi.date().iso(),
+    startTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/),
+    appointmentType: Joi.string().max(100),
+    notes: Joi.string().max(1000).allow(null, '')
+  }).min(1),
+
+  // PUT /api/admin/lab-orders/:id/status
+  labOrderStatus: Joi.object({
+    status: Joi.string().valid('pending', 'sample_collected', 'processing', 'results_ready', 'delivered', 'cancelled').required()
+  }),
+
+  // POST /api/crm/contacts
+  crmContact: Joi.object({
+    full_name: Joi.string().min(1).max(255).required(),
+    phone: Joi.string().max(30).allow(null, ''),
+    email: Joi.string().email().allow(null, ''),
+    pipeline_stage: Joi.string().max(100).allow(null, ''),
+    tags: Joi.array().items(Joi.string().max(100)).max(20).default([]),
+    notes: Joi.string().max(2000).allow(null, ''),
+    app_user_id: Joi.string().uuid().allow(null)
+  }),
+
+  // POST /api/crm/contacts/:id/interactions
+  crmInteraction: Joi.object({
+    type: Joi.string().valid('call', 'message', 'visit', 'note', 'revenue').required(),
+    notes: Joi.string().max(2000).allow(null, ''),
+    metadata: Joi.object().default({})
+  }),
+
+  // POST /api/crm/tasks
+  crmTask: Joi.object({
+    contact_id: Joi.string().uuid().required(),
+    title: Joi.string().min(1).max(255).required(),
+    due_at: Joi.date().iso().allow(null, ''),
+    priority: Joi.string().valid('low', 'medium', 'high').default('medium')
+  }),
+
+  // PUT /api/crm/tasks/:id
+  crmTaskUpdate: Joi.object({
+    title: Joi.string().min(1).max(255),
+    due_at: Joi.date().iso().allow(null, ''),
+    priority: Joi.string().valid('low', 'medium', 'high'),
+    done: Joi.boolean()
+  }).min(1),
+
+  // PUT /api/appointments/referrals/:id/upload
+  referralUpload: Joi.object({
+    resultsPayloadUrl: Joi.string().uri().max(2048).required()
+  }),
+
+  // PUT /api/appointments/:id/status
+  appointmentStatus: Joi.object({
+    status: Joi.string().valid('confirmed', 'completed', 'no_show').required()
+  }),
+
+  // PUT /api/medications/:id
+  medicationUpdate: Joi.object({
+    stockDoses: Joi.number().integer().min(0).allow(null),
+    totalDoses: Joi.number().integer().min(0).allow(null)
+  }).min(1)
 };
 
 module.exports = { validate, schemas };

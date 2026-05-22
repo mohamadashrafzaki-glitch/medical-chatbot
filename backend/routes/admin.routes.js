@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const { query } = require('../config/database');
 const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 const { sendPushToUser } = require('../utils/fcm');
 const { hashPassword } = require('../utils/jwt');
 const { sendMail } = require('../utils/mailer');
@@ -65,7 +66,7 @@ router.get('/users', async (req, res, next) => {
 
 // ─── POST /api/admin/create-user ─────────────────────────────────────────────
 // Admins: any role. Providers: patient only.
-router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), async (req, res, next) => {
+router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), validate(schemas.adminCreateUser), async (req, res, next) => {
   try {
     const {
       email, role, firstName, lastName, phone,
@@ -200,12 +201,9 @@ router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), async (req, r
 
 // ─── PUT /api/admin/users/:id/password ───────────────────────────────────────
 // Admin can force-reset any user's password (no current-password required).
-router.put('/users/:id/password', async (req, res, next) => {
+router.put('/users/:id/password', validate(schemas.adminResetPassword), async (req, res, next) => {
   try {
     const { newPassword } = req.body;
-    if (!newPassword || newPassword.length < 8) {
-      return res.status(400).json({ error: 'newPassword must be at least 8 characters' });
-    }
     const exists = await query('SELECT id FROM users WHERE id = $1', [req.params.id]);
     if (!exists.rows.length) return res.status(404).json({ error: 'User not found' });
     const { hashPassword } = require('../utils/jwt');
@@ -218,7 +216,7 @@ router.put('/users/:id/password', async (req, res, next) => {
 
 // ─── PUT /api/admin/users/:id/profile ────────────────────────────────────────
 // Allows admin to edit any patient's medical profile fields.
-router.put('/users/:id/profile', async (req, res, next) => {
+router.put('/users/:id/profile', validate(schemas.adminUpdateProfile), async (req, res, next) => {
   try {
     const { firstName, lastName, phone, dateOfBirth, gender, bloodType, city, country, allergies, chronicDiseases } = req.body;
     await query(
@@ -292,12 +290,9 @@ router.delete('/users/:id', async (req, res, next) => {
 
 // ─── PUT /api/admin/verify-license/:userId ────────────────────────────────────
 // IMPORTANT: :userId is the users.id (NOT the entity table id).
-router.put('/verify-license/:userId', async (req, res, next) => {
+router.put('/verify-license/:userId', validate(schemas.verifyLicense), async (req, res, next) => {
   try {
     const { status, entityType, licenseExpiresAt } = req.body;
-    if (!['verified', 'rejected', 'pending'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
-    const validTypes = ['doctor', 'hospital', 'pharmacy', 'lab'];
-    if (!validTypes.includes(entityType)) return res.status(400).json({ error: 'Invalid entity type' });
     const tableMap = { doctor: 'doctors', hospital: 'hospitals', pharmacy: 'pharmacies', lab: 'labs' };
 
     // Build dynamic SET clause so license_expires_at is optional
@@ -364,7 +359,7 @@ router.get('/appointments', async (req, res, next) => {
 });
 
 // ─── PUT /api/admin/appointments/:id ─────────────────────────────────────────
-router.put('/appointments/:id', async (req, res, next) => {
+router.put('/appointments/:id', validate(schemas.adminUpdateAppointment), async (req, res, next) => {
   try {
     const { status, appointmentDate, startTime, appointmentType, notes } = req.body;
     const allowed = ['confirmed', 'completed', 'cancelled', 'no_show', 'pending'];
@@ -545,10 +540,9 @@ router.get('/subscriptions', async (req, res, next) => {
 });
 
 // ─── POST /api/admin/subscriptions/activate ──────────────────────────────────
-router.post('/subscriptions/activate', async (req, res, next) => {
+router.post('/subscriptions/activate', validate(schemas.subscriptionActivate), async (req, res, next) => {
   try {
     const { userId, tier, features, monthlyPrice, price, expiresAt } = req.body;
-    if (!userId || !tier) return res.status(400).json({ error: 'userId and tier required' });
     const resolvedPrice = monthlyPrice ?? price ?? 0;
 
     const existing = await query('SELECT id FROM subscriptions WHERE user_id = $1 AND is_active = true', [userId]);
@@ -583,7 +577,7 @@ router.post('/subscriptions/activate', async (req, res, next) => {
 });
 
 // ─── PUT /api/admin/subscriptions/:id ────────────────────────────────────────
-router.put('/subscriptions/:id', async (req, res, next) => {
+router.put('/subscriptions/:id', validate(schemas.subscriptionUpdate), async (req, res, next) => {
   try {
     const { tier, features, monthlyPrice } = req.body;
     await query(
@@ -703,11 +697,9 @@ router.get('/lab-orders', async (req, res, next) => {
 });
 
 // ─── PUT /api/admin/lab-orders/:id/status ────────────────────────────────────
-router.put('/lab-orders/:id/status', async (req, res, next) => {
+router.put('/lab-orders/:id/status', validate(schemas.labOrderStatus), async (req, res, next) => {
   try {
     const { status } = req.body;
-    const valid = ['pending', 'sample_collected', 'processing', 'results_ready', 'delivered', 'cancelled'];
-    if (!valid.includes(status)) return res.status(400).json({ error: 'Invalid status' });
     const result = await query(
       'UPDATE lab_orders SET status = $1, updated_at = NOW() WHERE id = $2 RETURNING id',
       [status, req.params.id]
@@ -720,10 +712,9 @@ router.put('/lab-orders/:id/status', async (req, res, next) => {
 
 // ─── PUT /api/admin/users/:id/permissions ─────────────────────────────────
 // Super admin only: toggle a sub-admin permission for a given tab module
-router.put('/users/:id/permissions', async (req, res, next) => {
+router.put('/users/:id/permissions', validate(schemas.adminPermission), async (req, res, next) => {
   try {
     const { tab, enabled } = req.body;
-    if (!tab || typeof enabled !== 'boolean') return res.status(400).json({ error: 'tab and enabled required' });
     // Fetch current permissions
     const existing = await query('SELECT admin_permissions FROM users WHERE id = $1', [req.params.id]);
     if (existing.rows.length === 0) return res.status(404).json({ error: 'User not found' });

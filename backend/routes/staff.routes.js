@@ -2,6 +2,7 @@ const router = require('express').Router();
 const crypto = require('crypto');
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 const { hashPassword } = require('../utils/jwt');
 
 router.use(authenticate);
@@ -51,10 +52,9 @@ router.get('/me', authorize('staff'), async (req, res, next) => {
 });
 
 // PUT /api/staff/me/password — staff changes their own password
-router.put('/me/password', authorize('staff'), async (req, res, next) => {
+router.put('/me/password', authorize('staff'), validate(schemas.staffPassword), async (req, res, next) => {
   try {
     const { newPassword } = req.body;
-    if (!newPassword || newPassword.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
     const hash = await hashPassword(newPassword);
     await query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
     res.json({ message: 'Password updated' });
@@ -79,7 +79,7 @@ router.get('/team', authorize(...PROVIDER_ROLES), async (req, res, next) => {
 });
 
 // POST /api/staff/team — provider adds a new staff member (creates user account)
-router.post('/team', authorize(...PROVIDER_ROLES), async (req, res, next) => {
+router.post('/team', authorize(...PROVIDER_ROLES), validate(schemas.staffCreate), async (req, res, next) => {
   try {
     const { staffName, staffEmail, roleName, permissions, notes } = req.body;
     if (!staffName || !roleName) return res.status(400).json({ error: 'staffName and roleName required' });
@@ -114,7 +114,7 @@ router.post('/team', authorize(...PROVIDER_ROLES), async (req, res, next) => {
 });
 
 // PUT /api/staff/team/:staffId — provider updates a staff member
-router.put('/team/:staffId', authorize(...PROVIDER_ROLES), async (req, res, next) => {
+router.put('/team/:staffId', authorize(...PROVIDER_ROLES), validate(schemas.staffUpdate), async (req, res, next) => {
   try {
     const { staffName, roleName, permissions, notes, isActive } = req.body;
     const check = await query('SELECT id FROM entity_staff WHERE id = $1 AND entity_user_id = $2', [req.params.staffId, req.user.id]);

@@ -79,7 +79,7 @@ router.get('/insurance', async (req, res, next) => {
 });
 
 // POST /api/users/insurance
-router.post('/insurance', async (req, res, next) => {
+router.post('/insurance', validate(schemas.insurance), async (req, res, next) => {
   try {
     const { provider, memberId, coveragePercentage } = req.body;
     const result = await query(
@@ -102,11 +102,9 @@ router.get('/payment-methods', async (req, res, next) => {
 });
 
 // PUT /api/users/change-password
-router.put('/change-password', async (req, res, next) => {
+router.put('/change-password', validate(schemas.changePassword), async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Both currentPassword and newPassword are required' });
-    if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters' });
 
     const result = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     if (!result.rows.length) return res.status(404).json({ error: 'User not found' });
@@ -203,7 +201,7 @@ router.post('/verify-email-change', async (req, res, next) => {
 });
 
 // PUT /api/users/fcm-token
-router.put('/fcm-token', async (req, res, next) => {
+router.put('/fcm-token', validate(schemas.fcmToken), async (req, res, next) => {
   try {
     const { fcmToken } = req.body;
     await query('UPDATE users SET fcm_token = $1 WHERE id = $2', [fcmToken, req.user.id]);

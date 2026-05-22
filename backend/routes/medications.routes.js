@@ -36,7 +36,7 @@ router.post('/', authorize('patient'), validate(schemas.addMedication), async (r
 });
 
 // PUT /api/medications/:id — update dose counts after filling a prescription
-router.put('/:id', authorize('patient'), async (req, res, next) => {
+router.put('/:id', authorize('patient'), validate(schemas.medicationUpdate), async (req, res, next) => {
   try {
     const { stockDoses, totalDoses } = req.body;
     const result = await query(
