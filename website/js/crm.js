@@ -3,15 +3,12 @@
 const CRM = { stages: [], contacts: [], tasks: [], analyticsDays: 30, drawerContactId: null };
 
 async function initCrm() {
-  const token = localStorage.getItem('token');
-  if (!token) { window.location.href = '/login.html'; return; }
-  try {
-    const me = await crmApiGet('/api/auth/me');
-    if (!me?.user) { window.location.href = '/login.html'; return; }
-    const role = me.user.role || '';
-    document.getElementById('crm-role-label').textContent =
-      role.charAt(0).toUpperCase() + role.slice(1) + ' · PRO';
-  } catch (e) { window.location.href = '/login.html'; return; }
+  if (!api.isLoggedIn()) { window.location.href = '/login.html'; return; }
+  const user = api.getUser();
+  if (!user) { window.location.href = '/login.html'; return; }
+  const role = user.role || '';
+  document.getElementById('crm-role-label').textContent =
+    role.charAt(0).toUpperCase() + role.slice(1) + ' · PRO';
   await crmLoadStages();
   crmSwitchView('pipeline');
 }
@@ -183,7 +180,8 @@ async function crmSubmitImportCsv() {
   if (!file) { alert('Select a CSV file'); return; }
   const fd = new FormData(); fd.append('file', file);
   try {
-    const res = await fetch('/api/crm/contacts/import', { method: 'POST', headers: { Authorization: 'Bearer ' + localStorage.getItem('token') }, body: fd });
+    // Multipart upload — must use raw fetch; ApiClient only handles JSON.
+    const res = await fetch('/api/crm/contacts/import', { method: 'POST', headers: { Authorization: 'Bearer ' + api.getToken() }, body: fd });
     const data = await res.json();
     if (!res.ok) { document.getElementById('csv-result').innerHTML = '<span style="color:#ef4444">' + escHtml(data.error || 'Import failed') + '</span>'; return; }
     const errHtml = data.errors?.length ? '<br>Errors: ' + data.errors.map(e => 'Row ' + e.row + ': ' + escHtml(e.reason)).join(', ') : '';
@@ -285,8 +283,24 @@ function escHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').
 function relativeDate(iso) { if (!iso) return '—'; const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? d + 'd ago' : formatDate(iso); }
 function formatDate(iso) { if (!iso) return '—'; return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
 
-async function crmApiGet(path) { const t = localStorage.getItem('token'); const r = await fetch(path, { headers: { Authorization: 'Bearer ' + t } }); if (!r.ok) { const e = await r.json().catch(() => ({})); throw { status: r.status, ...e }; } return r.json(); }
-async function crmApiPost(path, body) { const t = localStorage.getItem('token'); const r = await fetch(path, { method: 'POST', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) { const e = await r.json().catch(() => ({})); throw { status: r.status, ...e }; } return r.json(); }
-async function crmApiPut(path, body) { const t = localStorage.getItem('token'); const r = await fetch(path, { method: 'PUT', headers: { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) { const e = await r.json().catch(() => ({})); throw { status: r.status, ...e }; } return r.json(); }
+// Route CRM calls through the shared ApiClient so they get the 12s timeout,
+// JWT auto-refresh, and network-error modal for free.
+// Strip the leading /api prefix that ApiClient prepends automatically.
+function _crmPath(fullPath) { return fullPath.replace(/^\/api/, ''); }
+async function crmApiGet(path) {
+  const data = await api.request('GET', _crmPath(path));
+  if (data === null) throw { status: 401, error: 'Unauthorized' };
+  return data;
+}
+async function crmApiPost(path, body) {
+  const data = await api.request('POST', _crmPath(path), body);
+  if (data === null) throw { status: 401, error: 'Unauthorized' };
+  return data;
+}
+async function crmApiPut(path, body) {
+  const data = await api.request('PUT', _crmPath(path), body);
+  if (data === null) throw { status: 401, error: 'Unauthorized' };
+  return data;
+}
 
 document.addEventListener('DOMContentLoaded', initCrm);
