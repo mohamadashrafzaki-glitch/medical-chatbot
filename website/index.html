@@ -420,7 +420,40 @@
       .nav-links { display: none; }
       .marquee-track { animation-duration: 22s; }
     }
+
+    /* ── Light mode overrides ── */
+    [data-theme="light"] {
+      --bg:        #F0F4F8;
+      --bg2:       #FFFFFF;
+      --surface:   #FFFFFF;
+      --surface2:  #F9FAFB;
+      --border:    rgba(13,148,136,.15);
+      --border2:   rgba(13,148,136,.08);
+      --border3:   rgba(0,0,0,.08);
+      --text:      #0F172A;
+      --text2:     #475569;
+      --text3:     #94A3B8;
+    }
+    [data-theme="light"] nav.scrolled {
+      background: rgba(240,244,248,.94);
+      backdrop-filter: blur(20px) saturate(160%);
+    }
+    [data-theme="light"] .hero-grid {
+      background-image:
+        linear-gradient(rgba(13,148,136,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(13,148,136,.05) 1px, transparent 1px);
+    }
+    .nav-theme-toggle {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 1.5px solid var(--border3); background: transparent;
+      color: var(--text2); cursor: pointer; flex-shrink: 0;
+      transition: background .15s, color .15s, border-color .15s;
+    }
+    .nav-theme-toggle:hover { background: rgba(255,255,255,.06); color: var(--text); }
+    [data-theme="light"] .nav-theme-toggle:hover { background: rgba(0,0,0,.04); }
   </style>
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
 </head>
 <body>
 
@@ -440,6 +473,7 @@
         <a href="#patients">For Patients</a>
       </div>
       <div class="nav-cta">
+        <button class="nav-theme-toggle theme-toggle" title="Switch to light mode" aria-label="Switch to light mode"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
         <a href="https://provider.medime.dev/login" class="btn-ghost-sm">Provider Login</a>
         <a href="https://apps.apple.com/app/medime" class="btn-primary-sm" target="_blank" rel="noopener">Get the App</a>
       </div>
@@ -642,6 +676,7 @@
     </div>
   </footer>
 
+  <script src="/js/theme.js?v=8073df7"></script>
   <script>
     const nav = document.getElementById('main-nav');
     window.addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 50), { passive: true });

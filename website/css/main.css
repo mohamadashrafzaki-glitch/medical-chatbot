@@ -623,6 +623,7 @@ input, select, textarea, .sidebar, .topbar, .nav-item {
 }
 .theme-toggle:hover { background: var(--surface-raised); color: var(--text); }
 .theme-toggle:active { transform: scale(0.93); }
+.theme-toggle-fixed { position: fixed; top: 16px; right: 16px; z-index: 1000; }
 
 /* ── Admin dashboard (Tailwind utility overrides) ─────────────────────── */
 .admin-dash * { font-family: 'Inter', sans-serif; }
