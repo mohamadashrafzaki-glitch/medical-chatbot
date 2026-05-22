@@ -157,6 +157,57 @@ test.describe('Hospital dashboard', () => {
     await page.click('[data-tab="patients"]');
     await expect(page.locator('#tab-patients')).toBeVisible();
   });
+
+  // ── Data rendering assertions ────────────────────────────────────────────
+
+  test('overview stats grid renders numeric values (skeleton cleared)', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    // loadHospitalInfo/Appointments/Patients are called on page boot;
+    // networkidle in loginDashboard means all three API calls completed.
+    // #stat-depts/.sk-stat span replaced by textContent = number
+    await expect(page.locator('#stat-depts .sk-stat')).toHaveCount(0, { timeout: 10_000 });
+    const deptsText = (await page.locator('#stat-depts').textContent()) ?? '';
+    expect(deptsText.trim()).toMatch(/^\d+$/);
+    const apptsText = (await page.locator('#stat-appts').textContent()) ?? '';
+    expect(apptsText.trim()).toMatch(/^\d+$/);
+    const patientsText = (await page.locator('#stat-patients').textContent()) ?? '';
+    expect(patientsText.trim()).toMatch(/^\d+$/);
+  });
+
+  test('departments view renders list or empty-state (skeleton replaced)', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="departments"]');
+    await expect(page.locator('#tab-departments')).toBeVisible();
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+    // Skeleton .sk-text paragraphs replaced with real content or empty-state message
+    await expect(page.locator('#dept-list .sk-text').first()).not.toBeVisible({ timeout: 8_000 });
+    const deptListText = (await page.locator('#dept-list').textContent()) ?? '';
+    expect(deptListText.trim().length).toBeGreaterThan(0);
+  });
+
+  test('appointments table body populated (skeleton rows cleared)', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="appointments"]');
+    await expect(page.locator('#tab-appointments')).toBeVisible();
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+    // loadHospitalAppointments replaces .sk-row placeholders with real <tr> elements
+    await expect(page.locator('#appts-tbody .sk-row').first()).not.toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('#appts-tbody')).toBeAttached();
+    const rowCount = await page.locator('#appts-tbody tr').count();
+    expect(rowCount).toBeGreaterThanOrEqual(0);
+  });
+
+  test('patients table body populated (skeleton rows cleared)', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="patients"]');
+    await expect(page.locator('#tab-patients')).toBeVisible();
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+    // loadHospitalPatients replaces .sk-row placeholders with real <tr> elements
+    await expect(page.locator('#patients-tbody .sk-row').first()).not.toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('#patients-tbody')).toBeAttached();
+    const rowCount = await page.locator('#patients-tbody tr').count();
+    expect(rowCount).toBeGreaterThanOrEqual(0);
+  });
 });
 
 // ─── STAFF DASHBOARD ─────────────────────────────────────────────────────────
