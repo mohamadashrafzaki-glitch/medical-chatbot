@@ -1,4 +1,4 @@
--- Migration 011: Backfill password_reset_tokens table added to schema.sql without a migration
+-- Migration 013: Backfill password_reset_tokens table added to schema.sql without a migration
 -- Safe to re-run (uses IF NOT EXISTS throughout)
 
 CREATE TABLE IF NOT EXISTS password_reset_tokens (

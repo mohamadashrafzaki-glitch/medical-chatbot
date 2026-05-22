@@ -5,9 +5,7 @@ PostgreSQL 16 schema, 35+ tables, 13 enum types, numbered idempotent migrations.
 ## Scope
 - `database/schema.sql` — full DDL: extensions (uuid-ossp, pgcrypto), 13 enum types (`user_role`, `appointment_status`, `order_status`, `notification_type`, `subscription_tier`, `schedule_item_type`, `invitation_status`, `chat_role`, `verification_status`, …), 35+ tables with `_encrypted` columns for PII
 - `database/seed.sql` — initial seed data
-- `database/migrations/` — numbered, idempotent: 002_mfa, 003_admin_setup, 004_test_accounts, 005_roles, 006_pending_email, 007_clinical_workflow, 008_ensure_clinical_tables, 009_admin_permissions, 010_schema_migrations_table, 010_hot_path_indexes, 010_backfill_entity_staff, 011_hot_path_indexes, 011_backfill_password_reset_tokens, 012_backfill_entity_staff, 012_backfill_performance_indexes, 013_backfill_password_reset_tokens, 014_backfill_performance_indexes
-
-> ⚠️ **Duplicate migration numbers**: 010, 011, and 012 each have two files with different names. This violates the monotonic convention and causes unpredictable `psql` execution order in CI. Next migration must audit and renumber these to be strictly sequential before adding 015.
+- `database/migrations/` — numbered, idempotent: 002_mfa, 003_admin_setup, 004_test_accounts, 005_roles, 006_pending_email, 007_clinical_workflow, 008_ensure_clinical_tables, 009_admin_permissions, 010_schema_migrations_table, 011_hot_path_indexes, 012_backfill_entity_staff, 013_backfill_password_reset_tokens, 014_backfill_performance_indexes
 - Initial schema + seed mounted at container init via `docker-compose.yml`: `./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql` and `02-seed.sql`
 
 ## Key Decisions

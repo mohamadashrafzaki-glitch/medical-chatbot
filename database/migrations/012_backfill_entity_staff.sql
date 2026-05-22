@@ -1,4 +1,4 @@
--- Migration 010: Backfill entity_staff table added to schema.sql without a migration
+-- Migration 012: Backfill entity_staff table added to schema.sql without a migration
 -- Safe to re-run (uses IF NOT EXISTS / DO $$ guards throughout)
 
 CREATE TABLE IF NOT EXISTS entity_staff (

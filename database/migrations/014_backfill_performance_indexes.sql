@@ -1,4 +1,4 @@
--- Migration 012: Backfill performance indexes added to schema.sql without a migration
+-- Migration 014: Backfill performance indexes added to schema.sql without a migration
 -- Safe to re-run (uses IF NOT EXISTS throughout)
 
 -- insurance_info: patient booking

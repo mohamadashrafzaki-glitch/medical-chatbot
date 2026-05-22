@@ -1,4 +1,4 @@
--- Migration 010: Hot-path performance indexes from pg_stat_statements analysis
+-- Migration 011: Hot-path performance indexes from pg_stat_statements analysis
 -- Safe to re-run (uses IF NOT EXISTS guards throughout)
 
 -- appointments(patient_id, status): patient fetches their appointments filtered by status
