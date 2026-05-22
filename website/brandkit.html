@@ -309,6 +309,12 @@
     <button class="kit-tab"        data-kit="daybreak" onclick="setKit('daybreak')">Daybreak</button>
     <button class="kit-tab"        data-kit="navy"     onclick="setKit('navy')">Navy Pulse</button>
     <button class="kit-tab"        data-kit="vital"    onclick="setKit('vital')">Vital Green</button>
+    <button class="kit-tab"        data-kit="neural"   onclick="setKit('neural')">Neural</button>
+    <button class="kit-tab"        data-kit="quantum"  onclick="setKit('quantum')">Quantum</button>
+    <button class="kit-tab"        data-kit="meridian" onclick="setKit('meridian')">Meridian</button>
+    <button class="kit-tab"        data-kit="aurora"   onclick="setKit('aurora')">Aurora</button>
+    <button class="kit-tab"        data-kit="silicon"  onclick="setKit('silicon')">Silicon</button>
+    <button class="kit-tab"        data-kit="helix"    onclick="setKit('helix')">Helix</button>
   </div>
   <div class="mode-controls" data-testid="mode-controls">
     <span class="mode-label" id="mode-label">Dark</span>
@@ -664,6 +670,204 @@ const KITS = {
       light: [['Emerald','#059669','Primary'],['Forest Green','#047857','Secondary'],['Amber','#D97706','Accent'],['Dew','#F0FDF4','Background','#BBF7D0']],
     },
     spacing: { base: '8px', unit: 8, gutter: '20px', radius: '8px' },
+  },
+
+  neural: {
+    name: 'Neural', index: '05',
+    tagline: 'Intelligence, amplified.',
+    essenceStrong: 'thinks ahead.',
+    imageHeadline: 'AI-powered<br><strong>diagnosis.</strong>',
+    fontName: "DM Sans · Geometric AI",
+    monoCmd: '$ model.predict(patient_data)',
+    typeMeta: 'DM Sans / System UI · Weight 300–700',
+    dark: {
+      '--k-base': '#0A0010', '--k-surface': '#130022', '--k-card': '#1E0038',
+      '--k-border': '#3D0070', '--k-primary': '#BF5AF2', '--k-secondary': '#FF2D78',
+      '--k-accent': '#00F5C4', '--k-text': '#F5EEFF', '--k-muted': '#9A75C7',
+      '--k-sub': '#5C3D82',
+      '--k-sans': "'DM Sans', system-ui, sans-serif",
+      '--k-mono': "'JetBrains Mono', 'Courier New', monospace",
+      '--k-radius': '10px', '--k-gutter': '14px',
+    },
+    light: {
+      '--k-base': '#FAF5FF', '--k-surface': '#FFFFFF', '--k-card': '#F3E8FF',
+      '--k-border': '#E9D5FF', '--k-primary': '#7C3AED', '--k-secondary': '#DB2777',
+      '--k-accent': '#0891B2', '--k-text': '#1A0030', '--k-muted': '#6D28D9',
+      '--k-sub': '#A78BFA',
+      '--k-sans': "'DM Sans', system-ui, sans-serif",
+      '--k-mono': "'JetBrains Mono', 'Courier New', monospace",
+      '--k-radius': '10px', '--k-gutter': '14px',
+    },
+    palette: {
+      dark:  [['Neural Violet','#BF5AF2','Primary'],['Hot Pink','#FF2D78','Secondary'],['Cyber Teal','#00F5C4','Accent'],['Void','#0A0010','Background','#3D0070']],
+      light: [['Deep Violet','#7C3AED','Primary'],['Magenta','#DB2777','Secondary'],['Cerulean','#0891B2','Accent'],['Lavender','#FAF5FF','Background','#E9D5FF']],
+    },
+    spacing: { base: '8px', unit: 8, gutter: '14px', radius: '10px' },
+  },
+
+  quantum: {
+    name: 'Quantum', index: '06',
+    tagline: 'Beyond the edge.',
+    essenceStrong: 'computes the cure.',
+    imageHeadline: 'Processing<br><strong>at scale.</strong>',
+    fontName: "Space Grotesk · Tech Display",
+    monoCmd: '> qcompute --qubits 128 --run',
+    typeMeta: 'Space Grotesk / Monospace · Weight 300–700',
+    dark: {
+      '--k-base': '#010B14', '--k-surface': '#041424', '--k-card': '#082035',
+      '--k-border': '#0A3D62', '--k-primary': '#00E5FF', '--k-secondary': '#69FF47',
+      '--k-accent': '#FF6B35', '--k-text': '#E0F7FF', '--k-muted': '#3A7CA5',
+      '--k-sub': '#1A4A6B',
+      '--k-sans': "'Space Grotesk', system-ui, sans-serif",
+      '--k-mono': "'Space Mono', 'Courier New', monospace",
+      '--k-radius': '2px', '--k-gutter': '12px',
+    },
+    light: {
+      '--k-base': '#F0FAFF', '--k-surface': '#FFFFFF', '--k-card': '#E0F7FF',
+      '--k-border': '#BAE6FD', '--k-primary': '#0284C7', '--k-secondary': '#16A34A',
+      '--k-accent': '#EA580C', '--k-text': '#012A4A', '--k-muted': '#0369A1',
+      '--k-sub': '#7DD3FC',
+      '--k-sans': "'Space Grotesk', system-ui, sans-serif",
+      '--k-mono': "'Space Mono', 'Courier New', monospace",
+      '--k-radius': '2px', '--k-gutter': '12px',
+    },
+    palette: {
+      dark:  [['Electric Cyan','#00E5FF','Primary'],['Neon Green','#69FF47','Secondary'],['Plasma Orange','#FF6B35','Accent'],['Deep Space','#010B14','Background','#0A3D62']],
+      light: [['Cobalt','#0284C7','Primary'],['Forest','#16A34A','Secondary'],['Tangerine','#EA580C','Accent'],['Ice','#F0FAFF','Background','#BAE6FD']],
+    },
+    spacing: { base: '4px', unit: 4, gutter: '12px', radius: '2px' },
+  },
+
+  meridian: {
+    name: 'Meridian', index: '07',
+    tagline: 'Trusted from the start.',
+    essenceStrong: 'anchors every life.',
+    imageHeadline: 'Clinical authority<br><strong>you can feel.</strong>',
+    fontName: "Libre Baskerville · Medical Serif",
+    monoCmd: '# diagnose --patient-id MED-001',
+    typeMeta: 'Libre Baskerville · System UI · Weight 400–700',
+    dark: {
+      '--k-base': '#0D0608', '--k-surface': '#1A0B10', '--k-card': '#27101A',
+      '--k-border': '#5C1A2E', '--k-primary': '#F87171', '--k-secondary': '#FBD38D',
+      '--k-accent': '#68D391', '--k-text': '#FFF5F7', '--k-muted': '#C4677E',
+      '--k-sub': '#7B2D42',
+      '--k-sans': "'Libre Baskerville', Georgia, serif",
+      '--k-mono': "'Courier New', monospace",
+      '--k-radius': '3px', '--k-gutter': '16px',
+    },
+    light: {
+      '--k-base': '#FFF5F5', '--k-surface': '#FFFFFF', '--k-card': '#FFF1F2',
+      '--k-border': '#FECDD3', '--k-primary': '#DC2626', '--k-secondary': '#D97706',
+      '--k-accent': '#059669', '--k-text': '#3D0A10', '--k-muted': '#9B1C1C',
+      '--k-sub': '#F87171',
+      '--k-sans': "'Libre Baskerville', Georgia, serif",
+      '--k-mono': "'Courier New', monospace",
+      '--k-radius': '3px', '--k-gutter': '16px',
+    },
+    palette: {
+      dark:  [['Crimson Rose','#F87171','Primary'],['Warm Gold','#FBD38D','Secondary'],['Healing Green','#68D391','Accent'],['Deep Maroon','#0D0608','Background','#5C1A2E']],
+      light: [['Medical Red','#DC2626','Primary'],['Amber','#D97706','Secondary'],['Emerald','#059669','Accent'],['Blush','#FFF5F5','Background','#FECDD3']],
+    },
+    spacing: { base: '8px', unit: 8, gutter: '16px', radius: '3px' },
+  },
+
+  aurora: {
+    name: 'Aurora', index: '08',
+    tagline: 'Where data meets care.',
+    essenceStrong: 'bridges worlds.',
+    imageHeadline: 'Illuminating<br><strong>patient futures.</strong>',
+    fontName: "Plus Jakarta Sans · Modern AI",
+    monoCmd: '$ aurora.analyze(--deep --patient)',
+    typeMeta: 'Plus Jakarta Sans · Weight 300–800',
+    dark: {
+      '--k-base': '#05060F', '--k-surface': '#0C0E20', '--k-card': '#141630',
+      '--k-border': '#2A2D5E', '--k-primary': '#F472B6', '--k-secondary': '#818CF8',
+      '--k-accent': '#34D399', '--k-text': '#FDF4FF', '--k-muted': '#6366F1',
+      '--k-sub': '#312E81',
+      '--k-sans': "'Plus Jakarta Sans', system-ui, sans-serif",
+      '--k-mono': "'Fira Code', 'Courier New', monospace",
+      '--k-radius': '16px', '--k-gutter': '16px',
+    },
+    light: {
+      '--k-base': '#FFF0F9', '--k-surface': '#FFFFFF', '--k-card': '#FDF2FF',
+      '--k-border': '#FBCFE8', '--k-primary': '#DB2777', '--k-secondary': '#4F46E5',
+      '--k-accent': '#059669', '--k-text': '#1A0020', '--k-muted': '#7C3AED',
+      '--k-sub': '#A855F7',
+      '--k-sans': "'Plus Jakarta Sans', system-ui, sans-serif",
+      '--k-mono': "'Fira Code', 'Courier New', monospace",
+      '--k-radius': '16px', '--k-gutter': '16px',
+    },
+    palette: {
+      dark:  [['Aurora Pink','#F472B6','Primary'],['Starlight Indigo','#818CF8','Secondary'],['Mint','#34D399','Accent'],['Night Sky','#05060F','Background','#2A2D5E']],
+      light: [['Rose','#DB2777','Primary'],['Indigo','#4F46E5','Secondary'],['Emerald','#059669','Accent'],['Blush White','#FFF0F9','Background','#FBCFE8']],
+    },
+    spacing: { base: '8px', unit: 8, gutter: '16px', radius: '16px' },
+  },
+
+  silicon: {
+    name: 'Silicon', index: '09',
+    tagline: 'Built for performance.',
+    essenceStrong: 'runs at full power.',
+    imageHeadline: 'Infrastructure<br><strong>at the core.</strong>',
+    fontName: "IBM Plex Sans · Tech Monospace",
+    monoCmd: '$ silicon --benchmark --medical-grade',
+    typeMeta: 'IBM Plex Sans / IBM Plex Mono · Weight 300–700',
+    dark: {
+      '--k-base': '#090908', '--k-surface': '#111110', '--k-card': '#1C1C1A',
+      '--k-border': '#2D2D29', '--k-primary': '#F59E0B', '--k-secondary': '#D97706',
+      '--k-accent': '#38BDF8', '--k-text': '#FAFAF0', '--k-muted': '#78716C',
+      '--k-sub': '#44403C',
+      '--k-sans': "'IBM Plex Sans', system-ui, sans-serif",
+      '--k-mono': "'IBM Plex Mono', 'Courier New', monospace",
+      '--k-radius': '0px', '--k-gutter': '12px',
+    },
+    light: {
+      '--k-base': '#FAFAF0', '--k-surface': '#FFFFFF', '--k-card': '#F5F5E8',
+      '--k-border': '#E7E5D4', '--k-primary': '#B45309', '--k-secondary': '#92400E',
+      '--k-accent': '#0369A1', '--k-text': '#1C1A10', '--k-muted': '#78716C',
+      '--k-sub': '#A8A29E',
+      '--k-sans': "'IBM Plex Sans', system-ui, sans-serif",
+      '--k-mono': "'IBM Plex Mono', 'Courier New', monospace",
+      '--k-radius': '0px', '--k-gutter': '12px',
+    },
+    palette: {
+      dark:  [['Amber Core','#F59E0B','Primary'],['Bronze','#D97706','Secondary'],['Electric Blue','#38BDF8','Accent'],['Graphite','#090908','Background','#2D2D29']],
+      light: [['Burnt Amber','#B45309','Primary'],['Mahogany','#92400E','Secondary'],['Cobalt','#0369A1','Accent'],['Parchment','#FAFAF0','Background','#E7E5D4']],
+    },
+    spacing: { base: '8px', unit: 8, gutter: '12px', radius: '0px' },
+  },
+
+  helix: {
+    name: 'Helix', index: '10',
+    tagline: 'Code of life, decoded.',
+    essenceStrong: 'is written in you.',
+    imageHeadline: 'Precision medicine<br><strong>at the genome.</strong>',
+    fontName: "Syne · Bioscience Display",
+    monoCmd: '> genome.sequence --read ATCG --align',
+    typeMeta: 'Syne / DM Mono · Weight 400–800',
+    dark: {
+      '--k-base': '#030D14', '--k-surface': '#061824', '--k-card': '#0A2436',
+      '--k-border': '#0C4A6E', '--k-primary': '#22D3EE', '--k-secondary': '#A78BFA',
+      '--k-accent': '#86EFAC', '--k-text': '#ECFEFF', '--k-muted': '#0E7490',
+      '--k-sub': '#164E63',
+      '--k-sans': "'Syne', system-ui, sans-serif",
+      '--k-mono': "'DM Mono', 'Courier New', monospace",
+      '--k-radius': '6px', '--k-gutter': '14px',
+    },
+    light: {
+      '--k-base': '#ECFEFF', '--k-surface': '#FFFFFF', '--k-card': '#CFFAFE',
+      '--k-border': '#A5F3FC', '--k-primary': '#0891B2', '--k-secondary': '#7C3AED',
+      '--k-accent': '#16A34A', '--k-text': '#021B24', '--k-muted': '#0E7490',
+      '--k-sub': '#67E8F9',
+      '--k-sans': "'Syne', system-ui, sans-serif",
+      '--k-mono': "'DM Mono', 'Courier New', monospace",
+      '--k-radius': '6px', '--k-gutter': '14px',
+    },
+    palette: {
+      dark:  [['Helix Cyan','#22D3EE','Primary'],['Gene Violet','#A78BFA','Secondary'],['Cell Green','#86EFAC','Accent'],['Abyss Blue','#030D14','Background','#0C4A6E']],
+      light: [['Teal','#0891B2','Primary'],['Violet','#7C3AED','Secondary'],['Leaf','#16A34A','Accent'],['Cyan Mist','#ECFEFF','Background','#A5F3FC']],
+    },
+    spacing: { base: '8px', unit: 8, gutter: '14px', radius: '6px' },
   },
 };
 
