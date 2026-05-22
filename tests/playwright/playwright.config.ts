@@ -118,5 +118,12 @@ export default defineConfig({
         baseURL: PROVIDER_URL,
       },
     },
+    {
+      name: 'homepage',
+      testMatch: /homepage\/.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
   ],
 });
