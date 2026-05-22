@@ -58,6 +58,11 @@
   }
   .kit-tab:hover { color: var(--k-primary); border-color: var(--k-primary); }
   .kit-tab.active { background: var(--k-primary); color: var(--k-base); border-color: var(--k-primary); }
+  .kit-tab.archived { opacity: 0.42; font-size: 10px; padding: 6px 12px; }
+  .kit-tab.archived:hover { opacity: 0.8; }
+  .kit-tab.archived.active { opacity: 1; }
+  .kit-separator { width: 1px; height: 22px; background: var(--k-border); margin: 0 6px; flex-shrink: 0; align-self: center; }
+  .kit-section-label { font-size: 9px; color: var(--k-sub); font-family: var(--k-mono); letter-spacing: 0.14em; text-transform: uppercase; align-self: center; flex-shrink: 0; }
 
   .mode-controls { display: flex; align-items: center; gap: 10px; }
   .mode-label { font-size: 10px; color: var(--k-muted); font-family: var(--k-mono); letter-spacing: 0.1em; text-transform: uppercase; }
@@ -305,16 +310,19 @@
 <!-- Kit Selector Bar -->
 <div class="kit-bar" data-testid="kit-bar">
   <div class="kit-tabs" data-testid="kit-tabs">
-    <button class="kit-tab active" data-kit="eclipse"  onclick="setKit('eclipse')">Eclipse</button>
-    <button class="kit-tab"        data-kit="daybreak" onclick="setKit('daybreak')">Daybreak</button>
-    <button class="kit-tab"        data-kit="navy"     onclick="setKit('navy')">Navy Pulse</button>
-    <button class="kit-tab"        data-kit="vital"    onclick="setKit('vital')">Vital Green</button>
-    <button class="kit-tab"        data-kit="neural"   onclick="setKit('neural')">Neural</button>
-    <button class="kit-tab"        data-kit="quantum"  onclick="setKit('quantum')">Quantum</button>
-    <button class="kit-tab"        data-kit="meridian" onclick="setKit('meridian')">Meridian</button>
-    <button class="kit-tab"        data-kit="aurora"   onclick="setKit('aurora')">Aurora</button>
-    <button class="kit-tab"        data-kit="silicon"  onclick="setKit('silicon')">Silicon</button>
-    <button class="kit-tab"        data-kit="helix"    onclick="setKit('helix')">Helix</button>
+    <button class="kit-tab active" data-kit="clarity"  onclick="setKit('clarity')">Clarity 2026</button>
+    <div class="kit-separator"></div>
+    <span class="kit-section-label">Legacy</span>
+    <button class="kit-tab archived" data-kit="eclipse"  onclick="setKit('eclipse')">Eclipse</button>
+    <button class="kit-tab archived" data-kit="daybreak" onclick="setKit('daybreak')">Daybreak</button>
+    <button class="kit-tab archived" data-kit="navy"     onclick="setKit('navy')">Navy Pulse</button>
+    <button class="kit-tab archived" data-kit="vital"    onclick="setKit('vital')">Vital Green</button>
+    <button class="kit-tab archived" data-kit="neural"   onclick="setKit('neural')">Neural</button>
+    <button class="kit-tab archived" data-kit="quantum"  onclick="setKit('quantum')">Quantum</button>
+    <button class="kit-tab archived" data-kit="meridian" onclick="setKit('meridian')">Meridian</button>
+    <button class="kit-tab archived" data-kit="aurora"   onclick="setKit('aurora')">Aurora</button>
+    <button class="kit-tab archived" data-kit="silicon"  onclick="setKit('silicon')">Silicon</button>
+    <button class="kit-tab archived" data-kit="helix"    onclick="setKit('helix')">Helix</button>
   </div>
   <div class="mode-controls" data-testid="mode-controls">
     <span class="mode-label" id="mode-label">Dark</span>
@@ -329,8 +337,15 @@
   <div class="deck-header">
     <div class="brand-sig">
       <svg class="sig-mark" viewBox="0 0 28 28" fill="none">
-        <path d="M4 22 L4 6 L10 14 L14 8 L18 14 L24 6 L24 22" stroke="var(--k-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M11 20 L17 20" stroke="var(--k-secondary)" stroke-width="1.5" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="grad-sig" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="var(--k-primary)"/>
+            <stop offset="100%" stop-color="var(--k-secondary)"/>
+          </linearGradient>
+        </defs>
+        <circle cx="14" cy="14" r="13" fill="url(#grad-sig)"/>
+        <rect x="11" y="6" width="6" height="16" rx="2" fill="white" opacity="0.95"/>
+        <rect x="6" y="11" width="16" height="6" rx="2" fill="white" opacity="0.95"/>
       </svg>
       <span>MediMe</span>
     </div>
@@ -347,10 +362,15 @@
       <span class="panel-label">01 — Identity</span>
       <div class="logo-lockup">
         <svg class="logo-mark-lg" viewBox="0 0 72 72" fill="none">
-          <rect x="1" y="1" width="70" height="70" rx="12" stroke="var(--k-border)" stroke-width="1"/>
-          <path d="M12 52 L12 20 L24 36 L36 18 L48 36 L60 20 L60 52" stroke="var(--k-primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M26 46 L36 46" stroke="var(--k-secondary)" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="36" cy="46" r="2" fill="var(--k-secondary)"/>
+          <defs>
+            <linearGradient id="grad-lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--k-primary)"/>
+              <stop offset="100%" stop-color="var(--k-secondary)"/>
+            </linearGradient>
+          </defs>
+          <circle cx="36" cy="36" r="34" fill="url(#grad-lg)"/>
+          <rect x="29" y="14" width="14" height="44" rx="4" fill="white" opacity="0.95"/>
+          <rect x="14" y="29" width="44" height="14" rx="4" fill="white" opacity="0.95"/>
         </svg>
         <div class="logo-wordmark">Medi<em>Me</em></div>
         <div class="logo-tagline" id="logo-tagline" data-testid="logo-tagline">Care, precisely.</div>
@@ -365,9 +385,15 @@
         <div class="variant-box">
           <div class="var-pad var-on-dark">
             <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <path d="M5 26 L5 6 L10 14 L16 4 L22 14 L27 6 L27 26" stroke="var(--k-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M11 22 L16 22" stroke="var(--k-secondary)" stroke-width="1.5" stroke-linecap="round"/>
-              <circle cx="16" cy="22" r="1.5" fill="var(--k-secondary)"/>
+              <defs>
+                <linearGradient id="grad-var-dk" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--k-primary)"/>
+                  <stop offset="100%" stop-color="var(--k-secondary)"/>
+                </linearGradient>
+              </defs>
+              <circle cx="16" cy="16" r="15" fill="url(#grad-var-dk)"/>
+              <rect x="13" y="7" width="6" height="18" rx="2" fill="white" opacity="0.95"/>
+              <rect x="7" y="13" width="18" height="6" rx="2" fill="white" opacity="0.95"/>
             </svg>
           </div>
           <span class="variant-label">Dark</span>
@@ -375,9 +401,15 @@
         <div class="variant-box">
           <div class="var-pad var-on-light">
             <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <path d="M5 26 L5 6 L10 14 L16 4 L22 14 L27 6 L27 26" stroke="var(--k-primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M11 22 L16 22" stroke="var(--k-secondary)" stroke-width="1.5" stroke-linecap="round"/>
-              <circle cx="16" cy="22" r="1.5" fill="var(--k-secondary)"/>
+              <defs>
+                <linearGradient id="grad-var-lt" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--k-primary)"/>
+                  <stop offset="100%" stop-color="var(--k-secondary)"/>
+                </linearGradient>
+              </defs>
+              <circle cx="16" cy="16" r="15" fill="url(#grad-var-lt)"/>
+              <rect x="13" y="7" width="6" height="18" rx="2" fill="white" opacity="0.95"/>
+              <rect x="7" y="13" width="18" height="6" rx="2" fill="white" opacity="0.95"/>
             </svg>
           </div>
           <span class="variant-label">Light</span>
@@ -385,9 +417,9 @@
         <div class="variant-box">
           <div class="var-pad var-on-primary">
             <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-              <path d="M5 26 L5 6 L10 14 L16 4 L22 14 L27 6 L27 26" stroke="rgba(255,255,255,0.95)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M11 22 L16 22" stroke="rgba(255,255,255,0.6)" stroke-width="1.5" stroke-linecap="round"/>
-              <circle cx="16" cy="22" r="1.5" fill="rgba(255,255,255,0.85)"/>
+              <circle cx="16" cy="16" r="15" fill="rgba(255,255,255,0.15)"/>
+              <rect x="13" y="7" width="6" height="18" rx="2" fill="white" opacity="0.95"/>
+              <rect x="7" y="13" width="18" height="6" rx="2" fill="white" opacity="0.95"/>
             </svg>
           </div>
           <span class="variant-label">Reversed</span>
@@ -415,7 +447,17 @@
       <div class="app-body">
         <div class="app-topbar">
           <div class="app-nav-logo">
-            <svg viewBox="0 0 18 18" fill="none"><path d="M2 14 L2 4 L6 9 L9 3 L12 9 L16 4 L16 14" stroke="var(--k-primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 18 18" fill="none">
+              <defs>
+                <linearGradient id="grad-nav" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="var(--k-primary)"/>
+                  <stop offset="100%" stop-color="var(--k-secondary)"/>
+                </linearGradient>
+              </defs>
+              <circle cx="9" cy="9" r="8.5" fill="url(#grad-nav)"/>
+              <rect x="7" y="3.5" width="4" height="11" rx="1.5" fill="white" opacity="0.95"/>
+              <rect x="3.5" y="7" width="11" height="4" rx="1.5" fill="white" opacity="0.95"/>
+            </svg>
             <span>Medi<em>Me</em></span>
           </div>
           <div class="app-badge badge-p">Admin</div>
@@ -481,7 +523,15 @@
       <div class="card-mockup">
         <div class="card-top">
           <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-            <path d="M2 17 L2 5 L6 11 L11 3 L16 11 L20 5 L20 17" stroke="var(--k-primary)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="grad-card" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--k-primary)"/>
+                <stop offset="100%" stop-color="var(--k-secondary)"/>
+              </linearGradient>
+            </defs>
+            <circle cx="11" cy="11" r="10.5" fill="url(#grad-card)"/>
+            <rect x="8.5" y="4.5" width="5" height="13" rx="1.5" fill="white" opacity="0.95"/>
+            <rect x="4.5" y="8.5" width="13" height="5" rx="1.5" fill="white" opacity="0.95"/>
           </svg>
           <div class="card-chip"></div>
         </div>
@@ -492,8 +542,15 @@
       </div>
       <div class="badge-mockup">
         <svg viewBox="0 0 18 18" fill="none">
-          <path d="M2 13 L2 4 L5.5 8 L9 2 L12.5 8 L16 4 L16 13" stroke="var(--k-primary)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M5 16 L9 16" stroke="var(--k-secondary)" stroke-width="1.2" stroke-linecap="round"/>
+          <defs>
+            <linearGradient id="grad-badge" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="var(--k-primary)"/>
+              <stop offset="100%" stop-color="var(--k-secondary)"/>
+            </linearGradient>
+          </defs>
+          <circle cx="9" cy="9" r="8.5" fill="url(#grad-badge)"/>
+          <rect x="7" y="3.5" width="4" height="11" rx="1.5" fill="white" opacity="0.95"/>
+          <rect x="3.5" y="7" width="11" height="4" rx="1.5" fill="white" opacity="0.95"/>
         </svg>
         <div>
           <div class="badge-text">MediMe</div>
@@ -540,6 +597,39 @@
 
 <script>
 const KITS = {
+  clarity: {
+    name: 'Clarity', index: '00',
+    tagline: 'Health, made clear.',
+    essenceStrong: 'starts with clarity.',
+    imageHeadline: 'Precision<br><strong>at every pulse.</strong>',
+    fontName: "System UI · Medical Grade",
+    monoCmd: '$ medime --health --all-systems',
+    typeMeta: 'System UI · Weight 300–700',
+    dark: {
+      '--k-base': '#0D1117', '--k-surface': '#161B22', '--k-card': '#1F2937',
+      '--k-border': '#2D3748', '--k-primary': '#00C9A7', '--k-secondary': '#1A7FFF',
+      '--k-accent': '#F59E0B', '--k-text': '#F1F5F9', '--k-muted': '#64748B',
+      '--k-sub': '#374151',
+      '--k-sans': "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+      '--k-mono': "'Courier New', monospace",
+      '--k-radius': '6px', '--k-gutter': '12px',
+    },
+    light: {
+      '--k-base': '#F0F4F8', '--k-surface': '#FFFFFF', '--k-card': '#F8FAFB',
+      '--k-border': '#E2E8F0', '--k-primary': '#0D9488', '--k-secondary': '#2563EB',
+      '--k-accent': '#D97706', '--k-text': '#111827', '--k-muted': '#6B7280',
+      '--k-sub': '#9CA3AF',
+      '--k-sans': "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+      '--k-mono': "'Courier New', monospace",
+      '--k-radius': '6px', '--k-gutter': '12px',
+    },
+    palette: {
+      dark:  [['Clinical Teal','#00C9A7','Primary'],['Vital Blue','#1A7FFF','Secondary'],['Signal Amber','#F59E0B','Accent'],['Obsidian','#0D1117','Background','#2D3748']],
+      light: [['Clinical Teal','#0D9488','Primary'],['Vital Blue','#2563EB','Secondary'],['Signal Amber','#D97706','Accent'],['Cloud','#F0F4F8','Background','#E2E8F0']],
+    },
+    spacing: { base: '8px', unit: 8, gutter: '12px', radius: '6px' },
+  },
+
   eclipse: {
     name: 'Eclipse', index: '01',
     tagline: 'Care, precisely.',
@@ -871,7 +961,7 @@ const KITS = {
   },
 };
 
-let currentKit  = 'eclipse';
+let currentKit  = 'clarity';
 let currentMode = 'dark';
 
 function applyVars(vars) {
@@ -947,7 +1037,10 @@ function setKit(kitName) {
   document.getElementById('footer-right').textContent     = `Kit ${kit.index} — ${kit.name} · medime.dev · 2026`;
 
   document.querySelectorAll('.kit-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.kit === kitName);
+    const isActive = btn.dataset.kit === kitName;
+    btn.classList.toggle('active', isActive);
+    if (isActive && btn.classList.contains('archived')) btn.classList.remove('archived');
+    else if (!isActive && KITS[btn.dataset.kit] && btn.dataset.kit !== 'clarity') btn.classList.add('archived');
   });
 }
 
@@ -961,7 +1054,7 @@ function toggleMode() {
   setKit(currentKit);
 }
 
-setKit('eclipse');
+setKit('clarity');
 </script>
 </body>
 </html>
