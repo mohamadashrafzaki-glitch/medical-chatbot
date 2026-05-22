@@ -1,0 +1,53 @@
+// Booking/appointment-domain DTO — plain Dart, no code generation required.
+
+class AppointmentDto {
+  final String? id;
+  final String? doctorFirst;
+  final String? doctorLast;
+  final String? specialization;
+  final String? appointmentDate;
+  final String? startTime;
+  final String? endTime;
+  final String? status;
+  final String? appointmentType;
+  final num? consultationFee;
+
+  const AppointmentDto({
+    this.id,
+    this.doctorFirst,
+    this.doctorLast,
+    this.specialization,
+    this.appointmentDate,
+    this.startTime,
+    this.endTime,
+    this.status,
+    this.appointmentType,
+    this.consultationFee,
+  });
+
+  factory AppointmentDto.fromJson(Map<String, dynamic> json) => AppointmentDto(
+        id: json['id']?.toString(),
+        doctorFirst: (json['doctor_first'] ?? json['doctorFirst']) as String?,
+        doctorLast: (json['doctor_last'] ?? json['doctorLast']) as String?,
+        specialization: json['specialization'] as String?,
+        appointmentDate: (json['appointment_date'] ?? json['appointmentDate']) as String?,
+        startTime: (json['start_time'] ?? json['startTime']) as String?,
+        endTime: (json['end_time'] ?? json['endTime']) as String?,
+        status: json['status'] as String?,
+        appointmentType: (json['appointment_type'] ?? json['appointmentType']) as String?,
+        consultationFee: json['consultation_fee'] as num? ?? json['consultationFee'] as num?,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'doctor_first': doctorFirst,
+        'doctor_last': doctorLast,
+        'specialization': specialization,
+        'appointment_date': appointmentDate,
+        'start_time': startTime,
+        'end_time': endTime,
+        'status': status,
+        'appointment_type': appointmentType,
+        'consultation_fee': consultationFee,
+      };
+}

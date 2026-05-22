@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
+import '../../../data/models/appointment_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 class FamilyMemberDetailPage extends StatefulWidget {
@@ -16,7 +17,7 @@ class _FamilyMemberDetailPageState extends State<FamilyMemberDetailPage> {
   final _medRepo  = getIt<MedicationRepository>();
 
   List _medications = [];
-  List _appointments = [];
+  List<AppointmentDto> _appointments = [];
   List _reports = [];
   bool _loading = true;
 
@@ -31,9 +32,9 @@ class _FamilyMemberDetailPageState extends State<FamilyMemberDetailPage> {
         _userRepo.getReports(),
       ]);
       if (mounted) setState(() {
-        _medications  = results[0];
-        _appointments = results[1];
-        _reports      = results[2];
+        _medications  = results[0] as List;
+        _appointments = (results[1] as List).cast<AppointmentDto>();
+        _reports      = results[2] as List;
         _loading      = false;
       });
     } catch (_) { if (mounted) setState(() => _loading = false); }
@@ -329,15 +330,15 @@ String _fmtDate(String? d) {
 }
 
 class _AppointmentCard extends StatelessWidget {
-  final Map<String, dynamic> appt;
+  final AppointmentDto appt;
   const _AppointmentCard(this.appt);
   @override Widget build(BuildContext context) {
-    final drFirst = appt['doctor_first'] ?? '';
-    final drLast  = appt['doctor_last']  ?? '';
-    final spec    = appt['specialization'] ?? '';
-    final date    = appt['appointment_date'] ?? '';
-    final time    = appt['start_time'] ?? '';
-    final status  = appt['status'] ?? '';
+    final drFirst = appt.doctorFirst ?? '';
+    final drLast  = appt.doctorLast  ?? '';
+    final spec    = appt.specialization ?? '';
+    final date    = appt.appointmentDate ?? '';
+    final time    = appt.startTime ?? '';
+    final status  = appt.status ?? '';
     final statusColor = status == 'confirmed' ? const Color(0xFF16A34A) : context.appOnSurfaceMuted;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

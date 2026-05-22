@@ -7,3 +7,7 @@ export 'notification_dto.dart';
 export 'report_dto.dart';
 export 'schedule_dto.dart';
 export 'family_dto.dart';
+export 'appointment_dto.dart';
+export 'insurance_dto.dart';
+export 'doctor_availability_dto.dart';
+export 'chat_session_dto.dart';
