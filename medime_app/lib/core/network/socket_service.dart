@@ -4,15 +4,21 @@ import 'api_client.dart';
 
 class SocketService {
   io.Socket? _socket;
-  static const _storage = FlutterSecureStorage();
 
-  // Derive server URL from API base (strip the /api suffix)
-  final String _serverUrl =
-      ApiClient.baseUrl.replaceAll(RegExp(r'/api$'), '');
+  final Future<String?> Function() _tokenProvider;
+  final String _serverUrl;
+
+  SocketService({
+    Future<String?> Function()? tokenProvider,
+    String? serverUrl,
+  })  : _tokenProvider = tokenProvider ??
+            (() => const FlutterSecureStorage().read(key: 'access_token')),
+        _serverUrl =
+            serverUrl ?? ApiClient.baseUrl.replaceAll(RegExp(r'/api$'), '');
 
   Future<void> connect() async {
     if (_socket?.connected == true) return;
-    final token = await _storage.read(key: 'access_token');
+    final token = await _tokenProvider();
     if (token == null) return;
 
     _socket = io.io(
@@ -24,6 +30,12 @@ class SocketService {
           .build(),
     );
     _socket!.connect();
+  }
+
+  /// Disconnects and immediately reconnects, re-reading the token from storage.
+  Future<void> reconnect() async {
+    disconnect();
+    await connect();
   }
 
   void on(String event, Function(dynamic) handler) {
