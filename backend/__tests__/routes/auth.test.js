@@ -238,6 +238,39 @@ describe('POST /login', () => {
     expect(res.body.error).toBe('Invalid credentials');
   });
 
+  it('does not set locked_until when failed attempts < 5', async () => {
+    comparePassword.mockResolvedValueOnce(false);
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, failed_login_attempts: 3 }] });
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).post('/login').send({ email: 'user@example.com', password: 'wrong' });
+    const updateParams = query.mock.calls[1][1];
+    expect(updateParams[0]).toBe(4); // attempts incremented to 4
+    expect(updateParams[1]).toBeNull(); // locked_until not set
+  });
+
+  it('sets locked_until on 5th consecutive wrong password', async () => {
+    comparePassword.mockResolvedValueOnce(false);
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, failed_login_attempts: 4 }] });
+    query.mockResolvedValueOnce({ rows: [] });
+    const before = Date.now();
+    const res = await request(app).post('/login').send({ email: 'user@example.com', password: 'wrong' });
+    expect(res.status).toBe(401);
+    const updateParams = query.mock.calls[1][1];
+    expect(updateParams[0]).toBe(5); // attempts = 5
+    expect(updateParams[1]).not.toBeNull(); // locked_until is set
+    expect(new Date(updateParams[1]).getTime()).toBeGreaterThan(before); // future timestamp
+  });
+
+  it('returns 423 after account is locked by the 5th failure', async () => {
+    const lockedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, locked_until: lockedUntil }] });
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'any' });
+    expect(res.status).toBe(423);
+    expect(res.body.error).toMatch(/locked/i);
+  });
+
   it('returns 403 when email not verified', async () => {
     query.mockResolvedValueOnce({ rows: [{ ...baseUser, is_email_verified: false }] });
     query.mockResolvedValueOnce({ rows: [] }); // reset failed attempts
