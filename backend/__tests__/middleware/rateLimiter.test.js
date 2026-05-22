@@ -141,3 +141,61 @@ describe('rateLimiter bucket isolation', () => {
     expect(otherOk.status).toBe(200);
   });
 });
+
+// ── Brute-force protection on POST /api/auth/login ──
+
+describe('brute-force protection on POST /api/auth/login', () => {
+  beforeEach(() => {
+    jest.resetModules();
+    process.env.RATE_LIMIT_AUTH_MAX = '3';
+  });
+
+  afterEach(() => {
+    delete process.env.RATE_LIMIT_AUTH_MAX;
+    jest.resetModules();
+  });
+
+  it('returns 429 after exceeding the login attempt limit', async () => {
+    const { authRateLimiter } = require('../../middleware/rateLimiter');
+    const app = express();
+    app.use(express.json());
+    app.post('/api/auth/login', authRateLimiter, (_req, res) => res.json({ ok: true }));
+
+    // Exhaust the bucket (max=3)
+    await request(app).post('/api/auth/login').send({ email: 'a@b.com', password: 'wrong' });
+    await request(app).post('/api/auth/login').send({ email: 'a@b.com', password: 'wrong' });
+    await request(app).post('/api/auth/login').send({ email: 'a@b.com', password: 'wrong' });
+
+    // 4th request is blocked
+    const blocked = await request(app).post('/api/auth/login').send({ email: 'a@b.com', password: 'wrong' });
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toMatch(/login attempt/i);
+  });
+
+  it('includes RateLimit-Limit header when blocked', async () => {
+    const { authRateLimiter } = require('../../middleware/rateLimiter');
+    const app = express();
+    app.post('/api/auth/login', authRateLimiter, (_req, res) => res.json({ ok: true }));
+
+    for (let i = 0; i < 3; i++) {
+      await request(app).post('/api/auth/login');
+    }
+    const blocked = await request(app).post('/api/auth/login');
+    expect(blocked.status).toBe(429);
+    // standardHeaders: true means RateLimit-* headers are present
+    expect(blocked.headers['ratelimit-limit']).toBeDefined();
+  });
+
+  it('allows requests within the rate limit', async () => {
+    const { authRateLimiter } = require('../../middleware/rateLimiter');
+    const app = express();
+    app.post('/api/auth/login', authRateLimiter, (_req, res) => res.json({ ok: true }));
+
+    const r1 = await request(app).post('/api/auth/login');
+    const r2 = await request(app).post('/api/auth/login');
+    const r3 = await request(app).post('/api/auth/login');
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(r3.status).toBe(200);
+  });
+});
