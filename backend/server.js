@@ -15,6 +15,8 @@ const { initMailer } = require('./utils/mailer');
 const { startFollowupWorker } = require('./workers/followup');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
+const swaggerUi = require('swagger-ui-express');
+const openApiSpec = require('./openapi');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -105,6 +107,9 @@ app.use('/api/gdpr', require('./routes/gdpr.routes'));
 app.use('/api/staff', require('./routes/staff.routes'));
 app.use('/api/medical-history', require('./routes/medical-history.routes'));
 app.use('/api/upload', require('./routes/upload.routes'));
+
+// ── API Docs ──
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 // ── Health Check ──
 app.get('/api/health', (req, res) => {
