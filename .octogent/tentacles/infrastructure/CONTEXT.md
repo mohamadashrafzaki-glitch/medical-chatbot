@@ -4,10 +4,15 @@ Docker Compose stack on DigitalOcean droplet 167.99.247.130, fronted by Caddy �
 
 ## Scope
 - `docker-compose.yml` — 5+ services: `db` (postgres:16-alpine), `backend` (Node), `file-service` (Python), 3 nginx containers (`website-provider`, `website-admin`, `website-provider-dash`), `caddy` (production profile)
+- `backup/` — `backup.sh` (pg_dump + R2 upload), `crontab` (schedule), `Dockerfile` (backup container), `test_backup.sh` (restore verification). Backup runs as a compose sidecar.
+- `monitoring/setup-monitors.sh` — provisions Uptime Kuma monitors for backend, file-service, and all three public domains. Dashboard at `https://monitor.medime.dev`. See `MONITORING.md` for monitor table and alert thresholds.
+- `nginx-snippets/` — `csp-admin.conf`, `csp-portal.conf`, `security-headers.conf`. Reference snippets for nginx CSP and security header rules; applied in the main nginx configs.
+- `nginx-staging.conf` — staging vhost config at repo root (not yet wired into docker-compose).
 - `Caddyfile` — three vhosts: `medime.dev`/`www` → website-provider; `admin.medime.dev` → website-admin; `provider.medime.dev` → website-provider-dash
 - `nginx.conf`, `nginx-admin.conf`, `nginx-provider.conf`, `nginx-provider-dash.conf` — internal port 80 servers (Caddy terminates TLS)
 - `.github/workflows/` — `backend-deploy.yml` (main path), `staging-deploy.yml` (staging env), `android-build.yml`, `ios-build.yml`, `playwright.yml`
 - `deploy_live.sh` — manual deploy helper (rsync + ssh)
+- `scripts/deploy.sh` — SSH-side deploy entrypoint: migrations + `docker compose up`. Owned here, not by tooling tentacle.
 - `MediMe ssh key` / `MediMe ssh key.pub` — local dev keys. Production deploy uses `SSH_PRIVATE_KEY` GitHub secret only
 
 ## Key Decisions
@@ -23,6 +28,7 @@ Docker Compose stack on DigitalOcean droplet 167.99.247.130, fronted by Caddy �
 
 ## Conventions
 - Server IP `167.99.247.130` hardcoded in `backend-deploy.yml`. Migration needs workflow + Caddy + nginx + DNS update.
+- **GitHub Actions billing inactive**: `.github/workflows/` files exist but are not the active deploy path. All deployments go direct via SSH (`~/.ssh/medime_deploy`) using the sequence in CLAUDE.md. Do not assume GH Actions are running.
 - Compose service names == DNS names inside the network: `db`, `backend`, `file-service`, `website-provider`, `website-admin`, `website-provider-dash`, `caddy`.
 - Resend HTTP API used for email (DigitalOcean blocks outbound SMTP) — keep `RESEND_API_KEY` set; never re-enable nodemailer SMTP path.
 - Caddy reads `Caddyfile` from `/opt/medime/Caddyfile`; auto-cert via Let's Encrypt on first start.

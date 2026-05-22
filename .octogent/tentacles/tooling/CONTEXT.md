@@ -13,9 +13,12 @@ Developer tooling layer: 21st-SDK agent definitions, a Next.js agent chat scaffo
 - `app/api/an-token/route.ts` — Next.js Route Handler that mints 21st-SDK tokens via `createTokenHandler`; reads `API_KEY_21ST` from env. Single `POST` export.
 - `app/page.tsx` — Client component: `createAgentChat` wired to the `agent` definition and `/api/an-token`; renders `<AgentChat>` from `@21st-sdk/nextjs` with full chat UX (send, stop, error). This is a thin Next.js wrapper for interacting with agents in the browser — not part of the MediMe production web stack.
 
-### Key rotation (`scripts/`, `file-service/KEY_ROTATION.md`)
-- `scripts/rotate_keys.py` — CLI tool to re-encrypt all Cloudflare R2 objects from an old AES-256-CBC key to a new one. Reads a plaintext manifest file (one R2 key per line), decrypts each object with `OLD_AES`, re-encrypts with `NEW_AES`, writes fresh IV + HMAC-SHA256 (`NEW_HMAC`) back to R2 metadata. Exits 1 if any object fails so env vars are never rotated on a partial run.
-- `file-service/KEY_ROTATION.md` — Step-by-step operator runbook that pairs with the script above.
+### Key rotation — R2 files (`scripts/`, `file-service/KEY_ROTATION.md`)
+- `scripts/rotate_keys.py` — Python CLI: re-encrypts all Cloudflare R2 objects from old AES-256-CBC key to new one. Reads plaintext manifest (one R2 key per line), decrypts with `OLD_AES`, re-encrypts with `NEW_AES`, writes fresh IV + HMAC-SHA256 (`NEW_HMAC`) back to R2 metadata. Exits 1 on any failure so env vars are never rotated on partial run. **Note:** known bug — `hmac.new(...)` call is invalid Python 3.12 (`hmac.HMAC(...)` required). See todo.
+- `scripts/rotate_aes_key.js` — Node.js alternative for the same R2 file AES rotation. Relationship to `rotate_keys.py` unclear — verify whether parallel, successor, or superseded.
+- **`scripts/deploy.sh`** — SSH-side deploy entrypoint. Owned by **infrastructure** tentacle, not this one. Do not modify without coordinating there.
+- **`docs/aes-key-rotation.md`** — DB column encryption rotation runbook (uses `backend/scripts/rotate-aes-key.js` and `AES_ENCRYPTION_KEY_OLD` fallback). Distinct from R2 file rotation. Owned by **backend-api** tentacle.
+- `file-service/KEY_ROTATION.md` — Step-by-step operator runbook for key rotation. References `rotate_keys.py`. See also `file-service` tentacle — the actual R2 decrypt/re-encrypt logic lives in `file-service/main.py`.
 
 ### Worker variable generator (`gen-worker-vars.js`)
 - Generates JSON context blobs for the eight `file-service` swarm workers (indices 0–7). Each blob contains tentacle metadata, the worker's task description, Git branch name (`octogent/file-service-swarm-<N>`), API port, commit guidance, and parent-channel messaging snippets. Consumed by `octogent` when spawning isolated worktree agents: `node gen-worker-vars.js <0-7>`.
@@ -37,3 +40,13 @@ Developer tooling layer: 21st-SDK agent definitions, a Next.js agent chat scaffo
 - `rotate_keys.py` requires all seven env vars or exits 1 immediately — never runs with partial config.
 - `gen-worker-vars.js` writes JSON to stdout only (`process.stdout.write`); diagnostic errors go to stderr.
 - The `app/` scaffold is independent of the main `website/` and `website-provider/` portals — it has its own Next.js runtime and is not deployed to `medime.dev`.
+
+<!-- octogent:suggested-skills:start -->
+## Suggested Skills
+
+You can use these skills if you need to.
+
+- `ecc:typescript-reviewer`
+- `ecc:python-review`
+- `ecc:security-review`
+<!-- octogent:suggested-skills:end -->

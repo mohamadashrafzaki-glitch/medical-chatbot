@@ -57,3 +57,13 @@ Internal-only: bound to `file-service:8000` inside compose network. Backend reac
 - Single bucket per env (`R2_BUCKET_NAME`); no multi-bucket fanout.
 - Logs go to stdout; container log driver handles rest. No structured logger.
 - Tests run with `STORAGE_BACKEND=local` to avoid R2 network calls. Run: `cd file-service && pytest tests/`.
+
+<!-- octogent:suggested-skills:start -->
+## Suggested Skills
+
+You can use these skills if you need to.
+
+- `ecc:python-patterns`
+- `ecc:security-review`
+- `ecc:fastapi-patterns`
+<!-- octogent:suggested-skills:end -->

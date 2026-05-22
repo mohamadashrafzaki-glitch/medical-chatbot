@@ -1,15 +1,15 @@
 # Backend API
 
-Express/Socket.IO server: 19 route modules, JWT+RBAC, post-visit clinical dispatcher.
+Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispatcher.
 
 ## Scope
 - `backend/server.js` — Express + Socket.IO bootstrap (helmet CSP, HPP, compression, morgan, global rate limiter, graceful shutdown)
-- `backend/routes/*.routes.js` — 19 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history
+- `backend/routes/*.routes.js` — 20 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history, crm
 - `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas)
 - `backend/config/` — `database.js` (pg Pool)
 - `backend/utils/` — `crypto.js`, `fcm.js`, `initAdmin.js`, `jwt.js`, `mailer.js` (Resend HTTP, NOT SMTP), `mfa.js` (speakeasy TOTP), `realtime.js` (Socket.IO emit helper — `req.app.get('io')` wrapper extracted from route handlers)
 - `backend/workers/followup.js` — 5-min poll of `followup_reminders` → FCM push
-- `backend/tests/` — Jest + supertest; `backend/tests/security/` covers jwt-tampering, path-traversal, rbac, upload-encryption
+- `backend/tests/` — Jest + supertest; `backend/tests/security/` covers jwt-tampering, path-traversal, rbac, upload-encryption, column-encryption; `backend/tests/premium.spec.js` covers subscription-gated CRM features
 
 ## Key Decisions
 - **JWT shape**: short-lived access + SHA-256-hashed refresh stored in `users.refresh_token_hash`. `authenticate` middleware emits `code: 'TOKEN_EXPIRED'` on expiry so clients trigger refresh (`middleware/auth.js:28`).
@@ -30,3 +30,14 @@ Express/Socket.IO server: 19 route modules, JWT+RBAC, post-visit clinical dispat
 - Error responses: `{ error: string, code?: string }`. No stack traces in prod.
 - `console.log` allowed only in workers and `initAdmin.js`; never in request handlers.
 - CORS allowlist hardcoded in `server.js:56` — provider/admin/www subdomains only.
+
+<!-- octogent:suggested-skills:start -->
+## Suggested Skills
+
+You can use these skills if you need to.
+
+- `ecc:typescript-reviewer`
+- `ecc:security-review`
+- `ecc:backend-patterns`
+- `ecc:fastapi-review`
+<!-- octogent:suggested-skills:end -->
