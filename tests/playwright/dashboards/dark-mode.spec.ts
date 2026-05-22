@@ -164,3 +164,94 @@ test.describe('Dark mode — Admin dashboard', () => {
     }
   });
 });
+
+// ─── LOCALSTORAGE PERSISTENCE ACROSS FULL PAGE RELOAD ────────────────────────
+test.describe('Dark mode — localStorage persistence across reload', () => {
+  test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set');
+
+  async function loginClean(page: Page) {
+    const { email, password } = getCredentials('admin');
+    const session = await loginViaApi(email, password);
+    await seedSession(page, ADMIN_URL, session);
+    await page.goto(`${ADMIN_URL}/dashboard/admin.html`, { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+  }
+
+  test('toggle button present in admin dashboard', async ({ page }) => {
+    await loginClean(page);
+    await expect(page.locator('.theme-toggle').first()).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('clicking toggle activates dark mode and localStorage key persists after reload', async ({ page }) => {
+    await loginClean(page);
+
+    // Ensure clean light-mode start
+    await page.evaluate(() => localStorage.removeItem('medime-theme'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+
+    const toggle = page.locator('.theme-toggle').first();
+    await toggle.click();
+
+    const themeAfterClick = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-theme')
+    );
+    expect(themeAfterClick).toBe('dark');
+
+    const storedAfterClick = await page.evaluate(() =>
+      localStorage.getItem('medime-theme')
+    );
+    expect(storedAfterClick).toBe('dark');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+
+    const themeAfterReload = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-theme')
+    );
+    expect(themeAfterReload).toBe('dark');
+  });
+
+  test('direct localStorage set survives a full page reload', async ({ page }) => {
+    await loginClean(page);
+    await page.evaluate(() => localStorage.setItem('medime-theme', 'dark'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+
+    const theme = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-theme')
+    );
+    expect(theme).toBe('dark');
+  });
+
+  test('toggling back to light mode persists after reload', async ({ page }) => {
+    // Start in dark mode
+    const { email, password } = getCredentials('admin');
+    const session = await loginViaApi(email, password);
+    await seedSession(page, ADMIN_URL, session);
+    await page.addInitScript(() => { localStorage.setItem('medime-theme', 'dark'); });
+    await page.goto(`${ADMIN_URL}/dashboard/admin.html`, { waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+
+    const toggle = page.locator('.theme-toggle').first();
+    await toggle.click();
+
+    const themeAfterToggle = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-theme')
+    );
+    expect(themeAfterToggle).toBe('light');
+
+    const storedAfterToggle = await page.evaluate(() =>
+      localStorage.getItem('medime-theme')
+    );
+    expect(storedAfterToggle).toBe('light');
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+
+    const themeAfterReload = await page.evaluate(() =>
+      document.documentElement.getAttribute('data-theme')
+    );
+    expect(themeAfterReload).not.toBe('dark');
+  });
+});
