@@ -1,0 +1,59 @@
+const router = require('express').Router();
+const crypto = require('crypto');
+const rateLimit = require('express-rate-limit');
+const { query } = require('../config/database');
+
+const waitlistLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5,
+  keyGenerator: (req) => req.ip,
+  message: { error: 'Too many signup attempts. Try again later.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+// POST /api/waitlist
+router.post('/', waitlistLimiter, async (req, res, next) => {
+  try {
+    const email = (req.body.email || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Valid email required.' });
+    }
+    if (email.length > 254) {
+      return res.status(400).json({ error: 'Email too long.' });
+    }
+
+    const ipHash = crypto
+      .createHash('sha256')
+      .update(req.ip + (process.env.AES_ENCRYPTION_KEY || ''))
+      .digest('hex');
+
+    const result = await query(
+      `INSERT INTO waitlist (email, ip_hash)
+       VALUES ($1, $2)
+       ON CONFLICT (LOWER(TRIM(email))) DO NOTHING`,
+      [email, ipHash]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(409).json({ error: 'Already on the list.' });
+    }
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// GET /api/waitlist — admin only export
+router.get('/', async (req, res, next) => {
+  try {
+    const adminKey = req.headers['x-admin-key'];
+    if (!adminKey || adminKey !== process.env.ADMIN_PASSWORD) {
+      return res.status(403).json({ error: 'Forbidden.' });
+    }
+    const { rows } = await query(
+      `SELECT email, subscribed_at, notified FROM waitlist ORDER BY subscribed_at DESC`
+    );
+    res.json({ count: rows.length, entries: rows });
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

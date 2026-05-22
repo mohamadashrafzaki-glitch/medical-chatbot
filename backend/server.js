@@ -112,6 +112,7 @@ app.use('/api/staff', require('./routes/staff.routes'));
 app.use('/api/medical-history', require('./routes/medical-history.routes'));
 app.use('/api/upload', require('./routes/upload.routes'));
 app.use('/api/crm', require('./routes/crm.routes'));
+app.use('/api/waitlist', require('./routes/waitlist.routes'));
 
 // ── API Docs ──
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));

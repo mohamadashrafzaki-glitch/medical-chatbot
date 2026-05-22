@@ -485,13 +485,37 @@
       localStorage.setItem('medime-theme', next);
     }
 
-    function handleNotify(e) {
+    async function handleNotify(e) {
       e.preventDefault();
       const btn = e.target.querySelector('.notify-btn');
       const input = e.target.querySelector('.notify-input');
-      btn.textContent = "You're on the list!";
-      input.disabled = true;
+      const email = input.value.trim();
+      btn.textContent = 'Saving…';
       btn.disabled = true;
+      input.disabled = true;
+      try {
+        const r = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email })
+        });
+        const d = await r.json();
+        if (r.ok) {
+          btn.textContent = "You're on the list!";
+          document.querySelector('.notify-sub').textContent = 'We\'ll email you when MediMe launches.';
+        } else if (r.status === 409) {
+          btn.textContent = 'Already registered!';
+          document.querySelector('.notify-sub').textContent = 'This email is already on the list.';
+        } else {
+          btn.textContent = d.error || 'Something went wrong.';
+          input.disabled = false;
+          btn.disabled = false;
+        }
+      } catch {
+        btn.textContent = 'Network error — try again.';
+        input.disabled = false;
+        btn.disabled = false;
+      }
     }
   </script>
 </body>
