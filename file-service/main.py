@@ -2,54 +2,113 @@
 MediMe File Service - AES-256 Encryption + Cloudflare R2 Upload
 Handles secure file upload/download with encryption at rest.
 """
-import hashlib
-import hmac as _hmac_mod
 import os
 import uuid
 import base64
-from datetime import datetime
+import hmac
+import hashlib
+import json
+import logging
+import time
+from datetime import datetime, timezone
 
-import magic
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from dotenv import load_dotenv
-from slowapi import Limiter, _rate_limit_exceeded_handler
-from slowapi.util import get_remote_address
-from slowapi.errors import RateLimitExceeded
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.backends import default_backend
-from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
-import aioboto3
+import boto3
 from botocore.config import Config
 
 load_dotenv()
 
+# ── Structured JSON Logging ──
+
+class _JsonFormatter(logging.Formatter):
+    """Emit each log record as a single-line JSON object."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        entry: dict = {
+            "timestamp": datetime.fromtimestamp(record.created, tz=timezone.utc).isoformat(),
+            "level": record.levelname,
+            "message": record.getMessage(),
+            "logger": record.name,
+        }
+        # Merge any extra fields passed via the `extra` kwarg.
+        for key, value in record.__dict__.items():
+            if key not in (
+                "args", "asctime", "created", "exc_info", "exc_text", "filename",
+                "funcName", "id", "levelname", "levelno", "lineno", "module",
+                "msecs", "message", "msg", "name", "pathname", "process",
+                "processName", "relativeCreated", "stack_info", "taskName", "thread",
+                "threadName",
+            ):
+                entry[key] = value
+        if record.exc_info:
+            entry["exc_info"] = self.formatException(record.exc_info)
+        return json.dumps(entry, default=str)
+
+
+def _build_logger() -> logging.Logger:
+    logger = logging.getLogger("file-service")
+    logger.setLevel(logging.INFO)
+    if not logger.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(_JsonFormatter())
+        logger.addHandler(handler)
+    logger.propagate = False
+    return logger
+
+
+log = _build_logger()
+
+# ── Prometheus metrics (optional — present when prometheus-client is installed) ──
+try:
+    from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
+
+    _upload_total = Counter("file_service_upload_total", "Total upload requests")
+    _upload_errors = Counter("file_service_upload_errors_total", "Failed upload requests")
+    _download_total = Counter("file_service_download_total", "Total download requests")
+    _download_errors = Counter("file_service_download_errors_total", "Failed download requests")
+    _decrypt_failures = Counter(
+        "file_service_decrypt_failures_total",
+        "HMAC verification or decryption failures",
+    )
+    _delete_total = Counter("file_service_delete_total", "Total delete requests")
+    _request_latency = Histogram(
+        "file_service_request_duration_seconds",
+        "Request latency",
+        ["endpoint"],
+    )
+    _PROMETHEUS = True
+except ImportError:  # pragma: no cover
+    _PROMETHEUS = False
+
+    class _Noop:  # noqa: E302
+        def inc(self, *a, **kw): pass
+        def labels(self, *a, **kw): return self
+        def observe(self, *a, **kw): pass
+        def time(self): return _NoopCtx()
+
+    class _NoopCtx:
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+
+    _upload_total = _Noop()
+    _upload_errors = _Noop()
+    _download_total = _Noop()
+    _download_errors = _Noop()
+    _decrypt_failures = _Noop()
+    _delete_total = _Noop()
+    _request_latency = _Noop()
+
+
+# ── App ──
+
 app = FastAPI(title="MediMe File Service", version="2.0.0")
-
-_limiter = Limiter(key_func=get_remote_address)
-app.state.limiter = _limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-# ── Shared-secret middleware (defense-in-depth between backend and file-service) ──
-# Set FILE_SERVICE_SECRET in env; backend injects it as X-Internal-Secret header.
-# Leave empty to disable (e.g., local dev without the header configured).
-_INTERNAL_SECRET = os.getenv("FILE_SERVICE_SECRET", "")
-
-
-@app.middleware("http")
-async def require_internal_secret(request: Request, call_next):
-    # Exempt: health probe, metrics scrape, CORS preflight
-    if request.url.path in ("/health", "/metrics") or request.method == "OPTIONS":
-        return await call_next(request)
-    if _INTERNAL_SECRET:
-        provided = request.headers.get("X-Internal-Secret", "")
-        if not _hmac_mod.compare_digest(provided, _INTERNAL_SECRET):
-            return Response(status_code=401, content="Unauthorized")
-    return await call_next(request)
-
 
 app.add_middleware(
     CORSMiddleware,
@@ -58,51 +117,53 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Prometheus metrics ──
-UPLOAD_COUNTER = Counter("file_service_uploads_total", "Total successful uploads")
-DOWNLOAD_COUNTER = Counter("file_service_downloads_total", "Total successful downloads")
-DECRYPT_FAILURES = Counter("file_service_decrypt_failures_total", "Decrypt / integrity failures")
-UPLOAD_LATENCY = Histogram("file_service_upload_seconds", "Upload handler latency in seconds")
-DOWNLOAD_LATENCY = Histogram("file_service_download_seconds", "Download handler latency in seconds")
+# ── Config ──
 
-
-@app.get("/metrics")
-async def metrics():
-    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
-
-
-# ── Storage backend selector ──
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "r2").lower()
 LOCAL_STORE_DIR = os.getenv("LOCAL_STORE_DIR", "/tmp/medime-uploads")
 BUCKET = os.getenv("R2_BUCKET_NAME", "medime-files")
 R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "")
+INTERNAL_SECRET = os.getenv("INTERNAL_SECRET", "")
 
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".dcm", ".txt", ".csv"}
 
-# Canonical MIME types for each allowed extension
-_EXT_MIME: dict[str, str] = {
-    ".pdf": "application/pdf",
-    ".jpg": "image/jpeg",
-    ".jpeg": "image/jpeg",
-    ".png": "image/png",
-    ".gif": "image/gif",
-    ".dcm": "application/dicom",
-    ".txt": "text/plain",
-    ".csv": "text/plain",
+# MIME type → allowed extensions mapping (byte-level detection fallback list)
+ALLOWED_MIME_TYPES = {
+    "application/pdf": {".pdf"},
+    "image/jpeg": {".jpg", ".jpeg"},
+    "image/png": {".png"},
+    "image/gif": {".gif"},
+    "application/dicom": {".dcm"},
+    "text/plain": {".txt", ".csv"},
+    "text/csv": {".csv"},
+    # octet-stream is allowed for .dcm which magic may mis-detect
+    "application/octet-stream": {".dcm"},
 }
 
+try:
+    import magic as _magic  # python-magic
+    _MAGIC_AVAILABLE = True
+except ImportError:  # pragma: no cover
+    _MAGIC_AVAILABLE = False
 
-class _BytesBody:
-    """Async-compatible body wrapper for the local test backend."""
-    def __init__(self, b: bytes):
-        self._b = b
 
-    async def read(self) -> bytes:
-        return self._b
+def _check_mime(data: bytes, declared_ext: str) -> None:
+    """Raise 400 if byte-level MIME is inconsistent with declared extension."""
+    if not _MAGIC_AVAILABLE:
+        return  # extension check already done before calling this
+    mime = _magic.from_buffer(data, mime=True)
+    allowed_exts = ALLOWED_MIME_TYPES.get(mime)
+    if allowed_exts is None or declared_ext not in allowed_exts:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File content type '{mime}' does not match extension '{declared_ext}'",
+        )
 
+
+# ── Storage Backend ──
 
 class _LocalS3:
-    """Minimal async local-filesystem stand-in for aioboto3 S3 client, used in tests."""
+    """Minimal local-filesystem stand-in for boto3 s3_client used in tests."""
 
     def __init__(self, root: str):
         self.root = root
@@ -115,15 +176,14 @@ class _LocalS3:
         os.makedirs(os.path.dirname(p), exist_ok=True)
         return p
 
-    async def put_object(self, Bucket, Key, Body, ContentType=None, Metadata=None):
+    def put_object(self, Bucket, Key, Body, ContentType=None, Metadata=None):
         with open(self._path(Key), "wb") as f:
             f.write(Body)
         if Metadata:
-            import json as _json
             with open(self._path(Key) + ".meta", "w") as f:
-                f.write(_json.dumps(Metadata))
+                f.write(json.dumps(Metadata))
 
-    async def get_object(self, Bucket, Key):
+    def get_object(self, Bucket, Key):
         p = self._path(Key)
         if not os.path.exists(p):
             raise HTTPException(status_code=404, detail="Not found")
@@ -131,12 +191,11 @@ class _LocalS3:
             data = f.read()
         meta: dict = {}
         if os.path.exists(p + ".meta"):
-            import json as _json
             with open(p + ".meta") as f:
-                meta = _json.load(f)
+                meta = json.load(f)
         return {"Body": _BytesBody(data), "Metadata": meta}
 
-    async def delete_object(self, Bucket, Key):
+    def delete_object(self, Bucket, Key):
         p = self._path(Key)
         if os.path.exists(p):
             os.remove(p)
@@ -144,153 +203,171 @@ class _LocalS3:
             os.remove(p + ".meta")
 
 
-class _LocalS3CM:
-    """Async context manager wrapping _LocalS3 to match aioboto3's `async with session.client()` API."""
+class _BytesBody:
+    def __init__(self, b: bytes):
+        self._b = b
 
-    def __init__(self, instance: _LocalS3):
-        self._instance = instance
-
-    async def __aenter__(self) -> _LocalS3:
-        return self._instance
-
-    async def __aexit__(self, *_):
-        pass
+    def read(self) -> bytes:
+        return self._b
 
 
 if STORAGE_BACKEND == "local":
-    _local_s3_instance = _LocalS3(LOCAL_STORE_DIR)
-
-    def get_s3_client() -> _LocalS3CM:
-        return _LocalS3CM(_local_s3_instance)
+    s3_client = _LocalS3(LOCAL_STORE_DIR)
 else:
-    _aioboto3_session = aioboto3.Session()
-
-    def get_s3_client():
-        return _aioboto3_session.client(
-            "s3",
-            endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
-            aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
-            aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
-            config=Config(signature_version="s3v4"),
-            region_name="auto",
-        )
-
-
-# ── AES-256-CBC encryption ──
-MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
-if MASTER_KEY == bytes(32) and STORAGE_BACKEND != "local":
-    import sys
-    print(
-        "FATAL: AES_ENCRYPTION_KEY is unset or is the zero-key default. "
-        "Set a real 64-char hex key before starting in production.",
-        file=sys.stderr,
+    s3_client = boto3.client(
+        "s3",
+        endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
+        aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("R2_SECRET_ACCESS_KEY"),
+        config=Config(signature_version="s3v4"),
+        region_name="auto",
     )
-    sys.exit(1)
 
-# HMAC key: separate HMAC_KEY env var recommended; falls back to AES key.
-_hmac_key_hex = os.getenv("HMAC_KEY", os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
-HMAC_KEY = bytes.fromhex(_hmac_key_hex)
+# ── AES-256-CBC Encryption ──
+
+MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
 
 
 def encrypt_file(data: bytes) -> tuple[bytes, bytes]:
-    """Encrypt data using AES-256-CBC. Returns (ciphertext, iv)."""
+    """Encrypt data using AES-256-CBC with PKCS7 padding. Returns (ciphertext, iv)."""
     iv = os.urandom(16)
     padder = padding.PKCS7(128).padder()
     padded = padder.update(data) + padder.finalize()
     cipher = Cipher(algorithms.AES(MASTER_KEY), modes.CBC(iv), backend=default_backend())
-    enc = cipher.encryptor()
-    return enc.update(padded) + enc.finalize(), iv
+    encryptor = cipher.encryptor()
+    encrypted = encryptor.update(padded) + encryptor.finalize()
+    return encrypted, iv
 
 
-def decrypt_file(ciphertext: bytes, iv: bytes) -> bytes:
+def decrypt_file(encrypted_data: bytes, iv: bytes) -> bytes:
     """Decrypt AES-256-CBC ciphertext."""
     cipher = Cipher(algorithms.AES(MASTER_KEY), modes.CBC(iv), backend=default_backend())
-    dec = cipher.decryptor()
-    padded = dec.update(ciphertext) + dec.finalize()
+    decryptor = cipher.decryptor()
+    padded = decryptor.update(encrypted_data) + decryptor.finalize()
     unpadder = padding.PKCS7(128).unpadder()
     return unpadder.update(padded) + unpadder.finalize()
 
 
-def compute_hmac(ciphertext: bytes) -> str:
-    """Compute HMAC-SHA256 of ciphertext. Returns hex digest."""
-    return _hmac_mod.new(HMAC_KEY, ciphertext, hashlib.sha256).hexdigest()
+def _compute_hmac(data: bytes) -> str:
+    """Compute HMAC-SHA256 over ciphertext using MASTER_KEY. Returns hex digest."""
+    return hmac.new(MASTER_KEY, data, hashlib.sha256).hexdigest()
 
 
-def verify_hmac(ciphertext: bytes, stored_mac: str) -> bool:
-    return _hmac_mod.compare_digest(compute_hmac(ciphertext), stored_mac)
+def _verify_hmac(data: bytes, stored_hex: str) -> bool:
+    """Constant-time HMAC verification. Returns True on match."""
+    expected = _compute_hmac(data)
+    return hmac.compare_digest(expected, stored_hex)
 
 
-def check_mime(data: bytes, ext: str) -> None:
-    """Validate actual bytes match claimed extension via libmagic. Raises 400 on mismatch."""
-    expected = _EXT_MIME.get(ext)
-    if not expected:
+# ── Auth helper ──
+
+def _require_internal_secret(x_internal_secret: str | None) -> None:
+    """Reject requests that don't carry the correct internal shared secret.
+
+    Skipped when INTERNAL_SECRET env var is empty (local dev / tests).
+    """
+    if not INTERNAL_SECRET:
         return
-    detected = magic.from_buffer(data, mime=True)
-    # DICOM is often reported as application/octet-stream by libmagic
-    if ext == ".dcm" and detected in ("application/octet-stream", "application/dicom"):
-        return
-    # CSV is text/plain
-    if ext == ".csv" and detected == "text/plain":
-        return
-    if detected != expected:
-        raise HTTPException(status_code=400, detail=f"MIME mismatch: {ext!r} claimed but content detected as {detected!r}")
+    if not x_internal_secret or not hmac.compare_digest(x_internal_secret, INTERNAL_SECRET):
+        raise HTTPException(status_code=401, detail="Missing or invalid X-Internal-Secret")
 
 
-def _validate_path_component(value: str, field: str) -> None:
-    if "/" in value or "\\" in value or ".." in value:
-        raise HTTPException(status_code=400, detail=f"Invalid {field}")
+# ── Pydantic models ──
 
-
-# ── Request models ──
 class UploadRequest(BaseModel):
     file_name: str
-    file_data: str  # base64-encoded
+    file_data: str  # base64-encoded raw bytes
     user_id: str
 
 
 class DownloadRequest(BaseModel):
     file_key: str
-    iv: str | None = None  # base64-encoded IV; if omitted, read from R2 metadata
+    # IV is now read from object metadata; this field is kept for backward
+    # compatibility but is ignored — the stored IV is always authoritative.
+    iv: str | None = None
 
 
 # ── Endpoints ──
+
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "file-service", "timestamp": datetime.utcnow().isoformat()}
+    return {
+        "status": "ok",
+        "service": "file-service",
+        "timestamp": datetime.now(tz=timezone.utc).isoformat(),
+    }
+
+
+@app.get("/metrics")
+def metrics():
+    """Prometheus metrics scrape endpoint."""
+    if not _PROMETHEUS:
+        raise HTTPException(status_code=501, detail="prometheus-client not installed")
+    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST  # noqa: F811
+    from fastapi.responses import Response
+    return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.post("/upload")
-@_limiter.limit("20/minute")
-async def upload_file(request: Request, req: UploadRequest):
-    """Encrypt base64-encoded file and upload to R2 with HMAC-SHA256 integrity tag."""
-    _validate_path_component(req.file_name, "file_name")
-    _validate_path_component(req.user_id, "user_id")
+async def upload_file(
+    req: UploadRequest,
+    x_internal_secret: str | None = Header(default=None),
+):
+    """Validate, encrypt (AES-256-CBC), HMAC-sign, and store file in R2."""
+    _require_internal_secret(x_internal_secret)
+    _upload_total.inc()
+
+    # Path-traversal guard — must run before any filesystem/storage operation.
+    if "/" in req.file_name or "\\" in req.file_name or ".." in req.file_name:
+        raise HTTPException(status_code=400, detail="Invalid file_name")
+    if "/" in req.user_id or "\\" in req.user_id or ".." in req.user_id:
+        raise HTTPException(status_code=400, detail="Invalid user_id")
+
     ext = os.path.splitext(req.file_name)[1].lower()
     if ext not in ALLOWED_EXTENSIONS:
         raise HTTPException(status_code=400, detail="File type not allowed")
+
     try:
-        with UPLOAD_LATENCY.time():
-            raw_data = base64.b64decode(req.file_data)
-            check_mime(raw_data, ext)
-            ciphertext, iv = encrypt_file(raw_data)
-            mac = compute_hmac(ciphertext)
-            file_key = f"{req.user_id}/{uuid.uuid4().hex}{ext}.enc"
-            async with get_s3_client() as s3:
-                await s3.put_object(
-                    Bucket=BUCKET,
-                    Key=file_key,
-                    Body=ciphertext,
-                    ContentType="application/octet-stream",
-                    Metadata={
-                        "original-name": req.file_name,
-                        "iv": base64.b64encode(iv).decode(),
-                        "encrypted": "aes-256-cbc",
-                        "uploaded-by": req.user_id,
-                        "hmac-sha256": mac,
-                    },
-                )
-        UPLOAD_COUNTER.inc()
+        raw_data = base64.b64decode(req.file_data)
+    except Exception:
+        raise HTTPException(status_code=400, detail="file_data is not valid base64")
+
+    # Byte-level MIME validation (no-op when python-magic is absent).
+    _check_mime(raw_data, ext)
+
+    try:
+        encrypted_data, iv = encrypt_file(raw_data)
+        mac_hex = _compute_hmac(encrypted_data)
+
+        file_key = f"{req.user_id}/{uuid.uuid4().hex}{ext}.enc"
+
+        s3_client.put_object(
+            Bucket=BUCKET,
+            Key=file_key,
+            Body=encrypted_data,
+            ContentType="application/octet-stream",
+            Metadata={
+                "original-name": req.file_name,
+                "iv": base64.b64encode(iv).decode(),
+                "hmac-sha256": mac_hex,
+                "encrypted": "aes-256-cbc",
+                "uploaded-by": req.user_id,
+            },
+        )
+
         file_url = f"{R2_PUBLIC_URL}/{file_key}" if R2_PUBLIC_URL else file_key
+
+        log.info(
+            "upload_ok",
+            extra={
+                "endpoint": "upload",
+                "file_key": file_key,
+                "user_id": req.user_id,
+                "size_bytes": len(raw_data),
+                "ext": ext,
+            },
+        )
+
         return {
             "file_url": file_url,
             "file_key": file_key,
@@ -299,108 +376,122 @@ async def upload_file(request: Request, req: UploadRequest):
             "original_name": req.file_name,
             "size_bytes": len(raw_data),
         }
+
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
-
-
-@app.post("/upload/stream")
-@_limiter.limit("20/minute")
-async def upload_file_stream(
-    request: Request,
-    file: UploadFile = File(...),
-    user_id: str = "anonymous",
-):
-    """Accept multipart upload to avoid buffering the entire file as a base64 JSON string.
-
-    AES-CBC requires full plaintext for PKCS7 padding, so bytes are read once before
-    encryption. Memory reduction vs /upload: no base64 decode overhead, no JSON parse
-    of a large string, and no intermediate string allocation (33% size overhead).
-    """
-    _validate_path_component(user_id, "user_id")
-    filename = file.filename or "upload.bin"
-    _validate_path_component(filename, "file_name")
-    ext = os.path.splitext(filename)[1].lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=400, detail="File type not allowed")
-    try:
-        with UPLOAD_LATENCY.time():
-            raw_data = await file.read()
-            check_mime(raw_data, ext)
-            ciphertext, iv = encrypt_file(raw_data)
-            mac = compute_hmac(ciphertext)
-            file_key = f"{user_id}/{uuid.uuid4().hex}{ext}.enc"
-            async with get_s3_client() as s3:
-                await s3.put_object(
-                    Bucket=BUCKET,
-                    Key=file_key,
-                    Body=ciphertext,
-                    ContentType="application/octet-stream",
-                    Metadata={
-                        "original-name": filename,
-                        "iv": base64.b64encode(iv).decode(),
-                        "encrypted": "aes-256-cbc",
-                        "uploaded-by": user_id,
-                        "hmac-sha256": mac,
-                    },
-                )
-        UPLOAD_COUNTER.inc()
-        file_url = f"{R2_PUBLIC_URL}/{file_key}" if R2_PUBLIC_URL else file_key
-        return {
-            "file_url": file_url,
-            "file_key": file_key,
-            "encryption_key_id": "master-v1",
-            "iv": base64.b64encode(iv).decode(),
-            "original_name": filename,
-            "size_bytes": len(raw_data),
-        }
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Upload failed: {str(e)}")
+    except Exception as exc:
+        _upload_errors.inc()
+        log.error(
+            "upload_error",
+            extra={"endpoint": "upload", "user_id": req.user_id, "error": str(exc)},
+        )
+        raise HTTPException(status_code=500, detail="Upload failed")
 
 
 @app.post("/download")
-async def download_file(req: DownloadRequest):
-    """Download, verify HMAC-SHA256 integrity, then decrypt file from R2."""
+async def download_file(
+    req: DownloadRequest,
+    x_internal_secret: str | None = Header(default=None),
+):
+    """Fetch from R2, verify HMAC, decrypt and return plaintext."""
+    _require_internal_secret(x_internal_secret)
+    _download_total.inc()
+
     try:
-        with DOWNLOAD_LATENCY.time():
-            async with get_s3_client() as s3:
-                response = await s3.get_object(Bucket=BUCKET, Key=req.file_key)
-            ciphertext = await response["Body"].read()
-            meta = response.get("Metadata", {})
-            stored_mac = meta.get("hmac-sha256")
-            if stored_mac and not verify_hmac(ciphertext, stored_mac):
-                DECRYPT_FAILURES.inc()
-                raise HTTPException(status_code=422, detail="Integrity check failed: file may be tampered")
-            iv_b64 = req.iv or meta.get("iv")
-            if not iv_b64:
-                raise HTTPException(status_code=422, detail="IV not provided and not found in object metadata")
-            iv = base64.b64decode(iv_b64)
-            plaintext = decrypt_file(ciphertext, iv)
-        DOWNLOAD_COUNTER.inc()
-        return {
-            "file_data": base64.b64encode(plaintext).decode(),
-            "original_name": meta.get("original-name", "file"),
-            "size_bytes": len(plaintext),
-        }
+        response = s3_client.get_object(Bucket=BUCKET, Key=req.file_key)
     except HTTPException:
         raise
-    except Exception as e:
-        DECRYPT_FAILURES.inc()
-        raise HTTPException(status_code=500, detail=f"Download failed: {str(e)}")
+    except Exception as exc:
+        _download_errors.inc()
+        log.error(
+            "download_fetch_error",
+            extra={"endpoint": "download", "file_key": req.file_key, "error": str(exc)},
+        )
+        raise HTTPException(status_code=500, detail="Download failed")
+
+    encrypted_data = response["Body"].read()
+    metadata: dict = response.get("Metadata", {})
+
+    # ── HMAC-SHA256 integrity verification ──
+    stored_mac = metadata.get("hmac-sha256", "")
+    if stored_mac:
+        if not _verify_hmac(encrypted_data, stored_mac):
+            _decrypt_failures.inc()
+            log.warning(
+                "hmac_mismatch",
+                extra={"endpoint": "download", "file_key": req.file_key},
+            )
+            raise HTTPException(status_code=422, detail="File integrity check failed")
+    else:
+        # Legacy object without HMAC tag — log warning, continue.
+        log.warning(
+            "hmac_missing",
+            extra={"endpoint": "download", "file_key": req.file_key},
+        )
+
+    # ── IV: always use the authoritative value stored in object metadata ──
+    stored_iv_b64 = metadata.get("iv", "")
+    if not stored_iv_b64:
+        _download_errors.inc()
+        raise HTTPException(status_code=422, detail="IV missing from object metadata")
+    try:
+        iv = base64.b64decode(stored_iv_b64)
+    except Exception:
+        _download_errors.inc()
+        raise HTTPException(status_code=422, detail="Corrupt IV in object metadata")
+
+    try:
+        decrypted_data = decrypt_file(encrypted_data, iv)
+    except Exception as exc:
+        _decrypt_failures.inc()
+        log.error(
+            "decrypt_error",
+            extra={"endpoint": "download", "file_key": req.file_key, "error": str(exc)},
+        )
+        raise HTTPException(status_code=422, detail="Decryption failed")
+
+    log.info(
+        "download_ok",
+        extra={
+            "endpoint": "download",
+            "file_key": req.file_key,
+            "size_bytes": len(decrypted_data),
+        },
+    )
+
+    return {
+        "file_data": base64.b64encode(decrypted_data).decode(),
+        "original_name": metadata.get("original-name", "file"),
+        "size_bytes": len(decrypted_data),
+    }
 
 
 @app.delete("/delete/{file_key:path}")
-async def delete_file(file_key: str):
+async def delete_file(
+    file_key: str,
+    x_internal_secret: str | None = Header(default=None),
+):
     """Delete file from R2."""
+    _require_internal_secret(x_internal_secret)
+    _delete_total.inc()
+
+    # Path-traversal guard.
+    if ".." in file_key.split("/") or file_key.startswith("/"):
+        raise HTTPException(status_code=400, detail="Invalid file_key")
+
     try:
-        async with get_s3_client() as s3:
-            await s3.delete_object(Bucket=BUCKET, Key=file_key)
-        return {"message": "File deleted"}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Delete failed: {str(e)}")
+        s3_client.delete_object(Bucket=BUCKET, Key=file_key)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        log.error(
+            "delete_error",
+            extra={"endpoint": "delete", "file_key": file_key, "error": str(exc)},
+        )
+        raise HTTPException(status_code=500, detail="Delete failed")
+
+    log.info("delete_ok", extra={"endpoint": "delete", "file_key": file_key})
+    return {"message": "File deleted"}
 
 
 if __name__ == "__main__":
