@@ -132,8 +132,9 @@ create_monitor "Backend API"     "http://backend:3000/api/health"   60
 create_monitor "File Service"    "http://file-service:8000/health"  120
 
 # Edge probes via public URLs — catches Caddy 502/504 and DNS issues
-create_monitor "medime.dev"          "https://medime.dev"          60
-create_monitor "admin.medime.dev"    "https://admin.medime.dev"    60
-create_monitor "provider.medime.dev" "https://provider.medime.dev" 60
+create_monitor "medime.dev"          "https://medime.dev"              60
+create_monitor "admin.medime.dev"    "https://admin.medime.dev"        60
+create_monitor "provider.medime.dev" "https://provider.medime.dev"     60
+create_monitor "monitor.medime.dev"  "https://monitor.medime.dev"     120
 
 echo "[monitor] Done. All monitors seeded."
