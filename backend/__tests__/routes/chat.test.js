@@ -149,24 +149,34 @@ describe('GET /sessions', () => {
 });
 
 describe('GET /sessions/:id/messages', () => {
-  it('returns messages for session', async () => {
-    query.mockResolvedValueOnce({
-      rows: [
-        { id: 'm-1', role: 'user', content: 'I have a headache' },
-        { id: 'm-2', role: 'assistant', content: 'Stay hydrated.' },
-      ],
-    });
+  it('returns messages for owned session', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'sess-1' }] }) // ownership check
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 'm-1', role: 'user', content: 'I have a headache' },
+          { id: 'm-2', role: 'assistant', content: 'Stay hydrated.' },
+        ],
+      });
     const res = await request(makeApp()).get('/sessions/sess-1/messages');
     expect(res.status).toBe(200);
     expect(res.body).toHaveLength(2);
     expect(res.body[0].role).toBe('user');
   });
 
-  it('returns empty array when no messages', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
+  it('returns empty array when session has no messages', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'sess-new' }] }) // ownership check
+      .mockResolvedValueOnce({ rows: [] }); // messages
     const res = await request(makeApp()).get('/sessions/sess-new/messages');
     expect(res.status).toBe(200);
     expect(res.body).toEqual([]);
+  });
+
+  it('returns 404 when session does not belong to the caller', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // ownership check: not found
+    const res = await request(makeApp()).get('/sessions/other-user-sess/messages');
+    expect(res.status).toBe(404);
   });
 });
 

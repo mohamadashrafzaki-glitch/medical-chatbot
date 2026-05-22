@@ -148,13 +148,30 @@ router.get('/prescriptions', async (req, res, next) => {
 // GET /api/reports/:id — must be after all named sub-routes (/prescriptions, /upload)
 router.get('/:id', auditLog('view', 'report_detail'), async (req, res, next) => {
   try {
+    // Ownership check: patients see their own reports; doctors see reports they created.
+    let ownerClause;
+    let params;
+    if (req.user.role === 'patient') {
+      ownerClause = 'AND r.patient_id = $2';
+      params = [req.params.id, req.user.id];
+    } else if (req.user.role === 'doctor') {
+      const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+      if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+      ownerClause = 'AND r.doctor_id = $2';
+      params = [req.params.id, doc.rows[0].id];
+    } else if (req.user.role === 'admin') {
+      ownerClause = '';
+      params = [req.params.id];
+    } else {
+      return res.status(403).json({ error: 'Access denied' });
+    }
     const result = await query(
       `SELECT r.*, json_agg(DISTINCT rm.medication_info) FILTER (WHERE rm.id IS NOT NULL) as medications,
               json_agg(DISTINCT jsonb_build_object('id', ra.id, 'name', ra.file_name, 'type', ra.file_type, 'url', ra.file_url)) FILTER (WHERE ra.id IS NOT NULL) as attachments
        FROM reports r LEFT JOIN report_medications rm ON rm.report_id = r.id
        LEFT JOIN report_attachments ra ON ra.report_id = r.id
-       WHERE r.id = $1 GROUP BY r.id`,
-      [req.params.id]
+       WHERE r.id = $1 ${ownerClause} GROUP BY r.id`,
+      params
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Report not found' });
     res.json(result.rows[0]);

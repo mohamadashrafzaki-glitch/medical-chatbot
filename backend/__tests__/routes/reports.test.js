@@ -101,18 +101,44 @@ describe('POST /upload', () => {
 });
 
 describe('GET /:id', () => {
-  it('returns 404 when report not found', async () => {
+  it('returns 404 when patient report not found', async () => {
+    mockUser.role = 'patient';
     query.mockResolvedValueOnce({ rows: [] });
     const res = await request(app).get('/r-bad');
     expect(res.status).toBe(404);
     expect(res.body.error).toBe('Report not found');
   });
 
-  it('returns specific report', async () => {
+  it('returns own report for patient', async () => {
+    mockUser.role = 'patient';
     query.mockResolvedValueOnce({ rows: [{ id: 'r-1', title: 'MRI' }] });
     const res = await request(app).get('/r-1');
     expect(res.status).toBe(200);
     expect(res.body.title).toBe('MRI');
+  });
+
+  it('returns report for admin (no ownership restriction)', async () => {
+    mockUser.role = 'admin';
+    query.mockResolvedValueOnce({ rows: [{ id: 'r-1', title: 'MRI' }] });
+    const res = await request(app).get('/r-1');
+    expect(res.status).toBe(200);
+    expect(res.body.title).toBe('MRI');
+  });
+
+  it('returns 403 for non-patient non-doctor non-admin roles', async () => {
+    mockUser.role = 'pharmacy';
+    const res = await request(app).get('/r-1');
+    expect(res.status).toBe(403);
+    expect(res.body.error).toBe('Access denied');
+  });
+
+  it('returns 404 when doctor has no report for that id', async () => {
+    mockUser.role = 'doctor';
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1' }] }) // doctor lookup
+      .mockResolvedValueOnce({ rows: [] }); // report not found
+    const res = await request(app).get('/r-bad');
+    expect(res.status).toBe(404);
   });
 });
 
