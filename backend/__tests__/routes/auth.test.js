@@ -271,6 +271,62 @@ describe('POST /login', () => {
     expect(res.body.refreshToken).toBe('refresh-token');
     expect(res.body.user.email).toBe('user@example.com');
   });
+
+  // ------- patient-vs-web 403 block ----------------------------------------
+
+  it('blocks patient login from admin.medime.dev via Origin header → 403', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, role: 'patient' }] });
+    const res = await request(app)
+      .post('/login')
+      .set('Origin', 'https://admin.medime.dev')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/restricted to the MediMe mobile application/i);
+  });
+
+  it('blocks patient login from provider.medime.dev via Origin header → 403', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, role: 'patient' }] });
+    const res = await request(app)
+      .post('/login')
+      .set('Origin', 'https://provider.medime.dev')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/restricted to the MediMe mobile application/i);
+  });
+
+  it('blocks patient login from medime.dev via Referer header → 403', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, role: 'patient' }] });
+    const res = await request(app)
+      .post('/login')
+      .set('Referer', 'https://medime.dev/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/restricted to the MediMe mobile application/i);
+  });
+
+  it('does not block patient login with no Origin/Referer (mobile path) → 200', async () => {
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser, role: 'patient' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // reset failed attempts
+    query.mockResolvedValueOnce({ rows: [] }); // update refresh_token_hash
+    const res = await request(app)
+      .post('/login')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+  });
+
+  it('does not block doctor login from admin.medime.dev (non-patient) → 200', async () => {
+    const doctorUser = { ...baseUser, role: 'doctor' };
+    query.mockResolvedValueOnce({ rows: [doctorUser] });
+    query.mockResolvedValueOnce({ rows: [] }); // reset failed attempts
+    query.mockResolvedValueOnce({ rows: [] }); // update refresh_token_hash
+    const res = await request(app)
+      .post('/login')
+      .set('Origin', 'https://admin.medime.dev')
+      .send({ email: 'user@example.com', password: 'pass' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+  });
 });
 
 // ---------------------------------------------------------------------------
