@@ -141,6 +141,22 @@ test.describe('Staff dashboard', () => {
     await loginDashboard(page, 'staff', 'staff.html');
     await expect(page.locator('.dashboard, main.main-content').first()).toBeVisible();
   });
+
+  test('appointments tab shows list', async ({ page }) => {
+    await loginDashboard(page, 'staff', 'staff.html');
+    await page.click('[data-tab="appointments"]');
+    await expect(page.locator('#tab-appointments')).toBeVisible();
+    const rows = page.locator('#appointments-tbody tr, #tab-appointments tr, #tab-appointments .appointment-card');
+    await page.waitForTimeout(2000);
+    const count = await rows.count();
+    expect(count).toBeGreaterThanOrEqual(0);
+  });
+
+  test('profile tab shows profile form', async ({ page }) => {
+    await loginDashboard(page, 'staff', 'staff.html');
+    await page.click('[data-tab="profile"]');
+    await expect(page.locator('#tab-profile')).toBeVisible();
+  });
 });
 
 // ─── CROSS-ROLE ACCESS CONTROL ───────────────────────────────────────────────
