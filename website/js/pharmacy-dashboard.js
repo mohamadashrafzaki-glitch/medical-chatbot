@@ -17,6 +17,8 @@ async function loadProfile() {
   try {
     const info = await api.get('/pharmacy/info');
     subscriptionTier = info.subscription_tier || 'basic';
+    const navCrm = document.getElementById('nav-crm');
+    if (navCrm) navCrm.style.display = subscriptionTier === 'premium' ? '' : 'none';
 
     const name = info.name || 'My Pharmacy';
     document.getElementById('pharmacy-name').textContent = name;

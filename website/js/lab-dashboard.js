@@ -36,6 +36,8 @@ async function loadInfo() {
   try {
     const info = await api.get('/lab/info');
     subscriptionTier = info.subscription_tier || 'basic';
+    const navCrm = document.getElementById('nav-crm');
+    if (navCrm) navCrm.style.display = subscriptionTier === 'premium' ? '' : 'none';
     const savedServices = Array.isArray(info.available_services) ? info.available_services : [];
 
     document.getElementById('lab-name').textContent = info.name || 'My Lab';

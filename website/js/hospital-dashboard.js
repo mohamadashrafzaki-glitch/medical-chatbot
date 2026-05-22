@@ -17,6 +17,8 @@ document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
 async function loadHospitalInfo() {
   try {
     const data = await api.get('/hospital/info');
+    const navCrm = document.getElementById('nav-crm');
+    if (navCrm) navCrm.style.display = data.subscription_tier === 'premium' ? '' : 'none';
     const depts = data.departments || [];
     document.getElementById('stat-depts').textContent = depts.length;
     document.getElementById('dept-list').innerHTML = depts.length

@@ -66,15 +66,18 @@ async function loadProfile() {
 }
 
 function renderCRMSection(tier) {
+  const navCrm = document.getElementById('nav-crm');
+  if (navCrm) navCrm.style.display = tier === 'premium' ? '' : 'none';
   const el = document.getElementById('crm-content');
+  if (!el) return;
   if (tier !== 'premium') {
     el.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-secondary)">
       <h3 style="color:var(--secondary)">🔒 Premium Feature</h3>
-      <p style="margin:12px 0">Track revenue, manage your own patients, and get analytics beyond the app.</p>
-      <button class="btn btn-secondary">Upgrade to Premium — $49.99/mo</button>
+      <p style="margin:12px 0">Upgrade to access the full CRM workspace — kanban pipeline, contacts, tasks, and analytics.</p>
+      <a href="/dashboard/crm.html" class="btn btn-primary" style="display:inline-block;margin-top:8px">Open CRM</a>
     </div>`;
   } else {
-    el.innerHTML = `<p style="padding:24px;color:var(--text-secondary)">CRM analytics loading...</p>`;
+    el.innerHTML = `<div style="padding:24px;text-align:center"><a href="/dashboard/crm.html" class="btn btn-primary">Open CRM Workspace →</a></div>`;
   }
 }
 
