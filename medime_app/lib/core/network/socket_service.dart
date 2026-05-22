@@ -8,6 +8,28 @@ class SocketService {
   final Future<String?> Function() _tokenProvider;
   final String _serverUrl;
 
+  /// Exponential back-off constants.
+  ///
+  /// Formula: min([_kBaseDelayMs] × 2ⁿ, [_kMaxBackoffMs]) where n is the
+  /// zero-based attempt counter.
+  ///
+  /// | Attempt | Delay           |
+  /// |---------|-----------------|
+  /// | 0       |  1 s            |
+  /// | 1       |  2 s            |
+  /// | 2       |  4 s            |
+  /// | 3       |  8 s            |
+  /// | 4       | 16 s            |
+  /// | 5+      | 30 s ← ceiling  |
+  ///
+  /// Hard ceiling: [_kMaxBackoffMs] = 30 000 ms (30 s).
+  /// After [_kMaxRetries] failed attempts [reconnectWithBackoff] gives up.
+  static const int _kBaseDelayMs = 1000;
+  static const int _kMaxBackoffMs = 30000;
+  static const int _kMaxRetries = 6;
+
+  int _retryAttempt = 0;
+
   SocketService({
     Future<String?> Function()? tokenProvider,
     String? serverUrl,
@@ -36,6 +58,52 @@ class SocketService {
   Future<void> reconnect() async {
     disconnect();
     await connect();
+  }
+
+  /// Computes the back-off delay for a given zero-based [attempt] number.
+  ///
+  /// Returns [_kBaseDelayMs] × 2ⁿ, capped at [_kMaxBackoffMs] (30 s).
+  static Duration computeBackoffDelay(int attempt) {
+    final ms = (_kBaseDelayMs * (1 << attempt)).clamp(0, _kMaxBackoffMs);
+    return Duration(milliseconds: ms);
+  }
+
+  /// Reconnects with exponential back-off.
+  ///
+  /// Retries up to [_kMaxRetries] (6) times.  Each attempt waits
+  /// [computeBackoffDelay] before trying; on success the retry counter resets.
+  /// When all retries are exhausted, [onMaxRetriesExceeded] is called (if
+  /// provided) and the method returns.
+  ///
+  /// Pass [delayFn] in tests to skip real sleeping:
+  /// ```dart
+  /// await svc.reconnectWithBackoff(delayFn: (d) async {});
+  /// ```
+  Future<void> reconnectWithBackoff({
+    void Function()? onMaxRetriesExceeded,
+    Future<void> Function(Duration)? delayFn,
+  }) async {
+    final sleep = delayFn ?? Future.delayed;
+
+    while (true) {
+      if (_retryAttempt >= _kMaxRetries) {
+        onMaxRetriesExceeded?.call();
+        _retryAttempt = 0;
+        return;
+      }
+
+      final delay = computeBackoffDelay(_retryAttempt);
+      _retryAttempt++;
+      await sleep(delay);
+
+      disconnect();
+      await connect();
+
+      if (isConnected) {
+        _retryAttempt = 0;
+        return;
+      }
+    }
   }
 
   void on(String event, Function(dynamic) handler) {

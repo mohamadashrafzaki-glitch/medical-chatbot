@@ -104,4 +104,109 @@ void main() {
       expect(svc.isConnected, false);
     });
   });
+
+  group('SocketService — computeBackoffDelay', () {
+    test('attempt 0 → 1 s', () {
+      expect(SocketService.computeBackoffDelay(0),
+          const Duration(milliseconds: 1000));
+    });
+
+    test('attempt 1 → 2 s', () {
+      expect(SocketService.computeBackoffDelay(1),
+          const Duration(milliseconds: 2000));
+    });
+
+    test('attempt 2 → 4 s', () {
+      expect(SocketService.computeBackoffDelay(2),
+          const Duration(milliseconds: 4000));
+    });
+
+    test('attempt 3 → 8 s', () {
+      expect(SocketService.computeBackoffDelay(3),
+          const Duration(milliseconds: 8000));
+    });
+
+    test('attempt 4 → 16 s', () {
+      expect(SocketService.computeBackoffDelay(4),
+          const Duration(milliseconds: 16000));
+    });
+
+    test('attempt 5 → 30 s (ceiling hit)', () {
+      expect(SocketService.computeBackoffDelay(5),
+          const Duration(milliseconds: 30000));
+    });
+
+    test('attempt 10 → still capped at 30 s', () {
+      expect(SocketService.computeBackoffDelay(10),
+          const Duration(milliseconds: 30000));
+    });
+  });
+
+  group('SocketService — reconnectWithBackoff', () {
+    test('exhausts 6 attempts then calls onMaxRetriesExceeded', () async {
+      final svc = _makeService(token: 'tok');
+      var exceeded = false;
+      final delays = <Duration>[];
+
+      await svc.reconnectWithBackoff(
+        onMaxRetriesExceeded: () => exceeded = true,
+        delayFn: (d) async => delays.add(d),
+      );
+
+      expect(exceeded, true);
+      expect(delays.length, 6);
+    });
+
+    test('delays follow exponential schedule with 30 s ceiling', () async {
+      final svc = _makeService(token: 'tok');
+      final delays = <Duration>[];
+
+      await svc.reconnectWithBackoff(
+        delayFn: (d) async => delays.add(d),
+      );
+
+      expect(delays, [
+        const Duration(milliseconds: 1000),
+        const Duration(milliseconds: 2000),
+        const Duration(milliseconds: 4000),
+        const Duration(milliseconds: 8000),
+        const Duration(milliseconds: 16000),
+        const Duration(milliseconds: 30000),
+      ]);
+    });
+
+    test('does not throw when token is null', () async {
+      final svc = _makeService(token: null);
+      await expectLater(
+        svc.reconnectWithBackoff(delayFn: (d) async {}),
+        completes,
+      );
+    });
+
+    test('completes without onMaxRetriesExceeded callback', () async {
+      final svc = _makeService(token: 'tok');
+      await expectLater(
+        svc.reconnectWithBackoff(delayFn: (d) async {}),
+        completes,
+      );
+    });
+
+    test('retry counter resets after max retries exceeded', () async {
+      final svc = _makeService(token: 'tok');
+      final firstRunDelays = <Duration>[];
+      final secondRunDelays = <Duration>[];
+
+      await svc.reconnectWithBackoff(
+        delayFn: (d) async => firstRunDelays.add(d),
+      );
+      // After first run resets counter, second run should also produce 6 attempts
+      await svc.reconnectWithBackoff(
+        delayFn: (d) async => secondRunDelays.add(d),
+      );
+
+      expect(firstRunDelays.length, 6);
+      expect(secondRunDelays.length, 6);
+      expect(firstRunDelays, secondRunDelays);
+    });
+  });
 }
