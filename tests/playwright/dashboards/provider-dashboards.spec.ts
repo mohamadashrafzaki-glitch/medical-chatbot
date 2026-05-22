@@ -139,6 +139,24 @@ test.describe('Hospital dashboard', () => {
       await expect(page.locator('#tab-appointments')).toBeVisible();
     }
   });
+
+  test('appointments tab renders', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="appointments"]');
+    await expect(page.locator('#tab-appointments')).toBeVisible();
+  });
+
+  test('departments tab renders', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="departments"]');
+    await expect(page.locator('#tab-departments')).toBeVisible();
+  });
+
+  test('patients tab renders', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="patients"]');
+    await expect(page.locator('#tab-patients')).toBeVisible();
+  });
 });
 
 // ─── STAFF DASHBOARD ─────────────────────────────────────────────────────────
