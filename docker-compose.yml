@@ -97,6 +97,12 @@ services:
     volumes:
       - ./website:/usr/share/nginx/html:ro
       - ./nginx-provider.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-snippets:/etc/nginx/snippets:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Admin Portal — restricted, admin-only
   website-admin:
@@ -110,6 +116,12 @@ services:
     volumes:
       - ./website:/usr/share/nginx/html:ro
       - ./nginx-admin.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-snippets:/etc/nginx/snippets:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # Provider Portal — doctor, lab, pharmacy, hospital, staff dashboards (provider.medime.dev)
   website-provider-dash:
@@ -123,6 +135,12 @@ services:
     volumes:
       - ./website:/usr/share/nginx/html:ro
       - ./nginx-provider-dash.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx-snippets:/etc/nginx/snippets:ro
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   # PostgreSQL backup — pg_dump daily at 02:00 UTC → gzip → Cloudflare R2
   # Only starts with: docker compose --profile production up -d
