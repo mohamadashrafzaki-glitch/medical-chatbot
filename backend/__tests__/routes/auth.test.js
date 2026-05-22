@@ -406,6 +406,33 @@ describe('POST /forgot-password', () => {
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/If an account/i);
   });
+
+  it('deletes all previous tokens for the user before issuing a new one', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', email: 'user@example.com' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // delete old tokens
+    query.mockResolvedValueOnce({ rows: [] }); // insert new token
+    await request(app).post('/forgot-password').send({ email: 'user@example.com' });
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('DELETE FROM password_reset_tokens WHERE user_id'),
+      ['u1']
+    );
+  });
+
+  it('inserts new token with expires_at ~1 hour in the future', async () => {
+    const before = Date.now();
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', email: 'user@example.com' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // delete old tokens
+    query.mockResolvedValueOnce({ rows: [] }); // insert new token
+    await request(app).post('/forgot-password').send({ email: 'user@example.com' });
+    const insertCall = query.mock.calls.find(([sql]) =>
+      sql.includes('INSERT INTO password_reset_tokens')
+    );
+    expect(insertCall).toBeDefined();
+    const expiresAt = insertCall[1][2]; // third param: expires_at
+    const diff = new Date(expiresAt).getTime() - before;
+    expect(diff).toBeGreaterThanOrEqual(59 * 60 * 1000); // at least 59 min
+    expect(diff).toBeLessThanOrEqual(61 * 60 * 1000);    // at most 61 min
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -432,6 +459,22 @@ describe('POST /reset-password', () => {
     expect(res.body.error).toMatch(/invalid or has expired/i);
   });
 
+  it('rejects a used token (used_at IS NULL enforced by DB query)', async () => {
+    // DB returns empty because used_at IS NOT NULL — same 400 path
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app)
+      .post('/reset-password')
+      .send({ token: 'already-used-token', newPassword: 'newpass123' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/invalid or has expired/i);
+    // Verify the lookup SQL checks used_at IS NULL and expires_at > NOW()
+    const lookupCall = query.mock.calls.find(([sql]) =>
+      sql.includes('password_reset_tokens')
+    );
+    expect(lookupCall[0]).toMatch(/used_at IS NULL/);
+    expect(lookupCall[0]).toMatch(/expires_at > NOW\(\)/);
+  });
+
   it('returns 200 on valid token and updates password', async () => {
     query.mockResolvedValueOnce({ rows: [{ id: 'tok1', user_id: 'u1' }] });
     query.mockResolvedValueOnce({ rows: [] }); // update password_hash
@@ -441,6 +484,38 @@ describe('POST /reset-password', () => {
       .send({ token: 'valid-token', newPassword: 'newpass123' });
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/Password reset successfully/i);
+  });
+
+  it('marks token as used after successful reset', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'tok1', user_id: 'u1' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // update password_hash
+    query.mockResolvedValueOnce({ rows: [] }); // mark token used
+    await request(app)
+      .post('/reset-password')
+      .send({ token: 'valid-token', newPassword: 'newpass123' });
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('used_at = NOW()'),
+      ['tok1']
+    );
+  });
+
+  it('cannot reuse a token after the first successful reset (used_at enforced)', async () => {
+    // First reset succeeds
+    query.mockResolvedValueOnce({ rows: [{ id: 'tok1', user_id: 'u1' }] });
+    query.mockResolvedValueOnce({ rows: [] });
+    query.mockResolvedValueOnce({ rows: [] });
+    const first = await request(app)
+      .post('/reset-password')
+      .send({ token: 'one-time-token', newPassword: 'firstpass123' });
+    expect(first.status).toBe(200);
+
+    // Second attempt with same token: DB returns empty (used_at IS NOT NULL)
+    query.mockResolvedValueOnce({ rows: [] });
+    const second = await request(app)
+      .post('/reset-password')
+      .send({ token: 'one-time-token', newPassword: 'secondpass123' });
+    expect(second.status).toBe(400);
+    expect(second.body.error).toMatch(/invalid or has expired/i);
   });
 });
 
