@@ -112,6 +112,14 @@ test.describe('Pharmacy dashboard', () => {
       await expect(page.locator('#tab-orders, [id*="order"]').first()).toBeVisible();
     }
   });
+
+  test('sales tab renders on click', async ({ page }) => {
+    await loginDashboard(page, 'pharmacy', 'pharmacy.html');
+    await page.click('[data-tab="sales"]');
+    await expect(page.locator('#tab-sales')).toBeVisible();
+  });
+
+  test.skip(true, 'TODO: refill_update Socket.IO event not implemented client-side — backend emits via DB notifications only; add this test when pharmacy.html adds socket listener');
 });
 
 // ─── HOSPITAL DASHBOARD ──────────────────────────────────────────────────────
