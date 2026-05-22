@@ -10,6 +10,8 @@ import { test, expect, Page } from '@playwright/test';
 import { PROVIDER_URL, ADMIN_URL } from '../playwright.config';
 import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
 
+const PUBLIC_URL = process.env.PUBLIC_URL || 'https://medime.dev';
+
 test.use({ colorScheme: 'dark' });
 
 async function loginDark(page: Page, role: string, baseUrl: string, dashPath: string) {
@@ -71,6 +73,57 @@ test.describe('Dark mode — Pharmacy dashboard', () => {
     await loginDark(page, 'pharmacy', PROVIDER_URL, 'pharmacy.html');
     await assertDarkTheme(page);
   });
+});
+
+// ─── LANDING PAGES (public, no auth required) ────────────────────────────────
+test.describe('Dark mode — Landing pages', () => {
+  test.skip(!process.env.PUBLIC_URL, 'PUBLIC_URL not set — skipping public landing page tests');
+
+  test('index.html has theme-toggle button', async ({ page }) => {
+    await page.goto(`${PUBLIC_URL}/`, { waitUntil: 'domcontentloaded' });
+    const btn = page.locator('.theme-toggle').first();
+    await expect(btn).toBeVisible();
+  });
+
+  test('index.html: dark localStorage → data-theme=dark on load', async ({ page }) => {
+    await page.addInitScript(() => { localStorage.setItem('medime-theme', 'dark'); });
+    await page.goto(`${PUBLIC_URL}/`, { waitUntil: 'domcontentloaded' });
+    const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    expect(theme).toBe('dark');
+  });
+
+  test('landing.html has theme-toggle button', async ({ page }) => {
+    await page.goto(`${PUBLIC_URL}/landing.html`, { waitUntil: 'domcontentloaded' });
+    const btn = page.locator('.theme-toggle').first();
+    await expect(btn).toBeVisible();
+  });
+
+  test('landing.html: dark localStorage → data-theme=dark on load', async ({ page }) => {
+    await page.addInitScript(() => { localStorage.setItem('medime-theme', 'dark'); });
+    await page.goto(`${PUBLIC_URL}/landing.html`, { waitUntil: 'domcontentloaded' });
+    const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    expect(theme).toBe('dark');
+  });
+});
+
+// ─── AUTH PAGES ──────────────────────────────────────────────────────────────
+test.describe('Dark mode — Auth pages', () => {
+  test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set — skipping auth page dark mode tests');
+
+  for (const path of ['login.html', 'forgot-password.html', 'reset-password.html', 'verify-email.html']) {
+    test(`${path}: fixed theme-toggle button present`, async ({ page }) => {
+      await page.goto(`${PROVIDER_URL}/${path}`, { waitUntil: 'domcontentloaded' });
+      const btn = page.locator('.theme-toggle-fixed').first();
+      await expect(btn).toBeVisible();
+    });
+
+    test(`${path}: dark localStorage → data-theme=dark on load`, async ({ page }) => {
+      await page.addInitScript(() => { localStorage.setItem('medime-theme', 'dark'); });
+      await page.goto(`${PROVIDER_URL}/${path}`, { waitUntil: 'domcontentloaded' });
+      const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
+      expect(theme).toBe('dark');
+    });
+  }
 });
 
 // ─── ADMIN DASHBOARD ─────────────────────────────────────────────────────────
