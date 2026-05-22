@@ -16,6 +16,16 @@ class _MemoryCache implements AbstractCacheDatabase {
   Future<String?> get(String path) async => _store[path];
 }
 
+// Simulates a cache whose every entry has exceeded [kCacheTtlMs].
+// get() always returns null — same as CacheDatabase.get() for expired rows.
+class _ExpiredMemoryCache implements AbstractCacheDatabase {
+  @override
+  Future<void> put(String path, String body) async {}
+
+  @override
+  Future<String?> get(String path) async => null;
+}
+
 class _MockAdapter implements HttpClientAdapter {
   bool shouldFail = false;
   dynamic responseData;
@@ -173,6 +183,73 @@ void main() {
           'statusCode',
           404,
         )),
+      );
+    });
+  });
+
+  // TTL expiry — CacheDatabase enforces kCacheTtlMs; _ExpiredMemoryCache
+  // simulates entries that have exceeded that deadline (get() → null).
+  group('OfflineCacheInterceptor — TTL expiry', () {
+    test('does not serve expired entry during offline fallback', () async {
+      final expiredDio = Dio(BaseOptions(baseUrl: 'https://test.local/api'));
+      expiredDio.httpClientAdapter = _MockAdapter()..shouldFail = true;
+      expiredDio.interceptors.add(
+        OfflineCacheInterceptor(dbFactory: () async => _ExpiredMemoryCache()),
+      );
+
+      // Network fails AND cache is expired → must throw, not serve stale data.
+      await expectLater(
+        () => expiredDio.get('/medical-history'),
+        throwsA(isA<DioException>()),
+      );
+    });
+
+    test('fresh server response overwrites expired entry', () async {
+      // Expired cache delivers null — put() from a new response still works.
+      final expiredDb = _ExpiredMemoryCache();
+      final liveAdapter = _MockAdapter()
+        ..responseData = [
+          {'event_type': 'fresh'}
+        ];
+      final liveDio = Dio(BaseOptions(baseUrl: 'https://test.local/api'));
+      liveDio.httpClientAdapter = liveAdapter;
+      liveDio.interceptors
+          .add(OfflineCacheInterceptor(dbFactory: () async => expiredDb));
+
+      // Server reachable → response served from network (not cache).
+      final r = await liveDio.get('/medical-history');
+      expect(r.statusCode, 200);
+      expect(r.extra['fromCache'], isNot(isTrue));
+      expect(r.data[0]['event_type'], 'fresh');
+    });
+  });
+
+  group('OfflineCacheInterceptor — online→offline→online sequence', () {
+    test('serves fresh data again once server is reachable after offline', () async {
+      // 1. Online: cache populated.
+      adapter.responseData = [
+        {'event_type': 'original'}
+      ];
+      await dio.get('/medical-history');
+      expect(db._store['/medical-history'], isNotNull);
+
+      // 2. Offline: stale cache served.
+      adapter.shouldFail = true;
+      final offline = await dio.get('/medical-history');
+      expect(offline.extra['fromCache'], isTrue);
+      expect(offline.data[0]['event_type'], 'original');
+
+      // 3. Back online: server returns new data → served from server, cache updated.
+      adapter.shouldFail = false;
+      adapter.responseData = [
+        {'event_type': 'updated'}
+      ];
+      final online = await dio.get('/medical-history');
+      expect(online.extra['fromCache'], isNot(isTrue));
+      expect(online.data[0]['event_type'], 'updated');
+      expect(
+        jsonDecode(db._store['/medical-history']!)[0]['event_type'],
+        'updated',
       );
     });
   });
