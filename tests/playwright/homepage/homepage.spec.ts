@@ -69,13 +69,17 @@ test.describe('Homepage — high-tech dark design', () => {
     expect(lastNum?.trim()).toBe('06');
   });
 
-  test('tech stack tags are rendered', async ({ page }) => {
+  test('benefit tags are rendered without technical jargon', async ({ page }) => {
     const tags = page.locator('.tech-tag');
     const count = await tags.count();
     expect(count).toBeGreaterThanOrEqual(6);
     const allText = await page.locator('.tech-tags').textContent();
-    expect(allText).toContain('PostgreSQL');
-    expect(allText).toContain('AES-256-CBC');
+    expect(allText).toContain('Always Encrypted');
+    expect(allText).toContain('HIPAA Compliant');
+    expect(allText).not.toContain('PostgreSQL');
+    expect(allText).not.toContain('AES-256-CBC');
+    expect(allText).not.toContain('Socket.IO');
+    expect(allText).not.toContain('Node.js');
   });
 
   test('provider card has CTA linked to sales email', async ({ page }) => {
