@@ -68,7 +68,6 @@ void main() {
     test('setTheme persists selection to SharedPreferences', () async {
       final cubit = ThemeCubit();
       await cubit.setTheme(ThemeMode.dark);
-
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme_mode'), 'dark');
       cubit.close();
@@ -77,7 +76,6 @@ void main() {
     test('setTheme(light) persists "light"', () async {
       final cubit = ThemeCubit();
       await cubit.setTheme(ThemeMode.light);
-
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme_mode'), 'light');
       cubit.close();
@@ -86,7 +84,6 @@ void main() {
     test('setTheme(system) persists "system"', () async {
       final cubit = ThemeCubit(initial: ThemeMode.dark);
       await cubit.setTheme(ThemeMode.system);
-
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('theme_mode'), 'system');
       cubit.close();
