@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/app_theme.dart';
@@ -34,6 +36,34 @@ class _SettingsPageState extends State<SettingsPage> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('notifications_enabled', value);
     if (mounted) setState(() => _notificationsEnabled = value);
+  }
+
+  Future<void> _clearDevCredentials() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Clear Credentials'),
+        content: const Text(
+          '[DEV] This will delete stored tokens and return to login.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Clear',
+              style: TextStyle(color: Colors.orange),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    const FlutterSecureStorage().deleteAll();
+    if (mounted) context.go('/login');
   }
 
   @override
@@ -126,6 +156,20 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ],
           ),
+          if (kDebugMode) ...[
+            const SizedBox(height: 24),
+            _SectionHeader(label: 'Developer'),
+            _SettingsCard(
+              children: [
+                _LinkRow(
+                  icon: Icons.delete_sweep_outlined,
+                  iconColor: Colors.orange,
+                  label: 'Clear Credentials',
+                  onTap: _clearDevCredentials,
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 32),
           Center(
             child: Text(
