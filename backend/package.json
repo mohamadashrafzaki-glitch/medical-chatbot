@@ -60,6 +60,7 @@
     "qrcode": "^1.5.4",
     "socket.io": "^4.7.2",
     "speakeasy": "^2.0.0",
+    "swagger-ui-express": "^5.0.1",
     "uuid": "^9.0.0"
   },
   "devDependencies": {
