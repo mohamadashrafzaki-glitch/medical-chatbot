@@ -709,6 +709,101 @@ textarea:focus-visible {
   color: #fff;
 }
 
+/* ── Enhanced Animations (v2026-05-22) ──────────────────────────────────── */
+
+/* Entrance: fade + slide up */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+.animate-in { animation: fadeSlideUp .35s cubic-bezier(.16,1,.3,1) both; }
+
+/* Staggered stat card entrance */
+.stats-grid > *:nth-child(1) { animation: fadeSlideUp .4s  .00s cubic-bezier(.16,1,.3,1) both; }
+.stats-grid > *:nth-child(2) { animation: fadeSlideUp .4s  .07s cubic-bezier(.16,1,.3,1) both; }
+.stats-grid > *:nth-child(3) { animation: fadeSlideUp .4s  .14s cubic-bezier(.16,1,.3,1) both; }
+.stats-grid > *:nth-child(4) { animation: fadeSlideUp .4s  .21s cubic-bezier(.16,1,.3,1) both; }
+
+/* Auth card entrance */
+.auth-card { animation: fadeSlideUp .45s cubic-bezier(.16,1,.3,1); }
+
+/* Spinner */
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.spinner-sm      { width: 14px; height: 14px; }
+.spinner-primary { border-color: rgba(13,148,136,.2); border-top-color: var(--primary); }
+
+/* Btn loading state */
+.btn.is-loading {
+  pointer-events: none;
+  opacity: .8;
+}
+.btn.is-loading::after {
+  content: '';
+  display: inline-block;
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+/* Critical badge pulse */
+@keyframes badgePulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: .55; }
+}
+.badge-error { animation: badgePulse 1.8s ease-in-out infinite; }
+
+/* Modal pop-in */
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(.95) translateY(10px); }
+  to   { opacity: 1; transform: scale(1)   translateY(0);    }
+}
+.modal-overlay.show .modal {
+  animation: modalIn .25s cubic-bezier(.16,1,.3,1) forwards;
+}
+
+/* Tab section fade-in on reveal */
+@keyframes tabFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+section[id^="tab-"]:not([style*="display:none"]) {
+  animation: tabFadeIn .25s cubic-bezier(.16,1,.3,1);
+}
+
+/* Card hover shadow lift */
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* Stat card icon scale on hover */
+.stat-card .icon-box {
+  transition: transform .2s cubic-bezier(.16,1,.3,1);
+}
+.stat-card:hover .icon-box { transform: scale(1.12); }
+
+/* Sidebar nav icon nudge on hover / active */
+.sidebar nav a svg {
+  transition: transform .15s cubic-bezier(.16,1,.3,1);
+}
+.sidebar nav a:hover svg  { transform: translateX(2px); }
+.sidebar nav a.active svg { transform: translateX(3px); }
+
 /* Reduced-motion override — respects user OS preference for less animation */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
