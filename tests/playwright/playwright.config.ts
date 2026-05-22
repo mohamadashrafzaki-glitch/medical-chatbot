@@ -1,3 +1,15 @@
+/**
+ * CANONICAL Playwright configuration for MediMe E2E suite.
+ *
+ * Legacy `e2e/` directory and root `playwright.config.ts` were deleted (2026-05-22).
+ * Reason: all legacy specs used form-fill login with hardcoded test credentials
+ * (admin.ops@medime-test.com / MediMe@Test2024!) instead of the API-first
+ * `loginViaApi` + `seedSession` pattern, and covered no functionality not already
+ * present in this suite. The example.spec.js / example.spec.ts files pointed at
+ * playwright.dev (not MediMe) and were scaffolding only.
+ *
+ * Single entry point: run from `tests/playwright/` — `npx playwright test`
+ */
 import { defineConfig, devices } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -43,6 +55,14 @@ export default defineConfig({
     {
       name: 'auth',
       testMatch: /auth\/.*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+      },
+    },
+    {
+      name: 'clinical-workflow',
+      testMatch: /dashboards\/clinical-workflow\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         baseURL: PROVIDER_URL,
