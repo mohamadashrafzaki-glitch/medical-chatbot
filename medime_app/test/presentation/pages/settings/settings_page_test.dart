@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -176,6 +177,63 @@ void main() {
       await tester.pumpAndSettle();
       final sw = tester.widget<Switch>(find.byType(Switch));
       expect(sw.value, isFalse);
+    });
+
+    group('dev-only Clear Credentials', () {
+      Future<void> _scrollToBottom(WidgetTester tester) async {
+        await tester.drag(find.byType(ListView), const Offset(0, -800));
+        await tester.pump();
+      }
+
+      testWidgets('DEVELOPER section visible in debug mode', (tester) async {
+        await tester.pumpWidget(_wrap());
+        await tester.pump();
+        await _scrollToBottom(tester);
+
+        if (kDebugMode) {
+          expect(find.text('DEVELOPER'), findsOneWidget);
+          expect(find.text('Clear Credentials'), findsOneWidget);
+        } else {
+          expect(find.text('DEVELOPER'), findsNothing);
+          expect(find.text('Clear Credentials'), findsNothing);
+        }
+      });
+
+      testWidgets('tapping Clear Credentials opens confirmation dialog',
+          (tester) async {
+        if (!kDebugMode) return;
+
+        await tester.pumpWidget(_wrap());
+        await tester.pump();
+        await _scrollToBottom(tester);
+
+        await tester.tap(find.text('Clear Credentials'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Clear Credentials'), findsWidgets);
+        expect(find.textContaining('[DEV]'), findsOneWidget);
+        expect(find.text('Cancel'), findsOneWidget);
+        expect(find.text('Clear'), findsOneWidget);
+      });
+
+      testWidgets('Cancel in confirmation dialog dismisses without navigating',
+          (tester) async {
+        if (!kDebugMode) return;
+
+        await tester.pumpWidget(_wrap());
+        await tester.pump();
+        await _scrollToBottom(tester);
+
+        await tester.tap(find.text('Clear Credentials'));
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        // Dialog gone; still on settings (no navigation exception thrown).
+        expect(find.text('Clear Credentials'), findsOneWidget);
+        expect(find.byType(AlertDialog), findsNothing);
+      });
     });
   });
 }
