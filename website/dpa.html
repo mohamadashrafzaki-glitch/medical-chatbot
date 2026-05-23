@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Processing Agreement — MediMe</title>
+  <meta name="description" content="MediMe Data Processing Agreement (DPA) — GDPR Article 28 obligations for healthcare data processors.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #07090c;
+      --surface: #0f172a;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --text2: #94a3b8;
+      --text3: #64748b;
+      --primary: #00c9a7;
+      --primary-dim: rgba(0,201,167,.12);
+      --nav-bg: rgba(7,9,12,.88);
+      --grid-line: rgba(0,201,167,.04);
+    }
+    [data-theme="light"] {
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #111827;
+      --text2: #374151;
+      --text3: #6b7280;
+      --primary: #0d9488;
+      --primary-dim: rgba(13,148,136,.1);
+      --nav-bg: rgba(240,244,248,.92);
+      --grid-line: rgba(13,148,136,.05);
+    }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Outfit', system-ui, sans-serif;
+      line-height: 1.7;
+      overflow-x: hidden;
+      transition: background .2s, color .2s;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 32px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      transition: background .2s, border-color .2s;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 18px; color: var(--text);
+      text-decoration: none; letter-spacing: -.3px;
+    }
+    .nav-logo em { color: var(--primary); font-style: normal; }
+    .nav-right { display: flex; align-items: center; gap: 16px; }
+    .theme-toggle {
+      background: none; border: 1px solid var(--border);
+      border-radius: 8px; width: 36px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text2);
+      transition: border-color .2s, color .2s;
+    }
+    .theme-toggle:hover { border-color: var(--primary); color: var(--primary); }
+    .icon-moon, .icon-sun { display: none; }
+    [data-theme="dark"] .icon-moon,
+    :root:not([data-theme="light"]) .icon-moon { display: block; }
+    [data-theme="light"] .icon-sun { display: block; }
+    .nav-back {
+      font-size: 14px; color: var(--text2); text-decoration: none;
+      display: flex; align-items: center; gap: 6px; transition: color .2s;
+    }
+    .nav-back:hover { color: var(--primary); }
+
+    /* ── Page layout ── */
+    .page {
+      position: relative; z-index: 1;
+      max-width: 820px; margin: 0 auto;
+      padding: 120px 32px 80px;
+    }
+
+    /* ── Header ── */
+    .doc-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--primary-dim);
+      border: 1px solid rgba(0,201,167,.25);
+      border-radius: 100px; padding: 5px 16px;
+      font-size: 12px; font-weight: 700; color: var(--primary);
+      letter-spacing: .08em; text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .doc-title {
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 900; letter-spacing: -.03em;
+      line-height: 1.1; margin-bottom: 16px; color: var(--text);
+    }
+    .doc-meta {
+      font-size: 14px; color: var(--text3); margin-bottom: 12px;
+    }
+    .doc-meta span { color: var(--text2); font-weight: 500; }
+    .doc-intro {
+      font-size: 16px; color: var(--text2); line-height: 1.75;
+      max-width: 680px; margin-bottom: 48px;
+      padding-bottom: 40px; border-bottom: 1px solid var(--border);
+    }
+    .doc-intro a { color: var(--primary); text-decoration: none; }
+    .doc-intro a:hover { text-decoration: underline; }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 28px 32px; margin-bottom: 52px;
+    }
+    .toc-title {
+      font-size: 13px; font-weight: 700; color: var(--text3);
+      letter-spacing: .1em; text-transform: uppercase; margin-bottom: 16px;
+    }
+    .toc ol {
+      margin: 0; padding-left: 20px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px;
+    }
+    .toc li { font-size: 14px; }
+    .toc a { color: var(--text2); text-decoration: none; transition: color .15s; }
+    .toc a:hover { color: var(--primary); }
+    @media (max-width: 560px) { .toc ol { grid-template-columns: 1fr; } }
+
+    /* ── Sections ── */
+    .section { margin-bottom: 52px; }
+    .section-title {
+      font-size: 20px; font-weight: 800; color: var(--text);
+      letter-spacing: -.02em; margin-bottom: 16px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .section-num {
+      flex-shrink: 0; width: 28px; height: 28px;
+      background: var(--primary-dim); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: var(--primary);
+    }
+    h3 {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      margin: 20px 0 8px;
+    }
+    p { color: var(--text2); font-size: 15px; margin-bottom: 14px; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol {
+      padding-left: 22px; margin-bottom: 14px;
+    }
+    li { color: var(--text2); font-size: 15px; margin-bottom: 6px; line-height: 1.65; }
+    strong { color: var(--text); font-weight: 600; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Info box ── */
+    .info-box {
+      background: var(--primary-dim);
+      border: 1px solid rgba(0,201,167,.2);
+      border-radius: 12px; padding: 18px 22px;
+      margin-bottom: 20px;
+    }
+    [data-theme="light"] .info-box {
+      border-color: rgba(13,148,136,.2);
+    }
+    .info-box p { color: var(--text2); margin-bottom: 0; font-size: 14px; }
+    .info-box strong { color: var(--primary); }
+
+    /* ── Table ── */
+    .data-table {
+      width: 100%; border-collapse: collapse;
+      margin-bottom: 20px; font-size: 14px;
+    }
+    .data-table th {
+      text-align: left; padding: 10px 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--text3); font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .data-table td {
+      padding: 10px 14px; border: 1px solid var(--border);
+      color: var(--text2); vertical-align: top; line-height: 1.55;
+    }
+    .data-table tr:nth-child(even) td { background: rgba(255,255,255,.015); }
+    [data-theme="light"] .data-table tr:nth-child(even) td { background: rgba(0,0,0,.02); }
+
+    /* ── Footer ── */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 32px;
+      max-width: 820px; margin: 0 auto;
+    }
+    .footer-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 16px;
+    }
+    .footer-copy { font-size: 13px; color: var(--text3); }
+    .footer-links { display: flex; gap: 20px; flex-wrap: wrap; }
+    .footer-links a { font-size: 13px; color: var(--text3); text-decoration: none; transition: color .15s; }
+    .footer-links a:hover { color: var(--primary); }
+  </style>
+  <script>(function(){var t=localStorage.getItem('medime-theme')||'dark';document.documentElement.setAttribute('data-theme',t);})();</script>
+</head>
+<body>
+
+  <nav>
+    <a href="/" class="nav-logo">
+      <svg width="22" height="18" viewBox="0 0 90 72" fill="none" aria-hidden="true">
+        <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
+              stroke="var(--primary)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Medi<em>Me</em>
+    </a>
+    <div class="nav-right">
+      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+        <svg class="icon-moon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+      <a href="/privacy.html" class="nav-back">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Privacy Policy
+      </a>
+    </div>
+  </nav>
+
+  <main class="page">
+
+    <div class="doc-badge">Legal Document</div>
+    <h1 class="doc-title">Data Processing Agreement</h1>
+    <p class="doc-meta">Effective date: <span>1 June 2026</span> &nbsp;·&nbsp; Version: <span>1.0</span> &nbsp;·&nbsp; Jurisdiction: <span>EU/EEA &amp; UK</span></p>
+    <p class="doc-intro">
+      This Data Processing Agreement (<strong>DPA</strong>) is incorporated into and forms part of the MediMe Terms of Service between MediMe Sarl (<strong>"Controller"</strong> or <strong>"MediMe"</strong>) and each healthcare provider, institution, or business entity (<strong>"Processor Client"</strong>) that processes personal data through the MediMe platform. It sets out the obligations of MediMe as a data processor under <strong>GDPR Article 28</strong> and the UK GDPR. For our patient-facing privacy practices, see our <a href="/privacy.html">Privacy Policy</a>.
+    </p>
+
+    <!-- TOC -->
+    <nav class="toc" aria-label="Table of contents">
+      <div class="toc-title">Contents</div>
+      <ol>
+        <li><a href="#s1">Definitions</a></li>
+        <li><a href="#s2">Scope &amp; Purpose</a></li>
+        <li><a href="#s3">Controller Obligations</a></li>
+        <li><a href="#s4">Processor Obligations</a></li>
+        <li><a href="#s5">Security Measures</a></li>
+        <li><a href="#s6">Sub-processors</a></li>
+        <li><a href="#s7">Data Subject Rights</a></li>
+        <li><a href="#s8">Breach Notification</a></li>
+        <li><a href="#s9">Data Transfers</a></li>
+        <li><a href="#s10">Audit Rights</a></li>
+        <li><a href="#s11">Return &amp; Deletion</a></li>
+        <li><a href="#s12">Liability &amp; Term</a></li>
+      </ol>
+    </nav>
+
+    <!-- 1. Definitions -->
+    <section class="section" id="s1">
+      <h2 class="section-title"><span class="section-num">1</span> Definitions</h2>
+      <p>Terms used in this DPA have the meanings given in the GDPR unless otherwise defined below:</p>
+      <ul>
+        <li><strong>"Controller"</strong> — the healthcare provider, hospital, clinic, pharmacy, or laboratory that determines the purposes and means of processing personal data via the MediMe platform.</li>
+        <li><strong>"Processor"</strong> — MediMe Sarl, which processes personal data on behalf of the Controller.</li>
+        <li><strong>"Data Subjects"</strong> — patients, staff members, and other natural persons whose personal data is processed through MediMe.</li>
+        <li><strong>"Services"</strong> — the MediMe healthcare management platform including the mobile app, web portals, API, file service, and AI assistance features.</li>
+        <li><strong>"Special Category Data"</strong> — health data, genetic data, and biometric data as defined in GDPR Article 9.</li>
+        <li><strong>"GDPR"</strong> — Regulation (EU) 2016/679 (General Data Protection Regulation).</li>
+        <li><strong>"UK GDPR"</strong> — the retained EU law version of the GDPR, as it forms part of UK domestic law.</li>
+      </ul>
+    </section>
+
+    <!-- 2. Scope & Purpose -->
+    <section class="section" id="s2">
+      <h2 class="section-title"><span class="section-num">2</span> Scope &amp; Purpose of Processing</h2>
+      <p>MediMe processes personal data solely to provide the Services to the Controller. The table below describes the processing activities covered by this DPA:</p>
+
+      <table class="data-table" aria-label="Processing activities">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Data Types</th>
+            <th>Purpose</th>
+            <th>Retention</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Patient Records</td>
+            <td>Name, date of birth, contact details, patient ID</td>
+            <td>Appointment booking, identity verification</td>
+            <td>Duration of contract + 7 years</td>
+          </tr>
+          <tr>
+            <td>Health Data (Article 9)</td>
+            <td>Diagnoses, prescriptions, lab results, medical history, referrals</td>
+            <td>Clinical workflow, audit trail</td>
+            <td>Duration of contract + 10 years</td>
+          </tr>
+          <tr>
+            <td>Medical Files</td>
+            <td>Uploaded PDFs, images, documents (AES-256-CBC encrypted)</td>
+            <td>Lab result delivery, document storage</td>
+            <td>Duration of contract + 10 years</td>
+          </tr>
+          <tr>
+            <td>Staff / Provider Data</td>
+            <td>Name, role, email, license number, login credentials (hashed)</td>
+            <td>Authentication, RBAC, audit logging</td>
+            <td>Duration of employment + 3 years</td>
+          </tr>
+          <tr>
+            <td>Usage &amp; Audit Logs</td>
+            <td>IP address, timestamps, action type, resource ID</td>
+            <td>Security monitoring, HIPAA audit compliance</td>
+            <td>2 years rolling</td>
+          </tr>
+          <tr>
+            <td>Communications</td>
+            <td>Push notification content, in-app messages</td>
+            <td>Clinical notifications (referral results, appointment updates)</td>
+            <td>90 days</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>Processing shall be carried out only on documented instructions from the Controller, including those set out in this DPA and the Terms of Service.</p>
+    </section>
+
+    <!-- 3. Controller Obligations -->
+    <section class="section" id="s3">
+      <h2 class="section-title"><span class="section-num">3</span> Controller Obligations</h2>
+      <p>The Controller warrants and undertakes that:</p>
+      <ul>
+        <li>It has a valid lawful basis under GDPR Article 6 and, for health data, Article 9(2)(h) (medical treatment) or another applicable condition for all personal data submitted to the Services.</li>
+        <li>It has provided all required notices to data subjects and obtained any necessary consents before submitting their data.</li>
+        <li>It will use the Services only for healthcare management purposes permitted under applicable law.</li>
+        <li>It will notify MediMe promptly of any changes to the scope of processing that may require an update to this DPA.</li>
+        <li>Access credentials issued to staff will be managed under a need-to-know basis and deactivated immediately upon staff departure.</li>
+      </ul>
+    </section>
+
+    <!-- 4. Processor Obligations -->
+    <section class="section" id="s4">
+      <h2 class="section-title"><span class="section-num">4</span> MediMe's Processor Obligations</h2>
+      <p>In accordance with GDPR Article 28(3), MediMe agrees to:</p>
+      <ul>
+        <li><strong>Process only on instruction.</strong> Process personal data only on documented instructions from the Controller, except where required by EU or Member State law.</li>
+        <li><strong>Confidentiality.</strong> Ensure that all personnel authorised to process personal data are bound by confidentiality obligations and receive appropriate data protection training.</li>
+        <li><strong>Security.</strong> Implement technical and organisational security measures as described in Section 5.</li>
+        <li><strong>Sub-processors.</strong> Engage sub-processors only in accordance with Section 6 and impose equivalent data protection obligations on them.</li>
+        <li><strong>Assistance.</strong> Assist the Controller in fulfilling data subject rights requests (Section 7), security obligations, breach notifications (Section 8), DPIAs, and prior consultations, to the extent reasonably practicable.</li>
+        <li><strong>Deletion or return.</strong> At the Controller's choice, delete or return all personal data on termination in accordance with Section 11.</li>
+        <li><strong>Demonstrate compliance.</strong> Make available all information necessary to demonstrate compliance with GDPR Article 28, and allow for and contribute to audits as described in Section 10.</li>
+        <li><strong>Notify of conflicting instructions.</strong> Immediately inform the Controller if, in MediMe's opinion, any instruction would infringe the GDPR or other applicable data protection law.</li>
+      </ul>
+    </section>
+
+    <!-- 5. Security Measures -->
+    <section class="section" id="s5">
+      <h2 class="section-title"><span class="section-num">5</span> Technical &amp; Organisational Security Measures</h2>
+      <p>MediMe implements the following measures in accordance with GDPR Article 32:</p>
+
+      <h3>Encryption</h3>
+      <ul>
+        <li>All patient data fields marked <code>_encrypted</code> in the database are encrypted using <strong>AES-256-CBC</strong> at the application layer before persistence.</li>
+        <li>All files uploaded to cloud storage are encrypted with <strong>AES-256-CBC</strong> prior to upload; the initialisation vector and original filename are stored in object metadata.</li>
+        <li>Data in transit is protected using <strong>TLS 1.2+</strong> enforced by Caddy reverse proxy.</li>
+        <li>Database connections use SSL/TLS; credentials are injected via environment variables, never hardcoded.</li>
+      </ul>
+
+      <h3>Access Control</h3>
+      <ul>
+        <li>Role-based access control (RBAC) enforced on every API endpoint via <code>requireRole()</code> middleware.</li>
+        <li>JWT access tokens are short-lived; refresh tokens are stored as SHA-256 hashes in the database.</li>
+        <li>Account lockout after 5 failed login attempts.</li>
+        <li>Patient access is restricted to the mobile application; web portals enforce an Origin/Referer header check at the backend.</li>
+      </ul>
+
+      <h3>Audit Logging</h3>
+      <ul>
+        <li>Every data modification is captured by the <code>audit.js</code> middleware with timestamp, user identity, action type, and resource ID.</li>
+        <li>Audit records are immutable and retained for 2 years.</li>
+      </ul>
+
+      <h3>Infrastructure &amp; Availability</h3>
+      <ul>
+        <li>Services are containerised (Docker) and deployed to hardened Linux infrastructure.</li>
+        <li>Rate limiting is applied to all public API endpoints.</li>
+        <li>Helmet, HPP, and compression middleware are applied to mitigate common web attack vectors.</li>
+        <li>Automated backups run on a defined schedule; restoration is tested periodically.</li>
+      </ul>
+
+      <h3>Organisational Measures</h3>
+      <ul>
+        <li>Access to production systems is limited to authorised personnel using SSH key authentication.</li>
+        <li>Personnel handling personal data receive data protection training.</li>
+        <li>A security review is performed before any significant new data processing activity is introduced.</li>
+      </ul>
+    </section>
+
+    <!-- 6. Sub-processors -->
+    <section class="section" id="s6">
+      <h2 class="section-title"><span class="section-num">6</span> Sub-processors</h2>
+      <div class="info-box">
+        <p><strong>Notice:</strong> By entering into this DPA, the Controller provides general written authorisation for MediMe to engage the sub-processors listed below. MediMe will notify the Controller of any intended changes (additions or replacements) to sub-processors, giving the Controller the opportunity to object.</p>
+      </div>
+
+      <table class="data-table" aria-label="Approved sub-processors">
+        <thead>
+          <tr>
+            <th>Sub-processor</th>
+            <th>Service</th>
+            <th>Data Processed</th>
+            <th>Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cloudflare, Inc. (R2 Storage)</td>
+            <td>Encrypted file storage</td>
+            <td>AES-256-CBC encrypted patient documents</td>
+            <td>EU / USA (Standard Contractual Clauses)</td>
+          </tr>
+          <tr>
+            <td>Google LLC (Firebase FCM)</td>
+            <td>Push notifications</td>
+            <td>Device token, notification payload</td>
+            <td>EU / USA (Standard Contractual Clauses)</td>
+          </tr>
+          <tr>
+            <td>Google LLC (Fonts API)</td>
+            <td>Web font delivery</td>
+            <td>IP address (transient, no logging by MediMe)</td>
+            <td>EU / USA (Standard Contractual Clauses)</td>
+          </tr>
+          <tr>
+            <td>PostgreSQL hosting provider</td>
+            <td>Relational database</td>
+            <td>All structured personal data</td>
+            <td>EU (subject to Controller's server agreement)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>MediMe enters into written data processing agreements with each sub-processor that impose equivalent data protection obligations to those in this DPA. MediMe remains liable to the Controller for the sub-processor's fulfilment of those obligations.</p>
+    </section>
+
+    <!-- 7. Data Subject Rights -->
+    <section class="section" id="s7">
+      <h2 class="section-title"><span class="section-num">7</span> Data Subject Rights</h2>
+      <p>MediMe will assist the Controller in fulfilling data subject rights requests within <strong>5 business days</strong> of receiving a written request from the Controller. Assistance includes:</p>
+      <ul>
+        <li><strong>Access (Article 15).</strong> Providing an export of the data subject's personal data held in the platform in a machine-readable format.</li>
+        <li><strong>Rectification (Article 16).</strong> Updating inaccurate personal data fields upon Controller instruction.</li>
+        <li><strong>Erasure (Article 17).</strong> Deleting personal data except where retention is required by applicable healthcare or legal obligations.</li>
+        <li><strong>Restriction (Article 18).</strong> Flagging and restricting automated processing of specific records on Controller instruction.</li>
+        <li><strong>Portability (Article 20).</strong> Exporting structured data in JSON or CSV format.</li>
+        <li><strong>Objection (Article 21).</strong> Ceasing processing activities on Controller instruction where legally applicable.</li>
+      </ul>
+      <p>Where data subjects contact MediMe directly regarding their rights, MediMe will promptly redirect them to the Controller as the data controller responsible for determining the response.</p>
+    </section>
+
+    <!-- 8. Breach Notification -->
+    <section class="section" id="s8">
+      <h2 class="section-title"><span class="section-num">8</span> Personal Data Breach Notification</h2>
+      <p>MediMe will:</p>
+      <ul>
+        <li>Notify the Controller of a confirmed personal data breach without undue delay and <strong>within 24 hours</strong> of becoming aware of it, to allow the Controller to meet its 72-hour notification obligation to the supervisory authority under GDPR Article 33.</li>
+        <li>Include in the notification: the nature of the breach, categories and approximate number of data subjects and records affected, likely consequences, and measures taken or proposed to address the breach.</li>
+        <li>Cooperate with the Controller's incident investigation and remediation efforts.</li>
+        <li>Maintain an internal record of all breaches, including those not requiring notification.</li>
+      </ul>
+      <p>Breach notifications should be sent to: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></p>
+    </section>
+
+    <!-- 9. International Data Transfers -->
+    <section class="section" id="s9">
+      <h2 class="section-title"><span class="section-num">9</span> International Data Transfers</h2>
+      <p>Where personal data is transferred outside the European Economic Area (EEA) or the UK, MediMe ensures an adequate level of protection by relying on:</p>
+      <ul>
+        <li><strong>Standard Contractual Clauses (SCCs)</strong> — Commission Implementing Decision (EU) 2021/914 (module 3: processor-to-sub-processor), incorporated into agreements with sub-processors established in third countries.</li>
+        <li><strong>UK International Data Transfer Agreements (IDTAs)</strong> — for transfers to sub-processors in countries without UK adequacy decisions.</li>
+        <li><strong>Adequacy decisions</strong> — where the European Commission or the UK Secretary of State has issued a relevant adequacy decision for the recipient country.</li>
+      </ul>
+      <p>Details of the transfer mechanisms in place for each sub-processor are available upon written request to <a href="mailto:privacy@medime.dev">privacy@medime.dev</a>.</p>
+    </section>
+
+    <!-- 10. Audit Rights -->
+    <section class="section" id="s10">
+      <h2 class="section-title"><span class="section-num">10</span> Audit Rights</h2>
+      <p>MediMe will:</p>
+      <ul>
+        <li>Make available on written request all information reasonably necessary to demonstrate compliance with this DPA and GDPR Article 28.</li>
+        <li>Allow the Controller (or an independent auditor appointed by the Controller and approved in advance by MediMe) to conduct an audit or inspection of MediMe's data processing activities, no more than once per 12-month period, subject to <strong>30 days' prior written notice</strong>.</li>
+        <li>Ensure that audits are conducted during normal business hours, with minimum disruption to operations, and subject to the auditor signing an appropriate confidentiality undertaking.</li>
+      </ul>
+      <p>The costs of any audit shall be borne by the Controller unless the audit reveals a material breach of this DPA by MediMe.</p>
+    </section>
+
+    <!-- 11. Return & Deletion -->
+    <section class="section" id="s11">
+      <h2 class="section-title"><span class="section-num">11</span> Return &amp; Deletion of Data</h2>
+      <p>On termination or expiry of the Services agreement, or upon written request from the Controller, MediMe will:</p>
+      <ul>
+        <li>Within <strong>30 days</strong>, provide the Controller with an export of all personal data processed on its behalf in JSON or CSV format.</li>
+        <li>Within <strong>60 days</strong> of the data export confirmation, securely delete or anonymise all remaining copies of the Controller's personal data from live systems, backups, and sub-processor systems.</li>
+        <li>Issue a written certificate of deletion upon completion, unless applicable law requires continued retention.</li>
+      </ul>
+      <p>MediMe is not required to delete data that it is legally obliged to retain under EU, Member State, or UK law; in such cases, MediMe will notify the Controller of the applicable retention obligation and restrict further processing to that legally required purpose.</p>
+    </section>
+
+    <!-- 12. Liability & Term -->
+    <section class="section" id="s12">
+      <h2 class="section-title"><span class="section-num">12</span> Liability, Term, and Governing Law</h2>
+
+      <h3>Term</h3>
+      <p>This DPA is effective from the date the Controller accepts the MediMe Terms of Service and remains in force until the Services agreement is terminated and all data deletion obligations under Section 11 have been fulfilled.</p>
+
+      <h3>Liability</h3>
+      <p>Each party's liability under this DPA is subject to the limitations set out in the Terms of Service. Where both parties are found liable for the same damage to a data subject, their joint liability shall be apportioned in accordance with GDPR Article 82.</p>
+
+      <h3>Governing Law</h3>
+      <p>This DPA is governed by the laws of the European Union and, where applicable, the laws of the Member State in which the Controller is established. For Controllers established in the United Kingdom, this DPA is governed by UK law and the UK GDPR.</p>
+
+      <h3>Precedence</h3>
+      <p>In the event of a conflict between this DPA and the Terms of Service regarding the processing of personal data, this DPA shall take precedence.</p>
+
+      <h3>Contact</h3>
+      <p>For DPA-related enquiries, data subject rights requests forwarded by Controllers, or breach notifications:</p>
+      <ul>
+        <li>Email: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></li>
+        <li>Subject line: <em>DPA Enquiry — [Your Organisation Name]</em></li>
+      </ul>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span class="footer-copy">© 2026 MediMe · Data Processing Agreement v1.0</span>
+      <nav class="footer-links" aria-label="Legal documents">
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a href="/hipaa.html">HIPAA Notice</a>
+        <a href="mailto:privacy@medime.dev">Contact DPO</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('medime-theme', next);
+    }
+  </script>
+</body>
+</html>
