@@ -39,9 +39,6 @@ Playwright web E2E + Flutter `integration_test` mobile driver + backend Jest sec
 ### Full journey
 - `tests/playwright/medime-full-journey.spec.ts` — end-to-end patient→doctor→lab cross-role flow
 
-### Legacy root `e2e/` directory
-- `e2e/admin_portal.spec.ts`, `e2e/provider_portal.spec.ts`, `e2e/flutter_app.spec.ts`, `e2e/example.spec.js`, `e2e/example.spec.ts` — earlier Playwright setup predating `tests/playwright/`. Root `playwright.config.ts` references this directory. **Treat as superseded.** The `tests/playwright/` suite is the active suite. These specs have not been verified recently and likely have drift vs the current auth fixtures. Investigate before running.
-
 ## Test Ownership Boundaries
 
 This tentacle owns **web Playwright only** (`tests/playwright/`). Cross-tentacle tests live with their component:
@@ -51,7 +48,7 @@ This tentacle owns **web Playwright only** (`tests/playwright/`). Cross-tentacle
 - `TEST_ACCOUNTS.md` — credential roster
 
 ## Key Decisions
-- **Playwright over Cypress**: TS-native, multi-browser, parallel default. Configured in `tests/playwright/playwright.config.ts` and `tests/e2e/playwright.config.ts`.
+- **Playwright over Cypress**: TS-native, multi-browser, parallel default. Configured in `tests/playwright/playwright.config.ts`.
 - **API-first login** in `fixtures/auth.ts`: `loginViaApi(email, password)` hits `/api/auth/login`, then `seedSession(page, url, session)` injects tokens into `localStorage` before nav. Avoids flaky form-fill at every setup.
 - **Per-role env passwords**: `TEST_DOCTOR_PASSWORD`, `TEST_LAB_PASSWORD`, etc. (with `TEST_PASSWORD` fallback). One password rotates without breaking the matrix.
 - **Flutter `integration_test` over ADB**: ADB `input text` can't inject `@` into Flutter `TextFormField`. `IntegrationTestWidgetsFlutterBinding` + `tester.enterText` bypasses native IME and works.

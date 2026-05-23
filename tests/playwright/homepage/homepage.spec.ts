@@ -109,6 +109,16 @@ test.describe('Homepage — high-tech dark design', () => {
     expect(await links.count()).toBeGreaterThanOrEqual(4);
   });
 
+  test('footer has all six legal links', async ({ page }) => {
+    const footer = page.locator('footer');
+    await expect(footer.locator('a[href="/privacy"]')).toBeVisible();
+    await expect(footer.locator('a[href="/terms"]')).toBeVisible();
+    await expect(footer.locator('a[href="/cookies"]')).toBeVisible();
+    await expect(footer.locator('a[href="/disclaimer"]')).toBeVisible();
+    await expect(footer.locator('a[href="/hipaa"]')).toBeVisible();
+    await expect(footer.locator('a[href="/refund"]')).toBeVisible();
+  });
+
   test('accent color CSS variable matches brand teal', async ({ page }) => {
     const accent = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()

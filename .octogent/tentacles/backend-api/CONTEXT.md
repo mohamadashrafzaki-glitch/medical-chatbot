@@ -5,7 +5,7 @@ Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispat
 ## Scope
 - `backend/server.js` — Express + Socket.IO bootstrap (helmet CSP, HPP, compression, morgan, global rate limiter, graceful shutdown)
 - `backend/routes/*.routes.js` — 20 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history, crm
-- `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas)
+- `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas), `premium.js` (CRM subscription gate — checks `users.subscription_tier` before allowing access to premium CRM routes)
 - `backend/config/` — `database.js` (pg Pool)
 - `backend/utils/` — `crypto.js`, `fcm.js`, `initAdmin.js`, `jwt.js`, `mailer.js` (Resend HTTP, NOT SMTP), `mfa.js` (speakeasy TOTP), `realtime.js` (Socket.IO emit helper — `req.app.get('io')` wrapper extracted from route handlers)
 - `backend/workers/followup.js` — 5-min poll of `followup_reminders` → FCM push

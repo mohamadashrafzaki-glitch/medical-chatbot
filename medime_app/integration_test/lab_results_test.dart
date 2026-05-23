@@ -7,9 +7,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:medime_app/main.dart' as app;
 
 const String email = String.fromEnvironment('TEST_EMAIL',
-    defaultValue: 'patient+e2e@medime.test');
+    defaultValue: 'carol.white@medime-test.com');
 const String pass = String.fromEnvironment('TEST_PASS',
-    defaultValue: 'TestPass!@#123');
+    defaultValue: 'password123');
 
 /// Pumps until [f] has at least one match or [maxSeconds] elapses.
 Future<void> _waitFor(WidgetTester t, Finder f, {int maxSeconds = 20}) async {
@@ -34,8 +34,8 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), pass);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In').first);
 
-    // Wait for home shell to appear
-    await _waitFor(tester, find.byType(BottomNavigationBar), maxSeconds: 30);
+    // Wait for home shell to appear (app uses custom nav row, not BottomNavigationBar)
+    await _waitFor(tester, find.byIcon(Icons.home_rounded), maxSeconds: 30);
 
     // Navigate to lab results via home card or icon
     final labCard = find.textContaining('Lab Results', findRichText: true);

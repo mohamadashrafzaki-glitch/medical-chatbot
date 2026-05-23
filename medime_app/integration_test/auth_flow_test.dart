@@ -13,9 +13,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:medime_app/main.dart' as app;
 
 const String email = String.fromEnvironment('TEST_EMAIL',
-    defaultValue: 'patient+e2e@medime.test');
+    defaultValue: 'carol.white@medime-test.com');
 const String pass = String.fromEnvironment('TEST_PASS',
-    defaultValue: 'TestPass!@#123');
+    defaultValue: 'password123');
 
 /// Pumps until [f] has at least one match or [maxSeconds] elapses.
 Future<void> _waitFor(WidgetTester t, Finder f, {int maxSeconds = 20}) async {

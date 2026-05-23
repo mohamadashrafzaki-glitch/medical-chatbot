@@ -8,9 +8,9 @@ import 'package:integration_test/integration_test.dart';
 import 'package:medime_app/main.dart' as app;
 
 const String email = String.fromEnvironment('TEST_EMAIL',
-    defaultValue: 'patient+e2e@medime.test');
+    defaultValue: 'carol.white@medime-test.com');
 const String pass = String.fromEnvironment('TEST_PASS',
-    defaultValue: 'TestPass!@#123');
+    defaultValue: 'password123');
 
 /// Pumps until [f] has at least one match or [maxSeconds] elapses.
 Future<void> _waitFor(WidgetTester t, Finder f, {int maxSeconds = 20}) async {
@@ -35,13 +35,21 @@ void main() {
     await tester.enterText(find.byType(TextField).at(1), pass);
     await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In').first);
 
-    // Wait for home shell nav bar
-    await _waitFor(tester, find.byIcon(Icons.people_rounded), maxSeconds: 30);
+    // Wait for home shell (custom nav row uses Icons.home_rounded, not BottomNavigationBar)
+    await _waitFor(tester, find.byIcon(Icons.home_rounded), maxSeconds: 30);
 
-    final familyIcon = find.byIcon(Icons.people_rounded);
-    expect(familyIcon.evaluate().isNotEmpty, true,
-        reason: 'family bottom-nav icon must be present');
-    await tester.tap(familyIcon.first);
+    expect(find.byIcon(Icons.home_rounded).evaluate().isNotEmpty, true,
+        reason: 'home shell nav must be present after login');
+
+    // Family Care card on home page — tap it to navigate to /family
+    await _waitFor(tester, find.text('Family Care'), maxSeconds: 15);
+
+    final familyCard = find.text('Family Care');
+    expect(familyCard.evaluate().isNotEmpty, true,
+        reason: '"Family Care" action card must be present on home page');
+    await tester.ensureVisible(familyCard.first);
+    await tester.pump();
+    await tester.tap(familyCard.first);
 
     // Wait up to 20s for the spinner to go away. Bug repro: it never did.
     var loaded = false;

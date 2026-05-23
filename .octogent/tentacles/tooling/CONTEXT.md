@@ -5,7 +5,7 @@ Developer tooling layer: 21st-SDK agent definitions, a Next.js agent chat scaffo
 ## Scope
 
 ### Agent definitions (`agents/`)
-- `agents/agent.ts` — baseline 21st-SDK agent: `claude-sonnet-4-6`, system prompt "You are a helpful coding assistant.", single `add` tool (Zod-validated). Acts as the scaffold/template for all project agents.
+- `agents/agent.ts` — baseline 21st-SDK agent: `claude-sonnet-4-6`, system prompt "You are a MediMe assistant. You help with medical platform operations and patient data validation.", single `validatePatientId` tool (UUID v4 validator, Zod-validated). Acts as the scaffold/template for all project agents.
 - `agents/medime-code-reviewer/index.ts` — MediMe-specific code-reviewer agent: same SDK, adds a `webSearch` stub tool, system prompt targeting performance bugs, syntax loops, and UI regressions across the MediMe ecosystem.
 - Both agents are exported as `default` and consumed by the 21st-SDK runtime (`@21st-sdk/agent`).
 

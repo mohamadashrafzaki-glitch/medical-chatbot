@@ -98,11 +98,12 @@ scp -i ~/.ssh/medime_deploy -o StrictHostKeyChecking=no \
   backend/middleware/X.js backend/routes/X.js backend/server.js \
   root@167.99.247.130:/opt/medime/backend/<subdir>/
 
-# website → both admin AND provider
+# website → ALL portals mount /opt/medime/website (single source of truth)
+# website-admin, website-provider, website-provider-dash all mount ./website:ro
 scp -i ~/.ssh/medime_deploy ... website/dashboard/X.html \
-  root@167.99.247.130:/opt/medime/website-admin/dashboard/
-scp -i ~/.ssh/medime_deploy ... website/dashboard/X.html \
-  root@167.99.247.130:/opt/medime/website-provider/dashboard/
+  root@167.99.247.130:/opt/medime/website/dashboard/
+scp -i ~/.ssh/medime_deploy ... website/X.html \
+  root@167.99.247.130:/opt/medime/website/
 
 # migrations
 scp -i ~/.ssh/medime_deploy database/migrations/NNN_x.sql \
@@ -251,7 +252,7 @@ If the user confirms, you must sequentially execute:
 | Step | Command |
 |---|---|
 | SCP backend files | `scp -i ~/.ssh/medime_deploy <files> root@167.99.247.130:/opt/medime/backend/<subdir>/` |
-| SCP website files | Same to both `/opt/medime/website-admin/` AND `/opt/medime/website-provider/` |
+| SCP website files | `/opt/medime/website/` only — all 3 nginx containers mount this single dir |
 | SCP new packages | Always include `backend/package.json` + `backend/package-lock.json` |
 | Apply migration | `docker cp ... && docker compose exec -T db psql -U medime_user -d medime_db -f /tmp/NNN.sql` |
 | Rebuild + restart | `sed -i "s/\r//" scripts/deploy.sh && bash scripts/deploy.sh` |
