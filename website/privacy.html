@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — MediMe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css?v=8073df7">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+</head>
+<body>
+  <script src="/js/theme.js?v=8073df7"></script>
+
+  <nav style="background:var(--surface);border-bottom:1px solid var(--border);padding:16px 0">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between">
+      <a href="/" style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);text-decoration:none">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M4 22 L4 6 L10 14 L14 8 L18 14 L24 6 L24 22" stroke="#00C9A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 20 L17 20" stroke="#1A7FFF" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Medi<span style="color:var(--primary)">Me</span>
+      </a>
+      <a href="/" style="font-size:14px;color:var(--text-secondary);text-decoration:none">← Back to home</a>
+    </div>
+  </nav>
+
+  <main style="padding:48px 0 80px">
+    <div class="container" style="max-width:800px">
+      <h1 style="font-size:32px;font-weight:700;margin-bottom:8px">Privacy Policy</h1>
+      <p style="color:var(--text-secondary);margin-bottom:40px">Last updated: May 2026</p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">1. Data Controller</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        MediMe (<a href="https://medime.dev" style="color:var(--primary)">medime.dev</a>) is the data controller responsible for processing personal data described in this policy. MediMe operates as a multi-platform medical management system serving healthcare providers and their patients.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">2. Data We Collect</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">We collect and process the following categories of personal data:</p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li><strong style="color:var(--text)">Account information:</strong> name, email address, role, organisation details, and authentication credentials (stored as hashed values).</li>
+        <li><strong style="color:var(--text)">Medical records:</strong> patient health data, diagnoses, prescriptions, lab results, and referrals. All medical records are encrypted at rest using AES-256-CBC encryption.</li>
+        <li><strong style="color:var(--text)">Appointment data:</strong> scheduling information, provider notes, visit summaries, and post-visit clinical actions.</li>
+        <li><strong style="color:var(--text)">Usage logs:</strong> access timestamps, IP addresses, API request metadata, and audit trail entries for compliance purposes.</li>
+        <li><strong style="color:var(--text)">Device and push notification tokens:</strong> Firebase Cloud Messaging tokens for mobile push notifications.</li>
+      </ul>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">3. Legal Basis for Processing</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        We process personal data under the following legal bases in accordance with the General Data Protection Regulation (GDPR):
+      </p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li><strong style="color:var(--text)">Article 6(1)(b) — Contract performance:</strong> processing necessary to perform our service agreement with healthcare provider organisations.</li>
+        <li><strong style="color:var(--text)">Article 9(2)(h) — Medical care:</strong> processing of special category health data for the purposes of medical diagnosis, provision of health care, and management of health care systems.</li>
+        <li><strong style="color:var(--text)">Article 6(1)(c) — Legal obligation:</strong> processing required to comply with applicable healthcare regulations and data retention laws.</li>
+        <li><strong style="color:var(--text)">Article 6(1)(f) — Legitimate interests:</strong> processing for security monitoring, fraud prevention, and platform integrity.</li>
+      </ul>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">4. Data Processors</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">We engage the following third-party sub-processors to deliver our services. Full details are available on our <a href="/subprocessors.html" style="color:var(--primary)">Sub-processors page</a>.</p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li><strong style="color:var(--text)">Cloudflare R2 (Cloudflare Inc.):</strong> encrypted file storage for lab results and medical documents. Data centres located in the USA and EU. Files are AES-256-CBC encrypted before upload.</li>
+        <li><strong style="color:var(--text)">Google Firebase FCM (Google LLC):</strong> delivery of push notifications to patient mobile devices. Operated from USA data centres. Only device tokens and notification payloads are transmitted.</li>
+        <li><strong style="color:var(--text)">MediMe Core AI (on-platform):</strong> clinical decision support and appointment summarisation. Processing occurs entirely on-platform with no external data transfer to third-party AI providers.</li>
+      </ul>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">5. Patient Rights</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">Under applicable data protection law, you have the following rights regarding your personal data:</p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li><strong style="color:var(--text)">Right of access:</strong> request a copy of the personal data we hold about you.</li>
+        <li><strong style="color:var(--text)">Right to rectification:</strong> request correction of inaccurate or incomplete data.</li>
+        <li><strong style="color:var(--text)">Right to erasure:</strong> request deletion of your personal data, subject to applicable retention obligations.</li>
+        <li><strong style="color:var(--text)">Right to data portability:</strong> receive your data in a structured, machine-readable format.</li>
+        <li><strong style="color:var(--text)">Right to restrict processing:</strong> request that we limit how we use your data in certain circumstances.</li>
+        <li><strong style="color:var(--text)">Right to object:</strong> object to processing based on legitimate interests.</li>
+      </ul>
+      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
+        To exercise your rights, contact us at <a href="mailto:privacy@medime.dev" style="color:var(--primary)">privacy@medime.dev</a>. We will respond within 30 days.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">6. Data Breach Notification</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        In the event of a personal data breach, MediMe will notify the relevant supervisory authority within <strong style="color:var(--text)">72 hours</strong> of becoming aware of the breach, where feasible, in accordance with GDPR Article 33. Where the breach is likely to result in a high risk to the rights and freedoms of individuals, affected data subjects will be notified without undue delay pursuant to GDPR Article 34.
+      </p>
+      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
+        To report a suspected security incident, contact our security team immediately at <a href="mailto:security@medime.dev" style="color:var(--primary)">security@medime.dev</a>.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">7. Data Retention</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        We retain personal data for as long as necessary to provide our services and comply with legal obligations. Medical records are retained in accordance with applicable healthcare regulations. Upon contract termination, personal data is deleted within 30 days unless retention is required by law. See our <a href="/dpa.html" style="color:var(--primary)">Data Processing Agreement</a> for full retention terms.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">8. Cookies</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        We use essential session cookies and preference cookies. We do not use advertising or tracking cookies. Full details are available in our <a href="/cookies.html" style="color:var(--primary)">Cookie Policy</a>.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">9. International Transfers</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        Some of our sub-processors operate in the United States. Where personal data is transferred outside the European Economic Area, we ensure appropriate safeguards are in place, including Standard Contractual Clauses or adequacy decisions, as required by GDPR Chapter V.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">10. Related Documents</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        <a href="/dpa.html" style="color:var(--primary)">Data Processing Agreement (DPA)</a> — for EU healthcare provider organisations.<br>
+        <a href="/subprocessors.html" style="color:var(--primary)">Sub-processors List</a> — complete list of third-party processors.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">11. Contact</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        For privacy-related enquiries, contact our Data Protection Officer at <a href="mailto:privacy@medime.dev" style="color:var(--primary)">privacy@medime.dev</a>.
+      </p>
+    </div>
+  </main>
+
+  <footer style="border-top:1px solid var(--border);padding:24px 0;text-align:center;color:var(--text-secondary);font-size:14px">
+    © 2026 MediMe · <a href="/privacy.html" style="color:var(--text-secondary)">Privacy</a> · <a href="/terms.html" style="color:var(--text-secondary)">Terms</a> · <a href="/cookies.html" style="color:var(--text-secondary)">Cookies</a>
+  </footer>
+</body>
+</html>

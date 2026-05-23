@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIPAA Compliance — MediMe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css?v=8073df7">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+</head>
+<body>
+  <script src="/js/theme.js?v=8073df7"></script>
+
+  <nav style="background:var(--surface);border-bottom:1px solid var(--border);padding:16px 0">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between">
+      <a href="/" style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);text-decoration:none">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M4 22 L4 6 L10 14 L14 8 L18 14 L24 6 L24 22" stroke="#00C9A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 20 L17 20" stroke="#1A7FFF" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Medi<span style="color:var(--primary)">Me</span>
+      </a>
+      <a href="/" style="font-size:14px;color:var(--text-secondary);text-decoration:none">← Back to home</a>
+    </div>
+  </nav>
+
+  <main style="padding:48px 0 80px">
+    <div class="container" style="max-width:800px">
+      <h1 style="font-size:32px;font-weight:700;margin-bottom:8px">HIPAA Compliance</h1>
+      <p style="color:var(--text-secondary);margin-bottom:40px">Last updated: May 2026</p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">1. Overview</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        MediMe is designed to support healthcare provider organisations subject to the Health Insurance Portability and Accountability Act of 1996 (HIPAA) and its implementing regulations, including the HIPAA Privacy Rule and Security Rule (45 CFR Parts 160 and 164). This page describes MediMe's role and the safeguards implemented to protect Protected Health Information (PHI).
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">2. Covered Entity and Business Associate Status</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        Healthcare provider organisations using MediMe are typically <strong style="color:var(--text)">Covered Entities</strong> under HIPAA. MediMe operates as a <strong style="color:var(--text)">Business Associate</strong> when it creates, receives, maintains, or transmits PHI on behalf of a Covered Entity in the course of providing its services.
+      </p>
+      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
+        A signed Business Associate Agreement (BAA) is required before PHI may be processed on the MediMe platform. See Section 6 for instructions on requesting a BAA.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">3. Technical Safeguards</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">MediMe implements the following technical safeguards in compliance with the HIPAA Security Rule (45 CFR § 164.312):</p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li>
+          <strong style="color:var(--text)">Encryption at rest:</strong> All PHI — including medical records, lab results, diagnoses, and uploaded files — is encrypted using <strong style="color:var(--text)">AES-256-CBC</strong> before storage. Encryption keys are managed separately from encrypted data.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Encryption in transit:</strong> All data transmitted between clients and servers uses <strong style="color:var(--text)">TLS 1.2 or higher</strong>. Unencrypted HTTP connections are rejected.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Role-based access control (RBAC):</strong> Access to PHI is restricted based on job function. Each user role (Admin, Doctor, Pharmacy, Lab, Hospital, Staff) has explicitly defined permissions. Staff cannot access data beyond their assigned scope.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Audit logging:</strong> All create, read, update, and delete operations on PHI are recorded in an immutable audit log, capturing the acting user, timestamp, action, and record affected.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Authentication controls:</strong> JWT-based authentication with short-lived access tokens and hashed refresh tokens. Accounts are locked after 5 consecutive failed login attempts.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Automatic session termination:</strong> Inactive sessions are terminated automatically to prevent unauthorised access on unattended devices.
+        </li>
+      </ul>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">4. Administrative Safeguards</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">MediMe implements administrative safeguards in accordance with 45 CFR § 164.308:</p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li>
+          <strong style="color:var(--text)">Minimum necessary standard:</strong> Platform design enforces that users access only the minimum PHI necessary for their role. API endpoints return role-scoped data, and RBAC middleware is applied at every route.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Workforce training:</strong> MediMe staff with access to customer PHI receive HIPAA privacy and security training. Access is provisioned on a least-privilege basis.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Security incident procedures:</strong> MediMe maintains documented incident response procedures. Suspected breaches are investigated within 24 hours, and affected Covered Entities are notified as required.
+        </li>
+        <li>
+          <strong style="color:var(--text)">Contingency planning:</strong> Regular automated backups of all PHI data stores. Recovery time objectives are defined and tested periodically.
+        </li>
+      </ul>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">5. Physical Safeguards</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        MediMe's infrastructure is hosted on cloud providers with SOC 2 Type II certification and appropriate physical access controls. File storage is provided via Cloudflare R2, which maintains physical security controls at its data centre facilities. No PHI is stored on portable or removable media.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">6. Business Associate Agreement (BAA)</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        A signed BAA is required before your organisation may use MediMe to process PHI. To request a BAA, send an email to <a href="mailto:legal@medime.dev" style="color:var(--primary)">legal@medime.dev</a> with the subject line:
+      </p>
+      <div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:4px;padding:12px 16px;margin:16px 0;font-family:monospace;font-size:14px;color:var(--text)">
+        BAA Request — [Your Organisation Name]
+      </div>
+      <p style="line-height:1.8;color:var(--text-secondary)">Include your organisation's legal name, address, and primary contact. We will respond within 3 business days with a draft BAA for review.</p>
+      <div style="margin-top:16px">
+        <a href="mailto:legal@medime.dev?subject=BAA%20Request%20%E2%80%94%20%5BOrganisation%20Name%5D"
+           style="display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:#ffffff;padding:10px 20px;border-radius:8px;font-weight:600;font-size:14px;text-decoration:none">
+          Request a BAA
+        </a>
+      </div>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">7. Sub-processors Handling PHI</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        A limited number of sub-processors may handle PHI in the course of service delivery. Full details are available on our <a href="/subprocessors.html" style="color:var(--primary)">Sub-processors page</a>. All sub-processors handling PHI are bound by appropriate data protection agreements.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">8. Contact</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        For HIPAA compliance enquiries, contact <a href="mailto:compliance@medime.dev" style="color:var(--primary)">compliance@medime.dev</a>.
+      </p>
+    </div>
+  </main>
+
+  <footer style="border-top:1px solid var(--border);padding:24px 0;text-align:center;color:var(--text-secondary);font-size:14px">
+    © 2026 MediMe · <a href="/privacy.html" style="color:var(--text-secondary)">Privacy</a> · <a href="/terms.html" style="color:var(--text-secondary)">Terms</a> · <a href="/cookies.html" style="color:var(--text-secondary)">Cookies</a>
+  </footer>
+</body>
+</html>

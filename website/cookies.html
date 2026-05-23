@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Policy — MediMe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css?v=8073df7">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+</head>
+<body>
+  <script src="/js/theme.js?v=8073df7"></script>
+
+  <nav style="background:var(--surface);border-bottom:1px solid var(--border);padding:16px 0">
+    <div class="container" style="display:flex;align-items:center;justify-content:space-between">
+      <a href="/" style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);text-decoration:none">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <path d="M4 22 L4 6 L10 14 L14 8 L18 14 L24 6 L24 22" stroke="#00C9A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11 20 L17 20" stroke="#1A7FFF" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        Medi<span style="color:var(--primary)">Me</span>
+      </a>
+      <a href="/" style="font-size:14px;color:var(--text-secondary);text-decoration:none">← Back to home</a>
+    </div>
+  </nav>
+
+  <main style="padding:48px 0 80px">
+    <div class="container" style="max-width:800px">
+      <h1 style="font-size:32px;font-weight:700;margin-bottom:8px">Cookie Policy</h1>
+      <p style="color:var(--text-secondary);margin-bottom:40px">Last updated: May 2026</p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">1. What Are Cookies?</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        Cookies are small text files placed on your device by a website when you visit it. They are widely used to make websites work, function more efficiently, and to provide information to site operators. MediMe uses a minimal set of cookies to operate the platform securely and remember your preferences.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">2. Cookies We Use</h2>
+
+      <h3 style="margin:20px 0 8px;font-size:16px;font-weight:600;color:var(--text)">Essential Cookies — Required</h3>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        These cookies are strictly necessary for the platform to function. They cannot be disabled because the service cannot operate without them. No opt-out is available for essential cookies.
+      </p>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:12px;overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="text-align:left;padding:8px 12px;color:var(--text);font-weight:600">Cookie</th>
+              <th style="text-align:left;padding:8px 12px;color:var(--text);font-weight:600">Purpose</th>
+              <th style="text-align:left;padding:8px 12px;color:var(--text);font-weight:600">Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid var(--border)">
+              <td style="padding:8px 12px;color:var(--text-secondary);font-family:monospace">medime_session</td>
+              <td style="padding:8px 12px;color:var(--text-secondary)">Authenticates your session after login. Contains a signed JWT reference required to authorise API requests.</td>
+              <td style="padding:8px 12px;color:var(--text-secondary)">Session (cleared on sign-out)</td>
+            </tr>
+            <tr>
+              <td style="padding:8px 12px;color:var(--text-secondary);font-family:monospace">medime_refresh</td>
+              <td style="padding:8px 12px;color:var(--text-secondary)">Stores the refresh token reference used to silently renew expired access tokens without requiring re-login.</td>
+              <td style="padding:8px 12px;color:var(--text-secondary)">7 days</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:24px 0 8px;font-size:16px;font-weight:600;color:var(--text)">Preference Cookies — Optional</h3>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        These cookies remember your choices to improve your experience. They are stored in your browser's <code style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:13px">localStorage</code> (not sent to our servers). You can clear them at any time via your browser settings.
+      </p>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:12px;overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <thead>
+            <tr style="border-bottom:1px solid var(--border)">
+              <th style="text-align:left;padding:8px 12px;color:var(--text);font-weight:600">Key</th>
+              <th style="text-align:left;padding:8px 12px;color:var(--text);font-weight:600">Purpose</th>
+              <th style="text-align:left;padding:8px 12px;color:var(--text);font-weight:600">Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="padding:8px 12px;color:var(--text-secondary);font-family:monospace">medime-theme</td>
+              <td style="padding:8px 12px;color:var(--text-secondary)">Remembers your colour theme preference (light or dark mode) so it persists across visits.</td>
+              <td style="padding:8px 12px;color:var(--text-secondary)">Persistent (until cleared)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">3. What We Do Not Use</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        MediMe does <strong style="color:var(--text)">not</strong> use:
+      </p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li>Advertising or marketing cookies</li>
+        <li>Cross-site tracking cookies</li>
+        <li>Third-party analytics cookies (e.g. Google Analytics)</li>
+        <li>Social media pixels or tracking scripts</li>
+        <li>Fingerprinting or device tracking technologies</li>
+      </ul>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">4. How to Manage Cookies</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        You can control and delete cookies through your browser settings. Instructions for major browsers:
+      </p>
+      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
+        <li><strong style="color:var(--text)">Chrome:</strong> Settings → Privacy and security → Cookies and other site data</li>
+        <li><strong style="color:var(--text)">Firefox:</strong> Preferences → Privacy &amp; Security → Cookies and Site Data</li>
+        <li><strong style="color:var(--text)">Safari:</strong> Preferences → Privacy → Manage Website Data</li>
+        <li><strong style="color:var(--text)">Edge:</strong> Settings → Cookies and site permissions → Cookies and site data</li>
+      </ul>
+      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
+        Please note: disabling essential cookies will prevent you from logging in to the MediMe platform. Preference cookies (theme) can be safely deleted without affecting functionality.
+      </p>
+      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
+        To clear your theme preference, open your browser's developer tools (F12), navigate to Application → Local Storage, and delete the <code style="background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:13px">medime-theme</code> key.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">5. Updates to This Policy</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        We may update this Cookie Policy if we introduce new functionality that uses additional cookies. We will notify users of material changes via email or an in-platform notice.
+      </p>
+
+      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">6. Contact</h2>
+      <p style="line-height:1.8;color:var(--text-secondary)">
+        For questions about our use of cookies, contact <a href="mailto:privacy@medime.dev" style="color:var(--primary)">privacy@medime.dev</a>.
+      </p>
+    </div>
+  </main>
+
+  <footer style="border-top:1px solid var(--border);padding:24px 0;text-align:center;color:var(--text-secondary);font-size:14px">
+    © 2026 MediMe · <a href="/privacy.html" style="color:var(--text-secondary)">Privacy</a> · <a href="/terms.html" style="color:var(--text-secondary)">Terms</a> · <a href="/cookies.html" style="color:var(--text-secondary)">Cookies</a>
+  </footer>
+</body>
+</html>
