@@ -100,7 +100,12 @@ for i in $(seq 1 12); do
 done
 
 echo "=== Health check ==="
-curl -sf http://localhost:3000/api/health && echo "Backend healthy" || echo "WARNING: health check failed"
+if curl -sf http://localhost:3000/api/health > /dev/null 2>&1; then
+  echo "Backend healthy"
+else
+  echo "ERROR: backend did not become healthy after 60s — deploy failed"
+  exit 1
+fi
 
 echo "=== Tail logs ==="
 docker compose logs --tail=20 backend
