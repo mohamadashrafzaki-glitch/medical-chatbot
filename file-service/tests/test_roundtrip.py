@@ -81,7 +81,7 @@ def test_upload_returns_file_key_and_iv():
 
 def test_full_roundtrip_pdf(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
 
     up = client.post("/upload", json={"file_name": "lab.pdf", "file_data": _PDF_B64, "user_id": "u2"})
     assert up.status_code == 200
@@ -94,7 +94,7 @@ def test_full_roundtrip_pdf(tmp_path, monkeypatch):
 
 def test_hmac_stored_in_metadata(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
 
     up = client.post("/upload", json={"file_name": "note.txt", "file_data": _TXT_B64, "user_id": "u3"})
     assert up.status_code == 200
@@ -109,7 +109,7 @@ def test_hmac_stored_in_metadata(tmp_path, monkeypatch):
 def test_download_rejects_tampered_ciphertext(tmp_path, monkeypatch):
     """Download must return 422 when stored ciphertext is corrupted."""
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
 
     up = client.post("/upload", json={"file_name": "scan.txt", "file_data": _TXT_B64, "user_id": "u4"})
     assert up.status_code == 200
@@ -140,7 +140,7 @@ def test_upload_rejects_path_traversal_in_user_id():
 
 def test_stream_upload_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
 
     up = client.post(
         "/upload/stream",
@@ -158,7 +158,7 @@ def test_stream_upload_roundtrip(tmp_path, monkeypatch):
 def test_iv_uniqueness_via_http(tmp_path, monkeypatch):
     """Each upload must produce a distinct IV even for identical plaintext."""
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
 
     ivs = set()
     for _ in range(5):

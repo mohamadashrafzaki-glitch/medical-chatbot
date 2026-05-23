@@ -12,7 +12,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Header, Request
+from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -69,7 +69,7 @@ log = _build_logger()
 try:
     from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
-    _upload_total = Counter("file_service_upload_total", "Total upload requests")
+    _upload_total = Counter("file_service_uploads_total", "Total upload requests")
     _upload_errors = Counter("file_service_upload_errors_total", "Failed upload requests")
     _download_total = Counter("file_service_download_total", "Total download requests")
     _download_errors = Counter("file_service_download_errors_total", "Failed download requests")
@@ -257,6 +257,10 @@ def _verify_hmac(data: bytes, stored_hex: str) -> bool:
     """Constant-time HMAC verification. Returns True on match."""
     expected = _compute_hmac(data)
     return hmac.compare_digest(expected, stored_hex)
+
+
+# Public alias for test introspection.
+compute_hmac = _compute_hmac
 
 
 # ── Auth helper ──
@@ -492,6 +496,86 @@ async def delete_file(
 
     log.info("delete_ok", extra={"endpoint": "delete", "file_key": file_key})
     return {"message": "File deleted"}
+
+
+@app.post("/upload/stream")
+async def upload_stream(
+    file: UploadFile = File(...),
+    user_id: str = Form(...),
+    x_internal_secret: str | None = Header(default=None),
+):
+    """Multipart form upload — same AES-256-CBC crypto as /upload, no base64 overhead."""
+    _require_internal_secret(x_internal_secret)
+    _upload_total.inc()
+
+    filename = os.path.basename(file.filename or "upload")
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid file_name")
+    if "/" in user_id or "\\" in user_id or ".." in user_id:
+        raise HTTPException(status_code=400, detail="Invalid user_id")
+
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="File type not allowed")
+
+    try:
+        raw_data = await file.read()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Failed to read uploaded file")
+
+    _check_mime(raw_data, ext)
+
+    try:
+        encrypted_data, iv = encrypt_file(raw_data)
+        mac_hex = _compute_hmac(encrypted_data)
+
+        file_key = f"{user_id}/{uuid.uuid4().hex}{ext}.enc"
+
+        s3_client.put_object(
+            Bucket=BUCKET,
+            Key=file_key,
+            Body=encrypted_data,
+            ContentType="application/octet-stream",
+            Metadata={
+                "original-name": filename,
+                "iv": base64.b64encode(iv).decode(),
+                "hmac-sha256": mac_hex,
+                "encrypted": "aes-256-cbc",
+                "uploaded-by": user_id,
+            },
+        )
+
+        file_url = f"{R2_PUBLIC_URL}/{file_key}" if R2_PUBLIC_URL else file_key
+
+        log.info(
+            "upload_ok",
+            extra={
+                "endpoint": "upload/stream",
+                "file_key": file_key,
+                "user_id": user_id,
+                "size_bytes": len(raw_data),
+                "ext": ext,
+            },
+        )
+
+        return {
+            "file_url": file_url,
+            "file_key": file_key,
+            "encryption_key_id": "master-v1",
+            "iv": base64.b64encode(iv).decode(),
+            "original_name": filename,
+            "size_bytes": len(raw_data),
+        }
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _upload_errors.inc()
+        log.error(
+            "upload_error",
+            extra={"endpoint": "upload/stream", "user_id": user_id, "error": str(exc)},
+        )
+        raise HTTPException(status_code=500, detail="Upload failed")
 
 
 if __name__ == "__main__":
