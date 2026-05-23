@@ -21,8 +21,9 @@ Stored format per column: `<iv_hex>:<ciphertext_hex>`
 
 > Note: Files uploaded via the file-service (Cloudflare R2) use a separate per-file IV stored
 > in object metadata and are encrypted with the same `AES_ENCRYPTION_KEY`. Rotating that key
-> also requires re-downloading, re-encrypting, and re-uploading every file in R2 — coordinate
-> that separately with the file-service team.
+> also requires re-downloading, re-encrypting, and re-uploading every file in R2.
+> Use `file-service/scripts/rotate_keys.py` for R2 rotation — see `scripts/README.md`
+> for the combined DB + R2 runbook.
 
 ---
 

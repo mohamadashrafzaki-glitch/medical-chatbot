@@ -1,6 +1,7 @@
-"""pytest: key-rotation logic for scripts/rotate_keys.py.
+"""pytest: key-rotation logic for file-service/scripts/rotate_keys.py.
 
 Uses _LocalS3 shim (STORAGE_BACKEND=local) — no R2 credentials required.
+Canonical rotation script: file-service/scripts/rotate_keys.py
 """
 import base64
 import os
@@ -9,15 +10,10 @@ import sys
 
 import pytest
 
-# scripts/ sits two levels above this file (repo-root/scripts/)
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+# file-service/scripts/ is one level above this file's parent directory
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "scripts"))
 
-os.environ.setdefault("STORAGE_BACKEND", "local")
-os.environ.setdefault("AES_ENCRYPTION_KEY", "ab" * 32)
-os.environ.setdefault("INTERNAL_SECRET", "")
-
-from main import _LocalS3  # noqa: E402  (env must be set first)
-from rotate_keys import _compute_hmac, _decrypt, _encrypt, rotate_object  # noqa: E402
+from rotate_keys import _LocalS3, _compute_hmac, _decrypt, _encrypt, rotate_object  # noqa: E402
 
 OLD_KEY = bytes.fromhex("aa" * 32)
 NEW_KEY = bytes.fromhex("bb" * 32)

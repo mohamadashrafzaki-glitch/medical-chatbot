@@ -64,6 +64,46 @@ def rotate_object(s3_client, bucket: str, key: str, old_key: bytes, new_key: byt
     )
 
 
+import json as _json
+
+
+class _LocalS3:
+    """Filesystem-backed S3 shim for local dev and tests (mirrors aioboto3 sync API)."""
+
+    def __init__(self, root: str) -> None:
+        self.root = root
+        os.makedirs(self.root, exist_ok=True)
+
+    def _path(self, key: str) -> str:
+        p = os.path.join(self.root, key)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        return p
+
+    def put_object(self, Bucket, Key, Body, ContentType=None, Metadata=None):
+        with open(self._path(Key), "wb") as f:
+            f.write(Body)
+        if Metadata is not None:
+            with open(self._path(Key) + ".meta", "w") as f:
+                f.write(_json.dumps(Metadata))
+
+    def get_object(self, Bucket, Key):
+        p = self._path(Key)
+        with open(p, "rb") as f:
+            data = f.read()
+        meta = {}
+        if os.path.exists(p + ".meta"):
+            with open(p + ".meta") as f:
+                meta = _json.load(f)
+
+        class _Body:
+            def __init__(self, b):
+                self._b = b
+            def read(self):
+                return self._b
+
+        return {"Body": _Body(data), "Metadata": meta}
+
+
 def _iter_local_keys(store_dir: str):
     """Yield all object keys (relative paths without .meta suffix) in local store."""
     for dirpath, _, filenames in os.walk(store_dir):
@@ -76,43 +116,6 @@ def _iter_local_keys(store_dir: str):
 
 def _make_s3_client(storage_backend: str, store_dir: str):
     if storage_backend == "local":
-        # Inline _LocalS3 to avoid coupling to main.py at import time
-        import json as _json
-
-        class _LocalS3:
-            def __init__(self, root):
-                self.root = root
-                os.makedirs(self.root, exist_ok=True)
-
-            def _path(self, key):
-                p = os.path.join(self.root, key)
-                os.makedirs(os.path.dirname(p), exist_ok=True)
-                return p
-
-            def put_object(self, Bucket, Key, Body, ContentType=None, Metadata=None):
-                with open(self._path(Key), "wb") as f:
-                    f.write(Body)
-                if Metadata is not None:
-                    with open(self._path(Key) + ".meta", "w") as f:
-                        f.write(_json.dumps(Metadata))
-
-            def get_object(self, Bucket, Key):
-                p = self._path(Key)
-                with open(p, "rb") as f:
-                    data = f.read()
-                meta = {}
-                if os.path.exists(p + ".meta"):
-                    with open(p + ".meta") as f:
-                        meta = _json.load(f)
-
-                class _Body:
-                    def __init__(self, b):
-                        self._b = b
-                    def read(self):
-                        return self._b
-
-                return {"Body": _Body(data), "Metadata": meta}
-
         return _LocalS3(store_dir)
 
     import boto3

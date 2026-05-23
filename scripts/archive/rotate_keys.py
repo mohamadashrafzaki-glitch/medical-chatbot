@@ -1,3 +1,16 @@
+# ARCHIVED — superseded by file-service/scripts/rotate_keys.py
+#
+# This script was an earlier version of the R2 file-rotation tool.
+# It used non-standard env var names (OLD_AES / NEW_AES / NEW_HMAC)
+# and only supported the R2 backend (no local mode for testing).
+#
+# Use file-service/scripts/rotate_keys.py instead:
+#   - matches env vars used by main.py (OLD_AES_ENCRYPTION_KEY / NEW_AES_ENCRYPTION_KEY)
+#   - supports STORAGE_BACKEND=local for offline testing
+#   - has full pytest coverage in file-service/tests/test_rotate_keys.py
+#
+# See scripts/README.md for the full tool inventory.
+
 """Re-encrypt R2 objects from old AES key to new AES key.
 
 Usage:
