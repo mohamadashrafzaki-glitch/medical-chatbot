@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIPAA Compliance — MediMe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text-secondary: #374151; --text-tertiary: #6b7280;
+      --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+    header .container { display: flex; align-items: center; }
+    .wordmark { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .wordmark em { color: var(--primary); font-style: normal; }
+    main { padding: 48px 0 80px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .meta { color: var(--text-tertiary); font-size: 14px; margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: var(--text); }
+    p { color: var(--text-secondary); margin-bottom: 16px; }
+    ul { color: var(--text-secondary); margin: 0 0 16px 24px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--primary); }
+    .baa-box { background: var(--surface); border: 2px solid var(--primary); border-radius: 8px; padding: 28px; margin-top: 16px; }
+    .baa-box h2 { margin-top: 0; color: var(--primary); }
+    .baa-btn { display: inline-block; margin-top: 12px; padding: 12px 28px; background: var(--primary); color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 15px; }
+    .baa-btn:hover { opacity: 0.9; color: #fff; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-tertiary); }
+    footer a { color: var(--text-tertiary); text-decoration: none; margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <a class="wordmark" href="/">Medi<em>Me</em></a>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <h1>HIPAA Compliance</h1>
+    <p class="meta">Last updated: 23 May 2026</p>
+
+    <p>MediMe is designed and operated to support HIPAA compliance for Covered Entities and their Business Associates. This page describes our security safeguards, data handling practices, and how to execute a Business Associate Agreement (BAA).</p>
+
+    <h2>Our Role Under HIPAA</h2>
+    <p>When MediMe processes Protected Health Information (PHI) on behalf of a Covered Entity (hospital, clinic, pharmacy, or individual provider), MediMe acts as a <strong>Business Associate</strong> as defined under 45 CFR § 160.103. A signed BAA is required before PHI may be processed.</p>
+
+    <h2>Technical Safeguards (45 CFR § 164.312)</h2>
+    <ul>
+      <li><strong>Encryption at rest:</strong> All PHI columns use AES-256-CBC encryption. Uploaded files are AES-256-CBC encrypted before storage in Cloudflare R2.</li>
+      <li><strong>Encryption in transit:</strong> All connections use TLS 1.2+ (enforced by Caddy reverse proxy).</li>
+      <li><strong>Access controls:</strong> Role-based access control (RBAC) limits data access to authorized roles. JWT tokens expire after a short window.</li>
+      <li><strong>Audit controls:</strong> All data modifications generate immutable audit log entries including user, timestamp, and action.</li>
+      <li><strong>Automatic logoff:</strong> Sessions expire after inactivity. Account lockout after 5 failed login attempts.</li>
+      <li><strong>Unique user identification:</strong> Each user has a unique account; credential sharing is prohibited.</li>
+    </ul>
+
+    <h2>Administrative Safeguards (45 CFR § 164.308)</h2>
+    <ul>
+      <li>Designated Security Officer responsible for HIPAA compliance program</li>
+      <li>Workforce training on PHI handling and breach response procedures</li>
+      <li>Risk analysis and risk management processes conducted annually</li>
+      <li>Incident response procedures for security incidents and breaches</li>
+      <li>Evaluation procedures to maintain ongoing HIPAA compliance</li>
+    </ul>
+
+    <h2>Physical Safeguards (45 CFR § 164.310)</h2>
+    <ul>
+      <li>Infrastructure hosted in SOC 2 Type II certified data centers</li>
+      <li>No PHI processed on end-user devices beyond encrypted app tokens</li>
+      <li>Workstation use and disposal policies enforced for MediMe employees</li>
+    </ul>
+
+    <h2>Breach Notification (45 CFR § 164.400–414)</h2>
+    <p>In the event of a breach of unsecured PHI, MediMe will notify affected Covered Entities within <strong>60 days</strong> of discovery. Affected individuals will be notified as required. HHS will be notified per applicable timelines. To report a suspected breach: <a href="mailto:security@medime.dev">security@medime.dev</a>.</p>
+
+    <div class="baa-box">
+      <h2>Business Associate Agreement (BAA)</h2>
+      <p>A BAA is required for any Covered Entity processing PHI through MediMe. Our standard BAA covers all HIPAA Business Associate requirements under 45 CFR Part 164, Subpart C.</p>
+      <p>To request a BAA or ask questions about our HIPAA compliance program:</p>
+      <a class="baa-btn" href="mailto:legal@medime.dev?subject=BAA%20Request%20—%20MediMe&body=Organization%20name%3A%0AContact%20name%3A%0APhone%3A%0ANPI%20or%20entity%20type%3A">Request a BAA</a>
+      <p style="margin-top:12px;font-size:13px;color:var(--text-tertiary);">We respond to BAA requests within 5 business days.</p>
+    </div>
+
+    <h2>Questions</h2>
+    <p>For HIPAA compliance inquiries: <a href="mailto:legal@medime.dev">legal@medime.dev</a><br>
+    Security incidents: <a href="mailto:security@medime.dev">security@medime.dev</a></p>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subprocessors — MediMe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text-secondary: #374151; --text-tertiary: #6b7280;
+      --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+    header .container { display: flex; align-items: center; }
+    .wordmark { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .wordmark em { color: var(--primary); font-style: normal; }
+    main { padding: 48px 0 80px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .meta { color: var(--text-tertiary); font-size: 14px; margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: var(--text); }
+    p { color: var(--text-secondary); margin-bottom: 16px; }
+    a { color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px; }
+    th { background: var(--surface); border: 1px solid var(--border); padding: 12px 14px; text-align: left; font-weight: 600; color: var(--text); }
+    td { border: 1px solid var(--border); padding: 12px 14px; color: var(--text-secondary); vertical-align: top; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-yes { background: #dcfce7; color: #15803d; }
+    .badge-na { background: #f1f5f9; color: #64748b; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-tertiary); }
+    footer a { color: var(--text-tertiary); text-decoration: none; margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <a class="wordmark" href="/">Medi<em>Me</em></a>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <h1>Sub-Processor List</h1>
+    <p class="meta">Last updated: 23 May 2026</p>
+
+    <p>In accordance with GDPR Article 28, MediMe maintains this list of sub-processors we engage to process personal data on our customers' behalf. We will notify customers with at least 14 days advance notice before adding or replacing a sub-processor.</p>
+
+    <h2>Current Sub-Processors</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Provider</th>
+          <th>Purpose</th>
+          <th>Data Location</th>
+          <th>DPA / SCCs</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Cloudflare R2</strong></td>
+          <td>Cloudflare, Inc.</td>
+          <td>Encrypted file storage (medical documents, images, lab results). Files are AES-256-CBC encrypted before upload; Cloudflare cannot read plaintext content.</td>
+          <td>EU (configurable region)</td>
+          <td><span class="badge badge-yes">SCCs executed</span></td>
+        </tr>
+        <tr>
+          <td><strong>Firebase Cloud Messaging (FCM)</strong></td>
+          <td>Google LLC</td>
+          <td>Push notification delivery for appointment reminders and lab result alerts. Only notification payload (no PHI) transmitted.</td>
+          <td>United States (Google Cloud)</td>
+          <td><span class="badge badge-yes">SCCs executed</span></td>
+        </tr>
+        <tr>
+          <td><strong>MediMe Core Technologies</strong></td>
+          <td>MediMe Health Technologies Ltd.</td>
+          <td>Clinical intelligence features embedded within the platform. Processed on MediMe-controlled infrastructure.</td>
+          <td>EU</td>
+          <td><span class="badge badge-na">First-party</span></td>
+        </tr>
+        <tr>
+          <td><strong>PostgreSQL (self-hosted)</strong></td>
+          <td>MediMe Health Technologies Ltd.</td>
+          <td>Primary database for all platform data. Hosted on MediMe-controlled servers. Sensitive columns encrypted at application layer.</td>
+          <td>EU (DigitalOcean Frankfurt)</td>
+          <td><span class="badge badge-na">First-party</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Objecting to a New Sub-Processor</h2>
+    <p>If we intend to add or replace a sub-processor, we will notify you via email with at least 14 days notice. If you object to the change on legitimate grounds, contact <a href="mailto:legal@medime.dev">legal@medime.dev</a> within the notice period. If we cannot accommodate your objection, you may terminate the agreement without penalty.</p>
+
+    <h2>Contact</h2>
+    <p>Sub-processor inquiries: <a href="mailto:dpo@medime.dev">dpo@medime.dev</a></p>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/subprocessors.html">Subprocessors</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+</footer>
+</body>
+</html>

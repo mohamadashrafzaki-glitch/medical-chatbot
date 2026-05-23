@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — MediMe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text-secondary: #374151; --text-tertiary: #6b7280;
+      --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+    header .container { display: flex; align-items: center; gap: 10px; }
+    .wordmark { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .wordmark em { color: var(--primary); font-style: normal; }
+    main { padding: 48px 0 80px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .meta { color: var(--text-tertiary); font-size: 14px; margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: var(--text); }
+    p { color: var(--text-secondary); margin-bottom: 16px; }
+    ul { color: var(--text-secondary); margin: 0 0 16px 24px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--primary); }
+    .contact-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-top: 40px; }
+    .contact-box h2 { margin-top: 0; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-tertiary); }
+    footer a { color: var(--text-tertiary); text-decoration: none; margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <a class="wordmark" href="/">Medi<em>Me</em></a>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <h1>Privacy Policy</h1>
+    <p class="meta">Effective date: 1 January 2026 · Last updated: 23 May 2026</p>
+
+    <h2>1. Introduction</h2>
+    <p>MediMe ("we", "us", "our") operates the MediMe medical management platform, including the mobile application, provider portals (admin.medime.dev, provider.medime.dev), and associated APIs. This Privacy Policy explains how we collect, use, store, and protect your personal data, and your rights under applicable law including GDPR and HIPAA.</p>
+
+    <h2>2. Data We Collect</h2>
+    <ul>
+      <li><strong>Account data:</strong> name, email address, role, encrypted password hash</li>
+      <li><strong>Health data:</strong> appointments, diagnoses, prescriptions, lab results, medical history (stored AES-256-CBC encrypted)</li>
+      <li><strong>Contact data:</strong> phone number, address (encrypted at rest)</li>
+      <li><strong>Usage data:</strong> audit logs, session tokens (SHA-256 hashed), device identifiers</li>
+      <li><strong>Files:</strong> uploaded documents and images (AES-256-CBC encrypted in Cloudflare R2)</li>
+    </ul>
+
+    <h2>3. How We Use Your Data</h2>
+    <ul>
+      <li>Providing appointment booking, scheduling, and clinical workflow features</li>
+      <li>Sending push notifications via Firebase FCM for appointment reminders and lab results</li>
+      <li>Generating medical history timelines and clinical decision support</li>
+      <li>Complying with legal and regulatory obligations</li>
+      <li>Detecting fraud, security incidents, and unauthorized access</li>
+    </ul>
+
+    <h2>4. Data Processors (Subprocessors)</h2>
+    <p>We use the following third-party services to process data on our behalf. See our <a href="/subprocessors.html">Subprocessors page</a> for the full list including data locations and DPA status.</p>
+    <ul>
+      <li><strong>Cloudflare R2</strong> — encrypted file storage (EU region)</li>
+      <li><strong>Google Firebase FCM</strong> — push notification delivery</li>
+      <li><strong>MediMe Core Technologies</strong> — clinical intelligence features</li>
+    </ul>
+
+    <h2>5. Legal Basis for Processing (GDPR)</h2>
+    <ul>
+      <li><strong>Contract performance</strong> — providing the services you signed up for</li>
+      <li><strong>Vital interests</strong> — patient safety and emergency care coordination</li>
+      <li><strong>Legal obligation</strong> — compliance with HIPAA, GDPR, and applicable health regulations</li>
+      <li><strong>Legitimate interests</strong> — security monitoring and fraud prevention</li>
+    </ul>
+
+    <h2>6. Data Retention</h2>
+    <p>Medical records are retained for a minimum of 7 years from the date of last treatment, as required by applicable health regulations. Account data is deleted within 30 days of account closure unless retention is required by law. Audit logs are retained for 3 years.</p>
+
+    <h2>7. International Transfers</h2>
+    <p>Your data may be processed outside your country of residence. Where we transfer data from the European Economic Area, we rely on Standard Contractual Clauses (SCCs) approved by the European Commission. For our Data Processing Agreement, see <a href="/dpa.html">DPA</a>.</p>
+
+    <h2>8. Your Rights</h2>
+    <ul>
+      <li><strong>Access:</strong> request a copy of your personal data</li>
+      <li><strong>Rectification:</strong> correct inaccurate data</li>
+      <li><strong>Erasure:</strong> request deletion where no legal basis for retention exists</li>
+      <li><strong>Portability:</strong> receive your data in machine-readable format</li>
+      <li><strong>Objection:</strong> object to processing based on legitimate interests</li>
+      <li><strong>Restriction:</strong> restrict processing during a dispute</li>
+    </ul>
+    <p>To exercise your rights, email <a href="mailto:privacy@medime.dev">privacy@medime.dev</a>. We will respond within 30 days.</p>
+
+    <h2>9. Breach Notification</h2>
+    <p>In the event of a personal data breach, MediMe will notify affected users and the relevant supervisory authority within <strong>72 hours</strong> of becoming aware of the breach, as required by GDPR Article 33. For HIPAA-covered breaches involving Protected Health Information, affected individuals will be notified within 60 days. To report a suspected breach or security vulnerability, contact <a href="mailto:security@medime.dev">security@medime.dev</a>.</p>
+
+    <h2>10. Cookies</h2>
+    <p>We use cookies and local storage for authentication, theme preferences, and session management. See our <a href="/cookies.html">Cookie Policy</a> for details and opt-out controls.</p>
+
+    <h2>11. Children's Privacy</h2>
+    <p>MediMe does not knowingly collect personal data from children under 13. If you believe a child has provided us with personal data, contact <a href="mailto:privacy@medime.dev">privacy@medime.dev</a> immediately.</p>
+
+    <h2>12. Changes to This Policy</h2>
+    <p>We will notify registered users by email at least 30 days before making material changes to this policy. Continued use after the effective date constitutes acceptance.</p>
+
+    <div class="contact-box">
+      <h2>Contact</h2>
+      <p>Data Controller: MediMe Health Technologies Ltd.<br>
+      Email: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a><br>
+      Security / Breach: <a href="mailto:security@medime.dev">security@medime.dev</a> — 72-hour GDPR window, 60-day HIPAA window<br>
+      DPO: <a href="mailto:dpo@medime.dev">dpo@medime.dev</a></p>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/subprocessors.html">Subprocessors</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+</footer>
+</body>
+</html>

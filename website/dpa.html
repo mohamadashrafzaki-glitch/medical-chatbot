@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Processing Agreement — MediMe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text-secondary: #374151; --text-tertiary: #6b7280;
+      --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+    header .container { display: flex; align-items: center; }
+    .wordmark { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .wordmark em { color: var(--primary); font-style: normal; }
+    main { padding: 48px 0 80px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .meta { color: var(--text-tertiary); font-size: 14px; margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: var(--text); }
+    p { color: var(--text-secondary); margin-bottom: 16px; }
+    ul { color: var(--text-secondary); margin: 0 0 16px 24px; }
+    li { margin-bottom: 6px; }
+    a { color: var(--primary); }
+    .request-box { background: var(--surface); border: 2px solid var(--primary); border-radius: 8px; padding: 28px; margin-top: 16px; }
+    .request-box h2 { margin-top: 0; color: var(--primary); }
+    .dpa-btn { display: inline-block; margin-top: 12px; padding: 12px 28px; background: var(--primary); color: #fff; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 15px; }
+    .dpa-btn:hover { opacity: 0.9; color: #fff; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-tertiary); }
+    footer a { color: var(--text-tertiary); text-decoration: none; margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <a class="wordmark" href="/">Medi<em>Me</em></a>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <h1>Data Processing Agreement</h1>
+    <p class="meta">Last updated: 23 May 2026</p>
+
+    <p>This page describes MediMe's Data Processing Agreement (DPA), which governs the processing of personal data by MediMe as a data processor on behalf of customers who are data controllers under GDPR Article 28.</p>
+
+    <h2>When a DPA is Required</h2>
+    <p>A DPA is required when MediMe processes personal data of individuals in the European Economic Area (EEA) or United Kingdom on your behalf. This includes any use of the provider portals or APIs to manage patient data.</p>
+
+    <h2>What Our DPA Covers</h2>
+    <p>MediMe's standard DPA incorporates all requirements of GDPR Article 28(3) including:</p>
+    <ul>
+      <li>Subject matter and duration of processing</li>
+      <li>Nature and purpose of processing</li>
+      <li>Type of personal data and categories of data subjects</li>
+      <li>Obligations and rights of the controller</li>
+      <li>Standard Contractual Clauses (SCCs) for international transfers where applicable</li>
+      <li>Sub-processor list and notification obligations (see <a href="/subprocessors.html">Subprocessors</a>)</li>
+      <li>Technical and organisational security measures</li>
+      <li>Data breach notification procedures (72-hour GDPR window)</li>
+      <li>Data subject rights assistance obligations</li>
+      <li>Return or deletion of data upon contract termination</li>
+    </ul>
+
+    <h2>Sub-Processors</h2>
+    <p>MediMe uses a limited number of sub-processors to deliver the service. We maintain a current list at <a href="/subprocessors.html">subprocessors.html</a>. We will notify customers with at least 14 days advance notice before adding new sub-processors. Customers have the right to object to new sub-processors within that window.</p>
+
+    <h2>International Transfers</h2>
+    <p>Where personal data is transferred outside the EEA, MediMe relies on the EU Standard Contractual Clauses (2021/914/EU) as the transfer mechanism. Our DPA includes the applicable module (Controller-to-Processor or Processor-to-Processor) as an annex.</p>
+
+    <h2>Security Measures</h2>
+    <p>Our technical and organisational measures include:</p>
+    <ul>
+      <li>AES-256-CBC encryption for all PHI/personal data at rest</li>
+      <li>TLS 1.2+ for all data in transit</li>
+      <li>Role-based access control with principle of least privilege</li>
+      <li>Immutable audit logging for all data operations</li>
+      <li>Regular security assessments and penetration testing</li>
+      <li>Incident response procedures with 72-hour breach notification</li>
+    </ul>
+
+    <div class="request-box">
+      <h2>Request a DPA</h2>
+      <p>To request a signed DPA for your organisation, contact our legal team. We execute DPAs within 10 business days.</p>
+      <a class="dpa-btn" href="mailto:legal@medime.dev?subject=DPA%20Request%20—%20MediMe&body=Organisation%20name%3A%0AContact%20name%3A%0ACountry%2FJurisdiction%3A%0AData%20types%20processed%3A">Request a DPA</a>
+      <p style="margin-top:12px;font-size:13px;color:var(--text-tertiary);">Include your organisation name, jurisdiction, and the types of data you process.</p>
+    </div>
+
+    <h2>Contact</h2>
+    <p>Data protection inquiries: <a href="mailto:dpo@medime.dev">dpo@medime.dev</a><br>
+    Legal / DPA execution: <a href="mailto:legal@medime.dev">legal@medime.dev</a></p>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/subprocessors.html">Subprocessors</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+</footer>
+</body>
+</html>

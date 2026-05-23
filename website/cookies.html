@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Policy — MediMe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text-secondary: #374151; --text-tertiary: #6b7280;
+      --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+    header .container { display: flex; align-items: center; gap: 10px; }
+    .wordmark { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .wordmark em { color: var(--primary); font-style: normal; }
+    main { padding: 48px 0 80px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .meta { color: var(--text-tertiary); font-size: 14px; margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: var(--text); }
+    p { color: var(--text-secondary); margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px; }
+    th { background: var(--surface); border: 1px solid var(--border); padding: 10px 14px; text-align: left; font-weight: 600; color: var(--text); }
+    td { border: 1px solid var(--border); padding: 10px 14px; color: var(--text-secondary); }
+    a { color: var(--primary); }
+    .pref-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 24px; margin-top: 8px; }
+    .pref-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .pref-row:last-child { border-bottom: none; }
+    .pref-label { font-weight: 600; color: var(--text); }
+    .pref-desc { font-size: 13px; color: var(--text-tertiary); margin-top: 2px; }
+    .toggle { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 12px; cursor: pointer; transition: background 0.2s; }
+    .slider::before { content: ''; position: absolute; width: 18px; height: 18px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: transform 0.2s; }
+    input:checked + .slider { background: var(--primary); }
+    input:checked + .slider::before { transform: translateX(20px); }
+    input:disabled + .slider { opacity: 0.5; cursor: not-allowed; }
+    .btn-save { margin-top: 16px; padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 6px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .btn-save:hover { opacity: 0.9; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-tertiary); }
+    footer a { color: var(--text-tertiary); text-decoration: none; margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container">
+    <a class="wordmark" href="/">Medi<em>Me</em></a>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <h1>Cookie Policy</h1>
+    <p class="meta">Effective date: 1 January 2026 · Last updated: 23 May 2026</p>
+
+    <p>This Cookie Policy explains what cookies and similar storage technologies MediMe uses, why we use them, and how you can control them.</p>
+
+    <h2>What We Use</h2>
+    <table>
+      <thead>
+        <tr><th>Name / Key</th><th>Type</th><th>Purpose</th><th>Duration</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>access_token</td><td>Essential</td><td>JWT authentication — required for all portal functionality</td><td>Session</td></tr>
+        <tr><td>refresh_token</td><td>Essential</td><td>Renews access token to keep you logged in</td><td>7 days</td></tr>
+        <tr><td>user</td><td>Essential</td><td>Stores role and user ID for RBAC UI rendering</td><td>Session</td></tr>
+        <tr><td>medime-theme</td><td>Preference</td><td>Remembers your light/dark mode preference</td><td>1 year</td></tr>
+      </tbody>
+    </table>
+
+    <p>All storage uses the browser's <code>localStorage</code> API (not HTTP cookies). No tracking pixels, advertising cookies, or analytics beacons are used.</p>
+
+    <h2>Essential Storage</h2>
+    <p>Authentication tokens (<code>access_token</code>, <code>refresh_token</code>, <code>user</code>) are strictly necessary for the portal to function. They cannot be disabled without breaking login functionality. Legal basis: contract performance.</p>
+
+    <h2>Preference Storage</h2>
+    <p>The <code>medime-theme</code> key saves your UI theme preference. This is not set until you interact with the theme toggle or accept preferences below. Legal basis: legitimate interests (user experience).</p>
+
+    <h2>Your Preferences</h2>
+    <div class="pref-box">
+      <div class="pref-row">
+        <div>
+          <div class="pref-label">Essential (required)</div>
+          <div class="pref-desc">Authentication tokens — cannot be disabled</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" checked disabled>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="pref-row">
+        <div>
+          <div class="pref-label">Preferences</div>
+          <div class="pref-desc">Theme preference (light/dark mode)</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="pref-theme" checked>
+          <span class="slider"></span>
+        </label>
+      </div>
+      <button class="btn-save" onclick="savePreferences()">Save preferences</button>
+    </div>
+
+    <h2>How to Clear Storage</h2>
+    <p>You can clear all stored data at any time via your browser's developer tools (Application → Local Storage → medime.dev → Clear All) or by signing out of the portal. Clearing authentication tokens will log you out.</p>
+
+    <h2>Contact</h2>
+    <p>For cookie-related questions: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></p>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+</footer>
+<script>
+function savePreferences() {
+  const themeEnabled = document.getElementById('pref-theme').checked;
+  if (!themeEnabled) {
+    localStorage.removeItem('medime-theme');
+  }
+  localStorage.setItem('medime-cookie-prefs', JSON.stringify({ theme: themeEnabled, savedAt: Date.now() }));
+  alert('Preferences saved.');
+}
+
+(function() {
+  const prefs = JSON.parse(localStorage.getItem('medime-cookie-prefs') || 'null');
+  if (prefs && prefs.theme === false) {
+    document.getElementById('pref-theme').checked = false;
+  }
+})();
+</script>
+</body>
+</html>
