@@ -18,6 +18,6 @@
 - [ ] Next migration should be `016_` — document what's queued or mark as available for next feature
 
 ## Legal & Compliance
-- [ ] **`cookie_consents` table missing** — backend has no table for cookie consent records; create `016_cookie_consents.sql`: `user_id UUID FK`, `categories_accepted TEXT[]`, `consented_at TIMESTAMPTZ`, `ip_address TEXT`, `user_agent TEXT` (cross-ref backend-api tentacle)
+- [x] **`cookie_consents` table missing** — created `017_cookie_consents.sql` (016 taken by waitlist): `user_id UUID FK NULLABLE`, `session_id TEXT`, `categories_accepted TEXT[]`, `consented_at TIMESTAMPTZ`, `ip_address TEXT`, `user_agent TEXT`, `policy_version TEXT`, `withdrawn_at TIMESTAMPTZ`; indexes on user_id and consented_at
 - [ ] **`audit_logs` retention enforcement** — `privacy.html` states 2-year retention; add a CHECK or trigger that prevents selects of `audit_logs` rows older than 730 days, or document the purge job that enforces it
 - [ ] **GDPR erasure tracking** — `gdpr.routes.js` schedules 30-day wipe but no `gdpr_erasure_requests` table tracks pending/completed erasures; add `017_gdpr_erasure_requests.sql` with `user_id`, `requested_at`, `scheduled_wipe_at`, `wiped_at NULLABLE`
