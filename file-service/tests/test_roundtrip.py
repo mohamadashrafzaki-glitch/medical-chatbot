@@ -55,6 +55,48 @@ def test_hmac_changes_with_ciphertext():
     assert compute_hmac(ct1) != compute_hmac(ct2)
 
 
+def test_compute_hmac_is_public_alias():
+    """compute_hmac must be the public-facing alias of _compute_hmac."""
+    ct, _ = encrypt_file(b"alias check")
+    assert compute_hmac(ct) == main._compute_hmac(ct)
+
+
+def test_hmac_key_separation():
+    """HMAC_KEY and AES_ENCRYPTION_KEY must produce different MACs for same ciphertext."""
+    ct, _ = encrypt_file(b"key separation test")
+    aes_key = bytes.fromhex(os.environ["AES_ENCRYPTION_KEY"])
+    hmac_key = bytes.fromhex(os.environ["HMAC_KEY"])
+    assert aes_key != hmac_key, "Test env must use distinct AES and HMAC keys"
+
+    import hashlib as _hashlib
+    import hmac as _hmac
+    mac_with_aes = _hmac.new(aes_key, ct, _hashlib.sha256).hexdigest()
+    mac_with_hmac = _hmac.new(hmac_key, ct, _hashlib.sha256).hexdigest()
+    # The service uses _HMAC_KEY; its output must match mac_with_hmac, not mac_with_aes.
+    assert compute_hmac(ct) == mac_with_hmac
+    assert compute_hmac(ct) != mac_with_aes
+
+
+def test_download_legacy_object_without_hmac_tag(tmp_path, monkeypatch):
+    """Objects stored before HMAC was added must still download (warning logged, no 422)."""
+    monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    up = client.post("/upload", json={"file_name": "legacy.txt", "file_data": _TXT_B64, "user_id": "u_legacy"})
+    assert up.status_code == 200
+    key = up.json()["file_key"]
+
+    # Strip the hmac-sha256 field from stored metadata to simulate a legacy object.
+    meta_path = pathlib.Path(str(tmp_path / key) + ".meta")
+    meta = json.loads(meta_path.read_text())
+    meta.pop("hmac-sha256", None)
+    meta_path.write_text(json.dumps(meta))
+
+    down = client.post("/download", json={"file_key": key})
+    assert down.status_code == 200, "Legacy objects without HMAC must still be downloadable"
+    assert base64.b64decode(down.json()["file_data"]) == _TXT_BYTES
+
+
 # ── Integration: HTTP endpoints ────────────────────────────────────────────────
 
 def test_health():
