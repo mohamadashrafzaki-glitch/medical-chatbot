@@ -138,3 +138,18 @@ create_monitor "provider.medime.dev" "https://provider.medime.dev"     60
 create_monitor "monitor.medime.dev"  "https://monitor.medime.dev"     120
 
 echo "[monitor] Done. All monitors seeded."
+
+# DB container health — TCP check on internal port 5432
+# Requires Uptime Kuma to be on the same Docker network as the db container
+uk_auth_post /monitor -d "{
+  \"type\": \"port\",
+  \"name\": \"DB Container (port 5432)\",
+  \"hostname\": \"db\",
+  \"port\": 5432,
+  \"interval\": 60,
+  \"retryInterval\": 30,
+  \"maxretries\": 2,
+  \"notificationIDList\": $([ -n \"$NOTIF_ID\" ] && echo \"{\\\"$NOTIF_ID\\\":true}\" || echo \"{}\")
+}" >/dev/null 2>&1 \
+  && echo "[monitor] Created: DB Container (port 5432)" \
+  || echo "[monitor] WARN: DB monitor may already exist — skipping."
