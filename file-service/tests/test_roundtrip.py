@@ -166,3 +166,23 @@ def test_iv_uniqueness_via_http(tmp_path, monkeypatch):
         assert r.status_code == 200
         ivs.add(r.json()["iv"])
     assert len(ivs) == 5, "IVs returned by /upload must be unique across requests"
+
+
+def test_file_service_secret_missing_returns_401(monkeypatch, tmp_path):
+    monkeypatch.setenv("FILE_SERVICE_SECRET", "test-secret-abc")
+    monkeypatch.setenv("INTERNAL_SECRET", "test-secret-abc")
+    import importlib; importlib.reload(main)
+    c = TestClient(main.app)
+    r = c.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "u1"})
+    assert r.status_code == 401
+
+
+def test_file_service_secret_correct_header_passes(monkeypatch, tmp_path):
+    monkeypatch.setenv("FILE_SERVICE_SECRET", "test-secret-abc")
+    monkeypatch.setenv("INTERNAL_SECRET", "test-secret-abc")
+    import importlib; importlib.reload(main)
+    c = TestClient(main.app)
+    r = c.post("/upload",
+        json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "u2"},
+        headers={"X-Internal-Secret": "test-secret-abc"})
+    assert r.status_code != 401
