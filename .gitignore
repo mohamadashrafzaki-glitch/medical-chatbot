@@ -42,3 +42,5 @@ backend/coverage/
 /MEDIME_MASTER_TEST_REPORT.md
 /*.pdf
 /test_accounts.txt
+.octogent/worktrees/
+.claude/worktrees/
