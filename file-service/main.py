@@ -227,6 +227,11 @@ else:
 
 MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
 _HMAC_KEY = bytes.fromhex(os.getenv("HMAC_KEY", os.getenv("AES_ENCRYPTION_KEY", "0" * 64)))
+if not os.getenv("HMAC_KEY"):
+    log.warning(
+        "SECURITY WARNING: HMAC_KEY not set; falling back to AES_ENCRYPTION_KEY. "
+        "Set a separate HMAC_KEY in production."
+    )
 
 
 def encrypt_file(data: bytes) -> tuple[bytes, bytes]:
