@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Policy — MediMe</title>
+  <meta name="description" content="MediMe Cookie Policy — what cookies we use and how to manage them.">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css?v=8073df7">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+  <style>
+    .legal-nav{position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;}
+    .legal-nav a{text-decoration:none;display:flex;align-items:center;gap:8px;}
+    .legal-nav .wordmark{font-size:18px;font-weight:800;letter-spacing:-.5px;color:var(--text);}
+    .legal-nav .wordmark em{color:var(--primary);font-style:normal;}
+    .legal-wrap{max-width:820px;margin:0 auto;padding:56px 24px 96px;}
+    .legal-wrap h1{font-size:2rem;font-weight:800;margin-bottom:8px;color:var(--text);}
+    .legal-wrap .meta{font-size:13px;color:var(--text-tertiary);margin-bottom:48px;}
+    .legal-wrap h2{font-size:1.05rem;font-weight:700;color:var(--text);margin:40px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+    .legal-wrap p{font-size:15px;line-height:1.75;color:var(--text-secondary);margin-bottom:14px;}
+    .legal-wrap ul{padding-left:22px;margin:12px 0 14px;color:var(--text-secondary);font-size:15px;line-height:1.75;}
+    .legal-wrap li{margin-bottom:6px;}
+    .legal-wrap a{color:var(--primary);}
+    .legal-wrap table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;}
+    .legal-wrap th{text-align:left;padding:10px 12px;background:var(--surface-raised,#f8fafb);font-weight:600;font-size:12px;color:var(--text);border-bottom:2px solid var(--border);text-transform:uppercase;letter-spacing:.04em;}
+    .legal-wrap td{padding:10px 12px;border-top:1px solid var(--border);color:var(--text-secondary);vertical-align:top;line-height:1.6;}
+    .legal-wrap td:first-child{font-family:monospace;font-size:13px;color:var(--text);}
+    .badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;}
+    .badge-necessary{background:rgba(0,201,167,.12);color:#059669;}
+    .badge-functional{background:rgba(26,127,255,.12);color:#1d4ed8;}
+    .legal-footer{border-top:1px solid var(--border);padding:24px;text-align:center;}
+    .legal-footer a{font-size:12px;color:var(--text-tertiary);margin:0 8px;}
+    .legal-footer .copy{font-size:12px;color:var(--text-tertiary);margin-top:8px;}
+  </style>
+</head>
+<body>
+  <nav class="legal-nav">
+    <a href="/">
+      <svg width="22" height="18" viewBox="0 0 90 72" fill="none" aria-hidden="true">
+        <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64" stroke="#00C9A7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="wordmark">Medi<em>Me</em></span>
+    </a>
+  </nav>
+
+  <main class="legal-wrap">
+    <h1>Cookie Policy</h1>
+    <p class="meta">Last updated: 20 May 2026</p>
+
+    <p>MediMe uses browser localStorage to store small pieces of data that improve your experience. This policy explains what is stored, why, and how you can control it.</p>
+
+    <p>We use a consent banner on first visit to obtain your permission before setting non-essential items. You can withdraw consent at any time by clearing your browser's localStorage for this domain.</p>
+
+    <h2>What We Store</h2>
+    <table>
+      <thead>
+        <tr><th>Key</th><th>Type</th><th>Purpose</th><th>Expires</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>medime-consent</td>
+          <td><span class="badge badge-necessary">Necessary</span></td>
+          <td>Records your cookie consent decision (accepted/rejected). Required to avoid showing the banner on every page load.</td>
+          <td>Persistent</td>
+        </tr>
+        <tr>
+          <td>access_token</td>
+          <td><span class="badge badge-necessary">Necessary</span></td>
+          <td>JWT access token for authenticated sessions. Required for the platform to function.</td>
+          <td>Session (~15 min)</td>
+        </tr>
+        <tr>
+          <td>refresh_token</td>
+          <td><span class="badge badge-necessary">Necessary</span></td>
+          <td>JWT refresh token used to obtain new access tokens without re-logging in.</td>
+          <td>7 days</td>
+        </tr>
+        <tr>
+          <td>user</td>
+          <td><span class="badge badge-necessary">Necessary</span></td>
+          <td>Basic user profile (id, email, role) used for personalising the UI.</td>
+          <td>Session</td>
+        </tr>
+        <tr>
+          <td>medime-theme</td>
+          <td><span class="badge badge-functional">Functional</span></td>
+          <td>Stores your preferred colour theme (light/dark). Only set after consent is accepted.</td>
+          <td>Persistent</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>No Third-Party Tracking Cookies</h2>
+    <p>MediMe does not use advertising cookies, analytics tracking cookies, or any third-party cookies for behavioural profiling. The only third-party interactions are strictly functional: Firebase FCM device tokens (mobile only) and Cloudflare R2 signed URLs (file access only).</p>
+
+    <h2>Managing Your Preferences</h2>
+    <ul>
+      <li><strong>Withdraw consent</strong> — open your browser's developer tools → Application → Local Storage → delete <code>medime-consent</code>. The consent banner will reappear on your next visit.</li>
+      <li><strong>Clear all data</strong> — clear localStorage for <code>medime.dev</code> in your browser settings to remove all stored items.</li>
+      <li><strong>Functional items</strong> — strictly necessary items (session tokens) cannot be disabled without preventing login. They are automatically cleared on sign-out.</li>
+    </ul>
+
+    <h2>Contact</h2>
+    <p>Privacy questions: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></p>
+  </main>
+
+  <footer class="legal-footer">
+    <div>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/cookies.html">Cookies</a>
+      <a href="/hipaa.html">HIPAA</a>
+    </div>
+    <p class="copy">© 2026 MediMe · Care, coordinated.</p>
+  </footer>
+
+  <script src="/js/theme.js?v=8073df7"></script>
+</body>
+</html>

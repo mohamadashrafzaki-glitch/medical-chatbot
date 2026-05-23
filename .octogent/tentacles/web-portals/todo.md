@@ -14,15 +14,15 @@
 
 ## Quality
 - [x] Dark-mode toggle persistence — verify `localStorage` key `medime-theme=dark` survives a full page reload, not just initial render
-- [ ] `brandkit.html` — update with current canonical tokens (`#00C9A7`, `#1A7FFF`) if any design iteration has happened; archive old kits rather than overwrite
-- [ ] Patient-blocked-from-web 403 — backend enforces via Origin check; add Playwright spec hitting `/api/auth/login` from web context with patient credentials (cross-ref auth-security tentacle)
+- [x] `brandkit.html` — tokens already canonical (`#00C9A7`, `#1A7FFF`); active kit is now "Clarity 2026" (index 00); spec updated for 11 tabs
+- [x] Patient-blocked-from-web 403 — `tests/playwright/rbac/patient-web-block.spec.ts` added; tests admin + provider origin + no-origin (mobile) paths
 
 ## Architecture
-- [ ] nginx CSP duplication — `csp-admin.conf` and `csp-portal.conf` are reference snippets but changes must be manually mirrored into `nginx-admin.conf` and `nginx-provider-dash.conf`; consider `include` directives to eliminate drift
+- [x] nginx CSP duplication — already resolved; all vhosts use `include /etc/nginx/snippets/csp-*.conf`; no inline duplication found
 - [x] No cache-bust on static assets — `?v=8073df7` hash added to admin.html and crm.html CSS/JS references
 
 ## Legal & Compliance
-- [ ] **Cookie consent banner missing** — `cookies.html` documents cookies but no JS opt-in/opt-out banner exists; GDPR requires explicit consent before setting non-essential cookies; implement `cookie-banner.js` with accept/reject controls and localStorage gate before setting `medime-theme`
+- [x] **Cookie consent banner** — `website/js/cookie-banner.js` added; accept/reject, localStorage gate on `medime-theme`, wired into `index.html` and `landing.html`
 - [ ] **`footer-landing.html` dead links** — "Privacy · Terms" rendered as plain text with no `href`; patch `website/partials/footer-landing.html:19` to link to `/privacy.html` and `/terms.html`
 - [ ] **`footer-index.html` incomplete** — links only privacy/terms/cookies; missing `disclaimer.html`, `hipaa.html`, `refund.html` — add to footer partial and all pages that include it
 - [ ] **No BAA request mechanism** — `hipaa.html` references Business Associate Agreements but provides no download link or contact form; add a BAA request form or link to `mailto:legal@medime.dev` with a subject template

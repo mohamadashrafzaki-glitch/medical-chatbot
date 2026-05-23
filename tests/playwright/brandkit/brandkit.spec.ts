@@ -1,6 +1,8 @@
 /**
  * Brand Kit System tests — loads website/brandkit.html directly (no server needed).
- * Verifies 4 selectable kits, light/dark mode toggle, palette/typography/spacing panels.
+ * Active kit: Clarity 2026 (index 00). Archived kits: Eclipse, Daybreak, Navy Pulse,
+ * Vital Green, Neural, Quantum, Meridian, Aurora, Silicon, Helix (10 archived).
+ * Total tabs: 11.
  */
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
@@ -16,11 +18,19 @@ test.describe('Brand Kit System — brandkit.html', () => {
 
   // ── Structure ──────────────────────────────────────────────────────────
 
-  test('renders kit selector with 4 kit tabs', async ({ page }) => {
+  test('renders kit selector with active kit and archived kits', async ({ page }) => {
     const tabs = page.locator('[data-testid="kit-tabs"] .kit-tab');
-    await expect(tabs).toHaveCount(4);
+    await expect(tabs).toHaveCount(11);
     const names = await tabs.allTextContents();
-    expect(names).toEqual(['Eclipse', 'Daybreak', 'Navy Pulse', 'Vital Green']);
+    expect(names).toContain('Clarity 2026'); // active
+    expect(names).toContain('Eclipse');       // archived
+    expect(names).toContain('Daybreak');      // archived
+    expect(names).toContain('Navy Pulse');    // archived
+    expect(names).toContain('Vital Green');   // archived
+    const activeTab = page.locator('[data-testid="kit-tabs"] .kit-tab.active');
+    await expect(activeTab).toHaveCount(1);
+    const archivedTabs = page.locator('[data-testid="kit-tabs"] .kit-tab.archived');
+    await expect(archivedTabs).toHaveCount(10);
   });
 
   test('renders all 9 brand panels', async ({ page }) => {
@@ -39,28 +49,28 @@ test.describe('Brand Kit System — brandkit.html', () => {
     await expect(page.locator('#mode-pill')).toBeVisible();
   });
 
-  // ── Default Kit (Eclipse / Dark) ───────────────────────────────────────
+  // ── Default Kit (Clarity 2026 / Dark) ────────────────────────────────────
 
-  test('Eclipse kit is active by default', async ({ page }) => {
+  test('Clarity 2026 kit is active by default', async ({ page }) => {
     const activeTab = page.locator('.kit-tab.active');
-    await expect(activeTab).toHaveText('Eclipse');
+    await expect(activeTab).toHaveText('Clarity 2026');
   });
 
-  test('Eclipse dark: primary CSS var is Clinical Teal', async ({ page }) => {
+  test('Clarity dark: primary CSS var is Clinical Teal', async ({ page }) => {
     const primary = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue('--k-primary').trim()
     );
     expect(primary).toBe('#00C9A7');
   });
 
-  test('Eclipse kit label shown in deck header', async ({ page }) => {
+  test('Clarity kit label shown in deck header', async ({ page }) => {
     const label = await page.locator('[data-testid="kit-label"]').textContent();
-    expect(label?.trim()).toBe('Kit 01 — Eclipse');
+    expect(label?.trim()).toBe('Kit 00 — Clarity');
   });
 
-  test('Eclipse logo tagline is "Care, precisely."', async ({ page }) => {
+  test('Clarity logo tagline is "Health, made clear."', async ({ page }) => {
     const tagline = await page.locator('[data-testid="logo-tagline"]').textContent();
-    expect(tagline?.trim()).toBe('Care, precisely.');
+    expect(tagline?.trim()).toBe('Health, made clear.');
   });
 
   test('Eclipse palette panel renders 4 color swatches', async ({ page }) => {
@@ -87,7 +97,7 @@ test.describe('Brand Kit System — brandkit.html', () => {
 
   test('typography panel shows kit font name', async ({ page }) => {
     const fontName = await page.locator('[data-testid="font-name"]').textContent();
-    expect(fontName?.trim()).toBe('System UI · Sans-Serif');
+    expect(fontName?.trim()).toBe('System UI · Medical Grade');
   });
 
   // ── Kit Switching ───────────────────────────────────────────────────────

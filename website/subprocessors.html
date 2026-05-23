@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sub-processor List — MediMe</title>
+  <meta name="description" content="MediMe third-party sub-processors that may process personal data on our behalf.">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/main.css?v=8073df7">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+  <style>
+    .legal-nav{position:sticky;top:0;z-index:100;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;}
+    .legal-nav a{text-decoration:none;display:flex;align-items:center;gap:8px;}
+    .legal-nav .wordmark{font-size:18px;font-weight:800;letter-spacing:-.5px;color:var(--text);}
+    .legal-nav .wordmark em{color:var(--primary);font-style:normal;}
+    .legal-wrap{max-width:900px;margin:0 auto;padding:56px 24px 96px;}
+    .legal-wrap h1{font-size:2rem;font-weight:800;margin-bottom:8px;color:var(--text);}
+    .legal-wrap .meta{font-size:13px;color:var(--text-tertiary);margin-bottom:48px;}
+    .legal-wrap p{font-size:15px;line-height:1.75;color:var(--text-secondary);margin-bottom:14px;}
+    .legal-wrap a{color:var(--primary);}
+    .sp-table{width:100%;border-collapse:collapse;margin:24px 0;font-size:14px;}
+    .sp-table th{text-align:left;padding:12px 14px;background:var(--surface-raised,#f8fafb);font-weight:600;font-size:12px;color:var(--text);border-bottom:2px solid var(--border);text-transform:uppercase;letter-spacing:.04em;}
+    .sp-table td{padding:12px 14px;border-top:1px solid var(--border);color:var(--text-secondary);vertical-align:top;line-height:1.6;}
+    .sp-table td:first-child{font-weight:600;color:var(--text);}
+    .badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:4px;letter-spacing:.03em;}
+    .badge-yes{background:rgba(0,201,167,.12);color:#059669;}
+    .badge-na{background:var(--surface-raised,#f8fafb);color:var(--text-tertiary);}
+    .legal-footer{border-top:1px solid var(--border);padding:24px;text-align:center;}
+    .legal-footer a{font-size:12px;color:var(--text-tertiary);margin:0 8px;}
+    .legal-footer .copy{font-size:12px;color:var(--text-tertiary);margin-top:8px;}
+  </style>
+</head>
+<body>
+  <nav class="legal-nav">
+    <a href="/">
+      <svg width="22" height="18" viewBox="0 0 90 72" fill="none" aria-hidden="true">
+        <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64" stroke="#00C9A7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="wordmark">Medi<em>Me</em></span>
+    </a>
+  </nav>
+
+  <main class="legal-wrap">
+    <h1>Sub-processor List</h1>
+    <p class="meta">Last updated: 20 May 2026</p>
+
+    <p>MediMe engages the following third-party sub-processors that may process personal data on behalf of our customers. All sub-processors have executed a Data Processing Agreement (DPA) with MediMe and are contractually bound to implement appropriate technical and organisational measures.</p>
+    <p>Changes to this list are notified to affected customers at least 30 days in advance. See our <a href="/dpa.html">Data Processing Agreement</a> for details on how changes are handled.</p>
+
+    <table class="sp-table">
+      <thead>
+        <tr>
+          <th>Sub-processor</th>
+          <th>Service</th>
+          <th>Purpose</th>
+          <th>Data processed</th>
+          <th>Location</th>
+          <th>DPA executed</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Cloudflare, Inc. (R2)</td>
+          <td>Object storage</td>
+          <td>Encrypted storage of patient files, lab results, and document uploads</td>
+          <td>Encrypted file blobs (AES-256-CBC); no plaintext PHI transmitted</td>
+          <td>US / EU</td>
+          <td><span class="badge badge-yes">Yes</span></td>
+        </tr>
+        <tr>
+          <td>Google LLC (Firebase Cloud Messaging)</td>
+          <td>Push notifications</td>
+          <td>Delivering appointment reminders and clinical alerts to mobile devices</td>
+          <td>FCM device tokens, notification payload (non-PHI)</td>
+          <td>United States</td>
+          <td><span class="badge badge-yes">Yes</span></td>
+        </tr>
+        <tr>
+          <td>MediMe Core Technologies</td>
+          <td>On-platform AI processing</td>
+          <td>DoctorBot clinical summaries and AI-assisted documentation</td>
+          <td>De-identified clinical text within the MediMe platform boundary</td>
+          <td>United States</td>
+          <td><span class="badge badge-yes">Yes</span></td>
+        </tr>
+        <tr>
+          <td>DigitalOcean, LLC</td>
+          <td>Cloud infrastructure</td>
+          <td>Hosting backend API, database, and file service</td>
+          <td>All personal data stored in the platform database</td>
+          <td>US / EU (customer-selected)</td>
+          <td><span class="badge badge-yes">Yes</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>To request the full DPA or sub-processor DPA documentation, contact <a href="mailto:legal@medime.dev">legal@medime.dev</a>.</p>
+  </main>
+
+  <footer class="legal-footer">
+    <div>
+      <a href="/privacy.html">Privacy</a>
+      <a href="/terms.html">Terms</a>
+      <a href="/hipaa.html">HIPAA</a>
+      <a href="/dpa.html">DPA</a>
+      <a href="/subprocessors.html">Subprocessors</a>
+    </div>
+    <p class="copy">© 2026 MediMe · Care, coordinated.</p>
+  </footer>
+
+  <script src="/js/theme.js?v=8073df7"></script>
+  <script src="/js/cookie-banner.js"></script>
+</body>
+</html>
