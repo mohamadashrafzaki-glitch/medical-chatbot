@@ -43,6 +43,13 @@ jobs:
         working-directory: medime_app
         run: flutter pub get
 
+      - name: Verify icons and splash are up to date
+        working-directory: medime_app
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+          git diff --exit-code medime_app/android medime_app/ios medime_app/lib/gen
+
       - name: Build release AAB
         working-directory: medime_app
         run: |
