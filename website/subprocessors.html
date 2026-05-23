@@ -3,138 +3,113 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sub-processors — MediMe</title>
-  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/main.css?v=8073df7">
-  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+  <title>Subprocessors — MediMe</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text-secondary: #374151; --text-tertiary: #6b7280;
+      --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    .container { max-width: 900px; margin: 0 auto; padding: 0 24px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 16px 0; }
+    header .container { display: flex; align-items: center; }
+    .wordmark { font-size: 18px; font-weight: 700; color: var(--text); text-decoration: none; }
+    .wordmark em { color: var(--primary); font-style: normal; }
+    main { padding: 48px 0 80px; }
+    h1 { font-size: 32px; font-weight: 700; margin-bottom: 8px; }
+    .meta { color: var(--text-tertiary); font-size: 14px; margin-bottom: 40px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 36px 0 12px; color: var(--text); }
+    p { color: var(--text-secondary); margin-bottom: 16px; }
+    a { color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; font-size: 14px; }
+    th { background: var(--surface); border: 1px solid var(--border); padding: 12px 14px; text-align: left; font-weight: 600; color: var(--text); }
+    td { border: 1px solid var(--border); padding: 12px 14px; color: var(--text-secondary); vertical-align: top; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .badge-yes { background: #dcfce7; color: #15803d; }
+    .badge-na { background: #f1f5f9; color: #64748b; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0; text-align: center; font-size: 13px; color: var(--text-tertiary); }
+    footer a { color: var(--text-tertiary); text-decoration: none; margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+  </style>
 </head>
 <body>
-  <script src="/js/theme.js?v=8073df7"></script>
+<header>
+  <div class="container">
+    <a class="wordmark" href="/">Medi<em>Me</em></a>
+  </div>
+</header>
+<main>
+  <div class="container">
+    <h1>Sub-Processor List</h1>
+    <p class="meta">Last updated: 23 May 2026</p>
 
-  <nav style="background:var(--surface);border-bottom:1px solid var(--border);padding:16px 0">
-    <div class="container" style="display:flex;align-items:center;justify-content:space-between">
-      <a href="/" style="display:flex;align-items:center;gap:8px;font-weight:700;color:var(--text);text-decoration:none">
-        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-          <path d="M4 22 L4 6 L10 14 L14 8 L18 14 L24 6 L24 22" stroke="#00C9A7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M11 20 L17 20" stroke="#1A7FFF" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        Medi<span style="color:var(--primary)">Me</span>
-      </a>
-      <a href="/" style="font-size:14px;color:var(--text-secondary);text-decoration:none">← Back to home</a>
-    </div>
-  </nav>
+    <p>In accordance with GDPR Article 28, MediMe maintains this list of sub-processors we engage to process personal data on our customers' behalf. We will notify customers with at least 14 days advance notice before adding or replacing a sub-processor.</p>
 
-  <main style="padding:48px 0 80px">
-    <div class="container" style="max-width:800px">
-      <h1 style="font-size:32px;font-weight:700;margin-bottom:8px">Sub-processors</h1>
-      <p style="color:var(--text-secondary);margin-bottom:40px">Last updated: May 2026</p>
+    <h2>Current Sub-Processors</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Provider</th>
+          <th>Purpose</th>
+          <th>Data Location</th>
+          <th>DPA / SCCs</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Cloudflare R2</strong></td>
+          <td>Cloudflare, Inc.</td>
+          <td>Encrypted file storage (medical documents, images, lab results). Files are AES-256-CBC encrypted before upload; Cloudflare cannot read plaintext content.</td>
+          <td>EU (configurable region)</td>
+          <td><span class="badge badge-yes">SCCs executed</span></td>
+        </tr>
+        <tr>
+          <td><strong>Firebase Cloud Messaging (FCM)</strong></td>
+          <td>Google LLC</td>
+          <td>Push notification delivery for appointment reminders and lab result alerts. Only notification payload (no PHI) transmitted.</td>
+          <td>United States (Google Cloud)</td>
+          <td><span class="badge badge-yes">SCCs executed</span></td>
+        </tr>
+        <tr>
+          <td><strong>MediMe Core Technologies</strong></td>
+          <td>MediMe Health Technologies Ltd.</td>
+          <td>Clinical intelligence features embedded within the platform. Processed on MediMe-controlled infrastructure.</td>
+          <td>EU</td>
+          <td><span class="badge badge-na">First-party</span></td>
+        </tr>
+        <tr>
+          <td><strong>PostgreSQL (self-hosted)</strong></td>
+          <td>MediMe Health Technologies Ltd.</td>
+          <td>Primary database for all platform data. Hosted on MediMe-controlled servers. Sensitive columns encrypted at application layer.</td>
+          <td>EU (DigitalOcean Frankfurt)</td>
+          <td><span class="badge badge-na">First-party</span></td>
+        </tr>
+      </tbody>
+    </table>
 
-      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">Overview</h2>
-      <p style="line-height:1.8;color:var(--text-secondary)">
-        This page lists all third-party sub-processors engaged by MediMe to process personal data on behalf of our customers in the course of providing the MediMe platform. This list is maintained in accordance with our obligations under GDPR Article 28 and our <a href="/dpa.html" style="color:var(--primary)">Data Processing Agreement</a>.
-      </p>
-      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
-        MediMe will provide at least 14 days' notice of any changes to this sub-processor list, giving Controller customers the opportunity to object before any new sub-processor is engaged.
-      </p>
+    <h2>Objecting to a New Sub-Processor</h2>
+    <p>If we intend to add or replace a sub-processor, we will notify you via email with at least 14 days notice. If you object to the change on legitimate grounds, contact <a href="mailto:legal@medime.dev">legal@medime.dev</a> within the notice period. If we cannot accommodate your objection, you may terminate the agreement without penalty.</p>
 
-      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">Current Sub-processors</h2>
-
-      <div style="overflow-x:auto;margin-top:16px">
-        <table style="width:100%;border-collapse:collapse;font-size:14px;background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden">
-          <thead>
-            <tr style="background:var(--surface);border-bottom:2px solid var(--border)">
-              <th style="text-align:left;padding:12px 16px;color:var(--text);font-weight:600;white-space:nowrap">Sub-processor</th>
-              <th style="text-align:left;padding:12px 16px;color:var(--text);font-weight:600">Purpose</th>
-              <th style="text-align:left;padding:12px 16px;color:var(--text);font-weight:600;white-space:nowrap">Data Location</th>
-              <th style="text-align:left;padding:12px 16px;color:var(--text);font-weight:600;white-space:nowrap">DPA Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr style="border-bottom:1px solid var(--border)">
-              <td style="padding:16px;color:var(--text);font-weight:500;vertical-align:top">
-                Cloudflare R2<br>
-                <span style="color:var(--text-secondary);font-weight:400">Cloudflare, Inc.</span>
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top">
-                Encrypted file storage for lab results, medical documents, and uploaded patient records. All files are encrypted with AES-256-CBC before upload; Cloudflare does not have access to plaintext data.
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top;white-space:nowrap">
-                USA / EU
-              </td>
-              <td style="padding:16px;vertical-align:top">
-                <a href="https://www.cloudflare.com/cloudflare-customer-dpa" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-size:13px">
-                  Cloudflare Customer DPA ↗
-                </a>
-              </td>
-            </tr>
-            <tr style="border-bottom:1px solid var(--border)">
-              <td style="padding:16px;color:var(--text);font-weight:500;vertical-align:top">
-                Google Firebase FCM<br>
-                <span style="color:var(--text-secondary);font-weight:400">Google LLC</span>
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top">
-                Delivery of push notifications to patient and provider mobile devices. Only device registration tokens and notification payloads (without PHI) are transmitted to Firebase. Clinical data is not included in notification payloads.
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top;white-space:nowrap">
-                USA
-              </td>
-              <td style="padding:16px;vertical-align:top">
-                <a href="https://cloud.google.com/terms/data-processing-addendum" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-size:13px">
-                  Google Cloud DPA ↗
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:16px;color:var(--text);font-weight:500;vertical-align:top">
-                MediMe Core AI<br>
-                <span style="color:var(--text-secondary);font-weight:400">On-platform</span>
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top">
-                Clinical decision support, appointment summarisation, and workflow automation features. Processing occurs entirely within the MediMe platform infrastructure. No data is transferred to external third-party AI providers.
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top;white-space:nowrap">
-                On-platform<br>(no external transfer)
-              </td>
-              <td style="padding:16px;color:var(--text-secondary);vertical-align:top">
-                N/A — not a third party
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">Data Transfer Safeguards</h2>
-      <p style="line-height:1.8;color:var(--text-secondary)">
-        Where personal data is transferred to sub-processors outside the European Economic Area (EEA), MediMe ensures appropriate safeguards are in place:
-      </p>
-      <ul style="line-height:1.8;color:var(--text-secondary);padding-left:20px;margin-top:8px">
-        <li><strong style="color:var(--text)">Cloudflare, Inc. (USA):</strong> transfers governed by the EU Standard Contractual Clauses (SCCs) incorporated in the Cloudflare Customer DPA.</li>
-        <li><strong style="color:var(--text)">Google LLC (USA):</strong> transfers governed by the EU Standard Contractual Clauses incorporated in the Google Cloud Data Processing Addendum.</li>
-      </ul>
-
-      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">Change Notifications</h2>
-      <p style="line-height:1.8;color:var(--text-secondary)">
-        Customers subject to a signed DPA will be notified of any intended additions or replacements to this sub-processor list at least 14 days in advance. Notification will be sent to the primary contact email associated with your organisation's account.
-      </p>
-      <p style="line-height:1.8;color:var(--text-secondary);margin-top:12px">
-        To subscribe to sub-processor change notifications or to object to a proposed new sub-processor, email <a href="mailto:privacy@medime.dev" style="color:var(--primary)">privacy@medime.dev</a>.
-      </p>
-
-      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">Related Documents</h2>
-      <p style="line-height:1.8;color:var(--text-secondary)">
-        <a href="/dpa.html" style="color:var(--primary)">Data Processing Agreement (DPA)</a> — full terms for EU customers.<br>
-        <a href="/privacy.html" style="color:var(--primary)">Privacy Policy</a> — overview of all data processing.
-      </p>
-
-      <h2 style="margin:32px 0 12px;font-size:20px;font-weight:600">Contact</h2>
-      <p style="line-height:1.8;color:var(--text-secondary)">
-        For questions about our sub-processors or data transfers, contact <a href="mailto:privacy@medime.dev" style="color:var(--primary)">privacy@medime.dev</a>.
-      </p>
-    </div>
-  </main>
-
-  <footer style="border-top:1px solid var(--border);padding:24px 0;text-align:center;color:var(--text-secondary);font-size:14px">
-    © 2026 MediMe · <a href="/privacy.html" style="color:var(--text-secondary)">Privacy</a> · <a href="/terms.html" style="color:var(--text-secondary)">Terms</a> · <a href="/cookies.html" style="color:var(--text-secondary)">Cookies</a>
-  </footer>
+    <h2>Contact</h2>
+    <p>Sub-processor inquiries: <a href="mailto:dpo@medime.dev">dpo@medime.dev</a></p>
+  </div>
+</main>
+<footer>
+  <div class="container">
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/subprocessors.html">Subprocessors</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+  </div>
+</footer>
 </body>
 </html>
