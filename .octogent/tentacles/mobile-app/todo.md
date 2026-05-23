@@ -16,9 +16,9 @@
 
 ## Architecture
 - [x] `flutter_secure_storage` auto-login blocks manual login retest in dev — add a dev-only "Clear credentials" option in Settings page to speed up development iteration
-- [ ] `cache_database.dart` offline cache TTL — document expiry policy and verify stale-cache behavior when server is reachable again
-- [ ] Socket reconnect strategy in `socket_service.dart` — verify exponential backoff is implemented; document retry ceiling
+- [x] `cache_database.dart` offline cache TTL — document expiry policy and verify stale-cache behavior when server is reachable again
+- [x] Socket reconnect strategy in `socket_service.dart` — verify exponential backoff is implemented; document retry ceiling
 
 ## Build
-- [ ] Run `dart run flutter_launcher_icons && dart run flutter_native_splash:create` after any brand token change — tie this to a CI check so it cannot be forgotten
-- [ ] `flutter analyze` must remain "No issues found" — add as a required CI check before APK build
+- [x] Run `dart run flutter_launcher_icons && dart run flutter_native_splash:create` after any brand token change — tie this to a CI check so it cannot be forgotten
+- [x] `flutter analyze` must remain "No issues found" — add as a required CI check before APK build
