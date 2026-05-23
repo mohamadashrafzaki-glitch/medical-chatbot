@@ -12,7 +12,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Header, Request
+from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -69,7 +69,7 @@ log = _build_logger()
 try:
     from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
-    _upload_total = Counter("file_service_upload_total", "Total upload requests")
+    _upload_total = Counter("file_service_uploads_total", "Total upload requests")
     _upload_errors = Counter("file_service_upload_errors_total", "Failed upload requests")
     _download_total = Counter("file_service_download_total", "Total download requests")
     _download_errors = Counter("file_service_download_errors_total", "Failed download requests")
@@ -212,9 +212,9 @@ class _BytesBody:
 
 
 if STORAGE_BACKEND == "local":
-    s3_client = _LocalS3(LOCAL_STORE_DIR)
+    _local_s3_instance = _LocalS3(LOCAL_STORE_DIR)
 else:
-    s3_client = boto3.client(
+    _local_s3_instance = boto3.client(
         "s3",
         endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
         aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
@@ -223,39 +223,76 @@ else:
         region_name="auto",
     )
 
+# ── AES Key Registry ──
+#
+# Supports multiple key versions for key rotation. Each uploaded object stores
+# its key-id in R2 metadata; download reads it back to select the right key.
+#
+# AES_ENCRYPTION_KEYS  — JSON object mapping key-id → 64-char hex, e.g.:
+#                         '{"master-v1": "ab"*32, "master-v2": "cd"*32}'
+# AES_ACTIVE_KEY_ID    — key-id used for new encryptions (default: master-v1)
+# AES_ENCRYPTION_KEY   — single-key backward-compat (used when AES_ENCRYPTION_KEYS unset)
+
+ACTIVE_KEY_ID: str = os.getenv("AES_ACTIVE_KEY_ID", "master-v1")
+
+HMAC_KEY: bytes = bytes.fromhex(
+    os.getenv("HMAC_KEY", os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
+)
+
+_raw_keys_env = os.getenv("AES_ENCRYPTION_KEYS", "")
+if _raw_keys_env:
+    _key_registry: dict[str, bytes] = {
+        kid: bytes.fromhex(hexkey)
+        for kid, hexkey in json.loads(_raw_keys_env).items()
+    }
+else:
+    # Single-key mode: register under ACTIVE_KEY_ID.
+    # Also register under "master-v1" so old untagged objects can still be decrypted.
+    _single_key = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
+    _key_registry = {ACTIVE_KEY_ID: _single_key}
+    if ACTIVE_KEY_ID != "master-v1":
+        _key_registry["master-v1"] = _single_key
+
+if ACTIVE_KEY_ID not in _key_registry:
+    raise RuntimeError(
+        f"AES_ACTIVE_KEY_ID '{ACTIVE_KEY_ID}' not found in AES_ENCRYPTION_KEYS"
+    )
+
+
 # ── AES-256-CBC Encryption ──
 
-MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
-
-
 def encrypt_file(data: bytes) -> tuple[bytes, bytes]:
-    """Encrypt data using AES-256-CBC with PKCS7 padding. Returns (ciphertext, iv)."""
+    """Encrypt data using the active key (AES-256-CBC + PKCS7). Returns (ciphertext, iv)."""
     iv = os.urandom(16)
+    key = _key_registry[ACTIVE_KEY_ID]
     padder = padding.PKCS7(128).padder()
     padded = padder.update(data) + padder.finalize()
-    cipher = Cipher(algorithms.AES(MASTER_KEY), modes.CBC(iv), backend=default_backend())
+    cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
     encryptor = cipher.encryptor()
     encrypted = encryptor.update(padded) + encryptor.finalize()
     return encrypted, iv
 
 
-def decrypt_file(encrypted_data: bytes, iv: bytes) -> bytes:
-    """Decrypt AES-256-CBC ciphertext."""
-    cipher = Cipher(algorithms.AES(MASTER_KEY), modes.CBC(iv), backend=default_backend())
+def decrypt_file(encrypted_data: bytes, iv: bytes, key_id: str = "master-v1") -> bytes:
+    """Decrypt AES-256-CBC ciphertext using the key registered for key_id."""
+    key = _key_registry.get(key_id)
+    if key is None:
+        raise ValueError(f"Unknown encryption key id: {key_id!r}")
+    cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
     decryptor = cipher.decryptor()
     padded = decryptor.update(encrypted_data) + decryptor.finalize()
     unpadder = padding.PKCS7(128).unpadder()
     return unpadder.update(padded) + unpadder.finalize()
 
 
-def _compute_hmac(data: bytes) -> str:
-    """Compute HMAC-SHA256 over ciphertext using MASTER_KEY. Returns hex digest."""
-    return hmac.new(MASTER_KEY, data, hashlib.sha256).hexdigest()
+def compute_hmac(data: bytes) -> str:
+    """HMAC-SHA256 over ciphertext using HMAC_KEY. Returns hex digest."""
+    return hmac.new(HMAC_KEY, data, hashlib.sha256).hexdigest()
 
 
 def _verify_hmac(data: bytes, stored_hex: str) -> bool:
     """Constant-time HMAC verification. Returns True on match."""
-    expected = _compute_hmac(data)
+    expected = compute_hmac(data)
     return hmac.compare_digest(expected, stored_hex)
 
 
@@ -337,11 +374,11 @@ async def upload_file(
 
     try:
         encrypted_data, iv = encrypt_file(raw_data)
-        mac_hex = _compute_hmac(encrypted_data)
+        mac_hex = compute_hmac(encrypted_data)
 
         file_key = f"{req.user_id}/{uuid.uuid4().hex}{ext}.enc"
 
-        s3_client.put_object(
+        _local_s3_instance.put_object(
             Bucket=BUCKET,
             Key=file_key,
             Body=encrypted_data,
@@ -352,6 +389,7 @@ async def upload_file(
                 "hmac-sha256": mac_hex,
                 "encrypted": "aes-256-cbc",
                 "uploaded-by": req.user_id,
+                "key-id": ACTIVE_KEY_ID,
             },
         )
 
@@ -365,13 +403,14 @@ async def upload_file(
                 "user_id": req.user_id,
                 "size_bytes": len(raw_data),
                 "ext": ext,
+                "key_id": ACTIVE_KEY_ID,
             },
         )
 
         return {
             "file_url": file_url,
             "file_key": file_key,
-            "encryption_key_id": "master-v1",
+            "encryption_key_id": ACTIVE_KEY_ID,
             "iv": base64.b64encode(iv).decode(),
             "original_name": req.file_name,
             "size_bytes": len(raw_data),
@@ -388,6 +427,88 @@ async def upload_file(
         raise HTTPException(status_code=500, detail="Upload failed")
 
 
+@app.post("/upload/stream")
+async def upload_file_stream(
+    file: UploadFile = File(...),
+    user_id: str = Form(...),
+    x_internal_secret: str | None = Header(default=None),
+):
+    """Multipart form upload — same crypto as /upload without base64 overhead."""
+    _require_internal_secret(x_internal_secret)
+    _upload_total.inc()
+
+    if "/" in user_id or "\\" in user_id or ".." in user_id:
+        raise HTTPException(status_code=400, detail="Invalid user_id")
+
+    file_name = file.filename or "upload"
+    if "/" in file_name or "\\" in file_name or ".." in file_name:
+        raise HTTPException(status_code=400, detail="Invalid file_name")
+
+    ext = os.path.splitext(file_name)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="File type not allowed")
+
+    try:
+        raw_data = await file.read()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Failed to read uploaded file")
+
+    _check_mime(raw_data, ext)
+
+    try:
+        encrypted_data, iv = encrypt_file(raw_data)
+        mac_hex = compute_hmac(encrypted_data)
+        file_key = f"{user_id}/{uuid.uuid4().hex}{ext}.enc"
+
+        _local_s3_instance.put_object(
+            Bucket=BUCKET,
+            Key=file_key,
+            Body=encrypted_data,
+            ContentType="application/octet-stream",
+            Metadata={
+                "original-name": file_name,
+                "iv": base64.b64encode(iv).decode(),
+                "hmac-sha256": mac_hex,
+                "encrypted": "aes-256-cbc",
+                "uploaded-by": user_id,
+                "key-id": ACTIVE_KEY_ID,
+            },
+        )
+
+        file_url = f"{R2_PUBLIC_URL}/{file_key}" if R2_PUBLIC_URL else file_key
+
+        log.info(
+            "upload_ok",
+            extra={
+                "endpoint": "upload/stream",
+                "file_key": file_key,
+                "user_id": user_id,
+                "size_bytes": len(raw_data),
+                "ext": ext,
+                "key_id": ACTIVE_KEY_ID,
+            },
+        )
+
+        return {
+            "file_url": file_url,
+            "file_key": file_key,
+            "encryption_key_id": ACTIVE_KEY_ID,
+            "iv": base64.b64encode(iv).decode(),
+            "original_name": file_name,
+            "size_bytes": len(raw_data),
+        }
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _upload_errors.inc()
+        log.error(
+            "upload_error",
+            extra={"endpoint": "upload/stream", "user_id": user_id, "error": str(exc)},
+        )
+        raise HTTPException(status_code=500, detail="Upload failed")
+
+
 @app.post("/download")
 async def download_file(
     req: DownloadRequest,
@@ -398,7 +519,7 @@ async def download_file(
     _download_total.inc()
 
     try:
-        response = s3_client.get_object(Bucket=BUCKET, Key=req.file_key)
+        response = _local_s3_instance.get_object(Bucket=BUCKET, Key=req.file_key)
     except HTTPException:
         raise
     except Exception as exc:
@@ -440,8 +561,21 @@ async def download_file(
         _download_errors.inc()
         raise HTTPException(status_code=422, detail="Corrupt IV in object metadata")
 
+    # ── Key version: read from metadata; fall back to master-v1 for old objects ──
+    key_id = metadata.get("key-id", "master-v1")
+    if key_id not in _key_registry:
+        _decrypt_failures.inc()
+        log.error(
+            "unknown_key_id",
+            extra={"endpoint": "download", "file_key": req.file_key, "key_id": key_id},
+        )
+        raise HTTPException(
+            status_code=422,
+            detail=f"Unknown encryption key version '{key_id}' — key rotation required",
+        )
+
     try:
-        decrypted_data = decrypt_file(encrypted_data, iv)
+        decrypted_data = decrypt_file(encrypted_data, iv, key_id)
     except Exception as exc:
         _decrypt_failures.inc()
         log.error(
@@ -456,6 +590,7 @@ async def download_file(
             "endpoint": "download",
             "file_key": req.file_key,
             "size_bytes": len(decrypted_data),
+            "key_id": key_id,
         },
     )
 
@@ -480,7 +615,7 @@ async def delete_file(
         raise HTTPException(status_code=400, detail="Invalid file_key")
 
     try:
-        s3_client.delete_object(Bucket=BUCKET, Key=file_key)
+        _local_s3_instance.delete_object(Bucket=BUCKET, Key=file_key)
     except HTTPException:
         raise
     except Exception as exc:

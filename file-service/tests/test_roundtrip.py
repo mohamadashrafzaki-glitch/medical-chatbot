@@ -166,3 +166,126 @@ def test_iv_uniqueness_via_http(tmp_path, monkeypatch):
         assert r.status_code == 200
         ivs.add(r.json()["iv"])
     assert len(ivs) == 5, "IVs returned by /upload must be unique across requests"
+
+
+# ── Key versioning ─────────────────────────────────────────────────────────────
+
+def test_upload_returns_active_key_id(tmp_path, monkeypatch):
+    """Upload response must include the real ACTIVE_KEY_ID, not a hardcoded string."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    r = client.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "kv1"})
+    assert r.status_code == 200
+    assert r.json()["encryption_key_id"] == main.ACTIVE_KEY_ID
+
+
+def test_key_id_stored_in_object_metadata(tmp_path, monkeypatch):
+    """R2 object metadata must contain key-id so rotation can track which key encrypted which object."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    r = client.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "kv2"})
+    assert r.status_code == 200
+    key = r.json()["file_key"]
+    meta = json.loads((pathlib.Path(str(tmp_path / key)) + ".meta").read_text() if False else
+                       pathlib.Path(str(tmp_path / key) + ".meta").read_text())
+    assert meta.get("key-id") == main.ACTIVE_KEY_ID
+
+
+def test_key_rotation_roundtrip(tmp_path, monkeypatch):
+    """
+    Simulate a key rotation lifecycle:
+    1. Upload file with master-v1 active.
+    2. Add master-v2 and make it the active key.
+    3. Upload another file — it uses master-v2.
+    4. Both files must decrypt while registry holds both keys.
+    5. Retire master-v1: file encrypted with it must fail with 422.
+    """
+    key1 = bytes.fromhex("aa" * 32)
+    key2 = bytes.fromhex("bb" * 32)
+
+    store = main._LocalS3(str(tmp_path))
+    monkeypatch.setattr(main, "_local_s3_instance", store)
+    monkeypatch.setattr(main, "_key_registry", {"master-v1": key1})
+    monkeypatch.setattr(main, "ACTIVE_KEY_ID", "master-v1")
+
+    # Upload with master-v1
+    r1 = client.post("/upload", json={"file_name": "old.txt", "file_data": _TXT_B64, "user_id": "kv3"})
+    assert r1.status_code == 200
+    file_key_v1 = r1.json()["file_key"]
+    assert r1.json()["encryption_key_id"] == "master-v1"
+
+    # Rotate: add master-v2, promote it to active
+    monkeypatch.setattr(main, "_key_registry", {"master-v1": key1, "master-v2": key2})
+    monkeypatch.setattr(main, "ACTIVE_KEY_ID", "master-v2")
+
+    r2 = client.post("/upload", json={"file_name": "new.txt", "file_data": _TXT_B64, "user_id": "kv3"})
+    assert r2.status_code == 200
+    file_key_v2 = r2.json()["file_key"]
+    assert r2.json()["encryption_key_id"] == "master-v2"
+
+    # Both files decrypt while registry has both keys
+    d1 = client.post("/download", json={"file_key": file_key_v1})
+    assert d1.status_code == 200
+    assert base64.b64decode(d1.json()["file_data"]) == _TXT_BYTES
+
+    d2 = client.post("/download", json={"file_key": file_key_v2})
+    assert d2.status_code == 200
+    assert base64.b64decode(d2.json()["file_data"]) == _TXT_BYTES
+
+    # Retire master-v1: old file must now fail with 422
+    monkeypatch.setattr(main, "_key_registry", {"master-v2": key2})
+    d1_retired = client.post("/download", json={"file_key": file_key_v1})
+    assert d1_retired.status_code == 422, "File encrypted with retired key must return 422"
+
+
+def test_download_rejects_unknown_key_id(tmp_path, monkeypatch):
+    """Download must return 422 when the object's key-id is not in the key registry."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    r = client.post("/upload", json={"file_name": "secret.txt", "file_data": _TXT_B64, "user_id": "kv4"})
+    assert r.status_code == 200
+    key = r.json()["file_key"]
+
+    # Overwrite key-id with an unknown value
+    meta_path = pathlib.Path(str(tmp_path / key) + ".meta")
+    meta = json.loads(meta_path.read_text())
+    meta["key-id"] = "ghost-v99"
+    meta_path.write_text(json.dumps(meta))
+
+    d = client.post("/download", json={"file_key": key})
+    assert d.status_code == 422
+
+
+def test_legacy_object_without_key_id_falls_back_to_master_v1(tmp_path, monkeypatch):
+    """Objects uploaded before key versioning (no key-id metadata) must still decrypt
+    using master-v1 as the fallback key."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    r = client.post("/upload", json={"file_name": "legacy.txt", "file_data": _TXT_B64, "user_id": "kv5"})
+    assert r.status_code == 200
+    key = r.json()["file_key"]
+
+    # Strip key-id to simulate a pre-versioning object
+    meta_path = pathlib.Path(str(tmp_path / key) + ".meta")
+    meta = json.loads(meta_path.read_text())
+    del meta["key-id"]
+    meta_path.write_text(json.dumps(meta))
+
+    d = client.post("/download", json={"file_key": key})
+    assert d.status_code == 200, "Legacy objects without key-id must decrypt via master-v1 fallback"
+    assert base64.b64decode(d.json()["file_data"]) == _TXT_BYTES
+
+
+def test_stream_upload_stores_key_id(tmp_path, monkeypatch):
+    """Stream upload must store key-id in metadata, same as JSON upload."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+
+    up = client.post(
+        "/upload/stream",
+        files={"file": ("note.txt", _TXT_BYTES, "text/plain")},
+        data={"user_id": "kv6"},
+    )
+    assert up.status_code == 200
+    assert up.json()["encryption_key_id"] == main.ACTIVE_KEY_ID
+
+    key = up.json()["file_key"]
+    meta = json.loads(pathlib.Path(str(tmp_path / key) + ".meta").read_text())
+    assert meta.get("key-id") == main.ACTIVE_KEY_ID
