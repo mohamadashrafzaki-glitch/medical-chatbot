@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Last verified: unknown — run manually before each release
+# Recommended: monthly, first day of month at 03:00
+# Cron (add to root crontab on server):
+#   0 3 1 * * cd /opt/medime && bash backup/test_backup.sh >> /var/log/backup-test.log 2>&1
 # Unit tests for backup.sh — run with: bash backup/test_backup.sh
 set -euo pipefail
 
