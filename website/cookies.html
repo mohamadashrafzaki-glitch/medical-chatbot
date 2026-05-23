@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookies Policy — MediMe</title>
+  <meta name="description" content="MediMe Cookies and Local Storage Policy — what we store in your browser and why.">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+  <style>
+    :root{--bg:#f0f4f8;--surface:#ffffff;--text:#111827;--text2:#374151;--text3:#6b7280;--border:#e2e8f0;--primary:#0d9488;--r:8px;}
+    [data-theme="dark"]{--bg:#0d1117;--surface:#161b22;--text:#f1f5f9;--text2:#94a3b8;--text3:#64748b;--border:#2d3748;--primary:#2dd4bf;}
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Outfit',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.7;}
+    a{color:var(--primary);text-decoration:none;}a:hover{text-decoration:underline;}
+    .site-nav{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;}
+    .logo{font-size:20px;font-weight:800;color:var(--text);text-decoration:none;}.logo span{color:var(--primary);}
+    .nav-back{font-size:13px;color:var(--text2);}
+    .legal-wrap{max-width:760px;margin:0 auto;padding:48px 32px 80px;}
+    .legal-wrap h1{font-size:32px;font-weight:700;margin-bottom:6px;}
+    .meta{font-size:13px;color:var(--text3);margin-bottom:40px;}
+    .legal-wrap h2{font-size:18px;font-weight:600;margin:36px 0 12px;}
+    .legal-wrap p{margin-bottom:14px;color:var(--text2);font-size:15px;}
+    .cookie-table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:24px;}
+    .cookie-table th{text-align:left;padding:10px 12px;background:var(--surface);border-bottom:2px solid var(--border);font-weight:600;color:var(--text);font-size:12px;text-transform:uppercase;letter-spacing:.06em;}
+    .cookie-table td{padding:10px 12px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:top;}
+    .cookie-table tr:last-child td{border-bottom:none;}
+    .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;}
+    .badge-necessary{background:rgba(13,148,136,.1);color:var(--primary);border:1px solid rgba(13,148,136,.2);}
+    .badge-functional{background:rgba(99,102,241,.1);color:#6366f1;border:1px solid rgba(99,102,241,.2);}
+    .consent-buttons{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap;}
+    .btn-accept{background:var(--primary);color:#fff;padding:10px 22px;border-radius:var(--r);font-size:14px;font-weight:600;border:none;cursor:pointer;}
+    .btn-reject{background:transparent;color:var(--text2);padding:10px 22px;border-radius:var(--r);font-size:14px;font-weight:600;border:1px solid var(--border);cursor:pointer;}
+    .consent-status{margin-top:12px;font-size:13px;color:var(--text3);}
+    footer{background:var(--surface);border-top:1px solid var(--border);padding:24px 32px;text-align:center;font-size:13px;color:var(--text3);}
+    footer a{color:var(--text3);margin:0 8px;}footer a:hover{color:var(--primary);}
+    .theme-toggle-fixed{position:fixed;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:100;}
+  </style>
+</head>
+<body>
+  <button class="theme-toggle theme-toggle-fixed" title="Toggle dark mode" aria-label="Toggle dark mode">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+  <nav class="site-nav">
+    <a href="/" class="logo">Medi<span>Me</span></a>
+    <a href="/" class="nav-back">← Back to home</a>
+  </nav>
+  <main class="legal-wrap">
+    <h1>Cookies &amp; Local Storage Policy</h1>
+    <p class="meta">Last updated: May 2026</p>
+
+    <p>MediMe uses browser localStorage (not traditional HTTP cookies) to maintain session state and user preferences. This page explains what we store, why, and how to manage your preferences.</p>
+
+    <h2>What We Store</h2>
+    <table class="cookie-table" aria-label="Local storage items">
+      <thead>
+        <tr>
+          <th>Key</th>
+          <th>Category</th>
+          <th>Purpose</th>
+          <th>Retention</th>
+          <th>Consent required?</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>access_token</code></td>
+          <td><span class="badge badge-necessary">Strictly necessary</span></td>
+          <td>JWT access token for authenticating API requests</td>
+          <td>Session (short-lived)</td>
+          <td>No — required for platform to function</td>
+        </tr>
+        <tr>
+          <td><code>refresh_token</code></td>
+          <td><span class="badge badge-necessary">Strictly necessary</span></td>
+          <td>Refresh token for obtaining new access tokens without re-login</td>
+          <td>Until logout or expiry</td>
+          <td>No — required for platform to function</td>
+        </tr>
+        <tr>
+          <td><code>user</code></td>
+          <td><span class="badge badge-necessary">Strictly necessary</span></td>
+          <td>Cached user profile (role, name) for UI rendering</td>
+          <td>Until logout</td>
+          <td>No — required for platform to function</td>
+        </tr>
+        <tr>
+          <td><code>medime-theme</code></td>
+          <td><span class="badge badge-functional">Functional</span></td>
+          <td>Stores your light/dark mode preference so it persists across visits</td>
+          <td>Indefinite (until cleared)</td>
+          <td>Yes — can be rejected</td>
+        </tr>
+        <tr>
+          <td><code>medime-consent</code></td>
+          <td><span class="badge badge-necessary">Strictly necessary</span></td>
+          <td>Records your consent choice (accepted/rejected) for this policy</td>
+          <td>Indefinite (until cleared)</td>
+          <td>No — required to honour your choice</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>Manage Your Preferences</h2>
+    <p>You can update your consent choice at any time below.</p>
+    <div class="consent-buttons">
+      <button class="btn-accept" onclick="if(window.MediMeConsent){window.MediMeConsent.accept();updateStatus();}">Accept functional storage</button>
+      <button class="btn-reject" onclick="if(window.MediMeConsent){window.MediMeConsent.reject();updateStatus();}">Reject functional storage</button>
+    </div>
+    <p class="consent-status" id="consent-status"></p>
+
+    <h2>How to Clear All Storage</h2>
+    <p>You can remove all localStorage data for MediMe at any time:</p>
+    <ul>
+      <li><strong>Chrome/Edge:</strong> DevTools → Application → Local Storage → right-click medime.dev → Clear</li>
+      <li><strong>Firefox:</strong> DevTools → Storage → Local Storage → right-click → Delete All</li>
+      <li><strong>Safari:</strong> Develop → Show Page Resources → Local Storage → delete entries</li>
+    </ul>
+    <p>Clearing localStorage will log you out of all sessions.</p>
+
+    <h2>No Third-Party Tracking Cookies</h2>
+    <p>MediMe does not use any advertising cookies, cross-site tracking cookies, or third-party analytics cookies. Push notification tokens (Firebase) are stored server-side and are not accessible via browser storage.</p>
+
+    <h2>Contact</h2>
+    <p>Cookie / privacy enquiries: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></p>
+  </main>
+  <footer>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/subprocessors.html">Subprocessors</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+    <br style="margin-bottom:8px">
+    <span>© 2026 MediMe · Care, coordinated.</span>
+  </footer>
+  <script src="/js/theme.js?v=8073df7"></script>
+  <script src="/js/cookie-banner.js?v=8073df7"></script>
+  <script>
+    function updateStatus() {
+      var s = document.getElementById('consent-status');
+      var v = localStorage.getItem('medime-consent');
+      s.textContent = v
+        ? 'Current preference: ' + (v === 'accepted' ? 'Functional storage accepted.' : 'Functional storage rejected — theme preference will not be saved.')
+        : 'No preference set yet.';
+    }
+    updateStatus();
+  </script>
+</body>
+</html>
