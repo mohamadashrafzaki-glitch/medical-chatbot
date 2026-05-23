@@ -7,6 +7,9 @@ import uuid
 import base64
 import hmac
 import hashlib
+import time
+import asyncio
+from collections import defaultdict
 from io import BytesIO
 from datetime import datetime
 
@@ -41,6 +44,29 @@ BUCKET = os.getenv("R2_BUCKET_NAME", "medime-files")
 R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "")
 
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".dcm", ".txt", ".csv"}
+
+# ── Upload Rate Limiting ──
+# Sliding-window in-memory limiter keyed by user_id.
+# Env overrides: UPLOAD_RATE_LIMIT (default 20), UPLOAD_RATE_WINDOW (default 60s).
+_RATE_LIMIT_MAX = int(os.getenv("UPLOAD_RATE_LIMIT", "20"))
+_RATE_LIMIT_WINDOW = int(os.getenv("UPLOAD_RATE_WINDOW", "60"))
+_rate_store: dict[str, list[float]] = defaultdict(list)
+_rate_lock = asyncio.Lock()
+
+
+async def _check_upload_rate_limit(user_id: str) -> None:
+    async with _rate_lock:
+        now = time.monotonic()
+        cutoff = now - _RATE_LIMIT_WINDOW
+        timestamps = _rate_store[user_id]
+        _rate_store[user_id] = [t for t in timestamps if t > cutoff]
+        if len(_rate_store[user_id]) >= _RATE_LIMIT_MAX:
+            raise HTTPException(
+                status_code=429,
+                detail=f"Upload rate limit exceeded. Max {_RATE_LIMIT_MAX} uploads per {_RATE_LIMIT_WINDOW}s per user.",
+                headers={"Retry-After": str(_RATE_LIMIT_WINDOW)},
+            )
+        _rate_store[user_id].append(now)
 
 
 class _LocalS3:
@@ -153,6 +179,7 @@ def health():
 @app.post("/upload")
 async def upload_file(req: UploadRequest):
     """Encrypt file with AES-256 and upload to Cloudflare R2."""
+    await _check_upload_rate_limit(req.user_id)
     # Reject path-traversal attempts in file_name / user_id BEFORE any work.
     # The os.path.splitext later only takes the extension, but we never want
     # user-supplied path segments in the stored key.
