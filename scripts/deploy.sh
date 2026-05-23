@@ -66,8 +66,23 @@ done
 echo "=== Rebuilding backend ==="
 docker compose build backend
 
-echo "=== Rolling restart: recreate backend only ==="
-docker compose up -d --no-deps backend
+# Restart mode decision:
+#   Default  → backend-only restart (~5s downtime).
+#              Safe for: backend code, website HTML/JS/CSS, nginx config changes.
+#   Full-stack → bring everything down then up (~30s downtime).
+#              Required when docker-compose.yml itself changes:
+#                - new service added or removed
+#                - network/volume topology changed
+#                - environment variable blocks changed in compose file
+#              Trigger: DEPLOY_FULL_STACK=1 bash scripts/deploy.sh
+if [ "${DEPLOY_FULL_STACK:-0}" = "1" ]; then
+  echo "=== Full-stack restart (DEPLOY_FULL_STACK=1) ==="
+  docker compose down --timeout 30 --remove-orphans
+  docker compose up -d
+else
+  echo "=== Rolling restart: recreate backend only (no downtime for other services) ==="
+  docker compose up -d --no-deps backend
+fi
 
 echo "=== Graceful nginx reload (picks up config changes, no downtime) ==="
 docker compose exec -T website-provider      nginx -s reload || true
