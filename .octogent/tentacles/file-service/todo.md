@@ -16,5 +16,5 @@
 - [x] Add load test for `/upload/stream` endpoint — verify memory usage stays bounded under concurrent multipart uploads
 
 ## Operational
-- [ ] Clarify relationship between `scripts/rotate_keys.py` and `scripts/rotate_aes_key.js` — which is the canonical rotation tool? Document and remove or archive the other
-- [ ] `.dcm` (DICOM) in allowed extensions — document clinical justification; verify `python-magic` identifies DICOM bytes correctly before accepting
+- [x] Clarify relationship between `scripts/rotate_keys.py` and `scripts/rotate_aes_key.js` — which is the canonical rotation tool? Document and remove or archive the other
+- [x] `.dcm` (DICOM) in allowed extensions — document clinical justification; verify `python-magic` identifies DICOM bytes correctly before accepting
