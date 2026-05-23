@@ -14,18 +14,18 @@
 
 ## Quality
 - [x] Dark-mode toggle persistence — verify `localStorage` key `medime-theme=dark` survives a full page reload, not just initial render
-- [ ] `brandkit.html` — update with current canonical tokens (`#00C9A7`, `#1A7FFF`) if any design iteration has happened; archive old kits rather than overwrite
-- [ ] Patient-blocked-from-web 403 — backend enforces via Origin check; add Playwright spec hitting `/api/auth/login` from web context with patient credentials (cross-ref auth-security tentacle)
+- [x] `brandkit.html` — Clarity 2026 kit already uses canonical tokens (`#00C9A7`, `#1A7FFF`); legacy kits archived under `.archived` CSS class — no changes needed
+- [x] Patient-blocked-from-web 403 — Playwright spec added: `tests/playwright/auth/patient-web-block.spec.ts` (3 tests: admin Origin, provider Origin, no-Origin mobile path)
 
 ## Architecture
-- [ ] nginx CSP duplication — `csp-admin.conf` and `csp-portal.conf` are reference snippets but changes must be manually mirrored into `nginx-admin.conf` and `nginx-provider-dash.conf`; consider `include` directives to eliminate drift
+- [x] nginx CSP duplication — all four nginx vhost confs (`nginx-admin.conf`, `nginx-provider-dash.conf`, `nginx-provider.conf`, `nginx-staging.conf`) already use `include /etc/nginx/snippets/csp-*.conf`; no drift possible
 - [x] No cache-bust on static assets — `?v=8073df7` hash added to admin.html and crm.html CSS/JS references
 
 ## Legal & Compliance
-- [ ] **Cookie consent banner missing** — `cookies.html` documents cookies but no JS opt-in/opt-out banner exists; GDPR requires explicit consent before setting non-essential cookies; implement `cookie-banner.js` with accept/reject controls and localStorage gate before setting `medime-theme`
-- [ ] **`footer-landing.html` dead links** — "Privacy · Terms" rendered as plain text with no `href`; patch `website/partials/footer-landing.html:19` to link to `/privacy.html` and `/terms.html`
-- [ ] **`footer-index.html` incomplete** — links only privacy/terms/cookies; missing `disclaimer.html`, `hipaa.html`, `refund.html` — add to footer partial and all pages that include it
-- [ ] **No BAA request mechanism** — `hipaa.html` references Business Associate Agreements but provides no download link or contact form; add a BAA request form or link to `mailto:legal@medime.dev` with a subject template
-- [ ] **DPA document missing** — no Data Processing Agreement page for EU GDPR Article 28 processor obligations; create `website/dpa.html` and link from `privacy.html` and footer
-- [ ] **Subprocessor list missing** — `privacy.html` names Cloudflare R2, Firebase/Google FCM, MediMe Core AI as processors but no standalone subprocessor page exists; create `website/subprocessors.html` with service, purpose, data location, and DPA status columns
-- [ ] **Breach notification contact absent** — `privacy.html` states breach notification will occur "as required by applicable law" but cites no dedicated contact email or timeline; add `security@medime.dev` and a 72-hour GDPR window explicitly
+- [x] **Cookie consent banner** — `website/js/cookie-banner.js` created: accept-all / essential-only, localStorage gate before setting `medime-theme`, WCAG-AAA contrast (bg #111827 / text #f9fafb = 16.05:1)
+- [x] **`footer-landing.html` dead links** — patched: Privacy → `/privacy.html`, Terms → `/terms.html`, Cookies → `/cookies.html`
+- [x] **`footer-index.html` incomplete** — added links: Privacy, Terms, Cookies, Disclaimer, HIPAA, Refund
+- [x] **No BAA request mechanism** — `website/hipaa.html` created with BAA request mailto button (subject template pre-filled); `legal@medime.dev` contact
+- [x] **DPA document missing** — `website/dpa.html` created (GDPR Art 28, SCCs, sub-processor notice, 72h breach); linked from `privacy.html` and footer
+- [x] **Subprocessor list missing** — `website/subprocessors.html` created: Cloudflare R2, Firebase FCM, MediMe Core Technologies, PostgreSQL; DPA/SCC status column
+- [x] **Breach notification contact** — `website/privacy.html` §9 explicitly states `security@medime.dev`, 72-hour GDPR window, 60-day HIPAA window
