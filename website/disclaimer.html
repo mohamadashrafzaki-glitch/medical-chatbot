@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medical Disclaimer — MediMe</title>
+  <meta name="description" content="MediMe medical disclaimer — important information about the clinical limitations of the platform.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090C; --surface: #111820; --border: rgba(45,212,191,.12);
+      --text: #F1F5F9; --text2: #94A3B8; --primary: #2DD4BF; --r: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text2: #374151; --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    a { color: var(--primary); text-decoration: underline; }
+    .container { max-width: 860px; margin: 0 auto; padding: 80px 32px 120px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); text-decoration: none; margin-bottom: 40px; }
+    .back:hover { color: var(--primary); }
+    h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+    .meta { font-size: 13px; color: var(--text2); margin-bottom: 48px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    p { color: var(--text2); margin-bottom: 14px; }
+    ul { color: var(--text2); padding-left: 20px; margin-bottom: 14px; }
+    ul li { margin-bottom: 6px; }
+    .alert {
+      background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.3);
+      border-radius: var(--r); padding: 20px 24px; margin: 24px 0;
+    }
+    .alert strong { color: #f59e0b; }
+  </style>
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/cookie-banner.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/">&#8592; Home</a>
+  <h1>Medical Disclaimer</h1>
+  <p class="meta">Last updated: 23 May 2026</p>
+
+  <div class="alert">
+    <strong>Important:</strong> MediMe is a healthcare management and coordination platform. It is NOT a substitute for professional medical advice, diagnosis, or treatment. If you are experiencing a medical emergency, call your local emergency number immediately.
+  </div>
+
+  <h2>Platform Purpose</h2>
+  <p>MediMe provides tools to help patients manage appointments, communicate with healthcare providers, access their health records, and coordinate care. Healthcare providers use MediMe to manage clinical workflows, record patient interactions, and coordinate referrals.</p>
+  <p>MediMe does <strong>not</strong> provide medical diagnoses, prescribe treatments, or offer clinical recommendations directly to patients.</p>
+
+  <h2>Clinical Decision Support</h2>
+  <p>Certain features of MediMe incorporate AI-powered clinical tools ("MediMe Core Technologies") designed to assist <strong>qualified healthcare providers</strong> in their clinical decision-making. These tools:</p>
+  <ul>
+    <li>Are intended as decision-support aids, not autonomous diagnostic systems</li>
+    <li>Must be reviewed and validated by a qualified healthcare professional before clinical use</li>
+    <li>Do not replace clinical judgement, physical examination, or specialist consultation</li>
+    <li>May produce errors or omissions — always verify output against clinical evidence</li>
+  </ul>
+
+  <h2>No Doctor-Patient Relationship</h2>
+  <p>Using MediMe does not create a doctor-patient or therapist-patient relationship between you and MediMe. Any clinical relationship is solely between you and the healthcare provider registered on the platform.</p>
+
+  <h2>Accuracy of Information</h2>
+  <p>MediMe does not verify the accuracy of medical information entered by users. You are responsible for ensuring that the information you enter is correct. MediMe is not liable for clinical decisions based on inaccurate user-entered data.</p>
+
+  <h2>Emergency Situations</h2>
+  <p>MediMe is not an emergency service. For any medical emergency, contact your local emergency services immediately. Do not use MediMe to request emergency assistance.</p>
+
+  <h2>Regulatory Compliance</h2>
+  <p>Healthcare providers using MediMe remain solely responsible for compliance with applicable clinical standards, professional regulations, and licensure requirements in their jurisdiction.</p>
+
+  <h2>Contact</h2>
+  <p>Questions about this disclaimer: <a href="mailto:legal@medime.dev">legal@medime.dev</a></p>
+
+  <p style="margin-top:40px;font-size:12px;color:var(--text2)">
+    Related: <a href="/terms.html">Terms of Service</a> · <a href="/privacy.html">Privacy Policy</a> · <a href="/hipaa.html">HIPAA</a>
+  </p>
+</div>
+</body>
+</html>

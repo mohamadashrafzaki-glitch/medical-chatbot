@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Processing Agreement — MediMe</title>
+  <meta name="description" content="MediMe Data Processing Agreement (DPA) for GDPR Article 28 processor obligations.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090C; --surface: #111820; --border: rgba(45,212,191,.12);
+      --text: #F1F5F9; --text2: #94A3B8; --primary: #2DD4BF; --r: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text2: #374151; --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    a { color: var(--primary); text-decoration: underline; }
+    .container { max-width: 860px; margin: 0 auto; padding: 80px 32px 120px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); text-decoration: none; margin-bottom: 40px; }
+    .back:hover { color: var(--primary); }
+    h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+    .meta { font-size: 13px; color: var(--text2); margin-bottom: 48px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    p { color: var(--text2); margin-bottom: 14px; }
+    ul { color: var(--text2); padding-left: 20px; margin-bottom: 14px; }
+    ul li { margin-bottom: 6px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 28px 32px; margin: 32px 0;
+    }
+    .card h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    .dpa-form { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+    .dpa-form input, .dpa-form textarea {
+      background: rgba(0,0,0,.25); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; color: var(--text);
+      font-family: inherit; font-size: 14px; width: 100%;
+    }
+    .dpa-form input:focus, .dpa-form textarea:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .dpa-form textarea { min-height: 80px; resize: vertical; }
+    .dpa-form button {
+      align-self: flex-start; background: var(--primary); color: #07090c;
+      border: none; border-radius: 8px; padding: 12px 28px;
+      font-weight: 600; font-size: 15px; cursor: pointer;
+    }
+    .dpa-form button:hover { opacity: .9; }
+    table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+    th { text-align: left; padding: 10px 14px; background: var(--surface); font-weight: 600; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 14px; color: var(--text2); border-bottom: 1px solid rgba(45,212,191,.06); }
+  </style>
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/cookie-banner.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/privacy.html">&#8592; Privacy Policy</a>
+  <h1>Data Processing Agreement</h1>
+  <p class="meta">GDPR Article 28 · Last updated: 23 May 2026</p>
+
+  <p>This page provides information about MediMe's Data Processing Agreement (DPA) for organisations subject to the European Union General Data Protection Regulation (GDPR). A DPA is required under GDPR Article 28 when a data controller engages a processor to process personal data on its behalf.</p>
+
+  <h2>When a DPA Is Required</h2>
+  <p>You need a DPA with MediMe if:</p>
+  <ul>
+    <li>Your organisation is based in the EU/EEA or processes data of EU/EEA residents</li>
+    <li>You use MediMe to process personal data of your patients, staff, or other data subjects</li>
+    <li>You are a covered entity under GDPR Article 4(7) (a data controller) and MediMe processes data on your behalf</li>
+  </ul>
+
+  <h2>What Our DPA Covers</h2>
+  <table>
+    <thead>
+      <tr><th>Article</th><th>Provision</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Subject matter</td><td>Processing activities performed by MediMe on behalf of the controller</td></tr>
+      <tr><td>Duration</td><td>For the term of your MediMe service agreement</td></tr>
+      <tr><td>Nature &amp; purpose</td><td>Clinical data management, appointment scheduling, lab result storage, notifications</td></tr>
+      <tr><td>Type of personal data</td><td>Health records, appointment data, contact details, authentication credentials</td></tr>
+      <tr><td>Categories of data subjects</td><td>Patients, healthcare providers, administrative staff</td></tr>
+      <tr><td>Sub-processors</td><td>Listed at <a href="/subprocessors.html">medime.dev/subprocessors</a> with 30-day change notice</td></tr>
+      <tr><td>International transfers</td><td>Standard Contractual Clauses (SCCs) for EEA→US transfers</td></tr>
+      <tr><td>Technical measures</td><td>AES-256-CBC encryption, TLS 1.2+, RBAC, audit logging, 72-hour breach notification</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Request a DPA</h2>
+  <p>Use the form below or email <a href="mailto:legal@medime.dev">legal@medime.dev</a> directly. We will send you our standard DPA for review and countersignature within 3 business days.</p>
+
+  <div class="card">
+    <h3>DPA Request Form</h3>
+    <form class="dpa-form" id="dpa-form">
+      <input type="text" name="org" placeholder="Organisation name" required>
+      <input type="text" name="contact" placeholder="Contact name / DPO name" required>
+      <input type="email" name="email" placeholder="Work email" required>
+      <input type="text" name="country" placeholder="Country / jurisdiction" required>
+      <textarea name="notes" placeholder="Notes or specific requirements (optional)"></textarea>
+      <button type="submit">Request DPA</button>
+    </form>
+  </div>
+
+  <h2>Data Protection Officer</h2>
+  <p>For questions about our DPA or GDPR compliance, contact our Data Protection Officer at <a href="mailto:dpo@medime.dev">dpo@medime.dev</a>.</p>
+
+  <p style="margin-top:40px;font-size:12px;color:var(--text2)">
+    Related: <a href="/privacy.html">Privacy Policy</a> · <a href="/hipaa.html">HIPAA &amp; BAA</a> · <a href="/subprocessors.html">Subprocessors</a> · <a href="/terms.html">Terms of Service</a>
+  </p>
+</div>
+<script>
+document.getElementById('dpa-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var data = new FormData(e.target);
+  var subject = encodeURIComponent('DPA Request — ' + (data.get('org') || 'Unknown'));
+  var body = encodeURIComponent(
+    'Organisation: ' + data.get('org') + '\n' +
+    'Contact/DPO: ' + data.get('contact') + '\n' +
+    'Email: ' + data.get('email') + '\n' +
+    'Country: ' + data.get('country') + '\n' +
+    'Notes: ' + (data.get('notes') || 'None')
+  );
+  window.location.href = 'mailto:legal@medime.dev?subject=' + subject + '&body=' + body;
+});
+</script>
+</body>
+</html>

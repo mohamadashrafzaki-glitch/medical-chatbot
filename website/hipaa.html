@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIPAA Compliance — MediMe</title>
+  <meta name="description" content="MediMe HIPAA compliance information and Business Associate Agreement (BAA) request.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090C; --surface: #111820; --border: rgba(45,212,191,.12);
+      --text: #F1F5F9; --text2: #94A3B8; --primary: #2DD4BF; --r: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text2: #374151; --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    a { color: var(--primary); text-decoration: underline; }
+    .container { max-width: 860px; margin: 0 auto; padding: 80px 32px 120px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); text-decoration: none; margin-bottom: 40px; }
+    .back:hover { color: var(--primary); }
+    h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+    .meta { font-size: 13px; color: var(--text2); margin-bottom: 48px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    p { color: var(--text2); margin-bottom: 14px; }
+    ul { color: var(--text2); padding-left: 20px; margin-bottom: 14px; }
+    ul li { margin-bottom: 6px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 28px 32px; margin: 32px 0;
+    }
+    .card h3 { font-size: 18px; font-weight: 600; margin-bottom: 12px; }
+    .baa-form { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+    .baa-form input, .baa-form textarea, .baa-form select {
+      background: rgba(0,0,0,.25); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; color: var(--text);
+      font-family: inherit; font-size: 14px; width: 100%;
+    }
+    .baa-form input:focus, .baa-form textarea:focus { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .baa-form textarea { min-height: 100px; resize: vertical; }
+    .baa-form button {
+      align-self: flex-start; background: var(--primary); color: #07090c;
+      border: none; border-radius: 8px; padding: 12px 28px;
+      font-weight: 600; font-size: 15px; cursor: pointer;
+    }
+    .baa-form button:hover { opacity: .9; }
+    .or-divider { text-align: center; color: var(--text2); font-size: 13px; margin: 16px 0; }
+    .mailto-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(45,212,191,.08); border: 1px solid rgba(45,212,191,.25);
+      border-radius: 8px; padding: 12px 20px; color: var(--primary);
+      text-decoration: none; font-weight: 500;
+    }
+    .mailto-link:hover { background: rgba(45,212,191,.16); }
+  </style>
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/cookie-banner.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/">&#8592; Home</a>
+  <h1>HIPAA Compliance</h1>
+  <p class="meta">Last updated: 23 May 2026</p>
+
+  <p>MediMe is designed to meet the requirements of the Health Insurance Portability and Accountability Act (HIPAA) for covered entities and their business associates. This page summarises our compliance posture and provides a mechanism to request a Business Associate Agreement (BAA).</p>
+
+  <h2>Our HIPAA Safeguards</h2>
+  <ul>
+    <li><strong>Encryption at rest:</strong> All Protected Health Information (PHI) stored in the database uses AES-256-CBC encryption on sensitive fields. Files in Cloudflare R2 are AES-256-CBC encrypted before upload.</li>
+    <li><strong>Encryption in transit:</strong> TLS 1.2+ enforced on all endpoints. HTTP Strict Transport Security (HSTS) enabled.</li>
+    <li><strong>Access controls:</strong> Role-Based Access Control (RBAC) via JWT tokens. Account lockout after 5 failed logins.</li>
+    <li><strong>Audit logging:</strong> All API modifications are logged with user ID, timestamp, action, and affected resource.</li>
+    <li><strong>Minimum necessary:</strong> Each role sees only the data required for their clinical function.</li>
+    <li><strong>Breach notification:</strong> We notify affected parties within 60 days of discovery per HIPAA Breach Notification Rule, and within 72 hours for GDPR Article 33.</li>
+    <li><strong>Subprocessor management:</strong> All subprocessors handling PHI have signed DPAs/BAAs. See <a href="/subprocessors.html">our subprocessor list</a>.</li>
+  </ul>
+
+  <h2>Business Associate Agreement (BAA)</h2>
+  <p>A BAA is required before any covered entity shares PHI with MediMe. Use the form below to request our standard BAA, or email us directly. We typically respond within 2 business days.</p>
+
+  <div class="card">
+    <h3>Request a BAA</h3>
+    <form class="baa-form" id="baa-form">
+      <input type="text" name="org" placeholder="Organisation name" required>
+      <input type="text" name="contact" placeholder="Contact name" required>
+      <input type="email" name="email" placeholder="Work email" required>
+      <input type="tel" name="phone" placeholder="Phone number (optional)">
+      <select name="role">
+        <option value="">Type of covered entity…</option>
+        <option value="hospital">Hospital / Health System</option>
+        <option value="clinic">Clinic / Medical Practice</option>
+        <option value="pharmacy">Pharmacy</option>
+        <option value="lab">Diagnostic Laboratory</option>
+        <option value="insurer">Health Insurer / Payer</option>
+        <option value="other">Other</option>
+      </select>
+      <textarea name="notes" placeholder="Additional notes or questions (optional)"></textarea>
+      <button type="submit">Submit BAA Request</button>
+    </form>
+    <div class="or-divider">— or email directly —</div>
+    <a class="mailto-link" href="mailto:legal@medime.dev?subject=BAA%20Request&body=Organisation%3A%0AContact%20name%3A%0AEmail%3A%0AType%20of%20covered%20entity%3A%0ANotes%3A">
+      &#9993;&nbsp; legal@medime.dev — BAA Request
+    </a>
+  </div>
+
+  <h2>HIPAA Security Officer</h2>
+  <p>For HIPAA-related questions or incident reports contact our Security Officer at <a href="mailto:security@medime.dev">security@medime.dev</a>.</p>
+
+  <p style="margin-top:40px;font-size:12px;color:var(--text2)">
+    Related: <a href="/privacy.html">Privacy Policy</a> · <a href="/dpa.html">Data Processing Agreement</a> · <a href="/subprocessors.html">Subprocessors</a> · <a href="/terms.html">Terms of Service</a>
+  </p>
+</div>
+<script>
+document.getElementById('baa-form').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var data = new FormData(e.target);
+  var subject = encodeURIComponent('BAA Request — ' + (data.get('org') || 'Unknown Org'));
+  var body = encodeURIComponent(
+    'Organisation: ' + data.get('org') + '\n' +
+    'Contact: ' + data.get('contact') + '\n' +
+    'Email: ' + data.get('email') + '\n' +
+    'Phone: ' + (data.get('phone') || 'N/A') + '\n' +
+    'Type: ' + (data.get('role') || 'N/A') + '\n' +
+    'Notes: ' + (data.get('notes') || 'None')
+  );
+  window.location.href = 'mailto:legal@medime.dev?subject=' + subject + '&body=' + body;
+});
+</script>
+</body>
+</html>

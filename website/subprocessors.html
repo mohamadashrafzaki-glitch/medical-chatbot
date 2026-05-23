@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Subprocessor List — MediMe</title>
+  <meta name="description" content="MediMe's list of third-party subprocessors, their purpose, data locations, and DPA status.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090C; --surface: #111820; --border: rgba(45,212,191,.12);
+      --text: #F1F5F9; --text2: #94A3B8; --primary: #2DD4BF; --r: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text2: #374151; --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    a { color: var(--primary); text-decoration: underline; }
+    .container { max-width: 1000px; margin: 0 auto; padding: 80px 32px 120px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); text-decoration: none; margin-bottom: 40px; }
+    .back:hover { color: var(--primary); }
+    h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+    .meta { font-size: 13px; color: var(--text2); margin-bottom: 48px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 40px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    p { color: var(--text2); margin-bottom: 14px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 700px; }
+    thead tr { background: var(--surface); }
+    th { text-align: left; padding: 12px 16px; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text2); border-bottom: 1px solid var(--border); }
+    td { padding: 12px 16px; color: var(--text2); border-bottom: 1px solid rgba(45,212,191,.06); vertical-align: top; }
+    tr:hover td { background: rgba(45,212,191,.03); }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px;
+      font-weight: 600; letter-spacing: .04em;
+    }
+    .badge-yes { background: rgba(45,212,191,.12); color: #2dd4bf; border: 1px solid rgba(45,212,191,.3); }
+    .badge-na  { background: rgba(148,163,184,.1);  color: #94a3b8; border: 1px solid rgba(148,163,184,.2); }
+  </style>
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/cookie-banner.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/privacy.html">&#8592; Privacy Policy</a>
+  <h1>Subprocessor List</h1>
+  <p class="meta">Last updated: 23 May 2026 &nbsp;·&nbsp; Changes notified with 30 days advance notice</p>
+
+  <p>MediMe uses a limited set of third-party subprocessors to operate the platform. Each subprocessor is bound by a Data Processing Agreement (DPA) or Business Associate Agreement (BAA) where applicable. We provide at least 30 days advance notice of any new subprocessors or material changes by updating this page and notifying customers via email.</p>
+
+  <h2>Infrastructure &amp; Storage</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Provider</th>
+          <th>Purpose</th>
+          <th>Data Processed</th>
+          <th>Data Location</th>
+          <th>DPA / BAA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>R2 Object Storage</strong></td>
+          <td>Cloudflare, Inc.</td>
+          <td>Encrypted file storage (lab results, medical documents)</td>
+          <td>AES-256-CBC encrypted PHI files; metadata only in plaintext</td>
+          <td>EU / US (configurable)</td>
+          <td><span class="badge badge-yes">DPA signed</span></td>
+        </tr>
+        <tr>
+          <td><strong>DigitalOcean Droplet</strong></td>
+          <td>DigitalOcean, LLC</td>
+          <td>Backend API and database hosting</td>
+          <td>All platform data; PHI stored with field-level encryption</td>
+          <td>EU (Amsterdam, AMS3)</td>
+          <td><span class="badge badge-yes">DPA signed</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Communications &amp; Notifications</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Provider</th>
+          <th>Purpose</th>
+          <th>Data Processed</th>
+          <th>Data Location</th>
+          <th>DPA / BAA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Firebase Cloud Messaging (FCM)</strong></td>
+          <td>Google LLC</td>
+          <td>Push notifications (appointment reminders, lab result alerts)</td>
+          <td>Device tokens; notification payload (no PHI in payload)</td>
+          <td>US (Google infrastructure)</td>
+          <td><span class="badge badge-yes">DPA signed</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>MediMe Core Technologies</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Service</th>
+          <th>Provider</th>
+          <th>Purpose</th>
+          <th>Data Processed</th>
+          <th>Data Location</th>
+          <th>DPA / BAA</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Clinical AI Assistant (DoctorBot)</strong></td>
+          <td>MediMe Internal</td>
+          <td>AI-powered clinical decision support, symptom analysis</td>
+          <td>De-identified clinical queries only; no direct PHI transmitted</td>
+          <td>EU / US (processed via MediMe backend)</td>
+          <td><span class="badge badge-na">Internal</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Change Notification</h2>
+  <p>We will provide at least 30 days advance notice before adding a new subprocessor or making a material change to an existing subprocessor's processing activities. Notice will be sent to the primary contact email on your account and this page will be updated.</p>
+  <p>To object to a new subprocessor, contact <a href="mailto:legal@medime.dev">legal@medime.dev</a> within the 30-day notice period.</p>
+
+  <p style="margin-top:40px;font-size:12px;color:var(--text2)">
+    Related: <a href="/privacy.html">Privacy Policy</a> · <a href="/dpa.html">Data Processing Agreement</a> · <a href="/hipaa.html">HIPAA &amp; BAA</a>
+  </p>
+</div>
+</body>
+</html>

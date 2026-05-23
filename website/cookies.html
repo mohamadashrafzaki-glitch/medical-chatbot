@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cookie Policy — MediMe</title>
+  <meta name="description" content="MediMe Cookie Policy — what cookies we use and how to control them.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090C; --surface: #111820; --border: rgba(45,212,191,.12);
+      --text: #F1F5F9; --text2: #94A3B8; --primary: #2DD4BF; --r: 12px;
+    }
+    [data-theme="light"] {
+      --bg: #f0f4f8; --surface: #ffffff; --border: #e2e8f0;
+      --text: #111827; --text2: #374151; --primary: #0d9488;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    a { color: var(--primary); text-decoration: underline; }
+    .container { max-width: 860px; margin: 0 auto; padding: 80px 32px 120px; }
+    .back { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text2); text-decoration: none; margin-bottom: 40px; }
+    .back:hover { color: var(--primary); }
+    h1 { font-size: clamp(28px, 4vw, 40px); font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+    .meta { font-size: 13px; color: var(--text2); margin-bottom: 48px; }
+    h2 { font-size: 20px; font-weight: 600; margin: 40px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    p { color: var(--text2); margin-bottom: 14px; }
+    ul { color: var(--text2); padding-left: 20px; margin-bottom: 14px; }
+    ul li { margin-bottom: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 16px 0; }
+    th { text-align: left; padding: 10px 14px; background: var(--surface); font-weight: 600; border-bottom: 1px solid var(--border); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--text2); }
+    td { padding: 10px 14px; color: var(--text2); border-bottom: 1px solid rgba(45,212,191,.06); }
+    code { font-size: 13px; background: rgba(0,0,0,.25); padding: 2px 6px; border-radius: 4px; }
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px;
+      font-weight: 600; letter-spacing: .04em;
+    }
+    .badge-essential { background: rgba(45,212,191,.12); color: #2dd4bf; border: 1px solid rgba(45,212,191,.3); }
+    .badge-pref { background: rgba(26,127,255,.12); color: #1a7fff; border: 1px solid rgba(26,127,255,.3); }
+    .pref-controls { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); padding: 20px 24px; margin: 24px 0; }
+    .pref-controls button {
+      padding: 8px 18px; border-radius: 8px; font-size: 13px; cursor: pointer;
+      font-family: inherit; margin-right: 8px; font-weight: 500;
+    }
+    #btn-accept { background: var(--primary); color: #07090c; border: none; }
+    #btn-reject { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+    #consent-status { font-size: 13px; color: var(--text2); margin-top: 12px; }
+  </style>
+  <script src="/js/theme.js" defer></script>
+  <script src="/js/cookie-banner.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <a class="back" href="/">&#8592; Home</a>
+  <h1>Cookie Policy</h1>
+  <p class="meta">Last updated: 23 May 2026</p>
+
+  <p>This page describes the cookies and local storage keys used by <strong>medime.dev</strong> and explains how to control them.</p>
+
+  <h2>What We Use</h2>
+  <table>
+    <thead>
+      <tr><th>Name</th><th>Type</th><th>Purpose</th><th>Storage</th><th>Duration</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>accessToken</code></td>
+        <td><span class="badge badge-essential">Essential</span></td>
+        <td>JWT access token for authenticated API calls</td>
+        <td>localStorage</td>
+        <td>Until logout or expiry (~15 min)</td>
+      </tr>
+      <tr>
+        <td><code>refreshToken</code></td>
+        <td><span class="badge badge-essential">Essential</span></td>
+        <td>JWT refresh token for silent re-authentication</td>
+        <td>localStorage</td>
+        <td>Until logout (7 days)</td>
+      </tr>
+      <tr>
+        <td><code>user</code></td>
+        <td><span class="badge badge-essential">Essential</span></td>
+        <td>Cached user profile (role, name) for UI rendering</td>
+        <td>localStorage</td>
+        <td>Until logout</td>
+      </tr>
+      <tr>
+        <td><code>medime-theme</code></td>
+        <td><span class="badge badge-pref">Preference</span></td>
+        <td>Remembers your light/dark mode preference</td>
+        <td>localStorage</td>
+        <td>Persistent (until cleared)</td>
+      </tr>
+      <tr>
+        <td><code>medime-consent</code></td>
+        <td><span class="badge badge-essential">Essential</span></td>
+        <td>Records your cookie consent choice (accepted/rejected)</td>
+        <td>localStorage</td>
+        <td>Persistent (until cleared)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>MediMe does <strong>not</strong> use any third-party tracking cookies, advertising cookies, or analytics cookies that identify you across websites.</p>
+
+  <h2>Essential vs Preference Cookies</h2>
+  <p><strong>Essential</strong> cookies/keys are required for the platform to function. They cannot be disabled without breaking authentication. They are set only when you log in.</p>
+  <p><strong>Preference</strong> cookies store optional settings. The <code>medime-theme</code> key is only written after you accept optional cookies (or toggle the theme yourself). Rejecting optional cookies prevents this key from being set.</p>
+
+  <h2>Your Consent Controls</h2>
+  <div class="pref-controls">
+    <p style="margin-bottom:12px;font-size:14px;">Current status: <strong id="consent-status-label">—</strong></p>
+    <button id="btn-accept">Accept optional cookies</button>
+    <button id="btn-reject">Reject optional cookies</button>
+    <p id="consent-status"></p>
+  </div>
+
+  <h2>How to Clear Stored Data</h2>
+  <p>To remove all MediMe data from your browser open your browser's developer tools → Application → Local Storage → <code>medime.dev</code> and delete the keys listed above, or clear all site data.</p>
+
+  <h2>Contact</h2>
+  <p>Cookie and privacy questions: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></p>
+
+  <p style="margin-top:40px;font-size:12px;color:var(--text2)">
+    Related: <a href="/privacy.html">Privacy Policy</a> · <a href="/terms.html">Terms of Service</a> · <a href="/dpa.html">DPA</a>
+  </p>
+</div>
+<script>
+(function () {
+  var CONSENT_KEY = 'medime-consent';
+  var THEME_KEY = 'medime-theme';
+
+  function label() {
+    var v = localStorage.getItem(CONSENT_KEY);
+    return v === 'accepted' ? 'Accepted' : v === 'rejected' ? 'Rejected' : 'Not yet set';
+  }
+
+  document.getElementById('consent-status-label').textContent = label();
+
+  document.getElementById('btn-accept').addEventListener('click', function () {
+    localStorage.setItem(CONSENT_KEY, 'accepted');
+    document.getElementById('consent-status-label').textContent = 'Accepted';
+    document.getElementById('consent-status').textContent = 'Preference cookies enabled.';
+  });
+
+  document.getElementById('btn-reject').addEventListener('click', function () {
+    localStorage.setItem(CONSENT_KEY, 'rejected');
+    try { localStorage.removeItem(THEME_KEY); } catch (e) {}
+    document.documentElement.removeAttribute('data-theme');
+    document.getElementById('consent-status-label').textContent = 'Rejected';
+    document.getElementById('consent-status').textContent = 'Optional cookies disabled. Theme preference cleared.';
+  });
+})();
+</script>
+</body>
+</html>
