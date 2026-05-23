@@ -23,9 +23,9 @@
 
 ## Legal & Compliance
 - [x] **Cookie consent banner** — `website/js/cookie-banner.js` added; accept/reject, localStorage gate on `medime-theme`, wired into `index.html` and `landing.html`
-- [ ] **`footer-landing.html` dead links** — "Privacy · Terms" rendered as plain text with no `href`; patch `website/partials/footer-landing.html:19` to link to `/privacy.html` and `/terms.html`
-- [ ] **`footer-index.html` incomplete** — links only privacy/terms/cookies; missing `disclaimer.html`, `hipaa.html`, `refund.html` — add to footer partial and all pages that include it
-- [ ] **No BAA request mechanism** — `hipaa.html` references Business Associate Agreements but provides no download link or contact form; add a BAA request form or link to `mailto:legal@medime.dev` with a subject template
-- [ ] **DPA document missing** — no Data Processing Agreement page for EU GDPR Article 28 processor obligations; create `website/dpa.html` and link from `privacy.html` and footer
-- [ ] **Subprocessor list missing** — `privacy.html` names Cloudflare R2, Firebase/Google FCM, MediMe Core AI as processors but no standalone subprocessor page exists; create `website/subprocessors.html` with service, purpose, data location, and DPA status columns
-- [ ] **Breach notification contact absent** — `privacy.html` states breach notification will occur "as required by applicable law" but cites no dedicated contact email or timeline; add `security@medime.dev` and a 72-hour GDPR window explicitly
+- [x] **`footer-landing.html` dead links** — "Privacy · Terms" now linked to `/privacy.html` and `/terms.html`
+- [x] **`footer-index.html` incomplete** — added all 6 legal links: privacy, terms, cookies, disclaimer, hipaa, refund
+- [x] **BAA request mechanism** — `website/hipaa.html` created with HIPAA NPP + mailto BAA request button (`legal@medime.dev`)
+- [x] **DPA document** — `website/dpa.html` created; linked from `privacy.html` and footer
+- [x] **Subprocessor list** — `website/subprocessors.html` created; Cloudflare R2, Google FCM, MediMe Core Tech, DigitalOcean
+- [x] **Breach notification contact** — `website/privacy.html` created; `security@medime.dev` + 72-hour GDPR window in Section 8
