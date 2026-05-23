@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy — MediMe</title>
+  <meta name="description" content="MediMe Privacy Policy — how we collect, use, and protect your personal data.">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>(function(){var t=localStorage.getItem('medime-theme');if(t)document.documentElement.setAttribute('data-theme',t);}());</script>
+  <style>
+    :root {
+      --bg: #f0f4f8; --surface: #ffffff; --text: #111827;
+      --text2: #374151; --text3: #6b7280; --border: #e2e8f0;
+      --primary: #0d9488; --r: 8px;
+    }
+    [data-theme="dark"] {
+      --bg: #0d1117; --surface: #161b22; --text: #f1f5f9;
+      --text2: #94a3b8; --text3: #64748b; --border: #2d3748;
+      --primary: #2dd4bf;
+    }
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Outfit', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.7; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .site-nav {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 14px 32px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: var(--text); text-decoration: none; }
+    .logo span { color: var(--primary); }
+    .nav-back { font-size: 13px; color: var(--text2); }
+
+    .legal-wrap { max-width: 760px; margin: 0 auto; padding: 48px 32px 80px; }
+    .legal-wrap h1 { font-size: 32px; font-weight: 700; margin-bottom: 6px; }
+    .meta { font-size: 13px; color: var(--text3); margin-bottom: 40px; }
+    .legal-wrap h2 { font-size: 18px; font-weight: 600; margin: 36px 0 12px; }
+    .legal-wrap p { margin-bottom: 14px; color: var(--text2); font-size: 15px; }
+    .legal-wrap ul { margin: 0 0 14px 24px; color: var(--text2); font-size: 15px; }
+    .legal-wrap li { margin-bottom: 6px; }
+    .highlight-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--primary); border-radius: var(--r);
+      padding: 16px 20px; margin: 16px 0;
+    }
+    .highlight-box p { margin: 0; font-size: 14px; }
+
+    footer { background: var(--surface); border-top: 1px solid var(--border); padding: 24px 32px; text-align: center; font-size: 13px; color: var(--text3); }
+    footer a { color: var(--text3); margin: 0 8px; }
+    footer a:hover { color: var(--primary); }
+
+    .theme-toggle-fixed {
+      position: fixed; top: 14px; right: 14px;
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text2); cursor: pointer; display: flex;
+      align-items: center; justify-content: center; z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle theme-toggle-fixed" title="Toggle dark mode" aria-label="Toggle dark mode">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+
+  <nav class="site-nav">
+    <a href="/" class="logo">Medi<span>Me</span></a>
+    <a href="/" class="nav-back">← Back to home</a>
+  </nav>
+
+  <main class="legal-wrap">
+    <h1>Privacy Policy</h1>
+    <p class="meta">Last updated: May 2026 · Effective date: January 2026</p>
+
+    <div class="highlight-box">
+      <p><strong>Data breach notification:</strong> In the event of a personal data breach, MediMe will notify affected individuals and the relevant supervisory authority within <strong>72 hours</strong> of becoming aware of the breach, as required by GDPR Article 33. Contact our security team at <a href="mailto:security@medime.dev">security@medime.dev</a>.</p>
+    </div>
+
+    <h2>1. Who We Are</h2>
+    <p>MediMe ("we", "us", "our") is a medical management platform operated by MediMe Ltd. Our platform connects patients, doctors, hospitals, pharmacies, and laboratories to coordinate care efficiently.</p>
+    <p>Data Controller contact: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a></p>
+
+    <h2>2. Data We Collect</h2>
+    <ul>
+      <li><strong>Account data:</strong> Name, email address, role, password hash</li>
+      <li><strong>Health data (patients):</strong> Medical history, appointment records, prescriptions, lab results, referrals</li>
+      <li><strong>Provider data:</strong> Medical licence numbers, specialty, clinic/hospital affiliation</li>
+      <li><strong>Usage data:</strong> Login timestamps, audit log entries, IP addresses</li>
+      <li><strong>Device data:</strong> Browser type, OS, device identifiers for push notifications</li>
+      <li><strong>Files:</strong> Medical documents, lab result uploads (stored encrypted on Cloudflare R2)</li>
+    </ul>
+
+    <h2>3. How We Use Your Data</h2>
+    <ul>
+      <li>Provide and operate the MediMe platform</li>
+      <li>Coordinate care between patients and providers</li>
+      <li>Send appointment reminders and clinical notifications via Firebase FCM</li>
+      <li>Maintain audit trails required by healthcare regulations</li>
+      <li>Detect and prevent fraud and unauthorized access</li>
+      <li>Comply with applicable law and regulatory obligations</li>
+    </ul>
+
+    <h2>4. Legal Basis (GDPR)</h2>
+    <ul>
+      <li><strong>Contract performance</strong> (Article 6(1)(b)): providing the service you signed up for</li>
+      <li><strong>Legal obligation</strong> (Article 6(1)(c)): healthcare record-keeping requirements</li>
+      <li><strong>Vital interests</strong> (Article 9(2)(c)): processing health data for medical treatment</li>
+      <li><strong>Explicit consent</strong> (Article 9(2)(a)): where required for special category data</li>
+    </ul>
+
+    <h2>5. Data Sharing and Processors</h2>
+    <p>We share data only with processors necessary to deliver the service. See our <a href="/subprocessors.html">Subprocessor List</a> for full details.</p>
+    <ul>
+      <li><strong>Cloudflare R2:</strong> Encrypted file storage (EU/US)</li>
+      <li><strong>Firebase/Google FCM:</strong> Push notification delivery</li>
+      <li><strong>MediMe Core AI Technologies:</strong> Clinical decision support (processed on-platform)</li>
+    </ul>
+    <p>We do not sell personal data to third parties.</p>
+
+    <h2>6. Data Retention</h2>
+    <ul>
+      <li>Medical records: minimum 7 years from last encounter (regulatory requirement)</li>
+      <li>Audit logs: 3 years</li>
+      <li>Account data: retained while account is active, deleted within 90 days of account closure</li>
+      <li>Session tokens: short-lived access tokens (configurable); refresh tokens stored hashed</li>
+    </ul>
+
+    <h2>7. Your Rights (GDPR)</h2>
+    <ul>
+      <li><strong>Access:</strong> Request a copy of your personal data</li>
+      <li><strong>Rectification:</strong> Correct inaccurate data</li>
+      <li><strong>Erasure:</strong> Request deletion (subject to healthcare retention obligations)</li>
+      <li><strong>Portability:</strong> Receive data in a structured, machine-readable format</li>
+      <li><strong>Restriction:</strong> Request we restrict processing</li>
+      <li><strong>Objection:</strong> Object to processing based on legitimate interests</li>
+      <li><strong>Withdraw consent:</strong> Where processing is based on consent</li>
+    </ul>
+    <p>Submit requests to <a href="mailto:privacy@medime.dev">privacy@medime.dev</a>. We respond within 30 days.</p>
+
+    <h2>8. Security</h2>
+    <p>All sensitive data is encrypted at rest using AES-256-CBC. Data in transit is encrypted using TLS 1.2+. Access is controlled via role-based access control (RBAC) and multi-factor authentication is available.</p>
+
+    <h2>9. Breach Notification</h2>
+    <div class="highlight-box">
+      <p>If a breach occurs that risks your rights and freedoms, we will notify you without undue delay and no later than 72 hours after becoming aware of the breach. Contact: <a href="mailto:security@medime.dev">security@medime.dev</a></p>
+    </div>
+
+    <h2>10. International Transfers</h2>
+    <p>Data may be processed outside the EEA by our processors (Cloudflare, Google Firebase). Transfers are safeguarded by Standard Contractual Clauses (SCCs) per GDPR Article 46. See our <a href="/dpa.html">Data Processing Agreement</a>.</p>
+
+    <h2>11. Cookies and Local Storage</h2>
+    <p>We use browser localStorage for session management (strictly necessary) and theme preferences (functional). For full details see our <a href="/cookies.html">Cookies Policy</a>.</p>
+
+    <h2>12. Changes to This Policy</h2>
+    <p>We will notify users of material changes via email or in-app notification at least 30 days before changes take effect.</p>
+
+    <h2>13. Contact</h2>
+    <p>Data Protection Officer: <a href="mailto:privacy@medime.dev">privacy@medime.dev</a><br>
+    MediMe Ltd · medime.dev</p>
+  </main>
+
+  <footer>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/cookies.html">Cookies</a>
+    <a href="/hipaa.html">HIPAA</a>
+    <a href="/dpa.html">DPA</a>
+    <a href="/subprocessors.html">Subprocessors</a>
+    <a href="/disclaimer.html">Disclaimer</a>
+    <br style="margin-bottom:8px">
+    <span>© 2026 MediMe · Care, coordinated.</span>
+  </footer>
+
+  <script src="/js/theme.js?v=8073df7"></script>
+  <script src="/js/cookie-banner.js?v=8073df7"></script>
+</body>
+</html>
