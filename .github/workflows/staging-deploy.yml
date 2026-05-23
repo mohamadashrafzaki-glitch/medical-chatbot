@@ -1,3 +1,4 @@
+# INACTIVE — deploy via direct SSH (GitHub Actions billing inactive)
 name: Deploy to Staging
 
 on:
