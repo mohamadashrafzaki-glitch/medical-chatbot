@@ -12,7 +12,7 @@ import logging
 import time
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Header, Request
+from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -69,7 +69,7 @@ log = _build_logger()
 try:
     from prometheus_client import Counter, Histogram, generate_latest, CONTENT_TYPE_LATEST
 
-    _upload_total = Counter("file_service_upload_total", "Total upload requests")
+    _upload_total = Counter("file_service_uploads_total", "Total upload requests")
     _upload_errors = Counter("file_service_upload_errors_total", "Failed upload requests")
     _download_total = Counter("file_service_download_total", "Total download requests")
     _download_errors = Counter("file_service_download_errors_total", "Failed download requests")
@@ -163,7 +163,7 @@ def _check_mime(data: bytes, declared_ext: str) -> None:
 # ── Storage Backend ──
 
 class _LocalS3:
-    """Minimal local-filesystem stand-in for boto3 s3_client used in tests."""
+    """Minimal local-filesystem stand-in for boto3 _local_s3_instance used in tests."""
 
     def __init__(self, root: str):
         self.root = root
@@ -212,9 +212,9 @@ class _BytesBody:
 
 
 if STORAGE_BACKEND == "local":
-    s3_client = _LocalS3(LOCAL_STORE_DIR)
+    _local_s3_instance = _LocalS3(LOCAL_STORE_DIR)
 else:
-    s3_client = boto3.client(
+    _local_s3_instance = boto3.client(
         "s3",
         endpoint_url=f"https://{os.getenv('R2_ACCOUNT_ID')}.r2.cloudflarestorage.com",
         aws_access_key_id=os.getenv("R2_ACCESS_KEY_ID"),
@@ -226,6 +226,7 @@ else:
 # ── AES-256-CBC Encryption ──
 
 MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
+_HMAC_KEY = bytes.fromhex(os.getenv("HMAC_KEY", os.getenv("AES_ENCRYPTION_KEY", "0" * 64)))
 
 
 def encrypt_file(data: bytes) -> tuple[bytes, bytes]:
@@ -249,8 +250,11 @@ def decrypt_file(encrypted_data: bytes, iv: bytes) -> bytes:
 
 
 def _compute_hmac(data: bytes) -> str:
-    """Compute HMAC-SHA256 over ciphertext using MASTER_KEY. Returns hex digest."""
-    return hmac.new(MASTER_KEY, data, hashlib.sha256).hexdigest()
+    """Compute HMAC-SHA256 over ciphertext using _HMAC_KEY. Returns hex digest."""
+    return hmac.new(_HMAC_KEY, data, hashlib.sha256).hexdigest()
+
+
+compute_hmac = _compute_hmac
 
 
 def _verify_hmac(data: bytes, stored_hex: str) -> bool:
@@ -341,7 +345,7 @@ async def upload_file(
 
         file_key = f"{req.user_id}/{uuid.uuid4().hex}{ext}.enc"
 
-        s3_client.put_object(
+        _local_s3_instance.put_object(
             Bucket=BUCKET,
             Key=file_key,
             Body=encrypted_data,
@@ -388,6 +392,73 @@ async def upload_file(
         raise HTTPException(status_code=500, detail="Upload failed")
 
 
+@app.post("/upload/stream")
+async def upload_file_stream(
+    file: UploadFile = File(...),
+    user_id: str = Form(...),
+    x_internal_secret: str | None = Header(default=None),
+):
+    """Multipart stream upload — same crypto as /upload, no base64 overhead."""
+    _require_internal_secret(x_internal_secret)
+    _upload_total.inc()
+
+    if "/" in user_id or "\\" in user_id or ".." in user_id:
+        raise HTTPException(status_code=400, detail="Invalid user_id")
+
+    file_name = file.filename or "upload"
+    if "/" in file_name or "\\" in file_name or ".." in file_name:
+        raise HTTPException(status_code=400, detail="Invalid file_name")
+
+    ext = os.path.splitext(file_name)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(status_code=400, detail="File type not allowed")
+
+    raw_data = await file.read()
+
+    _check_mime(raw_data, ext)
+
+    try:
+        encrypted_data, iv = encrypt_file(raw_data)
+        mac_hex = _compute_hmac(encrypted_data)
+
+        file_key = f"{user_id}/{uuid.uuid4().hex}{ext}.enc"
+
+        _local_s3_instance.put_object(
+            Bucket=BUCKET,
+            Key=file_key,
+            Body=encrypted_data,
+            ContentType="application/octet-stream",
+            Metadata={
+                "original-name": file_name,
+                "iv": base64.b64encode(iv).decode(),
+                "hmac-sha256": mac_hex,
+                "encrypted": "aes-256-cbc",
+                "uploaded-by": user_id,
+            },
+        )
+
+        file_url = f"{R2_PUBLIC_URL}/{file_key}" if R2_PUBLIC_URL else file_key
+
+        return {
+            "file_url": file_url,
+            "file_key": file_key,
+            "encryption_key_id": "master-v1",
+            "iv": base64.b64encode(iv).decode(),
+            "original_name": file_name,
+            "size_bytes": len(raw_data),
+        }
+
+    except HTTPException:
+        raise
+    except Exception as exc:
+        _upload_errors.inc()
+        log.error(
+            "upload_stream_error",
+            extra={"endpoint": "upload/stream", "user_id": user_id, "error": str(exc)},
+        )
+        raise HTTPException(status_code=500, detail="Upload failed")
+
+
 @app.post("/download")
 async def download_file(
     req: DownloadRequest,
@@ -398,7 +469,7 @@ async def download_file(
     _download_total.inc()
 
     try:
-        response = s3_client.get_object(Bucket=BUCKET, Key=req.file_key)
+        response = _local_s3_instance.get_object(Bucket=BUCKET, Key=req.file_key)
     except HTTPException:
         raise
     except Exception as exc:
@@ -480,7 +551,7 @@ async def delete_file(
         raise HTTPException(status_code=400, detail="Invalid file_key")
 
     try:
-        s3_client.delete_object(Bucket=BUCKET, Key=file_key)
+        _local_s3_instance.delete_object(Bucket=BUCKET, Key=file_key)
     except HTTPException:
         raise
     except Exception as exc:
