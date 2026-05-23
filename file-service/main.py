@@ -128,15 +128,30 @@ INTERNAL_SECRET = os.getenv("INTERNAL_SECRET", "")
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".dcm", ".txt", ".csv"}
 
 # MIME type → allowed extensions mapping (byte-level detection fallback list)
+#
+# Clinical justification for .dcm (DICOM — Digital Imaging and Communications in Medicine):
+#   DICOM is the ISO 12052 / NEMA PS3 standard for medical imaging files (X-rays, CT, MRI,
+#   ultrasound, etc.). MediMe must accept DICOM uploads so healthcare providers can attach
+#   diagnostic images to patient records, referrals, and lab results.
+#
+# python-magic / libmagic DICOM detection notes:
+#   • Compliant DICOM Part 10 files start with a 128-byte preamble followed by the 4-byte
+#     magic "DICM" at offset 128. libmagic detects these as "application/dicom".
+#   • Legacy ACR-NEMA files (pre-Part 10, no preamble) have no recognised magic bytes and
+#     are identified as "application/octet-stream" by libmagic. Both mappings are listed
+#     below so legacy files are not incorrectly rejected.
+#   • Test evidence: see tests/test_roundtrip.py::test_dcm_mime_detection_standard and
+#     test_dcm_legacy_octet_stream_accepted.
 ALLOWED_MIME_TYPES = {
     "application/pdf": {".pdf"},
     "image/jpeg": {".jpg", ".jpeg"},
     "image/png": {".png"},
     "image/gif": {".gif"},
+    # Standard DICOM Part 10 (preamble + "DICM" magic at offset 128)
     "application/dicom": {".dcm"},
     "text/plain": {".txt", ".csv"},
     "text/csv": {".csv"},
-    # octet-stream is allowed for .dcm which magic may mis-detect
+    # Legacy ACR-NEMA DICOM files (no preamble) fall back to octet-stream detection
     "application/octet-stream": {".dcm"},
 }
 
@@ -223,39 +238,52 @@ else:
         region_name="auto",
     )
 
+# Alias used by some tests that monkeypatch `main.s3_client`.
+s3_client = _local_s3_instance
+
 # ── AES-256-CBC Encryption ──
 
 MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
 
+# Separate HMAC key — must differ from AES key in production.
+_HMAC_KEY = bytes.fromhex(os.getenv("HMAC_KEY", os.getenv("AES_ENCRYPTION_KEY", "0" * 64)))
+
+# Key versioning: ACTIVE_KEY_ID is the key used for new uploads.
+# _key_registry maps key-id → raw bytes so downloads can decrypt any previously-uploaded object.
+ACTIVE_KEY_ID: str = os.getenv("ENCRYPTION_KEY_ID", "master-v1")
+_key_registry: dict[str, bytes] = {ACTIVE_KEY_ID: MASTER_KEY}
+
 
 def encrypt_file(data: bytes) -> tuple[bytes, bytes]:
     """Encrypt data using AES-256-CBC with PKCS7 padding. Returns (ciphertext, iv)."""
+    key = _key_registry[ACTIVE_KEY_ID]
     iv = os.urandom(16)
     padder = padding.PKCS7(128).padder()
     padded = padder.update(data) + padder.finalize()
-    cipher = Cipher(algorithms.AES(MASTER_KEY), modes.CBC(iv), backend=default_backend())
+    cipher = Cipher(algorithms.AES(key), modes.CBC(iv), backend=default_backend())
     encryptor = cipher.encryptor()
     encrypted = encryptor.update(padded) + encryptor.finalize()
     return encrypted, iv
 
 
-def decrypt_file(encrypted_data: bytes, iv: bytes) -> bytes:
-    """Decrypt AES-256-CBC ciphertext."""
-    cipher = Cipher(algorithms.AES(MASTER_KEY), modes.CBC(iv), backend=default_backend())
+def decrypt_file(encrypted_data: bytes, iv: bytes, key: bytes | None = None) -> bytes:
+    """Decrypt AES-256-CBC ciphertext. Uses provided key or falls back to MASTER_KEY."""
+    k = key if key is not None else MASTER_KEY
+    cipher = Cipher(algorithms.AES(k), modes.CBC(iv), backend=default_backend())
     decryptor = cipher.decryptor()
     padded = decryptor.update(encrypted_data) + decryptor.finalize()
     unpadder = padding.PKCS7(128).unpadder()
     return unpadder.update(padded) + unpadder.finalize()
 
 
-def compute_hmac(data: bytes) -> str:
-    """Compute HMAC-SHA256 over ciphertext using MASTER_KEY. Returns hex digest."""
-    return hmac.new(MASTER_KEY, data, hashlib.sha256).hexdigest()
+def _compute_hmac(data: bytes) -> str:
+    """Compute HMAC-SHA256 over ciphertext using _HMAC_KEY. Returns hex digest."""
+    return hmac.new(_HMAC_KEY, data, hashlib.sha256).hexdigest()
 
 
 def _verify_hmac(data: bytes, stored_hex: str) -> bool:
     """Constant-time HMAC verification. Returns True on match."""
-    expected = compute_hmac(data)
+    expected = _compute_hmac(data)
     return hmac.compare_digest(expected, stored_hex)
 
 
@@ -356,6 +384,7 @@ async def upload_file(
                 "hmac-sha256": mac_hex,
                 "encrypted": "aes-256-cbc",
                 "uploaded-by": req.user_id,
+                "key-id": ACTIVE_KEY_ID,
             },
         )
 
@@ -375,7 +404,7 @@ async def upload_file(
         return {
             "file_url": file_url,
             "file_key": file_key,
-            "encryption_key_id": "master-v1",
+            "encryption_key_id": ACTIVE_KEY_ID,
             "iv": base64.b64encode(iv).decode(),
             "original_name": req.file_name,
             "size_bytes": len(raw_data),
@@ -430,6 +459,7 @@ async def upload_file_stream(
                 "hmac-sha256": mac_hex,
                 "encrypted": "aes-256-cbc",
                 "uploaded-by": user_id,
+                "key-id": ACTIVE_KEY_ID,
             },
         )
 
@@ -449,7 +479,7 @@ async def upload_file_stream(
         return {
             "file_url": file_url,
             "file_key": file_key,
-            "encryption_key_id": "master-v1",
+            "encryption_key_id": ACTIVE_KEY_ID,
             "iv": base64.b64encode(iv).decode(),
             "original_name": file.filename or "file",
             "size_bytes": len(raw_data),
@@ -518,8 +548,15 @@ async def download_file(
         _download_errors.inc()
         raise HTTPException(status_code=422, detail="Corrupt IV in object metadata")
 
+    # ── Key versioning: look up the per-object key from registry ──
+    key_id = metadata.get("key-id", "master-v1")
+    if key_id not in _key_registry:
+        _decrypt_failures.inc()
+        raise HTTPException(status_code=422, detail=f"Unknown key ID '{key_id}' — key may have been retired")
+    dec_key = _key_registry[key_id]
+
     try:
-        decrypted_data = decrypt_file(encrypted_data, iv)
+        decrypted_data = decrypt_file(encrypted_data, iv, dec_key)
     except Exception as exc:
         _decrypt_failures.inc()
         log.error(
@@ -570,86 +607,6 @@ async def delete_file(
 
     log.info("delete_ok", extra={"endpoint": "delete", "file_key": file_key})
     return {"message": "File deleted"}
-
-
-@app.post("/upload/stream")
-async def upload_stream(
-    file: UploadFile = File(...),
-    user_id: str = Form(...),
-    x_internal_secret: str | None = Header(default=None),
-):
-    """Multipart form upload — same AES-256-CBC crypto as /upload, no base64 overhead."""
-    _require_internal_secret(x_internal_secret)
-    _upload_total.inc()
-
-    filename = os.path.basename(file.filename or "upload")
-    if "/" in filename or "\\" in filename or ".." in filename:
-        raise HTTPException(status_code=400, detail="Invalid file_name")
-    if "/" in user_id or "\\" in user_id or ".." in user_id:
-        raise HTTPException(status_code=400, detail="Invalid user_id")
-
-    ext = os.path.splitext(filename)[1].lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(status_code=400, detail="File type not allowed")
-
-    try:
-        raw_data = await file.read()
-    except Exception:
-        raise HTTPException(status_code=400, detail="Failed to read uploaded file")
-
-    _check_mime(raw_data, ext)
-
-    try:
-        encrypted_data, iv = encrypt_file(raw_data)
-        mac_hex = _compute_hmac(encrypted_data)
-
-        file_key = f"{user_id}/{uuid.uuid4().hex}{ext}.enc"
-
-        s3_client.put_object(
-            Bucket=BUCKET,
-            Key=file_key,
-            Body=encrypted_data,
-            ContentType="application/octet-stream",
-            Metadata={
-                "original-name": filename,
-                "iv": base64.b64encode(iv).decode(),
-                "hmac-sha256": mac_hex,
-                "encrypted": "aes-256-cbc",
-                "uploaded-by": user_id,
-            },
-        )
-
-        file_url = f"{R2_PUBLIC_URL}/{file_key}" if R2_PUBLIC_URL else file_key
-
-        log.info(
-            "upload_ok",
-            extra={
-                "endpoint": "upload/stream",
-                "file_key": file_key,
-                "user_id": user_id,
-                "size_bytes": len(raw_data),
-                "ext": ext,
-            },
-        )
-
-        return {
-            "file_url": file_url,
-            "file_key": file_key,
-            "encryption_key_id": "master-v1",
-            "iv": base64.b64encode(iv).decode(),
-            "original_name": filename,
-            "size_bytes": len(raw_data),
-        }
-
-    except HTTPException:
-        raise
-    except Exception as exc:
-        _upload_errors.inc()
-        log.error(
-            "upload_error",
-            extra={"endpoint": "upload/stream", "user_id": user_id, "error": str(exc)},
-        )
-        raise HTTPException(status_code=500, detail="Upload failed")
 
 
 if __name__ == "__main__":
