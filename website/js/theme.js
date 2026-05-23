@@ -1,4 +1,4 @@
-﻿/* MediMe theme toggle — localStorage persistence, 200ms CSS transitions */
+/* MediMe theme toggle — localStorage persistence, 200ms CSS transitions */
 (function () {
   var STORAGE_KEY = 'medime-theme';
   var root = document.documentElement;
@@ -16,9 +16,15 @@
 
   function isDark() { return localStorage.getItem(STORAGE_KEY) === 'dark'; }
 
+  function consentGiven() {
+    return !window.CookieConsent || window.CookieConsent.isAccepted();
+  }
+
   function toggle() {
     var next = !isDark();
-    localStorage.setItem(STORAGE_KEY, next ? 'dark' : 'light');
+    if (consentGiven()) {
+      localStorage.setItem(STORAGE_KEY, next ? 'dark' : 'light');
+    }
     applyTheme(next);
   }
 
@@ -29,5 +35,10 @@
     document.querySelectorAll('.theme-toggle').forEach(function (btn) {
       btn.addEventListener('click', toggle);
     });
+  });
+
+  window.addEventListener('cookieConsentGranted', function () {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    try { localStorage.setItem(STORAGE_KEY, dark ? 'dark' : 'light'); } catch (e) {}
   });
 })();
