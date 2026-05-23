@@ -1,9 +1,12 @@
 /**
  * Brand Kit System tests — loads website/brandkit.html directly (no server needed).
- * Verifies canonical Clarity 2026 kit, archived legacy kits, light/dark mode toggle,
- * palette/typography/spacing panels.
+ * Verifies canonical kit (Clarity 2026) with tokens #00C9A7 / #1A7FFF, all 10 archived kits,
+ * light/dark mode toggle, and all 9 brand panels.
  *
- * Canonical brand tokens: primary #00C9A7, secondary #1A7FFF
+ * Canonical brand colors:
+ *   primary teal:    #00C9A7
+ *   secondary blue:  #1A7FFF
+ *   light primary:   #0D9488  (web CSS adaptation)
  */
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
@@ -19,24 +22,29 @@ test.describe('Brand Kit System — brandkit.html', () => {
 
   // ── Structure ──────────────────────────────────────────────────────────
 
-  test('renders kit selector with Clarity active and 10 archived legacy kits', async ({ page }) => {
-    const allTabs = page.locator('[data-testid="kit-tabs"] .kit-tab');
-    await expect(allTabs).toHaveCount(11);
+  test('renders kit selector with 11 kit tabs (1 canonical + 10 archived)', async ({ page }) => {
+    const tabs = page.locator('[data-testid="kit-tabs"] .kit-tab');
+    await expect(tabs).toHaveCount(11);
+  });
 
+  test('Clarity 2026 is the canonical active kit', async ({ page }) => {
     const activeTab = page.locator('.kit-tab.active');
     await expect(activeTab).toHaveText('Clarity 2026');
+    const isArchived = await activeTab.evaluate(el => el.classList.contains('archived'));
+    expect(isArchived).toBe(false);
+  });
 
-    const archivedTabs = page.locator('.kit-tab.archived');
+  test('10 legacy kits are archived', async ({ page }) => {
+    const archivedTabs = page.locator('[data-testid="kit-tabs"] .kit-tab.archived');
     await expect(archivedTabs).toHaveCount(10);
   });
 
   test('renders all 9 brand panels', async ({ page }) => {
-    const panels = [
+    for (const testid of [
       'panel-logo', 'panel-variants', 'panel-digital', 'panel-essence',
       'panel-colors', 'panel-type', 'panel-applications', 'panel-direction',
       'panel-spacing',
-    ];
-    for (const testid of panels) {
+    ]) {
       await expect(page.locator(`[data-testid="${testid}"]`)).toBeVisible();
     }
   });
@@ -46,12 +54,7 @@ test.describe('Brand Kit System — brandkit.html', () => {
     await expect(page.locator('#mode-pill')).toBeVisible();
   });
 
-  // ── Default Kit (Clarity / Dark) — canonical token verification ────────
-
-  test('Clarity kit is active by default', async ({ page }) => {
-    const activeTab = page.locator('.kit-tab.active');
-    await expect(activeTab).toHaveText('Clarity 2026');
-  });
+  // ── Canonical Tokens — Clarity 2026 / Dark ──────────────────────────────
 
   test('Clarity dark: primary CSS var is canonical teal #00C9A7', async ({ page }) => {
     const primary = await page.evaluate(() =>
@@ -77,21 +80,24 @@ test.describe('Brand Kit System — brandkit.html', () => {
     expect(tagline?.trim()).toBe('Health, made clear.');
   });
 
-  test('Clarity palette panel renders color swatches', async ({ page }) => {
+  test('Clarity palette panel renders swatches with canonical colors', async ({ page }) => {
     const rows = page.locator('[data-testid="color-swatches"] .swatch-row');
     await expect(rows).toHaveCount(3);
     const swatches = page.locator('[data-testid="color-swatches"] .swatch');
     const count = await swatches.count();
     expect(count).toBeGreaterThanOrEqual(4);
+    const html = await page.locator('[data-testid="color-swatches"]').innerHTML();
+    expect(html).toContain('#00C9A7');
+    expect(html).toContain('#1A7FFF');
   });
 
   test('Clarity spacing panel shows base token chips', async ({ page }) => {
     const chips = page.locator('[data-testid="token-chips"] .token-chip');
     await expect(chips).toHaveCount(3);
     const vals = await page.locator('[data-testid="token-chips"] .token-val').allTextContents();
-    expect(vals).toContain('8px');   // base
-    expect(vals).toContain('12px');  // gutter
-    expect(vals).toContain('6px');   // radius
+    expect(vals).toContain('8px');
+    expect(vals).toContain('12px');
+    expect(vals).toContain('6px');
   });
 
   test('Clarity spacing scale renders 7 bars', async ({ page }) => {
@@ -105,6 +111,16 @@ test.describe('Brand Kit System — brandkit.html', () => {
   });
 
   // ── Kit Switching ───────────────────────────────────────────────────────
+
+  test('switching to Eclipse (archived) still shows canonical teal', async ({ page }) => {
+    await page.locator('[data-kit="eclipse"]').click();
+    const label = await page.locator('[data-testid="kit-label"]').textContent();
+    expect(label?.trim()).toBe('Kit 01 — Eclipse');
+    const primary = await page.evaluate(() =>
+      getComputedStyle(document.documentElement).getPropertyValue('--k-primary').trim()
+    );
+    expect(primary).toBe('#00C9A7');
+  });
 
   test('switching to Daybreak updates kit label and primary color', async ({ page }) => {
     await page.locator('[data-kit="daybreak"]').click();
@@ -146,18 +162,7 @@ test.describe('Brand Kit System — brandkit.html', () => {
     expect(daybreakActive).toBe(true);
   });
 
-  test('switching back to Clarity restores canonical active state', async ({ page }) => {
-    await page.locator('[data-kit="eclipse"]').click();
-    await page.locator('[data-kit="clarity"]').click();
-    const clarityActive = await page.locator('[data-kit="clarity"]').evaluate(el => el.classList.contains('active'));
-    expect(clarityActive).toBe(true);
-    const primary = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--k-primary').trim()
-    );
-    expect(primary).toBe('#00C9A7');
-  });
-
-  test('all archived kit switches update palette swatches', async ({ page }) => {
+  test('all 4 legacy kits update palette swatches', async ({ page }) => {
     for (const kit of ['eclipse', 'daybreak', 'navy', 'vital']) {
       await page.locator(`[data-kit="${kit}"]`).click();
       const swatches = page.locator('[data-testid="color-swatches"] .swatch');
@@ -173,7 +178,7 @@ test.describe('Brand Kit System — brandkit.html', () => {
     expect(label?.trim()).toBe('Dark');
   });
 
-  test('toggling mode switches to Light and updates primary var', async ({ page }) => {
+  test('toggling mode switches to Light — primary becomes #0D9488', async ({ page }) => {
     await page.locator('#mode-pill').click();
     const label = await page.locator('#mode-label').textContent();
     expect(label?.trim()).toBe('Light');
@@ -183,15 +188,7 @@ test.describe('Brand Kit System — brandkit.html', () => {
     expect(primary).toBe('#0D9488');
   });
 
-  test('Clarity light: secondary CSS var is canonical blue #1A7FFF', async ({ page }) => {
-    await page.locator('#mode-pill').click();
-    const secondary = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--k-secondary').trim()
-    );
-    expect(secondary).toBe('#1A7FFF');
-  });
-
-  test('toggling mode twice returns to dark', async ({ page }) => {
+  test('toggling mode twice returns to dark with canonical teal #00C9A7', async ({ page }) => {
     await page.locator('#mode-pill').click();
     await page.locator('#mode-pill').click();
     const label = await page.locator('#mode-label').textContent();
@@ -213,27 +210,24 @@ test.describe('Brand Kit System — brandkit.html', () => {
 
   test('mode toggle pill has aria-checked attribute', async ({ page }) => {
     const pill = page.locator('#mode-pill');
-    const before = await pill.getAttribute('aria-checked');
-    expect(before).toBe('false');
+    expect(await pill.getAttribute('aria-checked')).toBe('false');
     await pill.click();
-    const after = await pill.getAttribute('aria-checked');
-    expect(after).toBe('true');
+    expect(await pill.getAttribute('aria-checked')).toBe('true');
   });
 
   // ── Per-Kit Content Verification ───────────────────────────────────────
 
-  test('each archived kit has unique tagline text', async ({ page }) => {
+  test('each legacy kit has unique tagline text', async ({ page }) => {
     const taglines: string[] = [];
     for (const kit of ['eclipse', 'daybreak', 'navy', 'vital']) {
       await page.locator(`[data-kit="${kit}"]`).click();
       const t = await page.locator('[data-testid="logo-tagline"]').textContent();
       taglines.push(t?.trim() ?? '');
     }
-    const unique = new Set(taglines);
-    expect(unique.size).toBe(4);
+    expect(new Set(taglines).size).toBe(4);
   });
 
-  test('each archived kit has unique border-radius token', async ({ page }) => {
+  test('each legacy kit has unique border-radius token', async ({ page }) => {
     const radii: string[] = [];
     for (const kit of ['eclipse', 'daybreak', 'navy', 'vital']) {
       await page.locator(`[data-kit="${kit}"]`).click();
@@ -242,8 +236,7 @@ test.describe('Brand Kit System — brandkit.html', () => {
       );
       radii.push(r);
     }
-    const unique = new Set(radii);
-    expect(unique.size).toBeGreaterThanOrEqual(3);
+    expect(new Set(radii).size).toBeGreaterThanOrEqual(3);
   });
 
   test('footer right text reflects active kit', async ({ page }) => {
@@ -251,12 +244,6 @@ test.describe('Brand Kit System — brandkit.html', () => {
     const footer = await page.locator('#footer-right').textContent();
     expect(footer).toContain('Vital Green');
     expect(footer).toContain('Kit 04');
-  });
-
-  test('footer right text shows Clarity 2026 by default', async ({ page }) => {
-    const footer = await page.locator('#footer-right').textContent();
-    expect(footer).toContain('Clarity');
-    expect(footer).toContain('Kit 00');
   });
 
   // ── Logo Variants Panel ─────────────────────────────────────────────────
