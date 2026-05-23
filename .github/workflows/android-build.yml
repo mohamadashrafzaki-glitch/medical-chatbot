@@ -43,6 +43,10 @@ jobs:
         working-directory: medime_app
         run: flutter pub get
 
+      - name: Flutter analyze
+        working-directory: medime_app
+        run: flutter analyze --no-pub
+
       - name: Verify icons and splash are up to date
         working-directory: medime_app
         run: |
