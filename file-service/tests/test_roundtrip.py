@@ -136,7 +136,7 @@ def test_full_roundtrip_pdf(tmp_path, monkeypatch):
 
 def test_hmac_stored_in_metadata(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
 
     up = client.post("/upload", json={"file_name": "note.txt", "file_data": _TXT_B64, "user_id": "u3"})
     assert up.status_code == 200
@@ -151,7 +151,7 @@ def test_hmac_stored_in_metadata(tmp_path, monkeypatch):
 def test_download_rejects_tampered_ciphertext(tmp_path, monkeypatch):
     """Download must return 422 when stored ciphertext is corrupted."""
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
 
     up = client.post("/upload", json={"file_name": "scan.txt", "file_data": _TXT_B64, "user_id": "u4"})
     assert up.status_code == 200
@@ -182,7 +182,7 @@ def test_upload_rejects_path_traversal_in_user_id():
 
 def test_stream_upload_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCAL_STORE_DIR", str(tmp_path))
-    monkeypatch.setattr(main, "s3_client", main._LocalS3(str(tmp_path)))
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
 
     up = client.post(
         "/upload/stream",
@@ -210,26 +210,23 @@ def test_iv_uniqueness_via_http(tmp_path, monkeypatch):
     assert len(ivs) == 5, "IVs returned by /upload must be unique across requests"
 
 
-<<<<<<< HEAD
-def test_file_service_secret_missing_returns_401(monkeypatch, tmp_path):
-    monkeypatch.setenv("FILE_SERVICE_SECRET", "test-secret-abc")
-    monkeypatch.setenv("INTERNAL_SECRET", "test-secret-abc")
-    import importlib; importlib.reload(main)
-    c = TestClient(main.app)
-    r = c.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "u1"})
+# ── Shared-secret enforcement ──────────────────────────────────────────────────
+
+def test_file_service_secret_missing_returns_401(monkeypatch):
+    # Patch module variable directly — avoids prometheus re-registration on reload.
+    monkeypatch.setattr(main, "INTERNAL_SECRET", "test-secret-abc")
+    r = client.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "u1"})
     assert r.status_code == 401
 
 
-def test_file_service_secret_correct_header_passes(monkeypatch, tmp_path):
-    monkeypatch.setenv("FILE_SERVICE_SECRET", "test-secret-abc")
-    monkeypatch.setenv("INTERNAL_SECRET", "test-secret-abc")
-    import importlib; importlib.reload(main)
-    c = TestClient(main.app)
-    r = c.post("/upload",
+def test_file_service_secret_correct_header_passes(monkeypatch):
+    monkeypatch.setattr(main, "INTERNAL_SECRET", "test-secret-abc")
+    r = client.post("/upload",
         json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "u2"},
         headers={"X-Internal-Secret": "test-secret-abc"})
     assert r.status_code != 401
-=======
+
+
 # ── Key versioning ─────────────────────────────────────────────────────────────
 
 def test_upload_returns_active_key_id(tmp_path, monkeypatch):
@@ -246,8 +243,7 @@ def test_key_id_stored_in_object_metadata(tmp_path, monkeypatch):
     r = client.post("/upload", json={"file_name": "doc.txt", "file_data": _TXT_B64, "user_id": "kv2"})
     assert r.status_code == 200
     key = r.json()["file_key"]
-    meta = json.loads((pathlib.Path(str(tmp_path / key)) + ".meta").read_text() if False else
-                       pathlib.Path(str(tmp_path / key) + ".meta").read_text())
+    meta = json.loads(pathlib.Path(str(tmp_path / key) + ".meta").read_text())
     assert meta.get("key-id") == main.ACTIVE_KEY_ID
 
 
@@ -268,13 +264,11 @@ def test_key_rotation_roundtrip(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "_key_registry", {"master-v1": key1})
     monkeypatch.setattr(main, "ACTIVE_KEY_ID", "master-v1")
 
-    # Upload with master-v1
     r1 = client.post("/upload", json={"file_name": "old.txt", "file_data": _TXT_B64, "user_id": "kv3"})
     assert r1.status_code == 200
     file_key_v1 = r1.json()["file_key"]
     assert r1.json()["encryption_key_id"] == "master-v1"
 
-    # Rotate: add master-v2, promote it to active
     monkeypatch.setattr(main, "_key_registry", {"master-v1": key1, "master-v2": key2})
     monkeypatch.setattr(main, "ACTIVE_KEY_ID", "master-v2")
 
@@ -283,7 +277,6 @@ def test_key_rotation_roundtrip(tmp_path, monkeypatch):
     file_key_v2 = r2.json()["file_key"]
     assert r2.json()["encryption_key_id"] == "master-v2"
 
-    # Both files decrypt while registry has both keys
     d1 = client.post("/download", json={"file_key": file_key_v1})
     assert d1.status_code == 200
     assert base64.b64decode(d1.json()["file_data"]) == _TXT_BYTES
@@ -292,7 +285,6 @@ def test_key_rotation_roundtrip(tmp_path, monkeypatch):
     assert d2.status_code == 200
     assert base64.b64decode(d2.json()["file_data"]) == _TXT_BYTES
 
-    # Retire master-v1: old file must now fail with 422
     monkeypatch.setattr(main, "_key_registry", {"master-v2": key2})
     d1_retired = client.post("/download", json={"file_key": file_key_v1})
     assert d1_retired.status_code == 422, "File encrypted with retired key must return 422"
@@ -306,7 +298,6 @@ def test_download_rejects_unknown_key_id(tmp_path, monkeypatch):
     assert r.status_code == 200
     key = r.json()["file_key"]
 
-    # Overwrite key-id with an unknown value
     meta_path = pathlib.Path(str(tmp_path / key) + ".meta")
     meta = json.loads(meta_path.read_text())
     meta["key-id"] = "ghost-v99"
@@ -317,15 +308,13 @@ def test_download_rejects_unknown_key_id(tmp_path, monkeypatch):
 
 
 def test_legacy_object_without_key_id_falls_back_to_master_v1(tmp_path, monkeypatch):
-    """Objects uploaded before key versioning (no key-id metadata) must still decrypt
-    using master-v1 as the fallback key."""
+    """Objects without key-id metadata must still decrypt using master-v1 as fallback."""
     monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
 
     r = client.post("/upload", json={"file_name": "legacy.txt", "file_data": _TXT_B64, "user_id": "kv5"})
     assert r.status_code == 200
     key = r.json()["file_key"]
 
-    # Strip key-id to simulate a pre-versioning object
     meta_path = pathlib.Path(str(tmp_path / key) + ".meta")
     meta = json.loads(meta_path.read_text())
     del meta["key-id"]
@@ -351,4 +340,73 @@ def test_stream_upload_stores_key_id(tmp_path, monkeypatch):
     key = up.json()["file_key"]
     meta = json.loads(pathlib.Path(str(tmp_path / key) + ".meta").read_text())
     assert meta.get("key-id") == main.ACTIVE_KEY_ID
->>>>>>> octogent/file-service-swarm-1
+
+
+# ── DICOM (.dcm) MIME detection ────────────────────────────────────────────────
+#
+# Clinical context: .dcm files are DICOM medical images (X-rays, CT, MRI).
+# libmagic detects standard Part-10 DICOM via "DICM" magic at offset 128.
+# Legacy ACR-NEMA files (no preamble) fall back to application/octet-stream.
+# Both must be accepted; non-DICOM binary (e.g. JPEG) with .dcm must be rejected.
+
+# Standard DICOM Part 10: 128-byte zero preamble + "DICM" magic bytes
+_DCM_BYTES = b"\x00" * 128 + b"DICM" + b"\x00" * 32
+_DCM_B64 = base64.b64encode(_DCM_BYTES).decode()
+
+# Minimal JPEG bytes (SOI marker) — intentionally wrong content for .dcm
+_JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"\x00" * 20
+_JPEG_B64 = base64.b64encode(_JPEG_BYTES).decode()
+
+
+def test_dcm_mime_detection_standard(tmp_path, monkeypatch):
+    """Standard DICOM Part 10 bytes (DICM magic at offset 128) must be accepted for .dcm."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    r = client.post("/upload", json={
+        "file_name": "scan.dcm", "file_data": _DCM_B64, "user_id": "dcm1",
+    })
+    # libmagic detects DICOM bytes as application/dicom → accepted
+    assert r.status_code == 200, (
+        f"Standard DICOM bytes must be accepted for .dcm, got {r.status_code}: {r.text}"
+    )
+    assert r.json()["file_key"].endswith(".dcm.enc")
+
+
+def test_dcm_roundtrip(tmp_path, monkeypatch):
+    """DICOM file must survive encrypt→upload→download→decrypt roundtrip."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    up = client.post("/upload", json={
+        "file_name": "mri.dcm", "file_data": _DCM_B64, "user_id": "dcm2",
+    })
+    assert up.status_code == 200
+    key = up.json()["file_key"]
+
+    down = client.post("/download", json={"file_key": key})
+    assert down.status_code == 200
+    assert base64.b64decode(down.json()["file_data"]) == _DCM_BYTES
+
+
+def test_dcm_legacy_octet_stream_accepted(tmp_path, monkeypatch):
+    """Binary bytes without DICOM preamble (application/octet-stream) must still be
+    accepted for .dcm to support legacy ACR-NEMA files."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    # Raw binary without DICM magic — libmagic returns application/octet-stream
+    legacy_bytes = b"\x08\x00\x16\x00" + b"\x00" * 60  # ACR-NEMA-style raw tags
+    legacy_b64 = base64.b64encode(legacy_bytes).decode()
+    r = client.post("/upload", json={
+        "file_name": "legacy.dcm", "file_data": legacy_b64, "user_id": "dcm3",
+    })
+    assert r.status_code == 200, (
+        f"Legacy DICOM (octet-stream) must be accepted for .dcm, got {r.status_code}: {r.text}"
+    )
+
+
+def test_dcm_rejects_jpeg_bytes(tmp_path, monkeypatch):
+    """JPEG bytes with .dcm extension must be rejected — byte-level MIME check prevents spoofing."""
+    monkeypatch.setattr(main, "_local_s3_instance", main._LocalS3(str(tmp_path)))
+    r = client.post("/upload", json={
+        "file_name": "fake.dcm", "file_data": _JPEG_B64, "user_id": "dcm4",
+    })
+    # libmagic detects JPEG bytes as image/jpeg → not in DICOM's allowed set → 400
+    assert r.status_code == 400, (
+        f"JPEG bytes with .dcm extension must be rejected, got {r.status_code}: {r.text}"
+    )
