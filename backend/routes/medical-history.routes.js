@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const logger = require('../utils/logger');
 const { query } = require('../config/database');
 const { authenticate } = require('../middleware/auth');
 
@@ -25,7 +26,7 @@ router.get('/', authenticate, async (req, res) => {
     );
     res.json(result.rows);
   } catch (err) {
-    console.error('medical-history GET error:', err.message);
+    logger.error({ err }, 'medical-history GET error');
     res.status(500).json({ error: 'Failed to load medical history.' });
   }
 });

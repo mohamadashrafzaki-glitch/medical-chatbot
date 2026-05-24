@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const logger = require('../utils/logger');
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
@@ -128,7 +129,7 @@ router.post('/invite', authorize('patient'), validate(schemas.familyInvite), asy
           <p style="color:#94a3b8;font-size:12px">MediMe Healthcare Platform · This is an automated message, please do not reply.</p>
         </div>`,
       text: `${inviterName} invited you to join their MediMe family care group as ${relationship}.\n\nOpen the MediMe app and go to Family Care to accept.`,
-    }).catch(e => console.error('[MAILER] family-invite failed:', e.message));
+    }).catch(e => logger.error({ err: e }, '[MAILER] family-invite failed'));
 
     res.status(201).json({ message: 'Invitation sent. They will appear in your family group once they accept.' });
   } catch (err) { next(err); }

@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const crypto = require('crypto');
+const logger = require('../utils/logger');
 const { query } = require('../config/database');
 const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -160,7 +161,7 @@ router.patch('/email', async (req, res, next) => {
         <p style="color:#94a3b8;font-size:13px">Expires in 15 minutes. If you did not request this, ignore this email.</p>
       </div>`,
       text: `Your MediMe email change code: ${code} (expires in 15 minutes)`,
-    }).catch(e => console.error('[MAILER]', e.message));
+    }).catch(e => logger.error({ err: e }, '[MAILER] send failed'));
 
     res.json({ message: 'Verification code sent to new email.', targetId });
   } catch (err) { next(err); }
