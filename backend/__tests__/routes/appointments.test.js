@@ -552,6 +552,150 @@ describe('PUT /referrals/:id/upload', () => {
   });
 });
 
+// ── POST /book — double-booking concurrency guard (load test) ─────────────────
+//
+// Verifies that the SELECT … FOR UPDATE pessimistic lock prevents multiple
+// concurrent requests from booking the same slot.  Uses Promise.all to fire N
+// requests simultaneously and asserts that exactly one succeeds (201) while the
+// rest are rejected with 409.
+//
+// The mock simulates the PostgreSQL lock: the first pool client to reach the
+// conflict-check query sees an empty result (slot free) and commits; every
+// subsequent client sees an existing row (slot taken by the winner).
+
+describe('POST /book — double-booking concurrency guard (load test)', () => {
+  const SLOT = {
+    doctorId: 'doc-load',
+    locationId: 'loc-1',
+    appointmentDate: '2026-07-15',
+    startTime: '14:00',
+    appointmentType: 'Consultation',
+  };
+
+  test('FOR UPDATE clause is present in conflict-check SQL', async () => {
+    const client = makeMockClient();
+    pool.connect.mockResolvedValue(client);
+
+    client.query
+      .mockResolvedValueOnce({ rows: [{ consultation_price: '100', currency: 'USD', first_name: 'Dr', last_name: 'Smith' }] })
+      .mockResolvedValueOnce({ rows: [] })  // insurance
+      .mockResolvedValueOnce({ rows: [] })  // BEGIN
+      .mockResolvedValueOnce({ rows: [] })  // conflict check → slot free
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-lock', confirmation_id: 'MED-LOCK1' }] })
+      .mockResolvedValueOnce({ rows: [] })  // schedule_items
+      .mockResolvedValueOnce({ rows: [] })  // notifications
+      .mockResolvedValueOnce({ rows: [] }); // COMMIT
+
+    await request(app).post('/book').send(SLOT);
+
+    const sqlCalls = client.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+    const lockQuery = sqlCalls.find(s => s.includes('FOR UPDATE'));
+    expect(lockQuery).toBeDefined();
+    expect(lockQuery).toMatch(/doctor_id/);
+    expect(lockQuery).toMatch(/FOR UPDATE/);
+  });
+
+  test('10 concurrent requests for the same slot: exactly 1 succeeds, 9 conflict', async () => {
+    const CONCURRENCY = 10;
+    let firstBooked = false;
+
+    pool.connect.mockImplementation(() => {
+      const client = { query: jest.fn().mockResolvedValue({ rows: [] }), release: jest.fn() };
+
+      client.query
+        .mockResolvedValueOnce({ rows: [{ consultation_price: '100', currency: 'USD', first_name: 'Dr', last_name: 'Smith' }] })
+        .mockResolvedValueOnce({ rows: [] })  // insurance
+        .mockResolvedValueOnce({ rows: [] }); // BEGIN
+
+      if (!firstBooked) {
+        firstBooked = true;
+        // First transaction wins: conflict check sees empty slot → inserts
+        client.query
+          .mockResolvedValueOnce({ rows: [] })  // conflict check → no conflict
+          .mockResolvedValueOnce({ rows: [{ id: 'apt-c1', confirmation_id: 'MED-LOAD1' }] })
+          .mockResolvedValueOnce({ rows: [] })  // schedule_items
+          .mockResolvedValueOnce({ rows: [] })  // notifications
+          .mockResolvedValueOnce({ rows: [] }); // COMMIT
+      } else {
+        // Subsequent transactions: conflict check sees the winning row → 409
+        client.query.mockResolvedValueOnce({ rows: [{ id: 'apt-c1' }] });
+        // ROLLBACK resolved by default mockResolvedValue above
+      }
+
+      return Promise.resolve(client);
+    });
+
+    const responses = await Promise.all(
+      Array.from({ length: CONCURRENCY }, () =>
+        request(app).post('/book').send(SLOT)
+      )
+    );
+
+    const statuses = responses.map(r => r.status);
+    expect(statuses.filter(s => s === 201)).toHaveLength(1);
+    expect(statuses.filter(s => s === 409)).toHaveLength(CONCURRENCY - 1);
+  });
+
+  test('all N pool connections released after concurrent load regardless of outcome', async () => {
+    const CONCURRENCY = 8;
+    const clients = [];
+
+    pool.connect.mockImplementation(() => {
+      const client = { query: jest.fn().mockResolvedValue({ rows: [] }), release: jest.fn() };
+      clients.push(client);
+
+      client.query
+        .mockResolvedValueOnce({ rows: [{ consultation_price: '50', currency: 'USD', first_name: 'A', last_name: 'B' }] })
+        .mockResolvedValueOnce({ rows: [] })  // insurance
+        .mockResolvedValueOnce({ rows: [] })  // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'apt-existing' }] }); // always conflict → 409
+      // ROLLBACK resolved by default mockResolvedValue
+
+      return Promise.resolve(client);
+    });
+
+    await Promise.all(
+      Array.from({ length: CONCURRENCY }, () =>
+        request(app).post('/book').send(SLOT)
+      )
+    );
+
+    expect(clients).toHaveLength(CONCURRENCY);
+    clients.forEach(c => expect(c.release).toHaveBeenCalledTimes(1));
+  });
+
+  test('transaction is rolled back on every failed concurrent attempt', async () => {
+    const CONCURRENCY = 5;
+    const clients = [];
+
+    pool.connect.mockImplementation(() => {
+      const client = { query: jest.fn().mockResolvedValue({ rows: [] }), release: jest.fn() };
+      clients.push(client);
+
+      client.query
+        .mockResolvedValueOnce({ rows: [{ consultation_price: '80', currency: 'USD', first_name: 'X', last_name: 'Y' }] })
+        .mockResolvedValueOnce({ rows: [] })  // insurance
+        .mockResolvedValueOnce({ rows: [] })  // BEGIN
+        .mockResolvedValueOnce({ rows: [{ id: 'taken' }] }); // always conflict
+
+      return Promise.resolve(client);
+    });
+
+    const responses = await Promise.all(
+      Array.from({ length: CONCURRENCY }, () =>
+        request(app).post('/book').send(SLOT)
+      )
+    );
+
+    responses.forEach(r => expect(r.status).toBe(409));
+
+    clients.forEach(c => {
+      const sqlCalls = c.query.mock.calls.map(call => (typeof call[0] === 'string' ? call[0] : ''));
+      expect(sqlCalls).toContain('ROLLBACK');
+    });
+  });
+});
+
 // ── PUT /:id/cancel ───────────────────────────────────────────────────────────
 
 describe('PUT /:id/cancel', () => {
