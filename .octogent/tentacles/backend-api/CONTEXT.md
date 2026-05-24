@@ -5,7 +5,7 @@ Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispat
 ## Scope
 - `backend/server.js` — Express + Socket.IO bootstrap (helmet CSP, HPP, compression, morgan, global rate limiter, graceful shutdown)
 - `backend/routes/*.routes.js` — 20 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history, crm
-- `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas), `premium.js` (CRM subscription gate — checks `users.subscription_tier` before allowing access to premium CRM routes)
+- `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas), `premium.js` (CRM subscription gate — queries `subscriptions` table for `tier = 'premium' AND is_active = true`; returns 403 `PREMIUM_REQUIRED` otherwise)
 - `backend/config/` — `database.js` (pg Pool)
 - `backend/utils/` — `crypto.js`, `fcm.js`, `initAdmin.js`, `jwt.js`, `mailer.js` (Resend HTTP, NOT SMTP), `mfa.js` (speakeasy TOTP), `realtime.js` (Socket.IO emit helper — `req.app.get('io')` wrapper extracted from route handlers)
 - `backend/workers/followup.js` — 5-min poll of `followup_reminders` → FCM push
@@ -21,6 +21,11 @@ Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispat
 - **Admin auto-provision**: `utils/initAdmin.js` runs at startup using `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
 - **Mailer**: Resend HTTP (DigitalOcean blocks outbound SMTP).
 - **Sub-admin ACL** (migration 009): `users.admin_permissions` JSONB; `PUT /api/admin/users/:id/permissions` toggles `{ tab, enabled }`.
+- **`requirePremium` middleware chain**: Applied only to `crm.routes.js` (mounted at `/api/crm`). All CRM routes go through three router-level `use` calls in sequence:
+  1. `authenticate` — verifies JWT, attaches `req.user`
+  2. `authorize('doctor', 'lab', 'pharmacy', 'hospital')` — role gate; rejects non-CRM roles with 403
+  3. `requirePremium` — checks `subscriptions` table (`tier = 'premium' AND is_active = true`); returns 403 `PREMIUM_REQUIRED` if not found
+  No other route file uses `requirePremium`. The subscription check runs after auth so `req.user.id` is available for the DB query.
 
 ## Conventions
 - Each route file starts with `router.use(authenticate)` then per-route `authorize(...)`. Public routes (login, register, forgot-password) declared above `router.use(authenticate)` in `auth.routes.js`.
