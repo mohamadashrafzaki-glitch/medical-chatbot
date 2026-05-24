@@ -154,6 +154,10 @@ const schemas = {
     granted: Joi.boolean().required()
   }),
 
+  cookieConsent: Joi.object({
+    categories_accepted: Joi.array().items(Joi.string().max(100)).min(1).required()
+  }),
+
   pharmacyInventory: Joi.object({
     quantityInStock: Joi.number().integer().min(0),
     unitPrice: Joi.number().min(0),

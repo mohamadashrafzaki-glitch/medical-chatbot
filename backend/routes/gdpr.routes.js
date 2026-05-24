@@ -82,6 +82,29 @@ router.get('/export', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// POST /api/gdpr/cookie-consent
+// Record cookie category consent for GDPR audit trail
+router.post('/cookie-consent', validate(schemas.cookieConsent), async (req, res, next) => {
+  try {
+    await query(
+      `CREATE TABLE IF NOT EXISTS cookie_consents (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        categories_accepted JSONB NOT NULL,
+        ip TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`,
+      []
+    );
+    await query(
+      `INSERT INTO cookie_consents (user_id, categories_accepted, ip)
+       VALUES ($1, $2, $3)`,
+      [req.user.id, JSON.stringify(req.body.categories_accepted), req.ip]
+    );
+    res.json({ success: true, message: 'Cookie consent recorded' });
+  } catch (err) { next(err); }
+});
+
 // DELETE /api/gdpr/delete
 // GDPR Article 17 - Right to erasure: request account deletion
 router.delete('/delete', async (req, res, next) => {
