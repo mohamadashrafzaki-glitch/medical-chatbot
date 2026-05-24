@@ -286,6 +286,59 @@ describe('validate middleware — familyInvite schema', () => {
   });
 });
 
+describe('validate middleware — adminPermission schema', () => {
+  const app = makeApp(schemas.adminPermission);
+
+  it('passes with valid tab and enabled=true', async () => {
+    const res = await request(app).post('/test').send({ tab: 'users', enabled: true });
+    expect(res.status).toBe(200);
+  });
+
+  it('passes with enabled=false', async () => {
+    const res = await request(app).post('/test').send({ tab: 'appointments', enabled: false });
+    expect(res.status).toBe(200);
+  });
+
+  it('returns 400 when tab is missing', async () => {
+    const res = await request(app).post('/test').send({ enabled: true });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
+    expect(res.body.details).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'tab' }),
+    ]));
+  });
+
+  it('returns 400 when enabled is missing', async () => {
+    const res = await request(app).post('/test').send({ tab: 'users' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
+    expect(res.body.details).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'enabled' }),
+    ]));
+  });
+
+  it('returns 400 when enabled is not a boolean', async () => {
+    const res = await request(app).post('/test').send({ tab: 'users', enabled: 'yes' });
+    expect(res.status).toBe(400);
+    expect(res.body.details).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'enabled' }),
+    ]));
+  });
+
+  it('returns 400 when tab is empty string', async () => {
+    const res = await request(app).post('/test').send({ tab: '', enabled: true });
+    expect(res.status).toBe(400);
+    expect(res.body.details).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'tab' }),
+    ]));
+  });
+
+  it('passes when unknown fields are present (middleware does not block them)', async () => {
+    const res = await request(app).post('/test').send({ tab: 'users', enabled: true, extra: 'injected' });
+    expect(res.status).toBe(200);
+  });
+});
+
 describe('validate middleware — familyInvitationToken schema', () => {
   const app = makeApp(schemas.familyInvitationToken);
 
