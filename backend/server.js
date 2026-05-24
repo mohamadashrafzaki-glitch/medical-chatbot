@@ -13,6 +13,7 @@ const { initAdmin } = require('./utils/initAdmin');
 const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
 const { startFollowupWorker } = require('./workers/followup');
+const { startAuditRetentionWorker, getMetrics: getAuditRetentionMetrics } = require('./workers/auditRetention');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
@@ -118,7 +119,7 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 // ── Health Check ──
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0' });
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0', auditRetention: getAuditRetentionMetrics() });
 });
 
 // ── Patient Password Reset Page ──
@@ -212,6 +213,7 @@ async function startServer() {
     initFirebase();
     initMailer();
     startFollowupWorker();
+    startAuditRetentionWorker();
     server.listen(PORT, () => {
       console.log(`✅ MediMe API running on port ${PORT}`);
       console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);
