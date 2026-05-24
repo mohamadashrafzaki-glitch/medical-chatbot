@@ -275,12 +275,34 @@ describe('GET /analytics', () => {
 });
 
 describe('PUT /users/:id/permissions', () => {
-  it('returns 400 when tab or enabled missing', async () => {
+  it('returns 400 when enabled is missing', async () => {
     const res = await request(app)
       .put('/users/u-1/permissions')
       .send({ tab: 'users' });
     expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/tab and enabled required/);
+    expect(res.body.error).toBe('Validation failed');
+    expect(res.body.details).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'enabled' }),
+    ]));
+  });
+
+  it('returns 400 when tab is missing', async () => {
+    const res = await request(app)
+      .put('/users/u-1/permissions')
+      .send({ enabled: true });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
+    expect(res.body.details).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'tab' }),
+    ]));
+  });
+
+  it('returns 400 when enabled is not a boolean', async () => {
+    const res = await request(app)
+      .put('/users/u-1/permissions')
+      .send({ tab: 'users', enabled: 'yes' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Validation failed');
   });
 
   it('returns 404 when user not found', async () => {
