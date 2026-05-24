@@ -5,7 +5,7 @@ const { authenticate } = require('../middleware/auth');
 
 // GET /api/medical-history
 // Returns the authenticated patient's medical history sorted by event_date DESC
-router.get('/', authenticate, async (req, res) => {
+router.get('/', authenticate, async (req, res, next) => {
   try {
     const result = await query(
       `SELECT
@@ -24,10 +24,7 @@ router.get('/', authenticate, async (req, res) => {
       [req.user.id]
     );
     res.json(result.rows);
-  } catch (err) {
-    console.error('medical-history GET error:', err.message);
-    res.status(500).json({ error: 'Failed to load medical history.' });
-  }
+  } catch (err) { next(err); }
 });
 
 module.exports = router;
