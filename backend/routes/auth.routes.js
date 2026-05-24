@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const crypto = require('crypto');
+const logger = require('../utils/logger');
 const { query } = require('../config/database');
 const { validate, schemas } = require('../middleware/validation');
 const { authRateLimiter } = require('../middleware/rateLimiter');
@@ -109,7 +110,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
           <div style="font-size:36px;font-weight:800;letter-spacing:8px;color:#2563eb;text-align:center;padding:24px;background:#f0f9ff;border-radius:12px">${verificationCode}</div>
           <p style="color:#94a3b8;font-size:13px">Expires in 15 minutes.</p></div>`,
         text: `Your MediMe verification code: ${verificationCode}`,
-      }).catch(e => console.error('[MAILER]', e.message));
+      }).catch(e => logger.error({ err: e }, '[MAILER] send failed'));
       return res.status(201).json({ requiresEmailVerification: true, email });
     }
 
@@ -190,7 +191,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
         </div>
       `,
       text: `Your MediMe verification code: ${verificationCode} (expires in 15 minutes)`,
-    }).catch(e => console.error('[MAILER] verification send failed:', e.message));
+    }).catch(e => logger.error({ err: e }, '[MAILER] verification send failed'));
 
     res.status(201).json({
       requiresEmailVerification: true,
@@ -314,7 +315,7 @@ router.post('/send-verification', authRateLimiter, async (req, res, next) => {
         </div>
       `,
       text: `Your MediMe verification code: ${code}`,
-    }).catch(e => console.error('[MAILER] resend verification failed:', e.message));
+    }).catch(e => logger.error({ err: e }, '[MAILER] resend verification failed'));
 
     res.json({ message: 'If the account exists, a code has been sent.' });
   } catch (err) { next(err); }
@@ -545,7 +546,7 @@ router.post('/forgot-password', authRateLimiter, async (req, res, next) => {
         </div>
       `,
       text: `MediMe Password Reset\n\nClick the link below to reset your password (expires in 1 hour):\n\n${resetLink}\n\nIf you didn't request this, ignore this email.`,
-    }).catch(e => console.error('[MAILER] forgot-password send failed:', e.message));
+    }).catch(e => logger.error({ err: e }, '[MAILER] forgot-password send failed'));
   } catch (err) { next(err); }
 });
 

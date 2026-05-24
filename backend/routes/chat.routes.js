@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const logger = require('../utils/logger');
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { chatRateLimiter } = require('../middleware/rateLimiter');
@@ -81,6 +82,8 @@ router.post('/message', chatRateLimiter, validate(schemas.chatMessage), async (r
 
     res.json({ sessionId: currentSessionId, response: aiResponse });
   } catch (err) {
+    logger.error({ err }, 'Chat error');
+
     const isQuota = err.message?.includes('429') || err.message?.includes('quota') || err.message?.includes('RESOURCE_EXHAUSTED');
     const response = isQuota
       ? 'DoctorBot is temporarily unavailable due to high usage (AI quota limit reached). Please try again later. For urgent medical concerns, contact your doctor or call emergency services.'

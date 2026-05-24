@@ -21,6 +21,7 @@ const { autoAudit } = require('./middleware/audit');
 const swaggerUi = require('swagger-ui-express');
 const openApiSpec = require('./openapi');
 const { buildAllowedOrigins } = require('./utils/cors');
+const logger = require('./utils/logger');
 
 // Validate and build CORS allowlist at startup — throws if any origin is malformed.
 const _allowedOrigins = buildAllowedOrigins();
@@ -206,12 +207,12 @@ async function startServer() {
       break;
     } catch (err) {
       dbErr = err;
-      console.warn(`⚠️  DB attempt ${attempt}/10 failed: ${err.message} — retrying in 3 s…`);
+      logger.warn({ err, attempt }, `DB attempt ${attempt}/10 failed — retrying in 3 s…`);
       await new Promise(r => setTimeout(r, 3000));
     }
   }
   if (dbErr) {
-    console.error('❌ Database unreachable after 10 attempts:', dbErr.message);
+    logger.error({ err: dbErr }, 'Database unreachable after 10 attempts');
     process.exit(1);
   }
 
@@ -223,18 +224,17 @@ async function startServer() {
     startGdprPurgeWorker();
     startAuditRetentionWorker();
     server.listen(PORT, () => {
-      console.log(`✅ MediMe API running on port ${PORT}`);
-      console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);
+      logger.info({ port: PORT, env: process.env.NODE_ENV || 'development' }, 'MediMe API running');
     });
   } catch (err) {
-    console.error('❌ Failed to start server:', err.message);
+    logger.error({ err }, 'Failed to start server');
     process.exit(1);
   }
 }
 
 // Graceful shutdown
 process.on('SIGTERM', async () => {
-  console.log('SIGTERM received. Shutting down gracefully...');
+  logger.info('SIGTERM received. Shutting down gracefully...');
   server.close(async () => {
     await pool.end();
     process.exit(0);
