@@ -14,6 +14,7 @@ const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
 const { startFollowupWorker, getMetrics: getFollowupMetrics } = require('./workers/followup');
 const { startGdprPurgeWorker } = require('./workers/gdprPurge');
+const { startAuditRetentionWorker, getMetrics: getAuditRetentionMetrics } = require('./workers/auditRetention');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
@@ -124,6 +125,7 @@ app.get('/api/health', (req, res) => {
     timestamp: new Date().toISOString(),
     version: '2.0.0',
     followupWorker: getFollowupMetrics(),
+    auditRetention: getAuditRetentionMetrics(),
   });
 });
 
@@ -219,6 +221,7 @@ async function startServer() {
     initMailer();
     startFollowupWorker();
     startGdprPurgeWorker();
+    startAuditRetentionWorker();
     server.listen(PORT, () => {
       console.log(`✅ MediMe API running on port ${PORT}`);
       console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);
