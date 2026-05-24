@@ -12,7 +12,7 @@ const { pool, testConnection } = require('./config/database');
 const { initAdmin } = require('./utils/initAdmin');
 const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
-const { startFollowupWorker } = require('./workers/followup');
+const { startFollowupWorker, getMetrics: getFollowupMetrics } = require('./workers/followup');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
@@ -118,7 +118,12 @@ app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
 // ── Health Check ──
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '2.0.0' });
+  res.json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    version: '2.0.0',
+    followupWorker: getFollowupMetrics(),
+  });
 });
 
 // ── Patient Password Reset Page ──
