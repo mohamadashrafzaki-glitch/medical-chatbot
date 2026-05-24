@@ -18,6 +18,10 @@ const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
 const swaggerUi = require('swagger-ui-express');
 const openApiSpec = require('./openapi');
+const { buildAllowedOrigins } = require('./utils/cors');
+
+// Validate and build CORS allowlist at startup — throws if any origin is malformed.
+const _allowedOrigins = buildAllowedOrigins();
 
 const app = express();
 app.set('trust proxy', 1);
@@ -26,9 +30,7 @@ const server = http.createServer(app);
 // Socket.IO for real-time notifications
 const io = new Server(server, {
   cors: {
-    origin: process.env.CORS_ORIGIN
-      ? process.env.CORS_ORIGIN.split(',')
-      : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev', 'https://provider.medime.dev'],
+    origin: _allowedOrigins,
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -54,9 +56,6 @@ app.use(hpp());
 app.use(compression());
 
 // ── CORS ──
-const _allowedOrigins = process.env.CORS_ORIGIN
-  ? process.env.CORS_ORIGIN.split(',').map(o => o.trim())
-  : ['https://medime.dev', 'https://www.medime.dev', 'https://admin.medime.dev', 'https://provider.medime.dev'];
 app.use(cors({
   origin: (origin, cb) => {
     // Allow non-browser requests (mobile apps, curl) which send no Origin header
