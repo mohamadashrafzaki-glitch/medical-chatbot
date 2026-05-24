@@ -13,6 +13,7 @@ const { initAdmin } = require('./utils/initAdmin');
 const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
 const { startFollowupWorker, getMetrics: getFollowupMetrics } = require('./workers/followup');
+const { startGdprPurgeWorker } = require('./workers/gdprPurge');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
@@ -217,6 +218,7 @@ async function startServer() {
     initFirebase();
     initMailer();
     startFollowupWorker();
+    startGdprPurgeWorker();
     server.listen(PORT, () => {
       console.log(`✅ MediMe API running on port ${PORT}`);
       console.log(`📡 Environment: ${process.env.NODE_ENV || 'development'}`);
