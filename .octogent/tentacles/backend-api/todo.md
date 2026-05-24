@@ -1,19 +1,19 @@
 # Backend API — Open Items
 
 ## Testing & Coverage
-- [ ] Enforce Jest `--coverageThreshold` of 80% across all route files — `backend/coverage/` shows gaps; add to `package.json` jest config
-- [ ] Add Jest tests for `utils/mailer.js` — mock Resend HTTP; verify email body, recipient, error handling when Resend API is unreachable
-- [ ] Add Jest test for `utils/initAdmin.js` startup behavior — what happens if `ADMIN_EMAIL` changes between restarts?
-- [ ] Add test for AES column-decryption roundtrip in `utils/crypto.js` — currently exercised only via security spec, not unit-tested
+- [x] Enforce Jest `--coverageThreshold` of 80% across all route files — `backend/coverage/` shows gaps; add to `package.json` jest config
+- [x] Add Jest tests for `utils/mailer.js` — mock Resend HTTP; verify email body, recipient, error handling when Resend API is unreachable
+- [x] Add Jest test for `utils/initAdmin.js` startup behavior — what happens if `ADMIN_EMAIL` changes between restarts?
+- [x] Add test for AES column-decryption roundtrip in `utils/crypto.js` — currently exercised only via security spec, not unit-tested
 
 ## Security & Auth
-- [ ] CORS allowlist in `server.js:56` is hardcoded — move allowed origins to `CORS_ORIGINS` env var; validate against whitelist at startup
-- [ ] `utils/realtime.js` call sites — audit all direct `req.app.get('io')` usage in routes; confirm all go through the helper (cross-ref notifications tentacle)
-- [ ] Document `premium.js` middleware chain order in CONTEXT — which routes apply it and in what sequence with `authenticate` + `authorize`
+- [x] CORS allowlist in `server.js:56` is hardcoded — move allowed origins to `CORS_ORIGINS` env var; validate against whitelist at startup
+- [x] `utils/realtime.js` call sites — audit all direct `req.app.get('io')` usage in routes; confirm all go through the helper (cross-ref notifications tentacle)
+- [x] Document `premium.js` middleware chain order in CONTEXT — which routes apply it and in what sequence with `authenticate` + `authorize`
 
 ## API Surface
-- [ ] `PUT /api/admin/users/:id/permissions` writes `admin_permissions` JSONB with no JSON schema validation — add Joi schema to `middleware/validation.js`
-- [ ] `POST /api/appointments/book` double-booking guard uses `SELECT ... FOR UPDATE` — add load test verifying lock holds under concurrency (cross-ref qa-testing tentacle)
+- [x] `PUT /api/admin/users/:id/permissions` writes `admin_permissions` JSONB with no JSON schema validation — add Joi schema to `middleware/validation.js`
+- [x] `POST /api/appointments/book` double-booking guard uses `SELECT ... FOR UPDATE` — add load test verifying lock holds under concurrency (cross-ref qa-testing tentacle)
 - [ ] Review all 20 route files for consistent error response shape `{ error, code? }` — no stack traces in prod path
 
 ## Observability
