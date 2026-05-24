@@ -8,6 +8,14 @@ const LOOKAHEAD_PARAM = '1 hour';   // schedule timers up to 1 hour ahead
 
 const scheduled = new Set(); // reminder IDs with a pending setTimeout
 
+// ── Observability counters ──
+const metrics = {
+  firedCount: 0,
+  errorCount: 0,
+  lastRunAt: null,
+  lastError: null,
+};
+
 const logger = {
   info:  (msg, ctx = {}) =>
     process.stdout.write(JSON.stringify({ level: 'info',  msg, ...ctx, ts: new Date().toISOString() }) + '\n'),
@@ -25,8 +33,11 @@ async function fireReminder(row) {
       'Your doctor scheduled a follow-up visit. Tap to book your appointment.'
     );
     await query('UPDATE followup_reminders SET fired = true WHERE id = $1', [row.id]);
+    metrics.firedCount += 1;
     logger.info('followup fired', { reminderId: row.id, patientId: row.patient_id });
   } catch (err) {
+    metrics.errorCount += 1;
+    metrics.lastError = err.message;
     logger.error('followup fire failed', { reminderId: row.id, error: err.message });
   } finally {
     scheduled.delete(row.id);
@@ -42,6 +53,7 @@ function scheduleReminder(row) {
 }
 
 async function scanAndSchedule() {
+  metrics.lastRunAt = new Date().toISOString();
   try {
     const { rows } = await query(
       `SELECT id, patient_id, fire_at FROM followup_reminders
@@ -53,8 +65,20 @@ async function scanAndSchedule() {
       scheduleReminder(row);
     }
   } catch (err) {
+    metrics.errorCount += 1;
+    metrics.lastError = err.message;
     logger.error('followup scan error', { error: err.message });
   }
+}
+
+function getMetrics() {
+  return {
+    firedCount: metrics.firedCount,
+    errorCount: metrics.errorCount,
+    lastRunAt: metrics.lastRunAt,
+    lastError: metrics.lastError,
+    scheduledPending: scheduled.size,
+  };
 }
 
 function startFollowupWorker() {
@@ -62,4 +86,4 @@ function startFollowupWorker() {
   setInterval(scanAndSchedule, SCAN_INTERVAL_MS);
 }
 
-module.exports = { startFollowupWorker, fireReminder, scheduleReminder, scanAndSchedule, logger, _scheduled: scheduled };
+module.exports = { startFollowupWorker, getMetrics, fireReminder, scheduleReminder, scanAndSchedule, logger, _scheduled: scheduled };
