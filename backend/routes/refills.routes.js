@@ -68,6 +68,14 @@ router.put('/orders/:id/status', authorize('pharmacy', 'admin'), validate(schema
   try {
     const { status } = req.body;
     await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
+    if (order.rows.length > 0) {
+      emitToUser(req.app, order.rows[0].patient_id, 'refill_update', {
+        orderId: req.params.id,
+        orderNumber: order.rows[0].order_number,
+        status,
+      });
+    }
     res.json({ message: 'Order status updated' });
   } catch (err) { next(err); }
 });

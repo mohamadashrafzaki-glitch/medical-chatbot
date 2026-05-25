@@ -139,12 +139,61 @@ describe('GET /orders', () => {
 describe('PUT /orders/:id/status', () => {
   it('updates order status successfully', async () => {
     mockUser.role = 'pharmacy';
-    query.mockResolvedValueOnce({ rows: [] }); // UPDATE
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [] }); // SELECT — no order row, still succeeds
     const res = await request(makeApp())
       .put('/orders/ord-1/status')
       .send({ status: 'processing' });
     expect(res.status).toBe(200);
     expect(res.body.message).toBe('Order status updated');
+  });
+
+  it('emits refill_update socket event to patient when order found', async () => {
+    mockUser.role = 'pharmacy';
+    const mockEmit = jest.fn();
+    const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
+    const app = express();
+    app.use(express.json());
+    app.set('io', { to: mockTo });
+    app.use('/', require('../../routes/refills.routes'));
+    app.use((err, req, res, next) => res.status(500).json({ error: err.message }));
+
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [{ patient_id: 'patient-55', order_number: 'ORD-555' }] }); // SELECT
+
+    const res = await request(app)
+      .put('/orders/ord-55/status')
+      .send({ status: 'processing' });
+    expect(res.status).toBe(200);
+    expect(mockTo).toHaveBeenCalledWith('user:patient-55');
+    expect(mockEmit).toHaveBeenCalledWith('refill_update', {
+      orderId: 'ord-55',
+      orderNumber: 'ORD-555',
+      status: 'processing',
+    });
+  });
+
+  it('does not emit refill_update when order not found after status update', async () => {
+    mockUser.role = 'pharmacy';
+    const mockEmit = jest.fn();
+    const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
+    const app = express();
+    app.use(express.json());
+    app.set('io', { to: mockTo });
+    app.use('/', require('../../routes/refills.routes'));
+    app.use((err, req, res, next) => res.status(500).json({ error: err.message }));
+
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [] }); // SELECT — order not found
+
+    const res = await request(app)
+      .put('/orders/ord-none/status')
+      .send({ status: 'cancelled' });
+    expect(res.status).toBe(200);
+    expect(mockEmit).not.toHaveBeenCalledWith('refill_update', expect.anything());
   });
 
   it('propagates DB error to error handler', async () => {
