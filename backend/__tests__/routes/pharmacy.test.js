@@ -170,6 +170,101 @@ describe('PUT /orders/:id/status', () => {
     expect(res.status).toBe(200);
     expect(res.body.message).toBe('Order updated');
   });
+
+  it('emits refill_update socket event to patient when order found', async () => {
+    const mockEmit = jest.fn();
+    const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
+    const app = express();
+    app.use(express.json());
+    app.set('io', { to: mockTo });
+    app.use('/', require('../../routes/pharmacy.routes'));
+    app.use((err, req, res, next) => res.status(500).json({ error: err.message }));
+
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [{ patient_id: 'patient-42', order_number: 'ORD-777' }] })
+      .mockResolvedValueOnce({ rows: [] }); // INSERT notification
+
+    const res = await request(app)
+      .put('/orders/ord-42/status')
+      .send({ status: 'ready' });
+    expect(res.status).toBe(200);
+    expect(mockTo).toHaveBeenCalledWith('user:patient-42');
+    expect(mockEmit).toHaveBeenCalledWith('refill_update', {
+      orderId: 'ord-42',
+      orderNumber: 'ORD-777',
+      status: 'ready',
+    });
+  });
+
+  it('does not emit refill_update when order not found in DB', async () => {
+    const mockEmit = jest.fn();
+    const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
+    const app = express();
+    app.use(express.json());
+    app.set('io', { to: mockTo });
+    app.use('/', require('../../routes/pharmacy.routes'));
+    app.use((err, req, res, next) => res.status(500).json({ error: err.message }));
+
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [] }); // order not found
+
+    const res = await request(app)
+      .put('/orders/ord-missing/status')
+      .send({ status: 'cancelled' });
+    expect(res.status).toBe(200);
+    expect(mockEmit).not.toHaveBeenCalledWith('refill_update', expect.anything());
+  });
+});
+
+describe('PUT /orders/:id/fulfill', () => {
+  it('updates order and emits refill_update socket event to patient', async () => {
+    const mockEmit = jest.fn();
+    const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
+    const app = express();
+    app.use(express.json());
+    app.set('io', { to: mockTo });
+    app.use('/', require('../../routes/pharmacy.routes'));
+    app.use((err, req, res, next) => res.status(500).json({ error: err.message }));
+
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [{ patient_id: 'patient-99', order_number: 'ORD-999' }] })
+      .mockResolvedValueOnce({ rows: [] }); // INSERT notification
+
+    const res = await request(app)
+      .put('/orders/ord-99/fulfill')
+      .send({ status: 'delivered' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Order updated');
+    expect(mockTo).toHaveBeenCalledWith('user:patient-99');
+    expect(mockEmit).toHaveBeenCalledWith('refill_update', {
+      orderId: 'ord-99',
+      orderNumber: 'ORD-999',
+      status: 'delivered',
+    });
+  });
+
+  it('does not emit refill_update when order not found in DB', async () => {
+    const mockEmit = jest.fn();
+    const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });
+    const app = express();
+    app.use(express.json());
+    app.set('io', { to: mockTo });
+    app.use('/', require('../../routes/pharmacy.routes'));
+    app.use((err, req, res, next) => res.status(500).json({ error: err.message }));
+
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE
+      .mockResolvedValueOnce({ rows: [] }); // order not found
+
+    const res = await request(app)
+      .put('/orders/ord-gone/fulfill')
+      .send({ status: 'processing' });
+    expect(res.status).toBe(200);
+    expect(mockEmit).not.toHaveBeenCalledWith('refill_update', expect.anything());
+  });
 });
 
 describe('GET /inventory', () => {

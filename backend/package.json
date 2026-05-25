@@ -42,7 +42,6 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
-    "pino": "^9.0.0",
     "axios": "^1.6.2",
     "bcryptjs": "^2.4.3",
     "compression": "^1.7.4",
@@ -59,6 +58,7 @@
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
     "pg": "^8.11.3",
+    "pino": "^9.0.0",
     "qrcode": "^1.5.4",
     "socket.io": "^4.7.2",
     "speakeasy": "^2.0.0",
@@ -67,10 +67,10 @@
   },
   "devDependencies": {
     "formidable": "^2.0.1",
-    "pino-pretty": "^13.0.0",
     "jest": "^29.7.0",
     "jest-junit": "^16.0.0",
     "nodemon": "^3.0.2",
+    "pino-pretty": "^13.0.0",
     "supertest": "^6.3.4"
   }
 }

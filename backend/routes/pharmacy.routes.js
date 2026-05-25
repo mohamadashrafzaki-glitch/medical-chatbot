@@ -255,6 +255,11 @@ router.put('/orders/:id/status', async (req, res, next) => {
          VALUES ($1, 'update', 'Order Update', $2, 'Pill', 'text-blue-600', 'bg-blue-50')`,
         [order.rows[0].patient_id, `Order #${order.rows[0].order_number} status: ${status}`]
       );
+      emitToUser(req.app, order.rows[0].patient_id, 'refill_update', {
+        orderId: req.params.id,
+        orderNumber: order.rows[0].order_number,
+        status,
+      });
     }
     res.json({ message: 'Order updated' });
   } catch (err) { next(err); }
@@ -273,6 +278,11 @@ router.put('/orders/:id/fulfill', async (req, res, next) => {
          VALUES ($1, 'update', 'Order Update', $2, 'Pill', 'text-blue-600', 'bg-blue-50')`,
         [order.rows[0].patient_id, `Order #${order.rows[0].order_number} status: ${status}`]
       );
+      emitToUser(req.app, order.rows[0].patient_id, 'refill_update', {
+        orderId: req.params.id,
+        orderNumber: order.rows[0].order_number,
+        status,
+      });
     }
     res.json({ message: 'Order updated' });
   } catch (err) { next(err); }
