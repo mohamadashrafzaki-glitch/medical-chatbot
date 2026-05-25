@@ -1,8 +1,8 @@
 // MediMe Database ER Diagram — dbdiagram.io DSL (DBML)
-// Source: database/schema.sql + migrations 002–015
-// Reflects schema as of migration 015 (CRM unified schema)
+// Source: database/schema.sql + migrations 002–017
+// Reflects schema as of migration 017 (cookie_consents GDPR compliance)
 // Import at: https://dbdiagram.io/d  → "Import" → paste this file
-// Last updated: 2026-05-22
+// Last updated: 2026-05-25
 
 //// ── ENUMS ─────────────────────────────────────────────────────────────────
 
@@ -94,6 +94,7 @@ TableGroup core_users {
   insurance_info
   payment_methods
   user_consents
+  cookie_consents
   data_deletion_requests
   audit_logs
   password_reset_tokens
@@ -161,6 +162,7 @@ TableGroup crm {
 
 TableGroup system {
   schema_migrations
+  waitlist
 }
 
 //// ── TABLES ────────────────────────────────────────────────────────────────
@@ -256,6 +258,25 @@ Table user_consents {
   created_at timestamptz
 
   Note: 'GDPR consent ledger — immutable append-only.'
+}
+
+Table cookie_consents {
+  id uuid [pk]
+  user_id uuid [ref: > users.id, note: 'nullable — SET NULL on user delete; anonymous sessions have no user']
+  session_id text [note: 'anonymous visitor session identifier']
+  categories_accepted text[] [not null, default: '{}', note: 'e.g. {analytics, marketing}']
+  consented_at timestamptz [not null]
+  ip_address text
+  user_agent text
+  policy_version text [not null, default: '1.0']
+  withdrawn_at timestamptz [note: 'NULL = consent active; set when user withdraws consent']
+
+  indexes {
+    user_id [name: 'idx_cookie_consents_user_id', note: 'partial WHERE user_id IS NOT NULL']
+    consented_at [name: 'idx_cookie_consents_consented_at', note: 'DESC — consent timeline queries']
+  }
+
+  Note: 'GDPR/PECR cookie audit log (migration 017). Append-only. withdrawn_at nullable — set when consent withdrawn. Anonymous sessions have user_id NULL.'
 }
 
 Table data_deletion_requests {
@@ -495,6 +516,7 @@ Table appointments {
   indexes {
     (doctor_id, appointment_date, start_time) [name: 'idx_appointments_no_double_book', note: 'UNIQUE WHERE status NOT IN (cancelled, no_show) — migration 007']
     (patient_id, status) [name: 'idx_appointments_patient_status']
+    (doctor_id, status) [name: 'idx_appointments_doctor_status', note: 'migration 011 — doctor schedule filter']
   }
 
   Note: 'Hub of the clinical domain. Referenced by prescriptions, referrals, medical_histories, followup_reminders.'
@@ -904,4 +926,19 @@ Table schema_migrations {
   status varchar(20) [not null, default: 'applied', note: 'applied | failed']
 
   Note: 'Migration tracking table (migration 010). Records each applied/failed migration run.'
+}
+
+Table waitlist {
+  id serial [pk]
+  email text [not null, note: 'unique via idx_waitlist_email on LOWER(TRIM(email))']
+  subscribed_at timestamptz [not null]
+  ip_hash text [note: 'hashed — not plaintext IP']
+  notified boolean [not null, default: false]
+
+  indexes {
+    email [name: 'idx_waitlist_email', note: 'UNIQUE on LOWER(TRIM(email)) — case-insensitive dedup']
+    notified [name: 'idx_waitlist_notified', note: 'partial WHERE notified = FALSE — pending notification queue']
+  }
+
+  Note: 'Pre-launch waitlist (migration 016). email unique via functional index. notified=false rows are the pending FCM/email dispatch queue.'
 }

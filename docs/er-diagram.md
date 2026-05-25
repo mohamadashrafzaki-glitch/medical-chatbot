@@ -1,6 +1,6 @@
 # MediMe ER Diagram
 
-**Source:** `database/schema.sql` + migrations 002–015 (as of migration 015 — CRM unified schema)  
+**Source:** `database/schema.sql` + migrations 002–017 (as of migration 017 — cookie_consents GDPR compliance)  
 **Format:** [dbdiagram.io](https://dbdiagram.io) DBML — see `er-diagram.dbml`
 
 ## How to view
@@ -13,14 +13,14 @@
 
 | Group | Tables | Purpose |
 |---|---|---|
-| `core_users` | 9 | Identity, auth, GDPR, audit |
+| `core_users` | 10 | Identity, auth, GDPR, audit, cookie consent |
 | `providers` | 10 | Doctors, hospitals, pharmacies, labs + their sub-entities |
 | `hospital_relations` | 3 | M:M junction tables linking hospitals to doctors/pharmacies/labs |
 | `clinical` | 9 | Appointments, prescriptions, referrals, medical history, followup reminders, reports |
 | `medications_orders` | 8 | Medication tracker, refill orders, lab orders, lab results |
 | `patient_features` | 8 | Family, chat (DoctorBot), schedule, notifications, subscriptions |
 | `crm` | 4 | Premium CRM — unified pipeline: contacts, interactions, tasks, pipeline stages |
-| `system` | 1 | Migration tracking (`schema_migrations`) |
+| `system` | 2 | Migration tracking (`schema_migrations`), pre-launch waitlist |
 
 ## Key cross-cutting joins
 
@@ -71,3 +71,5 @@ entity_staff.staff_user_id  → users (staff app account, nullable)
 | `013_backfill_password_reset_tokens.sql` | Backfills `password_reset_tokens` table (now in base schema) |
 | `014_backfill_performance_indexes.sql` | Adds performance indexes across all major tables |
 | `015_crm.sql` | Replaces old CRM tables (`doctor_crm_patients`, `doctor_crm_revenue`, `pharmacy_crm_sales`, `lab_crm_patients`) with unified `crm_pipeline_stages`, `crm_contacts`, `crm_interactions`, `crm_tasks`; migrates data; drops old tables |
+| `016_waitlist.sql` | Adds `waitlist` table (email, subscribed_at, ip_hash, notified) with functional unique index on `LOWER(TRIM(email))` and partial index for pending notification queue |
+| `017_cookie_consents.sql` | Adds `cookie_consents` table (user_id nullable, session_id, categories_accepted TEXT[], consented_at, ip_address, user_agent, policy_version, withdrawn_at) for GDPR/PECR cookie audit trail |
