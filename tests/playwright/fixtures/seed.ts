@@ -1,4 +1,5 @@
 import { request, APIRequestContext } from '@playwright/test';
+import { API_URL } from '../playwright.config';
 
 export type Role = 'patient' | 'doctor' | 'pharmacy' | 'lab' | 'hospital';
 
@@ -13,8 +14,8 @@ export const TEST_EMAILS: Record<Role, string> = {
   hospital: process.env.TEST_HOSPITAL_EMAIL || 'hospital.e2e@medime.dev',
 };
 
-// Strip /api suffix so we can use /api/... paths directly.
-const API_BASE = (process.env.API_URL || 'http://localhost:3000').replace(/\/api\/?$/, '');
+// Strip /api suffix — API_URL is e.g. "https://medime.dev/api".
+const API_BASE = API_URL.replace(/\/api\/?$/, '');
 
 // Idempotent: ignores "email already registered" errors so re-runs are safe.
 export async function ensureTestAccounts(): Promise<void> {
