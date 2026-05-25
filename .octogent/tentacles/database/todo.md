@@ -7,7 +7,7 @@
 ## Data Growth
 - [ ] `medical_histories` is append-only (immutable event log) with no partition or archival policy — add `RANGE PARTITION BY YEAR` or document a retention policy before production patient volume accumulates
 - [ ] `followup_reminders` accumulates fired rows indefinitely — add a periodic cleanup job or a `deleted_at` archival pattern for `fired = true` rows older than 90 days
-- [ ] `schema_migrations` table (migration 010) — verify migration runner checks this table to skip already-applied migrations; document the idempotency mechanism
+- [x] `schema_migrations` table (migration 010) — verify migration runner checks this table to skip already-applied migrations; document the idempotency mechanism — verified in `deploy.sh` `run_migration()`; documented in `database/MIGRATIONS.md`; test at `tests/database/validate-migration-runner.sh`
 
 ## Index Review
 - [ ] Audit migration 014 performance indexes against actual query patterns — indexes are correct only if they match the WHERE/ORDER BY clauses in active queries; run `EXPLAIN ANALYZE` on the 5 hottest queries to confirm
