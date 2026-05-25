@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Pre-commit hook: block DROP COLUMN / DROP TABLE in migration files.
+# Install via: bash scripts/setup-hooks.sh
+set -euo pipefail
+
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+BOLD='\033[1m'
+RESET='\033[0m'
+
+MIGRATION_DIR="database/migrations"
+PATTERN='(DROP[[:space:]]+COLUMN|DROP[[:space:]]+TABLE)'
+
+# Collect staged migration files (new or modified).
+staged_migrations=()
+while IFS= read -r -d '' file; do
+  staged_migrations+=("$file")
+done < <(git diff --cached --name-only -z -- "${MIGRATION_DIR}/*.sql" "${MIGRATION_DIR}/**/*.sql" 2>/dev/null || true)
+
+if [ "${#staged_migrations[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+violations=()
+for f in "${staged_migrations[@]}"; do
+  # Check the staged content (index), not the working-tree file.
+  if git show ":${f}" 2>/dev/null | grep -iEq "$PATTERN"; then
+    violations+=("$f")
+  fi
+done
+
+if [ "${#violations[@]}" -eq 0 ]; then
+  exit 0
+fi
+
+echo ""
+echo -e "${RED}${BOLD}ERROR: Never-drop policy violation${RESET}"
+echo -e "${RED}────────────────────────────────────────────────────────────${RESET}"
+echo ""
+echo "The following staged migration file(s) contain DROP COLUMN or DROP TABLE:"
+echo ""
+for f in "${violations[@]}"; do
+  echo -e "  ${YELLOW}${f}${RESET}"
+  git show ":${f}" | grep -inE "$PATTERN" | while IFS= read -r line; do
+    echo "    $line"
+  done
+done
+echo ""
+echo -e "${BOLD}MediMe migrations are additive only.${RESET}"
+echo "Dropping columns or tables risks irreversible data loss on patient records."
+echo ""
+echo "Before committing a DROP migration, complete the ops handover checklist:"
+echo "  docs/column-decommission-policy.md"
+echo ""
+echo "Emergency bypass (requires CTO sign-off + backup confirmed):"
+echo "  git commit --no-verify"
+echo ""
+exit 1
