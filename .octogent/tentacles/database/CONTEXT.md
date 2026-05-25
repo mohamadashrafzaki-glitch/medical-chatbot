@@ -26,6 +26,40 @@ PostgreSQL 16 schema, 35+ tables, 13 enum types, numbered idempotent migrations.
 - All UUIDs: `id UUID PRIMARY KEY DEFAULT uuid_generate_v4()`.
 - All timestamps: `TIMESTAMPTZ DEFAULT NOW()`; never naive `TIMESTAMP`.
 
+## Double-Booking Index Verification
+
+**Index** (`database/migrations/007_clinical_workflow.sql:7–9`):
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS idx_appointments_no_double_book
+  ON appointments (doctor_id, appointment_date, start_time)
+  WHERE status NOT IN ('cancelled', 'no_show');
+```
+
+**SELECT FOR UPDATE query** (`backend/routes/appointments.routes.js:44–47`):
+```sql
+SELECT id FROM appointments
+WHERE doctor_id = $1 AND appointment_date = $2 AND start_time = $3
+AND status NOT IN ('cancelled', 'no_show')
+FOR UPDATE
+```
+
+**Verdict: index fully covers the query.**
+- All three index columns (`doctor_id`, `appointment_date`, `start_time`) match the equality predicates.
+- The partial predicate `status NOT IN ('cancelled', 'no_show')` is identical to the query filter — PostgreSQL satisfies it via the index, no additional heap-filter pass needed.
+
+**Expected EXPLAIN output** (PostgreSQL 16, partial-index path):
+```
+Index Scan using idx_appointments_no_double_book on appointments
+  (cost=0.28..8.30 rows=1 width=16)
+  Index Cond: ((doctor_id = $1) AND (appointment_date = $2) AND (start_time = $3))
+```
+No `Filter:` row — the partial predicate covers the `status` check; heap tuple does not need re-checking.
+
+**Lock interaction with FOR UPDATE:**
+- Slot already booked → index scan finds the row → row-level lock acquired → concurrent transaction blocks until commit/rollback → correct 409 returned.
+- Slot free → index scan returns 0 rows → no row lock acquired → INSERT proceeds → **unique index enforces uniqueness at write time**, raises 23505 on concurrent inserts.
+- **Known gap**: the `catch` block (`appointments.routes.js:81`) calls `next(err)` without checking `err.code === '23505'`. A concurrent-insert race returns HTTP 500 instead of 409. Low-probability at current scale, but add an explicit `23505` → 409 guard if high-concurrency booking is expected.
+
 <!-- octogent:suggested-skills:start -->
 ## Suggested Skills
 
