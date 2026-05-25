@@ -3,8 +3,10 @@
 const { query } = require('../config/database');
 const { sendPushToUser } = require('../utils/fcm');
 
-const SCAN_INTERVAL_MS = 60 * 1000; // 1 min — discover newly inserted rows
-const LOOKAHEAD_PARAM = '1 hour';   // schedule timers up to 1 hour ahead
+const SCAN_INTERVAL_MS    = 60 * 1000;           // 1 min — discover newly inserted rows
+const CLEANUP_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours — purge old fired rows
+const LOOKAHEAD_PARAM     = '1 hour';             // schedule timers up to 1 hour ahead
+const RETENTION_DAYS      = 90;
 
 const scheduled = new Set(); // reminder IDs with a pending setTimeout
 
@@ -14,6 +16,9 @@ const metrics = {
   errorCount: 0,
   lastRunAt: null,
   lastError: null,
+  purgedCount: 0,
+  lastPurgeAt: null,
+  lastPurgeError: null,
 };
 
 const logger = {
@@ -71,6 +76,23 @@ async function scanAndSchedule() {
   }
 }
 
+async function purgeOldFiredReminders() {
+  metrics.lastPurgeAt = new Date().toISOString();
+  try {
+    const { rowCount } = await query(
+      `DELETE FROM followup_reminders
+       WHERE fired = true AND fire_at < NOW() - $1::INTERVAL`,
+      [`${RETENTION_DAYS} days`]
+    );
+    metrics.purgedCount += rowCount || 0;
+    metrics.lastPurgeError = null;
+    logger.info('followup reminders purge complete', { deletedThisRun: rowCount, totalPurged: metrics.purgedCount });
+  } catch (err) {
+    metrics.lastPurgeError = err.message;
+    logger.error('followup reminders purge failed', { error: err.message });
+  }
+}
+
 function getMetrics() {
   return {
     firedCount: metrics.firedCount,
@@ -78,12 +100,17 @@ function getMetrics() {
     lastRunAt: metrics.lastRunAt,
     lastError: metrics.lastError,
     scheduledPending: scheduled.size,
+    purgedCount: metrics.purgedCount,
+    lastPurgeAt: metrics.lastPurgeAt,
+    lastPurgeError: metrics.lastPurgeError,
   };
 }
 
 function startFollowupWorker() {
   scanAndSchedule();
   setInterval(scanAndSchedule, SCAN_INTERVAL_MS);
+  purgeOldFiredReminders();
+  setInterval(purgeOldFiredReminders, CLEANUP_INTERVAL_MS);
 }
 
-module.exports = { startFollowupWorker, getMetrics, fireReminder, scheduleReminder, scanAndSchedule, logger, _scheduled: scheduled };
+module.exports = { startFollowupWorker, getMetrics, fireReminder, scheduleReminder, scanAndSchedule, purgeOldFiredReminders, logger, _scheduled: scheduled };
