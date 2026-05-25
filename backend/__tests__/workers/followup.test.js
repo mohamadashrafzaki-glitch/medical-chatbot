@@ -5,19 +5,19 @@ require('../setup');
 jest.useFakeTimers();
 
 let mockQuery, mockSendPush;
-let fireReminder, scheduleReminder, scanAndSchedule, logger, _scheduled;
+let fireReminder, scheduleReminder, scanAndSchedule, purgeOldFiredReminders, logger, _scheduled;
 
 beforeEach(() => {
   jest.resetModules();
   jest.clearAllTimers();
 
-  mockQuery = jest.fn().mockResolvedValue({ rows: [] });
+  mockQuery = jest.fn().mockResolvedValue({ rows: [], rowCount: 0 });
   mockSendPush = jest.fn().mockResolvedValue(true);
 
   jest.doMock('../../config/database', () => ({ query: mockQuery }));
   jest.doMock('../../utils/fcm', () => ({ sendPushToUser: mockSendPush }));
 
-  ({ fireReminder, scheduleReminder, scanAndSchedule, logger, _scheduled } =
+  ({ fireReminder, scheduleReminder, scanAndSchedule, purgeOldFiredReminders, logger, _scheduled } =
     require('../../workers/followup'));
 });
 
@@ -172,7 +172,7 @@ describe('scanAndSchedule', () => {
 
   it('does not re-schedule rows already in scheduled Set', async () => {
     const row = { id: 's3', patient_id: 'p3', fire_at: new Date(Date.now() + 500).toISOString() };
-    mockQuery.mockResolvedValue({ rows: [row] });
+    mockQuery.mockResolvedValue({ rows: [row], rowCount: 0 });
 
     await scanAndSchedule();
     const timerCountAfterFirst = jest.getTimerCount();
@@ -180,5 +180,63 @@ describe('scanAndSchedule', () => {
     await scanAndSchedule();
 
     expect(jest.getTimerCount()).toBe(timerCountAfterFirst);
+  });
+});
+
+// ── purgeOldFiredReminders ────────────────────────────────────────────────────
+
+describe('purgeOldFiredReminders', () => {
+  it('issues DELETE for fired=true rows older than 90 days', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 5 });
+
+    await purgeOldFiredReminders();
+
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toMatch(/DELETE FROM followup_reminders/i);
+    expect(sql).toMatch(/fired\s*=\s*true/i);
+    expect(sql).toMatch(/\$1::INTERVAL/i);
+    expect(params[0]).toContain('90');
+  });
+
+  it('accumulates purgedCount across calls', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 3 });
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: 7 });
+
+    await purgeOldFiredReminders();
+    await purgeOldFiredReminders();
+
+    const { getMetrics } = require('../../workers/followup');
+    expect(getMetrics().purgedCount).toBe(10);
+  });
+
+  it('handles rowCount null/undefined without throwing', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [], rowCount: null });
+
+    await expect(purgeOldFiredReminders()).resolves.toBeUndefined();
+
+    const { getMetrics } = require('../../workers/followup');
+    expect(getMetrics().purgedCount).toBe(0);
+  });
+
+  it('logs error and sets lastPurgeError when DB fails', async () => {
+    mockQuery.mockRejectedValueOnce(new Error('DB offline'));
+    const spy = jest.spyOn(process.stderr, 'write').mockImplementation(() => {});
+
+    await purgeOldFiredReminders();
+
+    const written = spy.mock.calls.map(c => JSON.parse(c[0]));
+    const errLog = written.find(l => l.level === 'error' && l.msg === 'followup reminders purge failed');
+    expect(errLog).toBeDefined();
+    expect(errLog.error).toBe('DB offline');
+
+    const { getMetrics } = require('../../workers/followup');
+    expect(getMetrics().lastPurgeError).toBe('DB offline');
+    spy.mockRestore();
+  });
+
+  it('does not throw on DB error', async () => {
+    mockQuery.mockRejectedValueOnce(new Error('timeout'));
+    await expect(purgeOldFiredReminders()).resolves.toBeUndefined();
   });
 });
