@@ -13,13 +13,13 @@
 
 ## Remaining gaps
 
-- [ ] Admin analytics tab — no spec covers the analytics tab (revenue chart, appointments donut, CSV export via `exportAnalyticsCSV()`); add to `admin-dashboard.spec.ts`
-- [ ] Admin access-control matrix — super-admin-only tab with per-sub-admin checkbox grid is untested; needs dedicated spec with two admin accounts
-- [ ] Admin settings panel — profile edit (name) and password change flows have no E2E coverage
-- [ ] License management dual-view — Pending vs Verified pill tabs in admin portal not exercised by any current spec
-- [ ] CRM dashboard (`crm.html`) — no spec exists; unknown if this page is live or gated; needs investigation
-- [ ] Pharmacy refill flow — `refill_update` Socket.IO event path is not covered; only order status progression is tested
-- [ ] Patient-blocked-from-web enforcement — backend returns 403 for patient role on web portal login; no Playwright spec verifies this (only manual testing documented in CLAUDE.md)
-- [ ] Dark-mode toggle persistence across page reload — `dark-mode.spec.ts` exists but verify it checks `localStorage` survives a reload, not just initial render
-- [ ] Staff dashboard functional tabs — current spec only checks the page loads; no tab navigation or data assertions
+- [x] Admin analytics tab — no spec covers the analytics tab (revenue chart, appointments donut, CSV export via `exportAnalyticsCSV()`); add to `admin-dashboard.spec.ts`
+- [x] Admin access-control matrix — super-admin-only tab with per-sub-admin checkbox grid is untested; needs dedicated spec with two admin accounts
+- [x] Admin settings panel — profile edit (name) and password change flows have no E2E coverage
+- [x] License management dual-view — Pending vs Verified pill tabs in admin portal not exercised by any current spec
+- [x] CRM dashboard (`crm.html`) — no spec exists; unknown if this page is live or gated; needs investigation
+- [x] Pharmacy refill flow — `refill_update` Socket.IO event path is not covered; only order status progression is tested
+- [x] Patient-blocked-from-web enforcement — backend returns 403 for patient role on web portal login; no Playwright spec verifies this (only manual testing documented in CLAUDE.md)
+- [x] Dark-mode toggle persistence across page reload — `dark-mode.spec.ts` exists but verify it checks `localStorage` survives a reload, not just initial render
+- [x] Staff dashboard functional tabs — current spec only checks the page loads; no tab navigation or data assertions
 - [ ] Hospital dashboard bed/department views — loads check only; no tab content verified

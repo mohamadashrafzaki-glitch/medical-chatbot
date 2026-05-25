@@ -11,10 +11,15 @@ Playwright web E2E + Flutter `integration_test` mobile driver + backend Jest sec
 - `tests/playwright/fixtures/seed.ts` — test data seeding helpers
 
 ### Dashboard specs
-- `tests/playwright/dashboards/admin-dashboard.spec.ts`
-- `tests/playwright/dashboards/provider-dashboards.spec.ts`
+- `tests/playwright/dashboards/admin-dashboard.spec.ts` — admin panel, analytics tab, exportAnalyticsCSV
+- `tests/playwright/dashboards/admin-access-control.spec.ts` — ACM super-admin grid, toggle PUT, sub-admin perspective
+- `tests/playwright/dashboards/admin-settings.spec.ts` — profile edit, password change
+- `tests/playwright/dashboards/admin-license.spec.ts` — license dual-view (Pending/Verified pill tabs)
+- `tests/playwright/dashboards/crm-dashboard.spec.ts` — CRM page load, subscription gate, nav, analytics
+- `tests/playwright/dashboards/provider-dashboards.spec.ts` — Doctor, Lab, Pharmacy, Hospital, Staff (tab nav + data assertions)
+- `tests/playwright/dashboards/clinical-workflow.spec.ts` — post-visit dispatcher, referral upload
 - `tests/playwright/dashboards/cross-platform-parity.spec.ts`
-- `tests/playwright/dashboards/dark-mode.spec.ts`
+- `tests/playwright/dashboards/dark-mode.spec.ts` — includes localStorage persistence across reload (4 tests)
 - `tests/playwright/dashboards/provider-accessibility-audit.spec.ts`
 
 ### Auth specs
@@ -22,6 +27,7 @@ Playwright web E2E + Flutter `integration_test` mobile driver + backend Jest sec
 - `tests/playwright/auth/admin-login.spec.ts`
 - `tests/playwright/auth/provider-login.spec.ts`
 - `tests/playwright/auth/lockout.spec.ts`
+- `tests/playwright/auth/patient-web-block.spec.ts` — 403 enforcement for patient role on web portals
 
 ### Clickability specs (render + interaction smoke)
 - `tests/playwright/clickability/admin.spec.ts`
@@ -58,7 +64,8 @@ This tentacle owns **web Playwright only** (`tests/playwright/`). Cross-tentacle
 
 ## Conventions
 - Test selectors: prefer role/label/text over CSS class — class names churn with Tailwind refactors.
-- Last verified: mobile 1/1 PASS (login → timeline, live data, no placeholder strings). Web suite expanded — rerun to confirm current pass count.
+- `refill_update` Socket.IO event: now emitted by `pharmacy.routes.js` (status + fulfill) and `refills.routes.js` (status); covered by 6 Jest tests.
+- Last verified: mobile 1/1 PASS (login → timeline, live data, no placeholder strings). Web suite 134 tests compile clean; rerun against live server to confirm pass count.
 - Run web: `cd tests/playwright && npx playwright test --reporter=line`
 - Run mobile: `cd medime_app && flutter test integration_test/login_timeline_test.dart -d emulator-5554 --dart-define=SKIP_FCM=true`
 - Backend Jest: `cd backend && npm test` or `npm run test:security` (junit reporter).
