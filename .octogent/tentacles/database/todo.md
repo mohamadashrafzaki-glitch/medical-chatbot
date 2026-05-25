@@ -15,9 +15,9 @@
 
 ## Operational
 - [x] Never-drop policy — `docs/column-decommission-policy.md` created; pre-commit hook at `scripts/hooks/pre-commit` blocks DROP; installer at `scripts/setup-hooks.sh`
-- [x] Next migration slot — 018_ is next available; documented in CONTEXT.md (3 worker branches each used 018_; renumber to 018/019/020 before deploying)
+- [x] Next migration slot — renumbered: 018_admin_permissions_check_constraint, 019_medical_histories_retention, 020_sort_covering_indexes. Next available: 023_
 
 ## Legal & Compliance
 - [x] **`cookie_consents` table missing** — created `017_cookie_consents.sql` (016 taken by waitlist): `user_id UUID FK NULLABLE`, `session_id TEXT`, `categories_accepted TEXT[]`, `consented_at TIMESTAMPTZ`, `ip_address TEXT`, `user_agent TEXT`, `policy_version TEXT`, `withdrawn_at TIMESTAMPTZ`; indexes on user_id and consented_at
-- [ ] **`audit_logs` retention enforcement** — `privacy.html` states 2-year retention; add a CHECK or trigger that prevents selects of `audit_logs` rows older than 730 days, or document the purge job that enforces it
-- [ ] **GDPR erasure tracking** — `gdpr.routes.js` schedules 30-day wipe but no `gdpr_erasure_requests` table tracks pending/completed erasures; add `017_gdpr_erasure_requests.sql` with `user_id`, `requested_at`, `scheduled_wipe_at`, `wiped_at NULLABLE`
+- [x] **`audit_logs` retention enforcement** — `020_audit_logs_retention.sql` merged: archive table, idx_audit_logs_created_at, purge_old_audit_logs() function (730-day default), 11 tests; commit 80c1437
+- [x] **GDPR erasure tracking** — `019_gdpr_erasure_requests.sql` merged: gdpr_erasure_requests table (user_id, requested_at, scheduled_wipe_at, wiped_at), indexes on user_id and partial index on scheduled_wipe_at WHERE wiped_at IS NULL; commit 2328e78
