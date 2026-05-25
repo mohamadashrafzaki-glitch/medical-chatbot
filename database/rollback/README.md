@@ -44,3 +44,4 @@ If any step errors, the transaction rolls back automatically. Confirm output bef
 | 007_clinical_workflow | Added referral columns, created `medical_histories` + `followup_reminders` tables, double-booking index | **HIGH — table drops lose all patient history** |
 | 008_ensure_clinical_tables | Safety-net repeat of 007 | **HIGH — same as 007** |
 | 009_admin_permissions | Added `admin_permissions` JSONB column | LOW — drops column; sub-admin ACL data lost |
+| 010_schema_migrations_table | Created `schema_migrations` tracking table | LOW — drops metadata table; runner falls back to re-executing all migrations on next deploy (SQL IF NOT EXISTS guards keep that safe) |
