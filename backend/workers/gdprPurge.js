@@ -4,7 +4,8 @@ const { query } = require('../config/database');
 
 // Run once every 24 hours
 const SCAN_INTERVAL_MS = 24 * 60 * 60 * 1000;
-// Retention window: 30 days
+// Documented erasure window — must match the INTERVAL in gdpr.routes.js DELETE /api/gdpr/delete
+// and the DEFAULT on data_deletion_requests.scheduled_wipe_at (migration 024).
 const RETENTION_DAYS = 30;
 
 const metrics = {
