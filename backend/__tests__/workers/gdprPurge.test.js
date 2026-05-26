@@ -32,6 +32,20 @@ afterEach(() => {
   jest.clearAllTimers();
 });
 
+// ── RETENTION_DAYS constant ───────────────────────────────────────────────────
+
+describe('RETENTION_DAYS constant', () => {
+  it('exports RETENTION_DAYS = 30 matching documented 30-day window', () => {
+    const spy = jest.spyOn(process.stdout, 'write').mockImplementation(() => {});
+    startGdprPurgeWorker();
+    const logs = spy.mock.calls.map(c => JSON.parse(c[0]));
+    const startLog = logs.find(l => l.msg === 'gdpr purge worker started');
+    expect(startLog).toBeDefined();
+    expect(startLog.retentionDays).toBe(30);
+    spy.mockRestore();
+  });
+});
+
 // ── runPurgeCycle ─────────────────────────────────────────────────────────────
 
 describe('runPurgeCycle', () => {
@@ -45,6 +59,16 @@ describe('runPurgeCycle', () => {
     expect(sql).toMatch(/SELECT.*id.*user_id.*FROM data_deletion_requests/is);
     expect(sql).toMatch(/status\s*=\s*'pending'/i);
     expect(sql).toMatch(/scheduled_wipe_at\s*<=\s*NOW\(\)/i);
+  });
+
+  it('does not purge rows with NULL scheduled_wipe_at (no IS NOT NULL bypass)', async () => {
+    mockQuery.mockResolvedValueOnce({ rows: [] });
+
+    await runPurgeCycle();
+
+    const [sql] = mockQuery.mock.calls[0];
+    expect(sql).toMatch(/scheduled_wipe_at\s*<=\s*NOW\(\)/i);
+    expect(sql).not.toMatch(/IS NOT NULL/i);
   });
 
   it('logs "nothing to purge" when no rows returned', async () => {

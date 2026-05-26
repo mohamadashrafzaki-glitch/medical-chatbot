@@ -277,6 +277,28 @@ describe('GDPR Routes', () => {
       expect(deactivateCall).toMatch(/fcm_token\s*=\s*NULL/i);
     });
 
+    it('INSERT sets scheduled_wipe_at to 30 days from now', async () => {
+      query.mockResolvedValueOnce({ rows: [] });
+      query.mockResolvedValueOnce({ rows: [] });
+      query.mockResolvedValueOnce({ rows: [] });
+
+      await request(app).delete('/delete');
+
+      const insertCall = query.mock.calls[1][0];
+      expect(insertCall).toMatch(/scheduled_wipe_at/i);
+      expect(insertCall).toMatch(/INTERVAL\s+'30 days'/i);
+    });
+
+    it('response message documents 30-day erasure window', async () => {
+      query.mockResolvedValueOnce({ rows: [] });
+      query.mockResolvedValueOnce({ rows: [] });
+      query.mockResolvedValueOnce({ rows: [] });
+
+      const res = await request(app).delete('/delete');
+
+      expect(res.body.message).toMatch(/30 days/i);
+    });
+
     it('propagates db error', async () => {
       query.mockRejectedValueOnce(new Error('db error'));
 

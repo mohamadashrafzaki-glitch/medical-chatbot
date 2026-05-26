@@ -110,9 +110,9 @@ router.delete('/delete', async (req, res, next) => {
       return res.status(409).json({ error: 'A deletion request is already pending for this account' });
     }
 
-    // Insert deletion request
+    // Insert deletion request — schedule wipe 30 days out (GDPR Art. 17 window)
     await query(
-      'INSERT INTO data_deletion_requests (user_id, requested_by_ip) VALUES ($1, $2)',
+      "INSERT INTO data_deletion_requests (user_id, requested_by_ip, scheduled_wipe_at) VALUES ($1, $2, NOW() + INTERVAL '30 days')",
       [req.user.id, req.ip]
     );
 

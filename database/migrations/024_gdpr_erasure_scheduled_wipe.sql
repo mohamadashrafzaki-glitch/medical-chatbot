@@ -13,7 +13,7 @@ DO $$ BEGIN
       AND column_name = 'scheduled_wipe_at'
   ) THEN
     ALTER TABLE data_deletion_requests
-      ADD COLUMN scheduled_wipe_at TIMESTAMPTZ;
+      ADD COLUMN scheduled_wipe_at TIMESTAMPTZ DEFAULT NOW() + INTERVAL '30 days';
   END IF;
 END $$;
 
