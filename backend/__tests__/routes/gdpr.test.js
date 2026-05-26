@@ -17,7 +17,7 @@ jest.mock('../../middleware/auth', () => ({
 
 jest.mock('../../middleware/validation', () => ({
   validate: () => (req, res, next) => next(),
-  schemas: { gdprConsent: {} },
+  schemas: { gdprConsent: {}, cookieConsent: {} },
 }));
 
 const { query } = require('../../config/database');
@@ -173,6 +173,67 @@ describe('GDPR Routes', () => {
       const res = await request(app).get('/export');
 
       expect(res.status).toBe(500);
+    });
+  });
+
+  describe('POST /cookie-consent', () => {
+    it('inserts row and returns success', async () => {
+      query.mockResolvedValueOnce({ rows: [] });
+
+      const res = await request(app)
+        .post('/cookie-consent')
+        .send({ categories_accepted: ['necessary', 'analytics'] });
+
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.message).toBe('Cookie consent recorded');
+      expect(query).toHaveBeenCalledTimes(1);
+    });
+
+    it('stores user_id and categories_accepted', async () => {
+      query.mockResolvedValueOnce({ rows: [] });
+
+      await request(app)
+        .post('/cookie-consent')
+        .send({ categories_accepted: ['necessary'] });
+
+      const [sql, params] = query.mock.calls[0];
+      expect(sql).toMatch(/INSERT INTO cookie_consents/i);
+      expect(params[0]).toBe('user-123');
+      expect(params[1]).toEqual(['necessary']);
+    });
+
+    it('stores ip_address from req.ip', async () => {
+      query.mockResolvedValueOnce({ rows: [] });
+
+      await request(app)
+        .post('/cookie-consent')
+        .send({ categories_accepted: ['necessary'] });
+
+      const [, params] = query.mock.calls[0];
+      expect(params[2]).toBeDefined();
+    });
+
+    it('propagates db error', async () => {
+      query.mockRejectedValueOnce(new Error('insert failed'));
+
+      const res = await request(app)
+        .post('/cookie-consent')
+        .send({ categories_accepted: ['necessary'] });
+
+      expect(res.status).toBe(500);
+    });
+
+    it('does not run DDL — exactly one query issued', async () => {
+      query.mockResolvedValueOnce({ rows: [] });
+
+      await request(app)
+        .post('/cookie-consent')
+        .send({ categories_accepted: ['necessary', 'marketing'] });
+
+      expect(query).toHaveBeenCalledTimes(1);
+      const [sql] = query.mock.calls[0];
+      expect(sql).not.toMatch(/CREATE TABLE/i);
     });
   });
 

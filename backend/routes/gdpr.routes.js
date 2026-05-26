@@ -83,23 +83,15 @@ router.get('/export', async (req, res, next) => {
 });
 
 // POST /api/gdpr/cookie-consent
-// Record cookie category consent for GDPR audit trail
+// Record cookie category consent for GDPR audit trail (PECR / GDPR Art. 7)
+// Table: cookie_consents (migration 017) — user_id nullable for pre-auth consent
 router.post('/cookie-consent', validate(schemas.cookieConsent), async (req, res, next) => {
   try {
+    const { categories_accepted } = req.body;
     await query(
-      `CREATE TABLE IF NOT EXISTS cookie_consents (
-        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-        user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-        categories_accepted JSONB NOT NULL,
-        ip TEXT,
-        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`,
-      []
-    );
-    await query(
-      `INSERT INTO cookie_consents (user_id, categories_accepted, ip)
-       VALUES ($1, $2, $3)`,
-      [req.user.id, JSON.stringify(req.body.categories_accepted), req.ip]
+      `INSERT INTO cookie_consents (user_id, categories_accepted, ip_address, user_agent)
+       VALUES ($1, $2, $3, $4)`,
+      [req.user.id, categories_accepted, req.ip, req.headers['user-agent'] || null]
     );
     res.json({ success: true, message: 'Cookie consent recorded' });
   } catch (err) { next(err); }
