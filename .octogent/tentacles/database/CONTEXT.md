@@ -6,7 +6,9 @@ PostgreSQL 16 schema, 35+ tables, 13 enum types, numbered idempotent migrations.
 - `database/schema.sql` — full DDL: extensions (uuid-ossp, pgcrypto), 13 enum types (`user_role`, `appointment_status`, `order_status`, `notification_type`, `subscription_tier`, `schedule_item_type`, `invitation_status`, `chat_role`, `verification_status`, …), 35+ tables with `_encrypted` columns for PII
 - `database/seed.sql` — initial seed data
 - `docs/er-diagram.md` + `docs/er-diagram.dbml` — ER diagram in dbdiagram.io DBML format; source of truth is `database/schema.sql` + migrations 007 and 009. Update when adding tables.
-- `database/migrations/` — numbered, idempotent: 002_mfa … 015_crm, 016_waitlist, 017_cookie_consents. **Next available slot: 018_** (018_sort_covering_indexes, 018_medical_histories_retention, 018_admin_permissions_check_constraint pending merge — resolve to sequential numbers before deploying)
+- `database/migrations/` — numbered, idempotent through 024. Canonical deployed set: 002_mfa … 017_cookie_consents, 018_admin_permissions_check_constraint, 019_gdpr_erasure_requests, 020_audit_logs_retention, 022_medical_histories_retention, 023_sort_covering_indexes, 024_gdpr_erasure_scheduled_wipe. **Next available slot: 025\_**
+
+  Stale stubs deleted. Clean migration set: 002 … 009, 010_schema_migrations_table, 011 … 017_cookie_consents, 018_admin_permissions_check_constraint, 019_gdpr_erasure_requests, 020_audit_logs_retention, 021 (reserved), 022_medical_histories_retention, 023_sort_covering_indexes, 024_gdpr_erasure_scheduled_wipe.
 - Initial schema + seed mounted at container init via `docker-compose.yml`: `./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql` and `02-seed.sql`
 
 ## Key Decisions
@@ -58,7 +60,7 @@ No `Filter:` row — the partial predicate covers the `status` check; heap tuple
 **Lock interaction with FOR UPDATE:**
 - Slot already booked → index scan finds the row → row-level lock acquired → concurrent transaction blocks until commit/rollback → correct 409 returned.
 - Slot free → index scan returns 0 rows → no row lock acquired → INSERT proceeds → **unique index enforces uniqueness at write time**, raises 23505 on concurrent inserts.
-- **Known gap**: the `catch` block (`appointments.routes.js:81`) calls `next(err)` without checking `err.code === '23505'`. A concurrent-insert race returns HTTP 500 instead of 409. Low-probability at current scale, but add an explicit `23505` → 409 guard if high-concurrency booking is expected.
+- `catch` block checks `err.code === '23505'` explicitly → 409; other errors fall through to error middleware.
 
 <!-- octogent:suggested-skills:start -->
 ## Suggested Skills
