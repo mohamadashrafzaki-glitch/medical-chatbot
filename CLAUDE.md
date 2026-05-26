@@ -57,7 +57,7 @@ Plaintext
 core/
   di/          GetIt service locator setup
   network/     Dio client + JWT auto-refresh interceptor
-  routing/     GoRouter with ShellRoute (bottom nav)
+  router/      GoRouter with ShellRoute (bottom nav)
   theming/     Material theme + color constants
   localization/ EN/AR ARB files + generated L10n
 data/
