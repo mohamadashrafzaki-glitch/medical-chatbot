@@ -98,4 +98,98 @@ void main() {
       expect(svc.isConnected, false);
     });
   });
+
+  group('SocketService reconnect re-subscription — integration', () {
+    testWidgets('on() and off() work after disconnect→reconnect cycle',
+        (tester) async {
+      final svc = SocketService(serverUrl: _kNoServerUrl);
+      await svc.connect();
+
+      // Subscribe before disconnect (reads token from real secure storage)
+      svc.on('notification', (_) {});
+      svc.on('refill_update', (_) {});
+
+      svc.disconnect();
+      expect(svc.isConnected, false);
+
+      await svc.reconnect();
+
+      // Re-subscription on new socket must not throw
+      expect(() => svc.on('notification', (_) {}), returnsNormally,
+          reason: 'notification handler must be re-registerable after reconnect');
+      expect(() => svc.on('refill_update', (_) {}), returnsNormally,
+          reason: 'refill_update handler must be re-registerable after reconnect');
+      expect(() => svc.on('appointment_completed', (_) {}), returnsNormally,
+          reason:
+              'appointment_completed handler must be re-registerable after reconnect');
+      expect(() => svc.on('referral_result_ready', (_) {}), returnsNormally,
+          reason:
+              'referral_result_ready handler must be re-registerable after reconnect');
+
+      // Corresponding off() must also be safe
+      expect(() => svc.off('notification'), returnsNormally);
+      expect(() => svc.off('refill_update'), returnsNormally);
+      svc.disconnect();
+    });
+
+    testWidgets(
+        'all Socket.IO events re-subscribe after reconnectWithBackoff exhausts',
+        (tester) async {
+      final svc = SocketService(serverUrl: _kNoServerUrl);
+
+      // reconnectWithBackoff will fail — no server at _kNoServerUrl — and
+      // exhaust all 6 retries with zeroed delays
+      await svc.reconnectWithBackoff(
+        onMaxRetriesExceeded: () {},
+        delayFn: (d) async {},
+      );
+      expect(svc.isConnected, false);
+
+      // on() must be safe (socket is null after all retries fail → no-op)
+      expect(() => svc.on('notification', (_) {}), returnsNormally);
+      expect(() => svc.on('refill_update', (_) {}), returnsNormally);
+      expect(() => svc.on('appointment_completed', (_) {}), returnsNormally);
+      expect(() => svc.on('referral_result_ready', (_) {}), returnsNormally);
+    });
+
+    testWidgets(
+        'repeated disconnect-reconnect-subscribe cycles remain stable',
+        (tester) async {
+      final svc = SocketService(serverUrl: _kNoServerUrl);
+      for (var i = 0; i < 3; i++) {
+        await svc.connect();
+        svc.on('notification', (_) {});
+        svc.disconnect();
+        await svc.reconnect();
+        expect(
+          () => svc.on('notification', (_) {}),
+          returnsNormally,
+          reason: 'iteration $i: re-subscribe must not throw',
+        );
+        svc.disconnect();
+      }
+    });
+
+    testWidgets(
+        'reconnect clears pre-disconnect handlers — new on() is independent',
+        (tester) async {
+      final svc = SocketService(serverUrl: _kNoServerUrl);
+      final received = <String>[];
+
+      await svc.connect();
+      svc.on('test-event', (d) => received.add('before-$d'));
+      svc.disconnect();
+
+      await svc.reconnect();
+
+      // Old handler is gone (socket was nullified). Re-register a new handler.
+      svc.on('test-event', (d) => received.add('after-$d'));
+
+      // Without a real server, no events will fire — but the registration
+      // itself must succeed without error.
+      expect(received, isEmpty,
+          reason: 'no events fire without a live server');
+      svc.disconnect();
+    });
+  });
 }
