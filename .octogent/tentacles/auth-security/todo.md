@@ -1,10 +1,9 @@
 # Auth & Security — Open Items
 
-- [x] Audit all `requireRole()` / `authorize()` call sites across all 20 routes — confirm no route is missing an auth gate
-- [x] Add security spec for MFA bypass scenarios (e.g., replaying a used TOTP code)
-- [x] Add spec for refresh token revocation — verify refresh fails after logout
-- [x] Add spec for account lock — 5 failed logins → subsequent attempt returns 423 or 401 with lock message
-- [x] Document RBAC matrix in `RBAC_MATRIX.md` — every route mapped to required role(s); too large for CONTEXT alone
-- [x] Verify patient-vs-web 403 block is exercised by a Playwright or Jest spec (currently manual-only per CLAUDE.md)
-- [x] Review `password_reset_tokens` table expiry — confirm tokens expire and are cleaned up after use
-- [x] Add rate limit test for `/api/auth/login` endpoint (brute-force protection)
+## Security Gaps (discovered via root RBAC_MATRIX.md audit — untracked until now)
+- [x] **CRITICAL: `/api/admin` missing role gate** — fixed: `router.use(authorize('admin'))` after the two mixed-role routes; per-route `authorize` on `GET /users` and `POST /create-user`.
+- [x] **MEDIUM: `GET /api/reports/:id` no ownership check** — fixed: `AND r.patient_id = $2` / `AND r.doctor_id = $2` ownership clause added; admin gets unrestricted access.
+- [x] **MEDIUM: Chat session ownership** — fixed: `POST /sessions/:id/summarize` now does `SELECT … WHERE id = $1 AND patient_id = $2` before reading messages; `GET /sessions/:id/messages` was already gated. IDOR test added to `rbac.spec.js`.
+
+## Scaling
+- [x] Redis-backed TOTP replay guard — `backend/config/redis.js` singleton + `verifyTotp` async with `SET NX PX 90000`; falls back to in-process Map when `REDIS_URL` unset.
