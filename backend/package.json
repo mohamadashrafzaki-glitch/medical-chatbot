@@ -8,7 +8,9 @@
     "dev": "nodemon server.js",
     "test": "jest --coverage",
     "test:security": "jest tests/security --reporters=default --reporters=jest-junit",
-    "db:init": "psql -f ../database/schema.sql && psql -f ../database/seed.sql"
+    "db:init": "psql -f ../database/schema.sql && psql -f ../database/seed.sql",
+    "export:openapi": "node -e \"const fs=require('fs');const s=require('./openapi');fs.writeFileSync('openapi.json',JSON.stringify(s,null,2))\"",
+    "generate:flutter": "npx @openapitools/openapi-generator-cli generate -i http://localhost:3000/api/openapi.json -g dart-dio -o ../medime_app/lib/api_client --additional-properties=pubName=medime_api_client,pubAuthor=MediMe"
   },
   "jest": {
     "testEnvironment": "node",
@@ -31,6 +33,7 @@
         "statements": 80
       }
     },
+    "modulePaths": ["<rootDir>/node_modules"],
     "moduleNameMapper": {
       "@noble/hashes/(.*)": "<rootDir>/__tests__/__mocks__/noble-hashes.js",
       "@paralleldrive/cuid2": "<rootDir>/__tests__/__mocks__/cuid2.js"

@@ -11,8 +11,10 @@ const workers = [
   { id: 7, task: 'Document key-rotation procedure: re-encrypt all existing R2 objects when `AES_ENCRYPTION_KEY` is rotated' },
 ];
 
-const contextPath = process.env.TENTACLE_CONTEXT_PATH ||
-  path.resolve(__dirname, '.octogent', 'tentacles', 'file-service');
+const TENTACLE_ID = 'file-service';
+const contextPath = process.env.OCTOGENT_TENTACLE_BASE
+  ? path.join(process.env.OCTOGENT_TENTACLE_BASE, TENTACLE_ID)
+  : path.resolve(__dirname, '.octogent', 'tentacles', TENTACLE_ID);
 const idx = parseInt(process.argv[2]);
 
 if (isNaN(idx) || idx < 0 || idx > 7) {
@@ -25,7 +27,7 @@ const tid = 'file-service-swarm-' + w.id;
 const branch = 'octogent/' + tid;
 const vars = {
   tentacleName: 'File Service',
-  tentacleId: 'file-service',
+  tentacleId: TENTACLE_ID,
   tentacleContextPath: contextPath,
   todoItemText: w.task,
   terminalId: tid,
