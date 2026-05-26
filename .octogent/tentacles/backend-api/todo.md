@@ -24,3 +24,7 @@
 - [x] **Cookie consent not persisted server-side** — `gdpr.routes.js` records GDPR consent but has no endpoint for cookie-specific consent; add `POST /api/gdpr/cookie-consent` storing `{ user_id, categories_accepted, timestamp, ip }` to support audit trail (cross-ref database tentacle for `cookie_consents` table)
 - [x] **GDPR erasure 30-day window** — `DELETE /api/gdpr/delete` documents a 30-day retention window but no worker enforces the final wipe; add a scheduled worker or cron to purge retained data after the window
 - [x] **Audit log 2-year retention** — `privacy.html:181` states 2-year audit log retention but no purge job exists for `audit_logs` rows older than 2 years; implement cleanup in `followup.js` worker or a dedicated audit-retention worker
+
+## Committed Work (swarm batch)
+- [x] **gdprPurge worker committed** — `backend/workers/gdprPurge.js` uses `scheduled_wipe_at <= NOW()` query; migrations renumbered to `022_medical_histories_retention`, `023_sort_covering_indexes`, `024_gdpr_erasure_scheduled_wipe`; stale `018_*` stubs removed
+- [x] **Booking 23505 → 409 guard** — `backend/routes/appointments.routes.js` catch block now checks `err.code === '23505'` before `next(err)`; concurrent booking race returns 409 instead of 500

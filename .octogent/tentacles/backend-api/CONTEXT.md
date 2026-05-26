@@ -15,7 +15,7 @@ Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispat
 - **JWT shape**: short-lived access + SHA-256-hashed refresh stored in `users.refresh_token_hash`. `authenticate` middleware emits `code: 'TOKEN_EXPIRED'` on expiry so clients trigger refresh (`middleware/auth.js:28`).
 - **RBAC factory**: `authorize(...allowedRoles)` returns Express middleware. Routes pair `authenticate` then `authorize('doctor', ...)`. No global role check.
 - **Post-visit dispatcher** (`PUT /api/appointments/:id/complete-visit`): one endpoint writes `medical_histories`, creates `referrals` and/or `followup_reminders`, fires FCM and Socket.IO `referral_result_ready`.
-- **Double-booking guard**: `POST /api/appointments/book` runs `SELECT ... FOR UPDATE` in a transaction; relies on partial unique index `idx_appointments_no_double_book` from migration 007. Returns 409 on race.
+- **Double-booking guard**: `POST /api/appointments/book` runs `SELECT ... FOR UPDATE` in a transaction; relies on partial unique index `idx_appointments_no_double_book` from migration 007. Catch block checks `err.code === '23505'` explicitly → 409; other errors fall through to error middleware.
 - **Patient/web split**: `auth.routes.js` checks Origin/Referer — patient role hitting web portals gets 403. Mobile (no Origin header) passes.
 - **Socket.IO bridge**: `app.set('io', io)`; routes pull `req.app.get('io')` to emit `new_notification`, `refill_update`, `referral_result_ready`.
 - **Admin auto-provision**: `utils/initAdmin.js` runs at startup using `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
