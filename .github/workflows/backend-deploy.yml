@@ -80,6 +80,12 @@ jobs:
             backend/ root@${{ vars.DEPLOY_HOST }}:/opt/medime/backend/
 
       # ── Database migrations ────────────────────────────────────────────────
+      # Migrations are applied automatically by deploy.sh (schema_migrations
+      # tracking table + sorted glob over database/migrations/*.sql).
+      # Applied in order: 002..010 (schema), 011..016 (indexes/CRM),
+      # 017 (cookie_consents), 018 (admin_permissions), 019 (gdpr_erasure_requests),
+      # 020 (audit_logs_retention), 022 (medical_histories_retention),
+      # 023 (sort_covering_indexes), 024 (gdpr_erasure_scheduled_wipe).
       - name: Sync database migrations
         run: |
           rsync -avz \
