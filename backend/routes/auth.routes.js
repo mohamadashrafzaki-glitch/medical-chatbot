@@ -388,7 +388,7 @@ router.post('/mfa/enable', authenticate, async (req, res, next) => {
     const { mfa_secret_encrypted } = result.rows[0];
     if (!mfa_secret_encrypted) return res.status(400).json({ error: 'Call /mfa/setup first' });
 
-    if (!verifyTotp(mfa_secret_encrypted, totpCode)) {
+    if (!await verifyTotp(mfa_secret_encrypted, totpCode)) {
       return res.status(400).json({ error: 'Invalid TOTP code' });
     }
 
@@ -427,7 +427,7 @@ router.post('/mfa/verify', async (req, res, next) => {
       return res.status(400).json({ error: 'MFA not enabled for this account' });
     }
 
-    if (!verifyTotp(user.mfa_secret_encrypted, totpCode)) {
+    if (!await verifyTotp(user.mfa_secret_encrypted, totpCode)) {
       return res.status(401).json({ error: 'Invalid TOTP code' });
     }
 

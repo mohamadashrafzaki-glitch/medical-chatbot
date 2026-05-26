@@ -17,29 +17,29 @@ const { generateMfaToken, verifyMfaToken, generateAccessToken } = require('../..
 // ── Section A: TOTP utility ──────────────────────────────────────────────────
 
 describe('verifyTotp — TOTP code verification', () => {
-  test('valid current-window code → true', () => {
+  test('valid current-window code → true', async () => {
     const secret = speakeasy.generateSecret({ length: 20 });
     const enc = encryptSecret(secret.base32);
     const code = speakeasy.totp({ secret: secret.base32, encoding: 'base32' });
-    expect(verifyTotp(enc, code)).toBe(true);
+    expect(await verifyTotp(enc, code)).toBe(true);
   });
 
-  test('wrong code → false', () => {
+  test('wrong code → false', async () => {
     const secret = speakeasy.generateSecret({ length: 20 });
     const enc = encryptSecret(secret.base32);
-    expect(verifyTotp(enc, '000000')).toBe(false);
+    expect(await verifyTotp(enc, '000000')).toBe(false);
   });
 
-  test('replay attack — same code used twice → second call returns false', () => {
+  test('replay attack — same code used twice → second call returns false', async () => {
     const secret = speakeasy.generateSecret({ length: 20 });
     const enc = encryptSecret(secret.base32);
     const code = speakeasy.totp({ secret: secret.base32, encoding: 'base32' });
 
-    expect(verifyTotp(enc, code)).toBe(true);  // legitimate first use
-    expect(verifyTotp(enc, code)).toBe(false); // replay must be rejected
+    expect(await verifyTotp(enc, code)).toBe(true);  // legitimate first use
+    expect(await verifyTotp(enc, code)).toBe(false); // replay must be rejected
   });
 
-  test('replay is per-secret — different secret shares no replay cache', () => {
+  test('replay is per-secret — different secret shares no replay cache', async () => {
     const s1 = speakeasy.generateSecret({ length: 20 });
     const s2 = speakeasy.generateSecret({ length: 20 });
     const enc1 = encryptSecret(s1.base32);
@@ -49,12 +49,12 @@ describe('verifyTotp — TOTP code verification', () => {
     const code2 = speakeasy.totp({ secret: s2.base32, encoding: 'base32' });
 
     // First use on s1 succeeds
-    expect(verifyTotp(enc1, code1)).toBe(true);
+    expect(await verifyTotp(enc1, code1)).toBe(true);
     // Replay on s1 is blocked
-    expect(verifyTotp(enc1, code1)).toBe(false);
+    expect(await verifyTotp(enc1, code1)).toBe(false);
 
     // s2's valid code is unaffected by s1's replay cache
-    expect(verifyTotp(enc2, code2)).toBe(true);
+    expect(await verifyTotp(enc2, code2)).toBe(true);
   });
 });
 
