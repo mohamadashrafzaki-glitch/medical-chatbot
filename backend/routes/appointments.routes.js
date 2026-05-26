@@ -80,6 +80,9 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     res.status(201).json(result.rows[0]);
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'This time slot is already booked' });
+    }
     next(err);
   } finally {
     client.release();
