@@ -110,9 +110,8 @@ async function runPurgeCycle() {
     const result = await query(
       `SELECT id, user_id FROM data_deletion_requests
         WHERE status = 'pending'
-          AND requested_at <= NOW() - ($1 || ' days')::INTERVAL
-        LIMIT 500`,
-      [String(RETENTION_DAYS)]
+          AND scheduled_wipe_at <= NOW()
+        LIMIT 500`
     );
     rows = result.rows;
   } catch (err) {
