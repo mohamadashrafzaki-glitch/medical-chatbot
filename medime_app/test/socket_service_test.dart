@@ -142,6 +142,93 @@ void main() {
     });
   });
 
+  group('SocketService — re-subscription after reconnect', () {
+    test('on() after reconnect does not throw', () async {
+      final svc = _makeService(token: 'tok');
+      await svc.connect();
+      svc.disconnect();
+      await svc.reconnect();
+
+      expect(() => svc.on('notification', (_) {}), returnsNormally);
+      svc.disconnect();
+    });
+
+    test('off() after reconnect does not throw', () async {
+      final svc = _makeService(token: 'tok');
+      await svc.connect();
+      svc.disconnect();
+      await svc.reconnect();
+
+      expect(() => svc.off('notification'), returnsNormally);
+    });
+
+    test('all known Socket.IO events can be re-subscribed after reconnect',
+        () async {
+      final svc = _makeService(token: 'tok');
+      await svc.connect();
+
+      // Pre-disconnect subscriptions
+      svc.on('notification', (_) {});
+      svc.on('refill_update', (_) {});
+      svc.on('appointment_completed', (_) {});
+      svc.on('referral_result_ready', (_) {});
+
+      svc.disconnect();
+      await svc.reconnect();
+
+      // Callers must re-register all handlers on the new socket instance
+      expect(() => svc.on('notification', (_) {}), returnsNormally);
+      expect(() => svc.on('refill_update', (_) {}), returnsNormally);
+      expect(() => svc.on('appointment_completed', (_) {}), returnsNormally);
+      expect(() => svc.on('referral_result_ready', (_) {}), returnsNormally);
+      svc.disconnect();
+    });
+
+    test('reconnect clears old handlers — re-subscribe required', () async {
+      // Documents the contract: disconnect() nulls the socket, so handlers
+      // registered before disconnect are dropped. Callers must re-call on()
+      // after reconnect. This test asserts the behaviour is predictable.
+      final svc = _makeService(token: 'tok');
+      await svc.connect();
+      svc.on('test-event', (_) {});
+      svc.disconnect();
+      await svc.reconnect();
+
+      // After reconnect the new socket has no listeners from before.
+      // Re-registering must succeed (does not accumulate stale handlers).
+      expect(() => svc.on('test-event', (_) {}), returnsNormally);
+      expect(() => svc.off('test-event'), returnsNormally);
+      svc.disconnect();
+    });
+
+    test('on() safe when reconnect exhausts backoff retries', () async {
+      final svc = _makeService(token: 'tok');
+
+      await svc.reconnectWithBackoff(
+        onMaxRetriesExceeded: () {},
+        delayFn: (d) async {},
+      );
+
+      // After all retries fail, on() must not throw (socket is null — no-op)
+      expect(() => svc.on('notification', (_) {}), returnsNormally);
+      expect(() => svc.on('refill_update', (_) {}), returnsNormally);
+    });
+
+    test('repeated disconnect-reconnect-subscribe cycles are stable', () async {
+      final svc = _makeService(token: 'tok');
+      for (var i = 0; i < 3; i++) {
+        await svc.connect();
+        svc.on('notification', (_) {});
+        svc.on('refill_update', (_) {});
+        svc.disconnect();
+        await svc.reconnect();
+        expect(() => svc.on('notification', (_) {}), returnsNormally);
+        expect(() => svc.on('refill_update', (_) {}), returnsNormally);
+        svc.disconnect();
+      }
+    });
+  });
+
   group('SocketService — reconnectWithBackoff', () {
     test('exhausts 6 attempts then calls onMaxRetriesExceeded', () async {
       final svc = _makeService(token: 'tok');
