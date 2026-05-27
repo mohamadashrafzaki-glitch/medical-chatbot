@@ -64,71 +64,76 @@ class AppColors {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class AppTheme {
-  // ── Light theme — kept for fallback / login screens ──────────────────────
+  // ── Light theme ───────────────────────────────────────────────────────────
   static ThemeData get lightTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: const ColorScheme(
         brightness: Brightness.light,
-        primary:              Color(0xFF0D9488),
+        // Primary — #0d9488 (teal-600)
+        primary:              AppColors.primary,
         onPrimary:            Colors.white,
         primaryContainer:     Color(0xFFCCFBF1),
         onPrimaryContainer:   Color(0xFF00403A),
-        secondary:            Color(0xFF00C9A7),
+        // Secondary — brand teal #00C9A7
+        secondary:            AppColors.teal,
         onSecondary:          Color(0xFF003733),
         secondaryContainer:   Color(0xFFB2F5EA),
         onSecondaryContainer: Color(0xFF00524C),
-        tertiary:             Color(0xFF1A7FFF),
+        // Tertiary — brand blue #1A7FFF
+        tertiary:             AppColors.blue,
         onTertiary:           Colors.white,
         tertiaryContainer:    Color(0xFFDEEAFD),
         onTertiaryContainer:  Color(0xFF0A2966),
-        error:                Color(0xFFDC2626),
+        error:                AppColors.danger,
         onError:              Colors.white,
         errorContainer:       Color(0xFFFEE2E2),
         onErrorContainer:     Color(0xFF7F1D1D),
-        surface:              Colors.white,
-        onSurface:            Color(0xFF111827),
-        surfaceContainerHighest: Color(0xFFF0F4F8),
-        onSurfaceVariant:     Color(0xFF374151),
-        outline:              Color(0xFFE2E8F0),
+        // Surface — #fff per design tokens
+        surface:              AppColors.surfaceLight,
+        onSurface:            AppColors.textLight1,
+        surfaceContainerHighest: AppColors.bgLight,
+        onSurfaceVariant:     AppColors.textLight2,
+        outline:              AppColors.borderLight,
         outlineVariant:       Color(0xFFCBD5E1),
         shadow:               Colors.black,
         scrim:                Colors.black,
-        inverseSurface:       Color(0xFF111827),
+        inverseSurface:       AppColors.textLight1,
         onInverseSurface:     Colors.white,
-        inversePrimary:       Color(0xFF2DD4BF),
-        surfaceTint:          Color(0xFF0D9488),
+        inversePrimary:       AppColors.primaryDarkMode,
+        surfaceTint:          AppColors.primary,
       ),
-      scaffoldBackgroundColor: const Color(0xFFF0F4F8),
-      textTheme: GoogleFonts.outfitTextTheme(ThemeData.light().textTheme).copyWith(
-        displayLarge:  GoogleFonts.outfit(fontSize: 57, fontWeight: FontWeight.w800, color: const Color(0xFF111827), letterSpacing: -1.5),
-        displayMedium: GoogleFonts.outfit(fontSize: 45, fontWeight: FontWeight.w700, color: const Color(0xFF111827), letterSpacing: -0.5),
-        headlineLarge: GoogleFonts.outfit(fontSize: 32, fontWeight: FontWeight.w700, color: const Color(0xFF111827), letterSpacing: -0.4),
-        headlineMedium:GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w700, color: const Color(0xFF111827), letterSpacing: -0.3),
-        titleLarge:    GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w700, color: const Color(0xFF111827)),
-        titleMedium:   GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
-        titleSmall:    GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
-        bodyLarge:     GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w400, color: const Color(0xFF111827), height: 1.6),
-        bodyMedium:    GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w400, color: const Color(0xFF374151), height: 1.55),
-        bodySmall:     GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w400, color: const Color(0xFF374151)),
-        labelLarge:    GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF111827)),
-        labelMedium:   GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: const Color(0xFF374151), letterSpacing: 0.04),
-        labelSmall:    GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w600, color: const Color(0xFF6B7280), letterSpacing: 0.08),
+      // Scaffold — #f0f4f8 per design tokens
+      scaffoldBackgroundColor: AppColors.bgLight,
+      textTheme: GoogleFonts.interTextTheme(ThemeData.light().textTheme).copyWith(
+        displayLarge:  GoogleFonts.inter(fontSize: 57, fontWeight: FontWeight.w800, color: AppColors.textLight1, letterSpacing: -1.5),
+        displayMedium: GoogleFonts.inter(fontSize: 45, fontWeight: FontWeight.w700, color: AppColors.textLight1, letterSpacing: -0.5),
+        headlineLarge: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.textLight1, letterSpacing: -0.4),
+        headlineMedium:GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textLight1, letterSpacing: -0.3),
+        titleLarge:    GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+        titleMedium:   GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textLight1),
+        titleSmall:    GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textLight1),
+        bodyLarge:     GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w400, color: AppColors.textLight1, height: 1.6),
+        bodyMedium:    GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.textLight2, height: 1.55),
+        bodySmall:     GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.textLight2),
+        labelLarge:    GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textLight1),
+        labelMedium:   GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textLight2, letterSpacing: 0.04),
+        labelSmall:    GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textLight3, letterSpacing: 0.08),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF0F172A),
+        backgroundColor: AppColors.surfaceLight,
+        foregroundColor: AppColors.textLight1,
         elevation: 0,
-        titleTextStyle: GoogleFonts.outfit(
-          fontSize: 20, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A),
+        titleTextStyle: GoogleFonts.inter(
+          fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textLight1,
         ),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: AppColors.surfaceLight,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFE2E8F0)),
+          side: const BorderSide(color: AppColors.borderLight),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -137,20 +142,20 @@ class AppTheme {
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
           elevation: 0,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF0F4F8),
+        fillColor: AppColors.bgLight,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: AppColors.borderLight),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderSide: const BorderSide(color: AppColors.borderLight),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
