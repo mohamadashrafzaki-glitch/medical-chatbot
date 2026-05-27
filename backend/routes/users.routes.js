@@ -19,7 +19,9 @@ router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
       `SELECT u.id, u.email, u.role, u.is_email_verified, u.preferred_language, u.created_at,
               p.first_name, p.last_name, p.phone, p.date_of_birth, p.gender,
               p.blood_type, p.avatar_url, p.city, p.country,
-              p.allergies_encrypted AS allergies, p.chronic_diseases
+              p.allergies_encrypted AS allergies, p.chronic_diseases,
+              p.previous_operations, p.transplants, p.organ_donor,
+              p.emergency_contact_name, p.emergency_contact_relationship, p.emergency_contact_phone
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
       [req.user.id]
     );
@@ -47,22 +49,42 @@ router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
 // PUT /api/users/profile
 router.put('/profile', validate(schemas.updateProfile), async (req, res, next) => {
   try {
-    const { firstName, lastName, phone, dateOfBirth, gender, bloodType, city, country, language, allergies, chronicDiseases } = req.body;
+    const {
+      firstName, lastName, phone, dateOfBirth, gender, bloodType, city, country, language,
+      allergies, chronicDiseases, previousOperations, transplants, organDonor,
+      emergencyContactName, emergencyContactRelationship, emergencyContactPhone,
+    } = req.body;
     await query(
       `UPDATE user_profiles SET
-         first_name          = COALESCE($1,  first_name),
-         last_name           = COALESCE($2,  last_name),
-         phone               = COALESCE($3,  phone),
-         date_of_birth       = COALESCE($4,  date_of_birth),
-         gender              = COALESCE($5,  gender),
-         blood_type          = COALESCE($6,  blood_type),
-         city                = COALESCE($7,  city),
-         country             = COALESCE($8,  country),
-         allergies_encrypted = COALESCE($9,  allergies_encrypted),
-         chronic_diseases    = COALESCE($10, chronic_diseases)
-       WHERE user_id = $11`,
-      [firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
-       allergies !== undefined ? encrypt(allergies) : null, chronicDiseases, req.user.id]
+         first_name                     = COALESCE($1,  first_name),
+         last_name                      = COALESCE($2,  last_name),
+         phone                          = COALESCE($3,  phone),
+         date_of_birth                  = COALESCE($4,  date_of_birth),
+         gender                         = COALESCE($5,  gender),
+         blood_type                     = COALESCE($6,  blood_type),
+         city                           = COALESCE($7,  city),
+         country                        = COALESCE($8,  country),
+         allergies_encrypted            = COALESCE($9,  allergies_encrypted),
+         chronic_diseases               = COALESCE($10, chronic_diseases),
+         previous_operations            = COALESCE($11, previous_operations),
+         transplants                    = COALESCE($12, transplants),
+         organ_donor                    = CASE WHEN $13::boolean IS NOT NULL THEN $13 ELSE organ_donor END,
+         emergency_contact_name         = COALESCE($14, emergency_contact_name),
+         emergency_contact_relationship = COALESCE($15, emergency_contact_relationship),
+         emergency_contact_phone        = COALESCE($16, emergency_contact_phone)
+       WHERE user_id = $17`,
+      [
+        firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
+        allergies !== undefined ? encrypt(allergies) : null,
+        chronicDiseases !== undefined ? chronicDiseases || null : null,
+        previousOperations !== undefined ? previousOperations || null : null,
+        transplants !== undefined ? transplants || null : null,
+        organDonor !== undefined ? organDonor : null,
+        emergencyContactName !== undefined ? emergencyContactName || null : null,
+        emergencyContactRelationship !== undefined ? emergencyContactRelationship || null : null,
+        emergencyContactPhone !== undefined ? emergencyContactPhone || null : null,
+        req.user.id,
+      ]
     );
     if (language) {
       await query('UPDATE users SET preferred_language = $1 WHERE id = $2', [language, req.user.id]);

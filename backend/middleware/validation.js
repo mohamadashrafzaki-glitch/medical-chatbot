@@ -62,10 +62,18 @@ const schemas = {
     phone: Joi.string().max(20),
     dateOfBirth: Joi.date(),
     gender: Joi.string().valid('male', 'female', 'other'),
-    bloodType: Joi.string().max(5),
+    bloodType: Joi.string().max(5).allow(null, ''),
     city: Joi.string().max(100),
     country: Joi.string().max(100),
-    language: Joi.string().valid('en', 'ar')
+    language: Joi.string().valid('en', 'ar'),
+    allergies: Joi.string().max(2000).allow(null, ''),
+    chronicDiseases: Joi.string().max(2000).allow(null, ''),
+    previousOperations: Joi.string().max(2000).allow(null, ''),
+    transplants: Joi.string().max(2000).allow(null, ''),
+    organDonor: Joi.boolean(),
+    emergencyContactName: Joi.string().max(255).allow(null, ''),
+    emergencyContactRelationship: Joi.string().max(100).allow(null, ''),
+    emergencyContactPhone: Joi.string().max(30).allow(null, ''),
   }),
 
   bookAppointment: Joi.object({

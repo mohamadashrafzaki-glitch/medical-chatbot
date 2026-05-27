@@ -100,12 +100,58 @@ describe('GET /profile', () => {
         country: 'EG',
         allergies: null,
         chronic_diseases: null,
+        previous_operations: null,
+        transplants: null,
+        organ_donor: false,
+        emergency_contact_name: 'John Doe',
+        emergency_contact_relationship: 'Spouse',
+        emergency_contact_phone: '+1555000000',
       }],
     });
     const res = await request(app).get('/profile');
     expect(res.status).toBe(200);
     expect(res.body.email).toBe('test@example.com');
     expect(res.body.first_name).toBe('Jane');
+    expect(res.body.emergency_contact_name).toBe('John Doe');
+    expect(res.body.emergency_contact_relationship).toBe('Spouse');
+    expect(res.body.emergency_contact_phone).toBe('+1555000000');
+  });
+
+  it('returns 200 with emergency contact fields in profile', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{
+        id: 'user-123',
+        email: 'test@example.com',
+        role: 'patient',
+        is_email_verified: true,
+        preferred_language: 'en',
+        created_at: new Date().toISOString(),
+        first_name: 'Jane',
+        last_name: 'Doe',
+        phone: null,
+        date_of_birth: null,
+        gender: null,
+        blood_type: 'B+',
+        avatar_url: null,
+        city: null,
+        country: null,
+        allergies: null,
+        chronic_diseases: 'Diabetes',
+        previous_operations: 'Appendix removal 2010',
+        transplants: null,
+        organ_donor: true,
+        emergency_contact_name: 'Sara Smith',
+        emergency_contact_relationship: 'Sister',
+        emergency_contact_phone: '+20100000000',
+      }],
+    });
+    const res = await request(app).get('/profile');
+    expect(res.status).toBe(200);
+    expect(res.body.blood_type).toBe('B+');
+    expect(res.body.chronic_diseases).toBe('Diabetes');
+    expect(res.body.previous_operations).toBe('Appendix removal 2010');
+    expect(res.body.organ_donor).toBe(true);
+    expect(res.body.emergency_contact_name).toBe('Sara Smith');
   });
 
   it('returns 200 and attaches subscription_tier for a doctor role', async () => {
@@ -164,6 +210,41 @@ describe('PUT /profile', () => {
     expect(res.status).toBe(200);
     // Two queries should have been called
     expect(query).toHaveBeenCalledTimes(2);
+  });
+
+  it('updates emergency contact fields', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app)
+      .put('/profile')
+      .send({
+        emergencyContactName: 'John Doe',
+        emergencyContactRelationship: 'Spouse',
+        emergencyContactPhone: '+1555000000',
+      });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/Profile updated/i);
+    const sql = query.mock.calls[0][0];
+    expect(sql).toContain('emergency_contact_name');
+    expect(sql).toContain('emergency_contact_relationship');
+    expect(sql).toContain('emergency_contact_phone');
+  });
+
+  it('updates medical alert fields (camelCase keys)', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app)
+      .put('/profile')
+      .send({
+        bloodType: 'O+',
+        chronicDiseases: 'Diabetes',
+        previousOperations: 'Appendix 2010',
+        transplants: '',
+        organDonor: true,
+      });
+    expect(res.status).toBe(200);
+    const sql = query.mock.calls[0][0];
+    expect(sql).toContain('chronic_diseases');
+    expect(sql).toContain('previous_operations');
+    expect(sql).toContain('organ_donor');
   });
 });
 
