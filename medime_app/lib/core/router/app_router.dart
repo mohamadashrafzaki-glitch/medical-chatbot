@@ -13,7 +13,9 @@ import '../../presentation/pages/profile/security_settings_page.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
+import '../../presentation/pages/appointments/appointments_page.dart';
 import '../../presentation/pages/family/family_page.dart';
+import '../../presentation/pages/family/family_member_detail_page.dart';
 import '../../presentation/pages/booking/booking_page.dart';
 import '../../presentation/pages/booking/booking_result_page.dart';
 import '../../presentation/pages/booking/doctor_detail_page.dart';
@@ -25,6 +27,7 @@ import '../../presentation/pages/notifications/notifications_page.dart';
 import '../../presentation/pages/lab/lab_results_page.dart';
 import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
+import '../../presentation/pages/medication/medication_refill_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/shell/app_shell.dart';
 
@@ -88,7 +91,18 @@ class AppRouter {
           GoRoute(path: '/', builder: (_, __) => const HomePage()),
           GoRoute(path: '/schedule', builder: (_, __) => const SchedulePage()),
           GoRoute(path: '/medications', builder: (_, __) => const MedicationPage()),
+          GoRoute(path: '/appointments', builder: (_, __) => const AppointmentsPage()),
           GoRoute(path: '/family', builder: (_, __) => const FamilyPage()),
+          GoRoute(
+            path: '/family-member',
+            builder: (_, state) {
+              final extra = state.extra as Map<String, dynamic>;
+              return FamilyMemberDetailPage(
+                isSelf: extra['isSelf'] as bool,
+                data: extra['data'] as Map<String, dynamic>,
+              );
+            },
+          ),
           GoRoute(path: '/booking', builder: (_, __) => const BookingPage()),
           GoRoute(
             path: '/doctor/:id',
@@ -108,7 +122,18 @@ class AppRouter {
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
           GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
-          GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
+          GoRoute(
+            path: '/medication-refill/:id',
+            builder: (_, state) {
+              final extra = state.extra as Map<String, dynamic>;
+              return MedicationRefillPage(
+                medicationId: state.pathParameters['id']!,
+                medicationName: extra['medicationName'] as String,
+                dosage: extra['dosage'] as String,
+                daysRemaining: extra['daysRemaining'] as int,
+              );
+            },
+          ),
           GoRoute(
             path: '/booking-result',
             builder: (_, state) {
