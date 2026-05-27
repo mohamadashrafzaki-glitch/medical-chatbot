@@ -1,13 +1,47 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/error_handler.dart';
 import '../../../data/models/insurance_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../widgets/widgets.dart';
 
-class InsurancePage extends StatelessWidget {
+class InsurancePage extends StatefulWidget {
   const InsurancePage({super.key});
+
+  @override
+  State<InsurancePage> createState() => _InsurancePageState();
+}
+
+class _InsurancePageState extends State<InsurancePage> {
+  late Future<List<InsurancePolicyDto>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = GetIt.I<UserRepository>().getInsurance();
+  }
+
+  void _reload() {
+    setState(() {
+      _future = GetIt.I<UserRepository>().getInsurance();
+    });
+  }
+
+  Future<void> _showEditSheet(InsurancePolicyDto policy) async {
+    final updated = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _InsuranceEditSheet(
+        policy: policy,
+        repo: GetIt.I<UserRepository>(),
+      ),
+    );
+    if (updated == true) _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +70,7 @@ class InsurancePage extends StatelessWidget {
           ),
           Expanded(
             child: FutureBuilder<List<InsurancePolicyDto>>(
-              future: GetIt.I<UserRepository>().getInsurance(),
+              future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
@@ -57,16 +91,16 @@ class InsurancePage extends StatelessWidget {
                           const Icon(Icons.error_outline_rounded,
                               color: AppColors.danger, size: 40),
                           const SizedBox(height: 12),
-                          Text(
+                          const Text(
                             'Could not load insurance data',
-                            style: const TextStyle(
+                            style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.textLight1),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            snapshot.error.toString(),
+                            friendlyError(snapshot.error),
                             style: const TextStyle(
                                 fontSize: 13, color: AppColors.textLight3),
                             textAlign: TextAlign.center,
@@ -91,7 +125,12 @@ class InsurancePage extends StatelessWidget {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
                   children: [
-                    ...policies.map((p) => _InsuranceCard(policy: p)),
+                    ...policies.map(
+                      (p) => _InsuranceCard(
+                        policy: p,
+                        onEdit: () => _showEditSheet(p),
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     GradientButton(
                       label: 'Add Insurance',
@@ -116,8 +155,9 @@ class InsurancePage extends StatelessWidget {
 
 class _InsuranceCard extends StatelessWidget {
   final InsurancePolicyDto policy;
+  final VoidCallback onEdit;
 
-  const _InsuranceCard({required this.policy});
+  const _InsuranceCard({required this.policy, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +169,7 @@ class _InsuranceCard extends StatelessWidget {
         children: [
           // Card header
           Container(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             decoration: const BoxDecoration(
               gradient: AppColors.gradientPrimary,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
@@ -149,15 +189,30 @@ class _InsuranceCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (policy.status != null)
+                if (policy.status != null) ...[
                   _StatusChip(status: policy.status!),
+                  const SizedBox(width: 8),
+                ],
+                GestureDetector(
+                  onTap: onEdit,
+                  child: const Icon(Icons.edit_outlined,
+                      color: Colors.white, size: 18),
+                ),
               ],
             ),
           ),
           // Card body rows
-          _CardRow(label: 'Policy Number', value: policy.policyNumber),
+          _CardRow(
+            label: 'Member ID',
+            value: policy.policyNumber,
+          ),
           const Divider(height: 1, indent: 16, color: AppColors.borderLight),
-          _CardRow(label: 'Coverage Type', value: policy.coverageType),
+          _CardRow(
+            label: 'Coverage',
+            value: policy.coveragePercentage != null
+                ? '${policy.coveragePercentage}%'
+                : null,
+          ),
           const Divider(height: 1, indent: 16, color: AppColors.borderLight),
           _CardRow(label: 'Expiry Date', value: policy.expiryDate),
         ],
@@ -233,6 +288,211 @@ class _StatusChip extends StatelessWidget {
           color: Colors.white,
         ),
       ),
+    );
+  }
+}
+
+// ─── Edit bottom sheet ────────────────────────────────────────────────────────
+
+class _InsuranceEditSheet extends StatefulWidget {
+  final InsurancePolicyDto policy;
+  final UserRepository repo;
+
+  const _InsuranceEditSheet({required this.policy, required this.repo});
+
+  @override
+  State<_InsuranceEditSheet> createState() => _InsuranceEditSheetState();
+}
+
+class _InsuranceEditSheetState extends State<_InsuranceEditSheet> {
+  late final TextEditingController _providerCtrl;
+  late final TextEditingController _memberIdCtrl;
+  late final TextEditingController _coverageCtrl;
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _providerCtrl =
+        TextEditingController(text: widget.policy.provider ?? '');
+    _memberIdCtrl =
+        TextEditingController(text: widget.policy.policyNumber ?? '');
+    _coverageCtrl =
+        TextEditingController(text: widget.policy.coveragePercentage ?? '');
+  }
+
+  @override
+  void dispose() {
+    _providerCtrl.dispose();
+    _memberIdCtrl.dispose();
+    _coverageCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (widget.policy.id == null) {
+      setState(() => _error = 'Cannot update: insurance record ID missing.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await widget.repo.updateInsurance(widget.policy.id!, {
+        if (_providerCtrl.text.trim().isNotEmpty)
+          'provider': _providerCtrl.text.trim(),
+        if (_memberIdCtrl.text.trim().isNotEmpty)
+          'memberId': _memberIdCtrl.text.trim(),
+        if (_coverageCtrl.text.trim().isNotEmpty)
+          'coveragePercentage':
+              double.tryParse(_coverageCtrl.text.trim()) ?? 0,
+      });
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() {
+        _error = friendlyError(e);
+        _saving = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.bgLight,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Edit Insurance',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textLight1,
+                ),
+              ),
+              const Spacer(),
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(false),
+                child: const Icon(Icons.close_rounded,
+                    color: AppColors.textLight3, size: 22),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          _SheetField(
+            label: 'Provider',
+            controller: _providerCtrl,
+            hint: 'e.g. BlueCross',
+          ),
+          const SizedBox(height: 12),
+          _SheetField(
+            label: 'Member ID',
+            controller: _memberIdCtrl,
+            hint: 'e.g. BC-99882',
+          ),
+          const SizedBox(height: 12),
+          _SheetField(
+            label: 'Coverage %',
+            controller: _coverageCtrl,
+            hint: '0–100',
+            keyboard: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
+            ],
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(fontSize: 13, color: AppColors.danger),
+            ),
+          ],
+          const SizedBox(height: 20),
+          GradientButton(
+            label: _saving ? 'Saving…' : 'Save Changes',
+            onTap: _saving ? null : _save,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetField extends StatelessWidget {
+  final String label;
+  final TextEditingController controller;
+  final String? hint;
+  final TextInputType keyboard;
+  final List<TextInputFormatter>? inputFormatters;
+
+  const _SheetField({
+    required this.label,
+    required this.controller,
+    this.hint,
+    this.keyboard = TextInputType.text,
+    this.inputFormatters,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textLight3,
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: controller,
+          keyboardType: keyboard,
+          inputFormatters: inputFormatters,
+          style: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textLight1,
+          ),
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle:
+                const TextStyle(fontSize: 14, color: AppColors.textLight3),
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide:
+                  const BorderSide(color: AppColors.borderLight),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide:
+                  const BorderSide(color: AppColors.borderLight),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide:
+                  const BorderSide(color: AppColors.primary, width: 1.5),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

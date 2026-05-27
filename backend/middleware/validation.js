@@ -195,6 +195,14 @@ const schemas = {
     coveragePercentage: Joi.number().min(0).max(100).default(0)
   }),
 
+  // PUT /api/users/insurance/:id
+  updateInsurance: Joi.object({
+    provider: Joi.string().min(1).max(255),
+    memberId: Joi.string().min(1).max(100),
+    coveragePercentage: Joi.number().min(0).max(100),
+    isPrimary: Joi.boolean(),
+  }),
+
   // PUT /api/users/change-password
   changePassword: Joi.object({
     currentPassword: Joi.string().required(),
