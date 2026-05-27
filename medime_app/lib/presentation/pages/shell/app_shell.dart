@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/socket_service.dart';
 import '../../../core/theme/app_theme.dart';
 
@@ -10,10 +11,10 @@ class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.child});
 
   static const _tabs = [
-    _TabItem(icon: Icons.home_outlined,      activeIcon: Icons.home_rounded,         label: 'Home',         route: '/'),
-    _TabItem(icon: Icons.calendar_month_outlined, activeIcon: Icons.calendar_month_rounded, label: 'Schedule',  route: '/schedule'),
-    _TabItem(icon: Icons.medication_outlined, activeIcon: Icons.medication_rounded,   label: 'Meds',         route: '/medications'),
-    _TabItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded,   label: 'Profile',      route: '/profile'),
+    _TabItem(icon: Icons.home_outlined,           activeIcon: Icons.home_rounded,          labelKey: 'home',     route: '/'),
+    _TabItem(icon: Icons.calendar_month_outlined, activeIcon: Icons.calendar_month_rounded, labelKey: 'schedule', route: '/schedule'),
+    _TabItem(icon: Icons.medication_outlined,     activeIcon: Icons.medication_rounded,    labelKey: 'meds',     route: '/medications'),
+    _TabItem(icon: Icons.person_outline_rounded,  activeIcon: Icons.person_rounded,        labelKey: 'profile',  route: '/profile'),
   ];
 
   @override
@@ -106,12 +107,12 @@ class _AppShellState extends State<AppShell> {
 class _TabItem {
   final IconData icon;
   final IconData activeIcon;
-  final String label;
+  final String labelKey;
   final String route;
   const _TabItem({
     required this.icon,
     required this.activeIcon,
-    required this.label,
+    required this.labelKey,
     required this.route,
   });
 }
@@ -155,7 +156,7 @@ class _BottomNav extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      tabs[i].label,
+                      AppLocalizations.of(context).t(tabs[i].labelKey),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
