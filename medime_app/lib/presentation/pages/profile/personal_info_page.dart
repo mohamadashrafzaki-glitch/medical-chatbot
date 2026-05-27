@@ -64,15 +64,15 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
 
   void _save(BuildContext ctx) {
     ctx.read<ProfileBloc>().add(UpdateProfile({
-      'first_name':     _firstNameCtrl.text.trim(),
-      'last_name':      _lastNameCtrl.text.trim(),
-      'phone':          _phoneCtrl.text.trim(),
-      'date_of_birth':  _dobCtrl.text.trim(),
-      'gender':         _genderCtrl.text.trim().toLowerCase(),
-      'blood_type':     _bloodCtrl.text.trim(),
-      'city':           _cityCtrl.text.trim(),
-      'country':        _countryCtrl.text.trim(),
-      'marital_status': _maritalCtrl.text.trim().toLowerCase(),
+      'firstName':     _firstNameCtrl.text.trim(),
+      'lastName':      _lastNameCtrl.text.trim(),
+      'phone':         _phoneCtrl.text.trim(),
+      'dateOfBirth':   _dobCtrl.text.trim(),
+      'gender':        _genderCtrl.text.trim().toLowerCase(),
+      'bloodType':     _bloodCtrl.text.trim(),
+      'city':          _cityCtrl.text.trim(),
+      'country':       _countryCtrl.text.trim(),
+      'maritalStatus': _maritalCtrl.text.trim().toLowerCase(),
     }));
   }
 

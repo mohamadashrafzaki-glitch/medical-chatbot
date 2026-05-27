@@ -19,7 +19,8 @@ router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
       `SELECT u.id, u.email, u.role, u.is_email_verified, u.preferred_language, u.created_at,
               p.first_name, p.last_name, p.phone, p.date_of_birth, p.gender,
               p.blood_type, p.avatar_url, p.city, p.country,
-              p.allergies_encrypted AS allergies, p.chronic_diseases
+              p.allergies_encrypted AS allergies, p.chronic_diseases,
+              p.marital_status
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
       [req.user.id]
     );
@@ -47,7 +48,7 @@ router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
 // PUT /api/users/profile
 router.put('/profile', validate(schemas.updateProfile), async (req, res, next) => {
   try {
-    const { firstName, lastName, phone, dateOfBirth, gender, bloodType, city, country, language, allergies, chronicDiseases } = req.body;
+    const { firstName, lastName, phone, dateOfBirth, gender, bloodType, city, country, language, allergies, chronicDiseases, maritalStatus } = req.body;
     await query(
       `UPDATE user_profiles SET
          first_name          = COALESCE($1,  first_name),
@@ -59,10 +60,12 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          city                = COALESCE($7,  city),
          country             = COALESCE($8,  country),
          allergies_encrypted = COALESCE($9,  allergies_encrypted),
-         chronic_diseases    = COALESCE($10, chronic_diseases)
+         chronic_diseases    = COALESCE($10, chronic_diseases),
+         marital_status      = COALESCE($12, marital_status)
        WHERE user_id = $11`,
       [firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
-       allergies !== undefined ? encrypt(allergies) : null, chronicDiseases, req.user.id]
+       allergies !== undefined ? encrypt(allergies) : null, chronicDiseases, req.user.id,
+       maritalStatus || null]
     );
     if (language) {
       await query('UPDATE users SET preferred_language = $1 WHERE id = $2', [language, req.user.id]);
