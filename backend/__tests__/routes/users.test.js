@@ -294,6 +294,30 @@ describe('PATCH /email', () => {
 });
 
 // ---------------------------------------------------------------------------
+// DELETE /me
+// ---------------------------------------------------------------------------
+
+describe('DELETE /me', () => {
+  it('returns 200 and deletes the authenticated user', async () => {
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] }); // DELETE FROM users
+    const res = await request(app).delete('/me');
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/Account deleted/i);
+    expect(query).toHaveBeenCalledWith(
+      'DELETE FROM users WHERE id = $1',
+      ['user-123']
+    );
+  });
+
+  it('returns 404 when user is not found', async () => {
+    query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+    const res = await request(app).delete('/me');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/User not found/i);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // PUT /fcm-token
 // ---------------------------------------------------------------------------
 
