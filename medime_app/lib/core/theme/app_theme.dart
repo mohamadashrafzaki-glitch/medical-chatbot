@@ -59,6 +59,36 @@ class AppColors {
   static const background = navyDark;
   static const surface    = navy;
   static const divider    = border;
+
+  // ── Light mode tokens ────────────────────────────────────────────────────
+  static const bgLight       = Color(0xFFF0F4F8);
+  static const surfaceLight  = Color(0xFFFFFFFF);
+  static const surface2Light = Color(0xFFF8FAFB);
+  static const borderLight   = Color(0xFFE2E8F0);
+  static const textLight1    = Color(0xFF111827);
+  static const textLight2    = Color(0xFF374151);
+  static const textLight3    = Color(0xFF6B7280);
+
+  // ── Dark mode tokens ─────────────────────────────────────────────────────
+  static const bgDark       = Color(0xFF0D1117);
+  static const surfaceDark  = Color(0xFF161B22);
+  static const surface2Dark = Color(0xFF1F2937);
+  static const borderDark   = Color(0xFF2D3748);
+  static const textDark1    = Color(0xFFF1F5F9);
+  static const textDark2    = Color(0xFF94A3B8);
+  static const textDark3    = Color(0xFF64748B);
+
+  // ── Brand tokens ─────────────────────────────────────────────────────────
+  static const teal            = Color(0xFF00C9A7);
+  static const blue            = Color(0xFF1A7FFF);
+  static const primaryDarkMode = Color(0xFF2DD4BF);
+  static const danger          = Color(0xFFEF4444);
+  static const warn            = Color(0xFFF59E0B);
+  static const LinearGradient gradientPrimary = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF00C9A7), Color(0xFF1A7FFF)],
+  );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
