@@ -50,6 +50,8 @@ class _FakeAuthRepository implements AuthRepository {
   Future<void> disableMfa() => onDisableMfa!();
   @override
   Future<void> forgotPassword(String email) => Future.value();
+  @override
+  Future<void> deleteAccount() => Future.value();
 }
 
 // ---------------------------------------------------------------------------

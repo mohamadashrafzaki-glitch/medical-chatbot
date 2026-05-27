@@ -1,165 +1,321 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/color_extensions.dart';
-import '../../../core/l10n/app_localizations.dart';
-import '../../../core/di/service_locator.dart';
-import '../../../core/utils/error_handler.dart';
-import '../../widgets/widgets.dart';
 import '../../../data/models/schedule_item_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../blocs/schedule/schedule_bloc.dart';
+import '../../widgets/widgets.dart';
 
-class SchedulePage extends StatefulWidget {
+class SchedulePage extends StatelessWidget {
   const SchedulePage({super.key});
-  @override State<SchedulePage> createState() => _SchedulePageState();
-}
-
-class _SchedulePageState extends State<SchedulePage> {
-  int _selectedDay = DateTime.now().day;
-  final _scheduleRepo = getIt<ScheduleRepository>();
-  List<ScheduleItemDto> _items = [];
-  bool _loading = true;
 
   @override
-  void initState() { super.initState(); _loadSchedule(); }
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ScheduleBloc(GetIt.I<ScheduleRepository>())..add(LoadSchedule()),
+      child: const _ScheduleView(),
+    );
+  }
+}
 
-  Future<void> _loadSchedule() async {
-    setState(() => _loading = true);
-    try {
-      final date = DateTime(DateTime.now().year, DateTime.now().month, _selectedDay);
-      _items = await _scheduleRepo.getSchedule(date: date.toIso8601String().split('T')[0]);
-    } catch (_) { _items = []; }
-    setState(() => _loading = false);
+class _ScheduleView extends StatefulWidget {
+  const _ScheduleView();
+
+  @override
+  State<_ScheduleView> createState() => _ScheduleViewState();
+}
+
+class _ScheduleViewState extends State<_ScheduleView> {
+  int _selectedDay = 1;
+
+  List<_DayData> _buildDays() {
+    final now = DateTime.now();
+    // Show 6 days starting from Sunday of this week
+    final weekday = now.weekday % 7; // 0=Sun
+    final sunday = now.subtract(Duration(days: weekday));
+    const labels = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
+    return List.generate(6, (i) {
+      final day = sunday.add(Duration(days: i));
+      return _DayData(label: labels[i], number: '${day.day}');
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
+    final days = _buildDays();
+
     return Scaffold(
-      appBar: AppBar(title: Text(l.t('dailySchedule')), actions: [
-        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: () => context.go('/booking')),
-      ]),
-      body: Column(children: [
-        SizedBox(height: 72, child: ListView.builder(
-          scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemCount: 31, itemBuilder: (_, i) {
-            final day = i + 1;
-            final isSelected = day == _selectedDay;
-            return GestureDetector(
-              onTap: () { setState(() => _selectedDay = day); _loadSchedule(); },
-              child: Container(width: 48, margin: const EdgeInsets.symmetric(horizontal: 4),
-                decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: isSelected ? null : Border.all(color: context.appBorder),
+      backgroundColor: AppColors.bgLight,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: GradientHeader(title: 'My Schedule', bottomPadding: 20),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 0, 0),
+                  child: SizedBox(
+                    height: 68,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: days.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (context, i) {
+                        final day = days[i];
+                        final selected = _selectedDay == i;
+                        final faded = i == 0;
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() => _selectedDay = i);
+                            context.read<ScheduleBloc>().add(LoadSchedule());
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            width: 52,
+                            decoration: BoxDecoration(
+                              gradient: selected ? AppColors.gradientPrimary : null,
+                              color: selected ? null : AppColors.surfaceLight,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected ? Colors.transparent : AppColors.borderLight,
+                              ),
+                              boxShadow: selected
+                                  ? [BoxShadow(color: AppColors.teal.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4))]
+                                  : [],
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  day.label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: selected ? Colors.white : (faded ? AppColors.textLight3 : AppColors.textLight2),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  day.number,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: selected ? Colors.white : (faded ? AppColors.textLight3 : AppColors.textLight1),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('$day', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700,
-                    color: isSelected ? Colors.white : context.appOnSurface)),
-                  Text(_weekday(day), style: TextStyle(fontSize: 10,
-                    color: isSelected ? Colors.white.withOpacity(0.8) : context.appOnSurfaceMuted)),
-                ]),
               ),
-            );
-          },
-        )),
-        const SizedBox(height: 16),
-        Expanded(child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
-            ? AppEmptyState(icon: Icons.calendar_today_outlined, title: l.t('noActivities'))
-            : ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _items.length,
-                itemBuilder: (_, i) {
-                  final isApptOnly = _items[i].isAppointmentOnly == true;
-                  return _ScheduleCard(
-                    item: _items[i],
-                    onToggle: isApptOnly ? null : () async {
-                      try { await _scheduleRepo.toggleItem(_items[i].id ?? ''); } catch (_) {}
-                      _loadSchedule();
-                    },
-                  );
-                },
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+                sliver: BlocBuilder<ScheduleBloc, ScheduleState>(
+                  builder: (context, state) {
+                    if (state is ScheduleLoading || state is ScheduleInitial) {
+                      return const SliverToBoxAdapter(
+                        child: Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(32),
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                      );
+                    }
+                    if (state is ScheduleError) {
+                      return SliverToBoxAdapter(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  state.message,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(color: AppColors.danger, fontSize: 14),
+                                ),
+                                const SizedBox(height: 16),
+                                GradientButton(
+                                  label: 'Retry',
+                                  onTap: () => context.read<ScheduleBloc>().add(LoadSchedule()),
+                                  margin: EdgeInsets.zero,
+                                  height: 44,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }
+                    if (state is ScheduleLoaded) {
+                      if (state.items.isEmpty) {
+                        return const SliverToBoxAdapter(
+                          child: Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(32),
+                              child: Text(
+                                'No items scheduled for this day.',
+                                style: TextStyle(fontSize: 15, color: AppColors.textLight2),
+                              ),
+                            ),
+                          ),
+                        );
+                      }
+                      return SliverList(
+                        delegate: SliverChildBuilderDelegate(
+                          (context, i) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: _ScheduleCard(item: state.items[i]),
+                          ),
+                          childCount: state.items.length,
+                        ),
+                      );
+                    }
+                    return const SliverToBoxAdapter(child: SizedBox.shrink());
+                  },
+                ),
               ),
-        ),
-      ]),
+            ],
+          ),
+          Positioned(
+            bottom: 28,
+            right: 22,
+            child: GestureDetector(
+              onTap: () => context.go('/booking'),
+              child: Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  gradient: AppColors.gradientPrimary,
+                  shape: BoxShape.circle,
+                  boxShadow: [BoxShadow(color: AppColors.teal.withOpacity(0.35), blurRadius: 16, offset: const Offset(0, 6))],
+                ),
+                child: const Icon(Icons.add, color: Colors.white, size: 28),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
 
-  String _weekday(int day) {
-    try {
-      final d = DateTime(DateTime.now().year, DateTime.now().month, day);
-      final isAr = Localizations.localeOf(context).languageCode == 'ar';
-      final en = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-      final ar = ['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
-      return (isAr ? ar : en)[d.weekday % 7];
-    } catch (_) { return ''; }
-  }
+class _DayData {
+  final String label;
+  final String number;
+  const _DayData({required this.label, required this.number});
 }
 
 class _ScheduleCard extends StatelessWidget {
   final ScheduleItemDto item;
-  final VoidCallback? onToggle;
-  const _ScheduleCard({required this.item, required this.onToggle});
+  const _ScheduleCard({required this.item});
 
-  Color _parseColor(String? cls) {
-    if (cls == null) return AppColors.cyanLight;
-    if (cls.contains('purple')) return AppColors.purpleLight;
-    if (cls.contains('orange')) return AppColors.orangeLight;
-    if (cls.contains('red')) return AppColors.redLight;
-    if (cls.contains('indigo')) return AppColors.indigoLight;
-    return AppColors.cyanLight;
+  Color _iconBgColor() {
+    switch (item.itemType) {
+      case 'appointment': return const Color(0xFFDCFCE7);
+      case 'medication':  return const Color(0xFFDEEAFD);
+      default:            return const Color(0xFFFEF3C7);
+    }
   }
 
-  IconData _iconFor(String? type) {
-    switch (type) {
-      case 'appointment': return Icons.medical_services;
-      case 'test': return Icons.science;
-      case 'reminder': return Icons.alarm;
-      default: return Icons.medication;
+  Color _iconColor() {
+    switch (item.itemType) {
+      case 'appointment': return AppColors.success;
+      case 'medication':  return AppColors.blue;
+      default:            return AppColors.warn;
+    }
+  }
+
+  IconData _icon() {
+    switch (item.itemType) {
+      case 'appointment': return Icons.calendar_today;
+      case 'medication':  return Icons.medication;
+      default:            return Icons.monitor_heart;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final isCompleted = item.isCompleted == true;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: _parseColor(item.colorClass),
-        borderRadius: BorderRadius.circular(16),
-        border: isCompleted ? Border.all(color: AppColors.success, width: 2) : null,
-      ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Container(padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: Colors.white.withOpacity(0.7), borderRadius: BorderRadius.circular(12)),
-          child: Icon(_iconFor(item.itemType), size: 24)),
-        title: Text(item.title ?? '', style: TextStyle(fontWeight: FontWeight.w600,
-          decoration: isCompleted ? TextDecoration.lineThrough : null)),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(formatTime(item.itemTime), style: TextStyle(fontSize: 12, color: context.appOnSurfaceMuted)),
-          if (item.detail != null) Text(item.detail!, style: const TextStyle(fontSize: 11)),
-        ]),
-        trailing: onToggle == null
-            ? AppStatusBadge(
-                label: (item.status ?? 'confirmed').toString().toUpperCase(),
-                color: AppColors.primary,
-                fontSize: 9,
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              )
-            : GestureDetector(
-                onTap: onToggle,
-                child: Container(width: 28, height: 28,
-                  decoration: BoxDecoration(
-                    color: isCompleted ? AppColors.success : Colors.white,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: isCompleted ? AppColors.success : context.appBorder, width: 2),
+    final done = item.isCompleted ?? false;
+
+    return Opacity(
+      opacity: done ? 0.5 : 1.0,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderLight),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: _iconBgColor(), borderRadius: BorderRadius.circular(12)),
+              child: Icon(_icon(), color: _iconColor(), size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.title ?? 'Item',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textLight1,
+                      decoration: done ? TextDecoration.lineThrough : null,
+                    ),
                   ),
-                  child: isCompleted ? const Icon(Icons.check, color: Colors.white, size: 16) : null,
-                ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      if (item.itemTime != null && item.itemTime!.isNotEmpty) item.itemTime!,
+                      if (item.detail != null && item.detail!.isNotEmpty) item.detail!,
+                    ].join(' · '),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textLight3),
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(width: 10),
+            GestureDetector(
+              onTap: item.id != null
+                  ? () => context.read<ScheduleBloc>().add(ToggleScheduleItem(item.id!))
+                  : null,
+              child: done
+                  ? Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: AppColors.success.withOpacity(0.12),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.check, color: AppColors.success, size: 16),
+                    )
+                  : Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        border: Border.all(color: AppColors.borderLight, width: 2),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,210 +1,316 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
 import '../../blocs/theme/theme_cubit.dart';
+import '../../widgets/widgets.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool _notificationsEnabled = true;
+  bool _pushEnabled = true;
+  bool _emailEnabled = false;
+
+  String _themeName(ThemeMode mode) => switch (mode) {
+        ThemeMode.dark => 'Dark',
+        ThemeMode.light => 'Light',
+        _ => 'System',
+      };
 
   @override
-  void initState() {
-    super.initState();
-    _loadPrefs();
-  }
+  Widget build(BuildContext context) {
+    final localeLang = context
+        .watch<LocaleBloc>()
+        .state
+        .locale
+        .languageCode;
+    final langLabel = localeLang == 'ar' ? 'Arabic' : 'English';
 
-  Future<void> _loadPrefs() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) {
-      setState(() {
-        _notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
-      });
-    }
-  }
+    final themeMode =
+        context.watch<ThemeCubit>().state.mode;
+    final themeLabel = _themeName(themeMode);
 
-  Future<void> _setNotifications(bool value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notifications_enabled', value);
-    if (mounted) setState(() => _notificationsEnabled = value);
-  }
-
-  Future<void> _clearDevCredentials() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Clear Credentials'),
-        content: const Text(
-          '[DEV] This will delete stored tokens and return to login.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+    return BlocListener<AuthBloc, AuthState>(
+      bloc: GetIt.I<AuthBloc>(),
+      listener: (context, state) {
+        if (state is AccountDeleted || state is Unauthenticated) {
+          context.go('/login');
+        }
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bgLight,
+        body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child:
+                GradientHeader(title: 'Settings', bottomPadding: 20),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Clear',
-              style: TextStyle(color: Colors.orange),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                // NOTIFICATIONS
+                _SectionLabel(label: 'NOTIFICATIONS'),
+                const SizedBox(height: 10),
+                _SettingsCard(
+                  children: [
+                    _ToggleRow(
+                      label: 'Push Notifications',
+                      value: _pushEnabled,
+                      onChanged: (v) =>
+                          setState(() => _pushEnabled = v),
+                    ),
+                    const _Divider(),
+                    _ToggleRow(
+                      label: 'Email Reminders',
+                      value: _emailEnabled,
+                      onChanged: (v) =>
+                          setState(() => _emailEnabled = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ACCOUNT
+                _SectionLabel(label: 'ACCOUNT'),
+                const SizedBox(height: 10),
+                _SettingsCard(
+                  children: [
+                    _NavRow(
+                      label: 'Change Password',
+                      onTap: () =>
+                          context.go('/security-settings'),
+                    ),
+                    const _Divider(),
+                    _NavRow(
+                      label: 'Language',
+                      trailing: Text('$langLabel ›',
+                          style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textLight3)),
+                      onTap: () => context
+                          .read<LocaleBloc>()
+                          .toggleLocale(),
+                    ),
+                    const _Divider(),
+                    _NavRow(
+                      label: 'Theme',
+                      trailing: Text('$themeLabel ›',
+                          style: const TextStyle(
+                              fontSize: 14,
+                              color: AppColors.textLight3)),
+                      onTap: () {
+                        final next =
+                            switch (themeMode) {
+                          ThemeMode.light => ThemeMode.dark,
+                          ThemeMode.dark => ThemeMode.system,
+                          _ => ThemeMode.light,
+                        };
+                        context
+                            .read<ThemeCubit>()
+                            .setTheme(next);
+                      },
+                    ),
+                    const _Divider(),
+                    _NavRow(
+                      label: 'Security Settings',
+                      onTap: () =>
+                          context.go('/security-settings'),
+                    ),
+                    const _Divider(),
+                    _NavRow(
+                      label: 'Clear Saved Credentials',
+                      labelColor: AppColors.danger,
+                      showChevron: false,
+                      onTap: () => _showClearDialog(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // APP
+                _SectionLabel(label: 'APP'),
+                const SizedBox(height: 10),
+                _SettingsCard(
+                  children: [
+                    _NavRow(
+                        label: 'Privacy Policy',
+                        onTap: () async {
+                          final uri = Uri.parse('https://medime.dev/privacy-policy');
+                          if (await canLaunchUrl(uri)) {
+                            await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          }
+                        }),
+                    const _Divider(),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 16),
+                      child: Row(
+                        children: [
+                          Text('Version 2.0.0',
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  color: AppColors.textLight2)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // LOGOUT
+                GestureDetector(
+                  onTap: () =>
+                      GetIt.I<AuthBloc>().add(LogoutRequested()),
+                  child: Container(
+                    width: double.infinity,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger.withOpacity(0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color:
+                              AppColors.danger.withOpacity(0.25)),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Log Out',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                GestureDetector(
+                  onTap: () => _showDeleteAccountDialog(context),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.danger.withOpacity(0.06),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.danger.withOpacity(0.3)),
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'Delete Account',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.danger,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ]),
             ),
           ),
         ],
       ),
+    ),
     );
-    if (confirmed != true || !mounted) return;
-    const FlutterSecureStorage().deleteAll();
-    if (mounted) context.go('/login');
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final localeState = context.watch<LocaleBloc>().state;
-    final themeState = context.watch<ThemeCubit>().state;
-    final currentLang = localeState.locale.languageCode;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Settings'),
-        backgroundColor: Colors.white,
-        elevation: 0,
+  void _showDeleteAccountDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete Account',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.danger),
+        ),
+        content: const Text(
+          'This will permanently delete your account and all associated health data. This action cannot be undone.',
+          style: TextStyle(fontSize: 14, color: AppColors.textLight2, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel', style: TextStyle(color: AppColors.textLight3)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: () {
+              Navigator.of(ctx).pop();
+              GetIt.I<AuthBloc>().add(DeleteAccountRequested());
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ],
       ),
-      backgroundColor: const Color(0xFFF8FAFC),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          _SectionHeader(label: 'Language'),
-          _SegmentedCard(
-            children: [
-              _SegmentOption(
-                label: 'English',
-                icon: Icons.language,
-                selected: currentLang == 'en',
-                onTap: () => context.read<LocaleBloc>().setLocale('en'),
-              ),
-              _SegmentOption(
-                label: 'عربي',
-                icon: Icons.translate,
-                selected: currentLang == 'ar',
-                onTap: () => context.read<LocaleBloc>().setLocale('ar'),
-              ),
-            ],
+    );
+  }
+
+  void _showClearDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceLight,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16)),
+        title: const Text('Clear Credentials',
+            style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textLight1)),
+        content: const Text(
+            'This will remove all saved login credentials from this device.',
+            style: TextStyle(
+                fontSize: 14, color: AppColors.textLight2)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel',
+                style:
+                    TextStyle(color: AppColors.textLight3)),
           ),
-          const SizedBox(height: 24),
-          _SectionHeader(label: 'Appearance'),
-          _SegmentedCard(
-            children: [
-              _SegmentOption(
-                label: 'System',
-                icon: Icons.brightness_auto_rounded,
-                selected: themeState.mode == ThemeMode.system,
-                onTap: () => context.read<ThemeCubit>().setTheme(ThemeMode.system),
-              ),
-              _SegmentOption(
-                label: 'Light',
-                icon: Icons.light_mode_rounded,
-                selected: themeState.mode == ThemeMode.light,
-                onTap: () => context.read<ThemeCubit>().setTheme(ThemeMode.light),
-              ),
-              _SegmentOption(
-                label: 'Dark',
-                icon: Icons.dark_mode_rounded,
-                selected: themeState.mode == ThemeMode.dark,
-                onTap: () => context.read<ThemeCubit>().setTheme(ThemeMode.dark),
-              ),
-            ],
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Clear',
+                style: TextStyle(
+                    color: AppColors.danger,
+                    fontWeight: FontWeight.w700)),
           ),
-          const SizedBox(height: 24),
-          _SectionHeader(label: 'Notifications'),
-          _SettingsCard(
-            children: [
-              _SwitchRow(
-                icon: Icons.notifications_outlined,
-                iconColor: AppColors.primary,
-                label: 'Push Notifications',
-                subtitle: 'Appointment reminders and alerts',
-                value: _notificationsEnabled,
-                onChanged: _setNotifications,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _SectionHeader(label: 'Account'),
-          _SettingsCard(
-            children: [
-              _LinkRow(
-                icon: Icons.person_outline,
-                iconColor: const Color(0xFF3B82F6),
-                label: 'My Profile',
-                onTap: () => context.go('/profile'),
-              ),
-              const Divider(height: 1, indent: 52),
-              _LinkRow(
-                icon: Icons.lock_outline,
-                iconColor: const Color(0xFF8B5CF6),
-                label: 'Security Settings',
-                onTap: () => context.go('/security-settings'),
-              ),
-            ],
-          ),
-          if (kDebugMode) ...[
-            const SizedBox(height: 24),
-            _SectionHeader(label: 'Developer'),
-            _SettingsCard(
-              children: [
-                _LinkRow(
-                  icon: Icons.delete_sweep_outlined,
-                  iconColor: Colors.orange,
-                  label: 'Clear Credentials',
-                  onTap: _clearDevCredentials,
-                ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 32),
-          Center(
-            child: Text(
-              'MediMe',
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey.shade400,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
         ],
       ),
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
+class _SectionLabel extends StatelessWidget {
   final String label;
-  const _SectionHeader({required this.label});
+  const _SectionLabel({required this.label});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-        child: Text(
-          label.toUpperCase(),
-          style: const TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.8,
-            color: Color(0xFF64748B),
-          ),
-        ),
-      );
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: const TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textLight3,
+          letterSpacing: 0.8),
+    );
+  }
 }
 
 class _SettingsCard extends StatelessWidget {
@@ -212,187 +318,119 @@ class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.children});
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            )
-          ],
-        ),
-        child: Column(
-          children: children,
-        ),
-      );
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 8,
+              offset: const Offset(0, 2))
+        ],
+      ),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children),
+    );
+  }
 }
 
-class _SegmentedCard extends StatelessWidget {
-  final List<_SegmentOption> children;
-  const _SegmentedCard({required this.children});
+class _Divider extends StatelessWidget {
+  const _Divider();
 
   @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            )
-          ],
-        ),
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          children: children.map((opt) => Expanded(child: opt)).toList(),
-        ),
-      );
+  Widget build(BuildContext context) {
+    return const Divider(
+        height: 1,
+        color: AppColors.borderLight,
+        indent: 16,
+        endIndent: 16);
+  }
 }
 
-class _SegmentOption extends StatelessWidget {
+class _ToggleRow extends StatelessWidget {
   final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _SegmentOption({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-          decoration: BoxDecoration(
-            color: selected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected ? Colors.white : const Color(0xFF94A3B8),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : const Color(0xFF94A3B8),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-}
-
-class _SwitchRow extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String label;
-  final String subtitle;
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  const _SwitchRow({
-    required this.icon,
-    required this.iconColor,
-    required this.label,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
+  const _ToggleRow(
+      {required this.label,
+      required this.value,
+      required this.onChanged});
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: iconColor, size: 20),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label,
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.w600)),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF94A3B8))),
-                ],
-              ),
-            ),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeColor: AppColors.primary,
-            ),
-          ],
-        ),
-      );
+  Widget build(BuildContext context) {
+    return Padding(
+      padding:
+          const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.textLight1)),
+          ),
+          Switch(
+            value: value,
+            onChanged: onChanged,
+            activeColor: AppColors.teal,
+            activeTrackColor: AppColors.teal.withOpacity(0.3),
+            inactiveThumbColor: AppColors.textLight3,
+            inactiveTrackColor: AppColors.borderLight,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _LinkRow extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+class _NavRow extends StatelessWidget {
   final String label;
+  final Color? labelColor;
+  final Widget? trailing;
+  final bool showChevron;
   final VoidCallback onTap;
 
-  const _LinkRow({
-    required this.icon,
-    required this.iconColor,
+  const _NavRow({
     required this.label,
+    this.labelColor,
+    this.trailing,
+    this.showChevron = true,
     required this.onTap,
   });
 
   @override
-  Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: iconColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: 16, vertical: 16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: labelColor ?? AppColors.textLight1,
                 ),
-                child: Icon(icon, color: iconColor, size: 20),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(label,
-                    style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600)),
-              ),
-              const Icon(Icons.chevron_right_rounded,
-                  color: Color(0xFF94A3B8), size: 20),
-            ],
-          ),
+            ),
+            if (trailing != null) trailing!,
+            if (showChevron && trailing == null)
+              const Icon(Icons.chevron_right,
+                  color: AppColors.textLight3, size: 20),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

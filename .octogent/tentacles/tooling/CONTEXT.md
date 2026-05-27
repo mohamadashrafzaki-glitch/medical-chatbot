@@ -6,16 +6,16 @@ Developer tooling layer: 21st-SDK agent definitions, a Next.js agent chat scaffo
 
 ### Agent definitions (`agents/`)
 - `agents/agent.ts` — baseline 21st-SDK agent: `claude-sonnet-4-6`, system prompt "You are a MediMe assistant. You help with medical platform operations and patient data validation.", single `validatePatientId` tool (UUID v4 validator, Zod-validated). Acts as the scaffold/template for all project agents.
-- `agents/medime-code-reviewer/index.ts` — MediMe-specific code-reviewer agent: same SDK, adds a `webSearch` stub tool, system prompt targeting performance bugs, syntax loops, and UI regressions across the MediMe ecosystem.
-- Both agents are exported as `default` and consumed by the 21st-SDK runtime (`@21st-sdk/agent`).
+- Only one agent file exists; `medime-code-reviewer/index.ts` has been removed.
+- Agent files export a single `default` using `agent({...})` from `@21st-sdk/agent`.
 
 ### Next.js agent chat scaffold (`app/`)
 - `app/api/an-token/route.ts` — Next.js Route Handler that mints 21st-SDK tokens via `createTokenHandler`; reads `API_KEY_21ST` from env. Single `POST` export.
 - `app/page.tsx` — Client component: `createAgentChat` wired to the `agent` definition and `/api/an-token`; renders `<AgentChat>` from `@21st-sdk/nextjs` with full chat UX (send, stop, error). This is a thin Next.js wrapper for interacting with agents in the browser — not part of the MediMe production web stack.
 
 ### Key rotation — R2 files (`scripts/`, `file-service/KEY_ROTATION.md`)
-- `scripts/rotate_keys.py` — Python CLI: re-encrypts all Cloudflare R2 objects from old AES-256-CBC key to new one. Reads plaintext manifest (one R2 key per line), decrypts with `OLD_AES`, re-encrypts with `NEW_AES`, writes fresh IV + HMAC-SHA256 (`NEW_HMAC`) back to R2 metadata. Exits 1 on any failure so env vars are never rotated on partial run. **Note:** known bug — `hmac.new(...)` call is invalid Python 3.12 (`hmac.HMAC(...)` required). See todo.
-- `scripts/rotate_aes_key.js` — Node.js alternative for the same R2 file AES rotation. Relationship to `rotate_keys.py` unclear — verify whether parallel, successor, or superseded.
+- `scripts/rotate_aes_key.js` — Node.js CLI for R2 file AES rotation. Re-encrypts all Cloudflare R2 objects from old key to new. Covered by `backend/__tests__/scripts/rotate_aes_key.test.js`.
+- `scripts/setup-hooks.sh` — shell script to configure git hooks for the monorepo.
 - **`scripts/deploy.sh`** — SSH-side deploy entrypoint. Owned by **infrastructure** tentacle, not this one. Do not modify without coordinating there.
 - **`docs/aes-key-rotation.md`** — DB column encryption rotation runbook (uses `backend/scripts/rotate-aes-key.js` and `AES_ENCRYPTION_KEY_OLD` fallback). Distinct from R2 file rotation. Owned by **backend-api** tentacle.
 - `file-service/KEY_ROTATION.md` — Step-by-step operator runbook for key rotation. References `rotate_keys.py`. See also `file-service` tentacle — the actual R2 decrypt/re-encrypt logic lives in `file-service/main.py`.

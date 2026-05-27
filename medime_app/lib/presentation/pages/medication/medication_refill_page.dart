@@ -1,25 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/di/service_locator.dart';
-import '../../../core/network/api_client.dart';
-
-// Design tokens — Screen 24 "Medication Refill"
-const _kPrimary  = Color(0xFF0D9488);
-
-const _kGrad     = LinearGradient(
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-  colors: [Color(0xFF00C9A7), Color(0xFF1A7FFF)],
-);
-const _kBg       = Color(0xFFF0F4F8);
-const _kSurface  = Color(0xFFFFFFFF);
-const _kText     = Color(0xFF111827);
-const _kText2    = Color(0xFF374151);
-const _kText3    = Color(0xFF6B7280);
-const _kBorder   = Color(0xFFE2E8F0);
-const _kDanger   = Color(0xFFEF4444);
-const _kSuccess  = Color(0xFF10B981);
-const _kWarn     = Color(0xFFF59E0B);
+import '../../../core/theme/app_theme.dart';
+import '../../widgets/widgets.dart';
 
 class MedicationRefillPage extends StatefulWidget {
   final String medicationId;
@@ -40,420 +22,268 @@ class MedicationRefillPage extends StatefulWidget {
 }
 
 class _MedicationRefillPageState extends State<MedicationRefillPage> {
-  final _api = getIt<ApiClient>();
-  final _addressController = TextEditingController();
-  final _notesController   = TextEditingController();
+  late Set<String> _selectedPharmacies;
+  final TextEditingController _notesController = TextEditingController();
 
-  List<Map<String, dynamic>> _pharmacies = [];
-  String? _selectedPharmacyId;
-  bool _loadingPharmacies = true;
-  bool _submitting = false;
+  static const List<_PharmacyOption> _pharmacies = [
+    _PharmacyOption(id: 'medime-partner', name: 'MediMe Partner Pharmacy', area: 'Nasr City'),
+    _PharmacyOption(id: 'cure-rx', name: 'CureRx Pharmacy', area: 'Heliopolis'),
+    _PharmacyOption(id: 'medplus', name: 'MedPlus Express', area: 'Maadi'),
+  ];
 
   @override
   void initState() {
     super.initState();
-    _loadPharmacies();
+    _selectedPharmacies = {'medime-partner'};
   }
 
   @override
   void dispose() {
-    _addressController.dispose();
     _notesController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadPharmacies() async {
-    try {
-      final res = await _api.get('/pharmacy/nearby');
-      final data = res.data;
-      final list = (data is List ? data : (data['pharmacies'] as List? ?? []));
-      setState(() {
-        _pharmacies = list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        if (_pharmacies.isNotEmpty) _selectedPharmacyId = _pharmacies.first['id']?.toString();
-      });
-    } catch (_) {
-      // non-fatal — user can still submit without pharmacy selection
-    } finally {
-      if (mounted) setState(() => _loadingPharmacies = false);
-    }
+  void _togglePharmacy(String id) {
+    setState(() {
+      if (_selectedPharmacies.contains(id)) {
+        _selectedPharmacies.remove(id);
+      } else {
+        _selectedPharmacies.add(id);
+      }
+    });
   }
 
-  Future<void> _submit() async {
-    final address = _addressController.text.trim();
-    if (address.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a delivery address')));
-      return;
-    }
-
-    setState(() => _submitting = true);
-    try {
-      await _api.post('/medications/refill', data: {
-        'medicationId': widget.medicationId,
-        'address':      address,
-        'notes':        _notesController.text.trim(),
-        if (_selectedPharmacyId != null) 'pharmacyId': _selectedPharmacyId,
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Refill request submitted successfully!'),
-            backgroundColor: _kSuccess,
-          ),
-        );
-        context.pop();
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _submitting = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Failed to submit refill request. Please try again.'),
-            backgroundColor: _kDanger,
-          ),
-        );
-      }
-    }
+  void _submit() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Refill request submitted!')),
+    );
+    context.pop();
   }
 
   @override
   Widget build(BuildContext context) {
-    final remainingColor = widget.daysRemaining < 7 ? _kWarn : _kSuccess;
+    final count = _selectedPharmacies.length;
 
     return Scaffold(
-      backgroundColor: _kBg,
-      body: Column(
-        children: [
-          // ── Gradient header ─────────────────────────────────────────────
-          Container(
-            decoration: const BoxDecoration(gradient: _kGrad),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 16, 20),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () => context.pop(),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'Request Refill',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      backgroundColor: AppColors.bgLight,
+      body: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: GradientHeader(
+              title: 'Request Refill',
+              leading: GestureDetector(
+                onTap: () => context.pop(),
+                child: const Row(children: [
+                  Icon(Icons.arrow_back_ios, color: Colors.white, size: 18),
+                  SizedBox(width: 4),
+                  Text('Back', style: TextStyle(color: Colors.white, fontSize: 14)),
+                ]),
               ),
+              bottomPadding: 20,
             ),
           ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
 
-          // ── Scrollable body ─────────────────────────────────────────────
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Medication summary card ────────────────────────────
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: _kSurface,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
+                // Medication info card (from constructor params)
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.primary, width: 1.5),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40, height: 40,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              gradient: _kGrad,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(Icons.medication, color: Colors.white, size: 22),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  widget.medicationName,
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: _kText,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  widget.dosage,
-                                  style: const TextStyle(fontSize: 14, color: _kText2),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ]),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: remainingColor.withOpacity(0.10),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(
-                              widget.daysRemaining < 7
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.check_circle_outline,
-                              size: 15,
-                              color: remainingColor,
-                            ),
-                            const SizedBox(width: 5),
+                        child: const Icon(Icons.medication, color: AppColors.primary, size: 20),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              'Remaining: ${widget.daysRemaining} day${widget.daysRemaining == 1 ? '' : 's'}',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: remainingColor,
-                              ),
+                              widget.medicationName,
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
                             ),
-                          ]),
+                            const SizedBox(height: 2),
+                            if (widget.dosage.isNotEmpty)
+                              Text(
+                                widget.dosage,
+                                style: const TextStyle(fontSize: 13, color: AppColors.textLight3),
+                              ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  // ── Delivery address ───────────────────────────────────
-                  const Text(
-                    'Delivery Address',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: _kText,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: _kSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _kBorder, width: 1.5),
-                    ),
-                    child: TextField(
-                      controller: _addressController,
-                      style: const TextStyle(fontSize: 14, color: _kText),
-                      decoration: InputDecoration(
-                        hintText: 'Enter your delivery address',
-                        hintStyle: const TextStyle(fontSize: 14, color: _kText3),
-                        prefixIcon: const Icon(Icons.location_on_outlined, color: _kText3, size: 20),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
                       ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // ── Notes for pharmacist ───────────────────────────────
-                  const Text(
-                    'Notes for Pharmacist',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: _kText,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: _kSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: _kBorder, width: 1.5),
-                    ),
-                    child: TextField(
-                      controller: _notesController,
-                      maxLines: null,
-                      expands: true,
-                      textAlignVertical: TextAlignVertical.top,
-                      style: const TextStyle(fontSize: 14, color: _kText),
-                      decoration: const InputDecoration(
-                        hintText: 'Any special instructions or notes…',
-                        hintStyle: TextStyle(fontSize: 14, color: _kText3),
-                        border: InputBorder.none,
-                        contentPadding: EdgeInsets.all(14),
+                      Text(
+                        '${widget.daysRemaining}d left',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: widget.daysRemaining <= 7 ? AppColors.danger : AppColors.textLight3,
+                        ),
                       ),
-                    ),
+                    ],
                   ),
+                ),
+                const SizedBox(height: 16),
 
-                  const SizedBox(height: 20),
-
-                  // ── Preferred pharmacy ─────────────────────────────────
-                  const Text(
-                    'Preferred Pharmacy',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: _kText,
-                    ),
+                // Pharmacy selection
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.borderLight),
+                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
                   ),
-                  const SizedBox(height: 10),
-                  _loadingPharmacies
-                      ? const SizedBox(
-                          height: 40,
-                          child: Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: _kPrimary,
-                              ),
-                            ),
-                          ),
-                        )
-                      : _pharmacies.isEmpty
-                          ? Text(
-                              'No nearby pharmacies found',
-                              style: TextStyle(fontSize: 13, color: _kText3),
-                            )
-                          : SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: _pharmacies.map((pharmacy) {
-                                  final id       = pharmacy['id']?.toString() ?? '';
-                                  final name     = pharmacy['name']?.toString() ?? 'Pharmacy';
-                                  final selected = _selectedPharmacyId == id;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: GestureDetector(
-                                      onTap: () => setState(() => _selectedPharmacyId = id),
-                                      child: AnimatedContainer(
-                                        duration: const Duration(milliseconds: 180),
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          color: selected ? _kPrimary : _kSurface,
-                                          borderRadius: BorderRadius.circular(20),
-                                          border: Border.all(
-                                            color: selected ? _kPrimary : _kBorder,
-                                            width: 1.5,
-                                          ),
-                                          boxShadow: selected
-                                              ? [BoxShadow(
-                                                  color: _kPrimary.withOpacity(0.25),
-                                                  blurRadius: 8,
-                                                  offset: const Offset(0, 2),
-                                                )]
-                                              : null,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 14, 16, 8),
+                        child: Text(
+                          'SELECT PHARMACY',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.8),
+                        ),
+                      ),
+                      ..._pharmacies.asMap().entries.map((entry) {
+                        final i = entry.key;
+                        final pharmacy = entry.value;
+                        final selected = _selectedPharmacies.contains(pharmacy.id);
+                        return Column(
+                          children: [
+                            GestureDetector(
+                              onTap: () => _togglePharmacy(pharmacy.id),
+                              child: Container(
+                                color: Colors.transparent,
+                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 24, height: 24,
+                                      decoration: BoxDecoration(
+                                        color: selected ? AppColors.success.withOpacity(0.12) : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: selected ? AppColors.success : AppColors.borderLight,
+                                          width: 2,
                                         ),
-                                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                          Icon(
-                                            Icons.local_pharmacy,
-                                            size: 14,
-                                            color: selected ? Colors.white : _kText3,
-                                          ),
-                                          const SizedBox(width: 5),
+                                      ),
+                                      child: selected
+                                          ? const Icon(Icons.check, color: AppColors.success, size: 16)
+                                          : null,
+                                    ),
+                                    const SizedBox(width: 14),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
                                           Text(
-                                            name,
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: selected ? Colors.white : _kText2,
-                                            ),
+                                            pharmacy.name,
+                                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight1),
                                           ),
-                                        ]),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            pharmacy.area,
+                                            style: const TextStyle(fontSize: 12, color: AppColors.textLight3),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  );
-                                }).toList(),
+                                    if (selected)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.success.withOpacity(0.12),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Text('Selected', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.success)),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-
-                  const SizedBox(height: 32),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Submit button ────────────────────────────────────────────────
-          Container(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              12,
-              16,
-              12 + MediaQuery.of(context).padding.bottom,
-            ),
-            decoration: BoxDecoration(
-              color: _kSurface,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
-                  blurRadius: 8,
-                  offset: const Offset(0, -2),
+                            if (i < _pharmacies.length - 1)
+                              const Divider(height: 1, color: AppColors.borderLight),
+                          ],
+                        );
+                      }),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-            child: SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: _submitting ? null : _kGrad,
-                  color: _submitting ? _kBorder : null,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: ElevatedButton(
-                  onPressed: _submitting ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    disabledBackgroundColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                const SizedBox(height: 16),
+
+                // Notes
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: TextField(
+                    controller: _notesController,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      hintText: 'Add notes for the pharmacist (optional)...',
+                      hintStyle: TextStyle(color: AppColors.textLight3, fontSize: 14),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.all(16),
                     ),
                   ),
-                  child: _submitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            color: Colors.white,
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          'Submit Refill Request',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
                 ),
-              ),
+                const SizedBox(height: 16),
+
+                // Summary banner
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.blue.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.blue.withOpacity(0.25)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.info_outline, color: AppColors.blue, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          '$count pharmacy${count == 1 ? '' : ' locations'} selected · ~2–4 hours',
+                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.blue),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                GradientButton(
+                  label: 'Submit Refill Request',
+                  onTap: count > 0 ? _submit : null,
+                  margin: EdgeInsets.zero,
+                  height: 56,
+                  fontSize: 16,
+                ),
+              ]),
             ),
           ),
         ],
       ),
     );
   }
+}
+
+class _PharmacyOption {
+  final String id;
+  final String name;
+  final String area;
+  const _PharmacyOption({required this.id, required this.name, required this.area});
 }

@@ -166,5 +166,9 @@
         ]
       }
     ]
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "powershell -ExecutionPolicy Bypass -File \"C:\\Users\\moham\\.claude\\plugins\\cache\\caveman\\caveman\\63a91ecadbf4\\src\\hooks\\caveman-statusline.ps1\""
   }
 }

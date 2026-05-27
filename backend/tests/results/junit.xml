@@ -1,57 +1,786 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites name="jest tests" tests="23" failures="0" errors="0" time="5.241">
-  <testsuite name="Path traversal — file service" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="2.336" tests="4">
-    <testcase classname="Path traversal — file service upload with filename &quot;../.env&quot; is rejected or sanitised" name="Path traversal — file service upload with filename &quot;../.env&quot; is rejected or sanitised" time="0.482">
+<testsuites name="jest tests" tests="187" failures="130" errors="0" time="4.663">
+  <testsuite name="buildAllowedOrigins" errors="0" failures="0" skipped="0" timestamp="2026-05-27T19:28:41" time="1.71" tests="21">
+    <testcase classname="buildAllowedOrigins returns default origins when env var is not set" name="buildAllowedOrigins returns default origins when env var is not set" time="0.015">
     </testcase>
-    <testcase classname="Path traversal — file service upload with filename containing slash is rejected or sanitised" name="Path traversal — file service upload with filename containing slash is rejected or sanitised" time="0.011">
+    <testcase classname="buildAllowedOrigins returned default list is a copy, not the constant itself" name="buildAllowedOrigins returned default list is a copy, not the constant itself" time="0.001">
     </testcase>
-    <testcase classname="Path traversal — file service download with traversal key is rejected" name="Path traversal — file service download with traversal key is rejected" time="0.02">
+    <testcase classname="buildAllowedOrigins parses single origin from env value" name="buildAllowedOrigins parses single origin from env value" time="0.001">
     </testcase>
-    <testcase classname="Path traversal — file service error response does not leak env secrets" name="Path traversal — file service error response does not leak env secrets" time="0.023">
+    <testcase classname="buildAllowedOrigins parses comma-separated origins" name="buildAllowedOrigins parses comma-separated origins" time="0.001">
+    </testcase>
+    <testcase classname="buildAllowedOrigins trims whitespace around each origin" name="buildAllowedOrigins trims whitespace around each origin" time="0.002">
+    </testcase>
+    <testcase classname="buildAllowedOrigins filters empty tokens (leading/trailing commas)" name="buildAllowedOrigins filters empty tokens (leading/trailing commas)" time="0.001">
+    </testcase>
+    <testcase classname="buildAllowedOrigins throws on invalid URL in env value" name="buildAllowedOrigins throws on invalid URL in env value" time="0.016">
+    </testcase>
+    <testcase classname="buildAllowedOrigins throws on origin that includes a path" name="buildAllowedOrigins throws on origin that includes a path" time="0.001">
+    </testcase>
+    <testcase classname="buildAllowedOrigins throws on non-http/https protocol" name="buildAllowedOrigins throws on non-http/https protocol" time="0.001">
+    </testcase>
+    <testcase classname="buildAllowedOrigins throws on origin with query string" name="buildAllowedOrigins throws on origin with query string" time="0.001">
+    </testcase>
+    <testcase classname="buildAllowedOrigins accepts env var in production without throwing" name="buildAllowedOrigins accepts env var in production without throwing" time="0">
+    </testcase>
+    <testcase classname="buildAllowedOrigins throws if any origin in a multi-value list is invalid" name="buildAllowedOrigins throws if any origin in a multi-value list is invalid" time="0">
+    </testcase>
+    <testcase classname="buildAllowedOrigins reads process.env.CORS_ORIGIN when no argument passed" name="buildAllowedOrigins reads process.env.CORS_ORIGIN when no argument passed" time="0.001">
+    </testcase>
+    <testcase classname="validateOrigin accepts valid https origin" name="validateOrigin accepts valid https origin" time="0">
+    </testcase>
+    <testcase classname="validateOrigin accepts valid http origin (for local dev)" name="validateOrigin accepts valid http origin (for local dev)" time="0.001">
+    </testcase>
+    <testcase classname="validateOrigin accepts origin with explicit port" name="validateOrigin accepts origin with explicit port" time="0">
+    </testcase>
+    <testcase classname="validateOrigin throws when origin includes a path component" name="validateOrigin throws when origin includes a path component" time="0.001">
+    </testcase>
+    <testcase classname="validateOrigin throws when protocol is ftp" name="validateOrigin throws when protocol is ftp" time="0">
+    </testcase>
+    <testcase classname="validateOrigin throws on bare hostname with no protocol" name="validateOrigin throws on bare hostname with no protocol" time="0">
+    </testcase>
+    <testcase classname="validateOrigin throws on completely invalid string" name="validateOrigin throws on completely invalid string" time="0.001">
+    </testcase>
+    <testcase classname="validateOrigin throws when query string is present" name="validateOrigin throws when query string is present" time="0.001">
     </testcase>
   </testsuite>
-  <testsuite name="AES-256-CBC on /upload" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="2.625" tests="1">
-    <testcase classname="AES-256-CBC on /upload plaintext is encrypted at rest; decryption round-trip succeeds" name="AES-256-CBC on /upload plaintext is encrypted at rest; decryption round-trip succeeds" time="0.825">
+  <testsuite name="utils/crypto — _encrypted column round-trip" errors="0" failures="0" skipped="0" timestamp="2026-05-27T19:28:41" time="2.152" tests="16">
+    <testcase classname="utils/crypto — _encrypted column round-trip encrypt output differs from plaintext" name="utils/crypto — _encrypted column round-trip encrypt output differs from plaintext" time="0.019">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip encrypted value has &lt;iv_hex&gt;:&lt;data_hex&gt; format" name="utils/crypto — _encrypted column round-trip encrypted value has &lt;iv_hex&gt;:&lt;data_hex&gt; format" time="0.005">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip decrypt(encrypt(x)) === x  — basic round-trip" name="utils/crypto — _encrypted column round-trip decrypt(encrypt(x)) === x  — basic round-trip" time="0.001">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip round-trip preserves unicode and special characters" name="utils/crypto — _encrypted column round-trip round-trip preserves unicode and special characters" time="0.001">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip encrypt(null) === null" name="utils/crypto — _encrypted column round-trip encrypt(null) === null" time="0.001">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip decrypt(null) === null" name="utils/crypto — _encrypted column round-trip decrypt(null) === null" time="0.001">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip encrypt(&apos;&apos;) === null  (empty treated as absent)" name="utils/crypto — _encrypted column round-trip encrypt(&apos;&apos;) === null  (empty treated as absent)" time="0">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip each encrypt call produces different ciphertext (random IV)" name="utils/crypto — _encrypted column round-trip each encrypt call produces different ciphertext (random IV)" time="0.002">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip decrypt with wrong key returns null without throwing" name="utils/crypto — _encrypted column round-trip decrypt with wrong key returns null without throwing" time="0.002">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip malformed ciphertext (no colon) returns null without throwing" name="utils/crypto — _encrypted column round-trip malformed ciphertext (no colon) returns null without throwing" time="0.001">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip AES_ENCRYPTION_KEY_OLD fallback decrypts legacy-key rows" name="utils/crypto — _encrypted column round-trip AES_ENCRYPTION_KEY_OLD fallback decrypts legacy-key rows" time="0.001">
+    </testcase>
+    <testcase classname="utils/crypto — _encrypted column round-trip primary key takes precedence when both keys can decrypt" name="utils/crypto — _encrypted column round-trip primary key takes precedence when both keys can decrypt" time="0.001">
+    </testcase>
+    <testcase classname="utils/mfa — mfa_secret_encrypted round-trip encryptSecret output differs from plaintext base32 secret" name="utils/mfa — mfa_secret_encrypted round-trip encryptSecret output differs from plaintext base32 secret" time="0">
+    </testcase>
+    <testcase classname="utils/mfa — mfa_secret_encrypted round-trip encryptSecret output has &lt;iv_hex&gt;:&lt;data_hex&gt; format" name="utils/mfa — mfa_secret_encrypted round-trip encryptSecret output has &lt;iv_hex&gt;:&lt;data_hex&gt; format" time="0.001">
+    </testcase>
+    <testcase classname="utils/mfa — mfa_secret_encrypted round-trip decryptSecret(encryptSecret(x)) === x  — round-trip" name="utils/mfa — mfa_secret_encrypted round-trip decryptSecret(encryptSecret(x)) === x  — round-trip" time="0">
+    </testcase>
+    <testcase classname="utils/mfa — mfa_secret_encrypted round-trip each encryptSecret call produces different ciphertext (random IV)" name="utils/mfa — mfa_secret_encrypted round-trip each encryptSecret call produces different ciphertext (random IV)" time="0.001">
     </testcase>
   </testsuite>
-  <testsuite name="JWT tampering" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="3.423" tests="5">
-    <testcase classname="JWT tampering 1. flipped signature → 401" name="JWT tampering 1. flipped signature → 401" time="0.022">
-    </testcase>
-    <testcase classname="JWT tampering 2. re-signed with wrong secret → 401" name="JWT tampering 2. re-signed with wrong secret → 401" time="0.014">
-    </testcase>
-    <testcase classname="JWT tampering 3. role-escalated payload with original signature → 401" name="JWT tampering 3. role-escalated payload with original signature → 401" time="0.008">
-    </testcase>
-    <testcase classname="JWT tampering 4. expired token → 401 with TOKEN_EXPIRED code" name="JWT tampering 4. expired token → 401 with TOKEN_EXPIRED code" time="0.009">
-    </testcase>
-    <testcase classname="JWT tampering 5. token with no Authorization header → 401" name="JWT tampering 5. token with no Authorization header → 401" time="0.304">
+  <testsuite name="AES-256-CBC on /upload" errors="0" failures="0" skipped="1" timestamp="2026-05-27T19:28:41" time="2.37" tests="1">
+    <testcase classname="AES-256-CBC on /upload plaintext is encrypted at rest; decryption round-trip succeeds" name="AES-256-CBC on /upload plaintext is encrypted at rest; decryption round-trip succeeds" time="0">
+      <skipped/>
     </testcase>
   </testsuite>
-  <testsuite name="RBAC: patient" errors="0" failures="0" skipped="0" timestamp="2026-05-12T04:56:31" time="4.566" tests="13">
-    <testcase classname="RBAC: patient GET /api/admin/users → 401/403" name="RBAC: patient GET /api/admin/users → 401/403" time="0.024">
+  <testsuite name="Account lock" errors="0" failures="7" skipped="0" timestamp="2026-05-27T19:28:41" time="2.441" tests="7">
+    <testcase classname="Account lock 1: first wrong password → 401 not yet locked" name="Account lock 1: first wrong password → 401 not yet locked" time="0.012">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: patient GET /api/lab/orders → 401/403" name="RBAC: patient GET /api/lab/orders → 401/403" time="0.014">
+    <testcase classname="Account lock 2: second wrong password → 401" name="Account lock 2: second wrong password → 401" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: patient GET /api/pharmacy/orders → 401/403" name="RBAC: patient GET /api/pharmacy/orders → 401/403" time="0.011">
+    <testcase classname="Account lock 3: third wrong password → 401" name="Account lock 3: third wrong password → 401" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: doctor GET /api/admin/users → 401/403" name="RBAC: doctor GET /api/admin/users → 401/403" time="0.008">
+    <testcase classname="Account lock 4: fourth wrong password → 401" name="Account lock 4: fourth wrong password → 401" time="0.004">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: doctor GET /api/lab/orders → 401/403" name="RBAC: doctor GET /api/lab/orders → 401/403" time="0.009">
+    <testcase classname="Account lock 5: fifth wrong password → 401 and triggers lock" name="Account lock 5: fifth wrong password → 401 and triggers lock" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: doctor GET /api/pharmacy/inventory → 401/403" name="RBAC: doctor GET /api/pharmacy/inventory → 401/403" time="0.01">
+    <testcase classname="Account lock 6: sixth attempt with wrong password → 423 locked" name="Account lock 6: sixth attempt with wrong password → 423 locked" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: pharmacy GET /api/admin/users → 401/403" name="RBAC: pharmacy GET /api/admin/users → 401/403" time="0.01">
+    <testcase classname="Account lock 7: correct password also blocked while account is locked → 423" name="Account lock 7: correct password also blocked while account is locked → 423" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: pharmacy GET /api/lab/orders → 401/403" name="RBAC: pharmacy GET /api/lab/orders → 401/403" time="0.009">
+  </testsuite>
+  <testsuite name="Path traversal — file service" errors="0" failures="4" skipped="0" timestamp="2026-05-27T19:28:41" time="2.449" tests="4">
+    <testcase classname="Path traversal — file service upload with filename &quot;../.env&quot; is rejected or sanitised" name="Path traversal — file service upload with filename &quot;../.env&quot; is rejected or sanitised" time="0.048">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: lab GET /api/admin/users → 401/403" name="RBAC: lab GET /api/admin/users → 401/403" time="0.01">
+    <testcase classname="Path traversal — file service upload with filename containing slash is rejected or sanitised" name="Path traversal — file service upload with filename containing slash is rejected or sanitised" time="0.005">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: lab GET /api/pharmacy/inventory → 401/403" name="RBAC: lab GET /api/pharmacy/inventory → 401/403" time="0.01">
+    <testcase classname="Path traversal — file service download with traversal key is rejected" name="Path traversal — file service download with traversal key is rejected" time="0.004">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: hospital GET /api/admin/users → 401/403" name="RBAC: hospital GET /api/admin/users → 401/403" time="0.01">
+    <testcase classname="Path traversal — file service error response does not leak env secrets" name="Path traversal — file service error response does not leak env secrets" time="0.005">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: hospital GET /api/lab/orders → 401/403" name="RBAC: hospital GET /api/lab/orders → 401/403" time="0.009">
+  </testsuite>
+  <testsuite name="Refresh token revocation" errors="0" failures="4" skipped="0" timestamp="2026-05-27T19:28:41" time="2.453" tests="4">
+    <testcase classname="Refresh token revocation 1. refresh works before logout" name="Refresh token revocation 1. refresh works before logout" time="0.045">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
     </testcase>
-    <testcase classname="RBAC: hospital GET /api/pharmacy/inventory → 401/403" name="RBAC: hospital GET /api/pharmacy/inventory → 401/403" time="0.007">
+    <testcase classname="Refresh token revocation 2. refresh token is rejected after logout" name="Refresh token revocation 2. refresh token is rejected after logout" time="0.013">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="Refresh token revocation 3. rotated-away refresh token is rejected (token rotation)" name="Refresh token revocation 3. rotated-away refresh token is rejected (token rotation)" time="0.003">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="Refresh token revocation 4. missing refresh token body → 400" name="Refresh token revocation 4. missing refresh token body → 400" time="0.005">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="RBAC: patient cannot access admin/restricted routes" errors="0" failures="110" skipped="0" timestamp="2026-05-27T19:28:41" time="2.504" tests="110">
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/users → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/users → 401/403" time="0.016">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" name="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" name="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" time="0.001">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" name="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: patient cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: patient cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/appointments → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/appointments → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: patient cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" name="RBAC: patient cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" name="RBAC: patient cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/analytics → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/analytics → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/labs → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/labs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" name="RBAC: patient cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/lab/orders → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/lab/orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: patient cannot access admin/restricted routes GET /api/pharmacy/orders → 401/403" name="RBAC: patient cannot access admin/restricted routes GET /api/pharmacy/orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/users → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/users → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" name="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" name="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" name="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: doctor cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/appointments → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/appointments → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" time="0.001">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" name="RBAC: doctor cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" name="RBAC: doctor cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/analytics → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/analytics → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/labs → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/labs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" name="RBAC: doctor cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" time="0.001">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/lab/orders → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/lab/orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: doctor cannot access admin/restricted routes GET /api/pharmacy/inventory → 401/403" name="RBAC: doctor cannot access admin/restricted routes GET /api/pharmacy/inventory → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/users → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/users → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/appointments → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/appointments → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/analytics → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/analytics → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/labs → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/labs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: pharmacy cannot access admin/restricted routes GET /api/lab/orders → 401/403" name="RBAC: pharmacy cannot access admin/restricted routes GET /api/lab/orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/users → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/users → 401/403" time="0.001">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" name="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" name="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" name="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: lab cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: lab cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/appointments → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/appointments → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: lab cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" name="RBAC: lab cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" name="RBAC: lab cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/analytics → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/analytics → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/labs → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/labs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" name="RBAC: lab cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: lab cannot access admin/restricted routes GET /api/pharmacy/inventory → 401/403" name="RBAC: lab cannot access admin/restricted routes GET /api/pharmacy/inventory → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/users → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/users → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" name="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/password → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" name="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/profile → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" name="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/toggle-active → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: hospital cannot access admin/restricted routes DELETE /api/admin/users/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/verify-license/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/appointments → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/appointments → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/appointments/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/entity-profile/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/entity-staff/00000000-0000-0000-0000-000000000000 → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" name="RBAC: hospital cannot access admin/restricted routes POST /api/admin/entity-staff → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/subscriptions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" name="RBAC: hospital cannot access admin/restricted routes POST /api/admin/subscriptions/activate → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/analytics → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/analytics → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/audit-logs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/labs → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/labs → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/deletion-requests → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/admin/lab-orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" name="RBAC: hospital cannot access admin/restricted routes PUT /api/admin/users/00000000-0000-0000-0000-000000000000/permissions → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/lab/orders → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/lab/orders → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: hospital cannot access admin/restricted routes GET /api/pharmacy/inventory → 401/403" name="RBAC: hospital cannot access admin/restricted routes GET /api/pharmacy/inventory → 401/403" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: unauthenticated requests GET /api/admin/users without token → 401" name="RBAC: unauthenticated requests GET /api/admin/users without token → 401" time="0.003">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: unauthenticated requests GET /api/admin/analytics without token → 401" name="RBAC: unauthenticated requests GET /api/admin/analytics without token → 401" time="0.004">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: unauthenticated requests GET /api/admin/audit-logs without token → 401" name="RBAC: unauthenticated requests GET /api/admin/audit-logs without token → 401" time="0.003">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: unauthenticated requests GET /api/users/profile without token → 401" name="RBAC: unauthenticated requests GET /api/users/profile without token → 401" time="0.003">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: unauthenticated requests GET /api/appointments without token → 401" name="RBAC: unauthenticated requests GET /api/appointments without token → 401" time="0.002">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="RBAC: unauthenticated requests GET /api/notifications without token → 401" name="RBAC: unauthenticated requests GET /api/notifications without token → 401" time="0.003">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="IDOR: chat session ownership doctor cannot read a patient chat session messages" name="IDOR: chat session ownership doctor cannot read a patient chat session messages" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="JWT tampering" errors="0" failures="5" skipped="0" timestamp="2026-05-27T19:28:41" time="2.586" tests="5">
+    <testcase classname="JWT tampering 1. flipped signature → 401" name="JWT tampering 1. flipped signature → 401" time="0.013">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="JWT tampering 2. re-signed with wrong secret → 401" name="JWT tampering 2. re-signed with wrong secret → 401" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="JWT tampering 3. role-escalated payload with original signature → 401" name="JWT tampering 3. role-escalated payload with original signature → 401" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="JWT tampering 4. expired token → 401 with TOKEN_EXPIRED code" name="JWT tampering 4. expired token → 401 with TOKEN_EXPIRED code" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+    <testcase classname="JWT tampering 5. token with no Authorization header → 401" name="JWT tampering 5. token with no Authorization header → 401" time="0">
+      <failure>AggregateError: 
+    at internalConnectMultiple (node:net:1134:18)
+    at afterConnectMultiple (node:net:1715:7)</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="verifyTotp — TOTP code verification" errors="0" failures="0" skipped="0" timestamp="2026-05-27T19:28:41" time="3.582" tests="19">
+    <testcase classname="verifyTotp — TOTP code verification valid current-window code → true" name="verifyTotp — TOTP code verification valid current-window code → true" time="0.017">
+    </testcase>
+    <testcase classname="verifyTotp — TOTP code verification wrong code → false" name="verifyTotp — TOTP code verification wrong code → false" time="0.001">
+    </testcase>
+    <testcase classname="verifyTotp — TOTP code verification replay attack — same code used twice → second call returns false" name="verifyTotp — TOTP code verification replay attack — same code used twice → second call returns false" time="0.001">
+    </testcase>
+    <testcase classname="verifyTotp — TOTP code verification replay is per-secret — different secret shares no replay cache" name="verifyTotp — TOTP code verification replay is per-secret — different secret shares no replay cache" time="0.002">
+    </testcase>
+    <testcase classname="verifyMfaToken — MFA token bypass prevention valid mfaToken → returns decoded payload with userId" name="verifyMfaToken — MFA token bypass prevention valid mfaToken → returns decoded payload with userId" time="0.007">
+    </testcase>
+    <testcase classname="verifyMfaToken — MFA token bypass prevention tampered signature → throws" name="verifyMfaToken — MFA token bypass prevention tampered signature → throws" time="0.017">
+    </testcase>
+    <testcase classname="verifyMfaToken — MFA token bypass prevention signed with wrong secret → throws" name="verifyMfaToken — MFA token bypass prevention signed with wrong secret → throws" time="0.002">
+    </testcase>
+    <testcase classname="verifyMfaToken — MFA token bypass prevention expired mfaToken → throws" name="verifyMfaToken — MFA token bypass prevention expired mfaToken → throws" time="0.002">
+    </testcase>
+    <testcase classname="verifyMfaToken — MFA token bypass prevention wrong type field (not mfa_pending) → throws" name="verifyMfaToken — MFA token bypass prevention wrong type field (not mfa_pending) → throws" time="0.002">
+    </testcase>
+    <testcase classname="verifyMfaToken — MFA token bypass prevention regular access token used as mfaToken → throws (no type field)" name="verifyMfaToken — MFA token bypass prevention regular access token used as mfaToken → throws (no type field)" time="0.001">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios missing mfaToken → 400" name="POST /mfa/verify — route-level bypass scenarios missing mfaToken → 400" time="0.594">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios missing totpCode → 400" name="POST /mfa/verify — route-level bypass scenarios missing totpCode → 400" time="0.011">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios tampered mfaToken → 401" name="POST /mfa/verify — route-level bypass scenarios tampered mfaToken → 401" time="0.009">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios expired mfaToken → 401" name="POST /mfa/verify — route-level bypass scenarios expired mfaToken → 401" time="0.009">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios valid mfaToken but wrong TOTP → 401" name="POST /mfa/verify — route-level bypass scenarios valid mfaToken but wrong TOTP → 401" time="0.01">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios valid mfaToken and valid TOTP → 200 with tokens" name="POST /mfa/verify — route-level bypass scenarios valid mfaToken and valid TOTP → 200 with tokens" time="0.011">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios TOTP replay via route — second use of same code → 401" name="POST /mfa/verify — route-level bypass scenarios TOTP replay via route — second use of same code → 401" time="0.017">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios MFA not enabled for user → 400" name="POST /mfa/verify — route-level bypass scenarios MFA not enabled for user → 400" time="0.009">
+    </testcase>
+    <testcase classname="POST /mfa/verify — route-level bypass scenarios user not found after valid mfaToken → 401" name="POST /mfa/verify — route-level bypass scenarios user not found after valid mfaToken → 401" time="0.011">
     </testcase>
   </testsuite>
 </testsuites>

@@ -1,113 +1,223 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/l10n/app_localizations.dart';
-import '../../../core/di/service_locator.dart';
 import '../../../data/models/report_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../blocs/reports/reports_bloc.dart';
 import '../../widgets/widgets.dart';
 
-class ReportsPage extends StatefulWidget {
+class ReportsPage extends StatelessWidget {
   const ReportsPage({super.key});
-  @override State<ReportsPage> createState() => _ReportsPageState();
-}
-
-class _ReportsPageState extends State<ReportsPage> {
-  final _reportRepo = getIt<ReportRepository>();
-  List<ReportDto> _reports = [];
-  bool _loading = true;
-
-  @override void initState() { super.initState(); _load(); }
-  Future<void> _load() async {
-    try { _reports = await _reportRepo.getReports(); } catch (_) {}
-    setState(() => _loading = false);
-  }
 
   @override
   Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(l.t('doctorReportsTitle'))),
-      body: _loading ? const Center(child: CircularProgressIndicator())
-        : _reports.isEmpty ? AppEmptyState(icon: Icons.description_outlined, title: l.t('noReports'))
-        : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _reports.length,
-          itemBuilder: (_, i) {
-            final r = _reports[i];
-            return GestureDetector(
-              onTap: () => context.go('/report/${r.id}'),
-              child: Container(margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16),
-                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8)]),
-                child: Row(children: [
-                  Container(width: 4, height: 60, decoration: BoxDecoration(
-                    color: AppColors.secondary, borderRadius: BorderRadius.circular(2))),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(r.title ?? '', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-                    const SizedBox(height: 4),
-                    Text(r.doctorName ?? '', style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-                    Text(r.reportDate ?? '', style: TextStyle(fontSize: 12, color: AppColors.textLight)),
-                  ])),
-                  const Icon(Icons.chevron_right, color: AppColors.textLight),
-                ]),
-              ),
-            );
-          }),
+    return BlocProvider(
+      create: (_) => ReportsBloc(GetIt.I<ReportRepository>())..add(LoadReports()),
+      child: const _ReportsView(),
     );
   }
 }
 
-class ReportDetailPage extends StatefulWidget {
+class _ReportsView extends StatelessWidget {
+  const _ReportsView();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bgLight,
+      body: BlocBuilder<ReportsBloc, ReportsState>(
+        builder: (context, state) {
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: GradientHeader(title: 'My Reports', bottomPadding: 20),
+              ),
+              if (state is ReportsLoading)
+                const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (state is ReportsError)
+                SliverFillRemaining(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Failed to load reports', style: TextStyle(color: AppColors.textLight3)),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () => context.read<ReportsBloc>().add(LoadReports()),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (state is ReportsLoaded && state.reports.isEmpty)
+                const SliverFillRemaining(
+                  child: Center(
+                    child: Text('No reports yet', style: TextStyle(color: AppColors.textLight3)),
+                  ),
+                )
+              else if (state is ReportsLoaded)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (_, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: _ReportCard(report: state.reports[i]),
+                      ),
+                      childCount: state.reports.length,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ReportDetailPage extends StatelessWidget {
   final String reportId;
   const ReportDetailPage({super.key, required this.reportId});
-  @override State<ReportDetailPage> createState() => _ReportDetailPageState();
-}
-
-class _ReportDetailPageState extends State<ReportDetailPage> {
-  final _reportRepo = getIt<ReportRepository>();
-  ReportDto? _report;
-  bool _loading = true;
-
-  @override void initState() { super.initState(); _load(); }
-  Future<void> _load() async {
-    try { _report = await _reportRepo.getReportDetail(widget.reportId); } catch (_) {}
-    setState(() => _loading = false);
-  }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    if (_report == null) return const Scaffold(body: Center(child: Text('Report not found')));
-    final r = _report!;
-    return Scaffold(
-      appBar: AppBar(title: Text(r.title ?? 'Report')),
-      body: SingleChildScrollView(padding: const EdgeInsets.all(20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(r.doctorName ?? '', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        Text('${r.location ?? ''} · ${r.reportDate ?? ''}', style: TextStyle(color: AppColors.textSecondary)),
-        const SizedBox(height: 20),
-        _Section(title: 'Reported Symptoms', content: r.symptoms ?? 'None'),
-        _Section(title: 'Diagnosis', content: r.diagnosis ?? 'None'),
-        if (r.medications != null) ...[
-          const Text('Treatment Plan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          ...r.medications!.where((m) => m != null).map((m) => Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Row(children: [const Icon(Icons.medication, size: 16, color: AppColors.primary), const SizedBox(width: 8), Expanded(child: Text(m.toString()))]),
-          )),
-        ],
-        const SizedBox(height: 20),
-      ])),
+    return BlocProvider(
+      create: (_) => ReportsBloc(GetIt.I<ReportRepository>())..add(LoadReports()),
+      child: _ReportDetailView(reportId: reportId),
     );
   }
 }
 
-class _Section extends StatelessWidget {
-  final String title, content;
-  const _Section({required this.title, required this.content});
-  @override Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 16),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 6),
-      Text(content, style: TextStyle(color: AppColors.textSecondary, height: 1.5)),
-    ]));
+class _ReportDetailView extends StatelessWidget {
+  final String reportId;
+  const _ReportDetailView({required this.reportId});
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ReportsBloc, ReportsState>(
+      builder: (context, state) {
+        ReportDto? report;
+        if (state is ReportsLoaded) {
+          try {
+            report = state.reports.firstWhere((r) => r.id == reportId);
+          } catch (_) {}
+        }
+
+        return Scaffold(
+          backgroundColor: AppColors.bgLight,
+          body: CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: GradientHeader(
+                  title: report?.title ?? 'Report',
+                  bottomPadding: 20,
+                  leading: GestureDetector(
+                    onTap: () => Navigator.of(context).maybePop(),
+                    child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+                  ),
+                ),
+              ),
+              if (state is ReportsLoading)
+                const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (report == null)
+                const SliverFillRemaining(
+                  child: Center(child: Text('Report not found', style: TextStyle(color: AppColors.textLight3))),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverToBoxAdapter(
+                    child: AppCard(
+                      margin: EdgeInsets.zero,
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            report.title ?? 'Report',
+                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textLight1),
+                          ),
+                          const SizedBox(height: 8),
+                          if (report.doctorName != null)
+                            Text(report.doctorName!, style: const TextStyle(fontSize: 14, color: AppColors.textLight2)),
+                          if (report.reportDate != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text(report.reportDate!, style: const TextStyle(fontSize: 13, color: AppColors.textLight3)),
+                            ),
+                          if (report.diagnosis != null) ...[
+                            const SizedBox(height: 16),
+                            const Text('DIAGNOSIS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.6)),
+                            const SizedBox(height: 6),
+                            Text(report.diagnosis!, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.6)),
+                          ],
+                          if (report.symptoms != null) ...[
+                            const SizedBox(height: 12),
+                            const Text('SYMPTOMS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.6)),
+                            const SizedBox(height: 6),
+                            Text(report.symptoms!, style: const TextStyle(fontSize: 14, color: AppColors.textLight2, height: 1.6)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _ReportCard extends StatelessWidget {
+  final ReportDto report;
+  const _ReportCard({required this.report});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(16),
+      onTap: () => context.go('/report/${report.id}'),
+      child: Row(
+        children: [
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFEFF6FF),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Center(child: Text('📄', style: TextStyle(fontSize: 20))),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  report.title ?? 'Report',
+                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                ),
+                const SizedBox(height: 3),
+                if (report.doctorName != null)
+                  Text(report.doctorName!, style: const TextStyle(fontSize: 13, color: AppColors.textLight2)),
+                if (report.reportDate != null)
+                  Text(report.reportDate!, style: const TextStyle(fontSize: 12, color: AppColors.textLight3)),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.textLight3),
+        ],
+      ),
+    );
+  }
 }

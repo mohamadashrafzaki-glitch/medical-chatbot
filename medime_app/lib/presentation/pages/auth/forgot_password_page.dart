@@ -1,217 +1,242 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/color_extensions.dart';
-import '../../../core/di/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
-import '../../../core/utils/error_handler.dart';
+import '../../widgets/widgets.dart';
 
 class ForgotPasswordPage extends StatefulWidget {
   const ForgotPasswordPage({super.key});
-  @override State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
+
+  @override
+  State<ForgotPasswordPage> createState() => _ForgotPasswordPageState();
 }
 
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
-  final _emailC = TextEditingController();
-  final _authRepo = getIt<AuthRepository>();
-
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
   bool _loading = false;
   bool _sent = false;
-  String? _error;
 
   @override
-  void dispose() { _emailC.dispose(); super.dispose(); }
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
 
-  Future<void> _submit() async {
-    final email = _emailC.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
-      setState(() => _error = 'Please enter a valid email address.');
-      return;
-    }
-    setState(() { _loading = true; _error = null; });
+  String? _validateEmail(String? v) {
+    if (v == null || v.isEmpty) return 'Email is required';
+    if (!v.contains('@') || !v.contains('.')) return 'Enter a valid email';
+    return null;
+  }
+
+  Future<void> _sendResetLink() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _loading = true);
     try {
-      await _authRepo.forgotPassword(email);
-      if (mounted) setState(() { _loading = false; _sent = true; });
+      final repo = GetIt.I<AuthRepository>();
+      await repo.forgotPassword(_emailController.text.trim());
+      if (!mounted) return;
+      setState(() { _sent = true; _loading = false; });
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Reset link sent to ${_emailController.text.trim()}'),
+        backgroundColor: AppColors.success,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ));
+      Timer(const Duration(seconds: 2), () {
+        if (mounted) context.go('/login');
+      });
     } catch (e) {
-      if (mounted) setState(() { _loading = false; _error = friendlyError(e, fallback: 'Something went wrong. Please try again.'); });
+      if (!mounted) return;
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(e.toString().replaceFirst('Exception: ', '')),
+        backgroundColor: AppColors.danger,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final topPad = MediaQuery.of(context).padding.top;
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-            colors: [Color(0xFFE0F2FE), Color(0xFFF0F9FF), Colors.white],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(children: [
-                Text('MediMe', style: TextStyle(
-                  fontSize: 40, fontWeight: FontWeight.w800,
-                  color: AppColors.primary, letterSpacing: -1,
-                )),
-                const SizedBox(height: 4),
-                Text('Reset your password', style: TextStyle(
-                  fontSize: 16, color: context.appOnSurfaceMuted,
-                )),
-                const SizedBox(height: 40),
-
-                Container(
-                  padding: const EdgeInsets.all(28),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.9),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 20, offset: const Offset(0, 8))],
-                  ),
-                  child: _sent ? _SuccessView(email: _emailC.text.trim()) : _FormView(
-                    emailC: _emailC,
-                    loading: _loading,
-                    error: _error,
-                    onSubmit: _submit,
-                  ),
+      backgroundColor: AppColors.bgLight,
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ── Gradient header ───────────────────────────────────────────
+              Container(
+                height: 180 + topPad,
+                decoration: const BoxDecoration(gradient: AppColors.gradientPrimary),
+                padding: EdgeInsets.fromLTRB(20, topPad + 16, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: () => context.go('/login'),
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.2),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+                      ),
+                    ),
+                    const Spacer(),
+                    const Text(
+                      'Forgot Password',
+                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                  ],
                 ),
-
-                const SizedBox(height: 24),
-                TextButton.icon(
-                  onPressed: () => context.go('/login'),
-                  icon: Icon(Icons.arrow_back, size: 18, color: AppColors.primary),
-                  label: Text('Back to Sign In', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+              ),
+              // ── Content card ──────────────────────────────────────────────
+              Container(
+                color: AppColors.bgLight,
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (!_sent) ...[
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceLight,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        child: const Text(
+                          "Enter the email address associated with your account and we'll send you a link to reset your password.",
+                          style: TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 6),
+                            child: Text(
+                              'Email Address',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
+                            ),
+                          ),
+                          TextFormField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            validator: _validateEmail,
+                            style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+                            decoration: InputDecoration(
+                              hintText: 'your@email.com',
+                              hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
+                              prefixIcon: const Icon(Icons.email_outlined, color: AppColors.textLight3),
+                              filled: true,
+                              fillColor: AppColors.surfaceLight,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                              ),
+                              errorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+                              ),
+                              focusedErrorBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.danger, width: 2),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                              constraints: const BoxConstraints(minHeight: 56),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      _loading
+                          ? Container(
+                              height: 56,
+                              decoration: BoxDecoration(
+                                gradient: AppColors.gradientPrimary,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: const Center(
+                                child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                              ),
+                            )
+                          : GradientButton(
+                              label: 'Send Reset Link',
+                              onTap: _sendResetLink,
+                              margin: EdgeInsets.zero,
+                            ),
+                    ] else ...[
+                      // Success state
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.success, width: 1.5),
+                        ),
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            Container(
+                              width: 64,
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: AppColors.success.withOpacity(0.15),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 36),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Check Your Email',
+                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'We sent a password reset link to ${_emailController.text.trim()}. Redirecting to sign in…',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 14, color: AppColors.textLight3, height: 1.6),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    GestureDetector(
+                      onTap: () => context.go('/login'),
+                      child: const Center(
+                        child: Text(
+                          '← Back to Sign In',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                  ],
                 ),
-              ]),
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
-  }
-}
-
-class _FormView extends StatelessWidget {
-  final TextEditingController emailC;
-  final bool loading;
-  final String? error;
-  final VoidCallback onSubmit;
-  const _FormView({required this.emailC, required this.loading, required this.error, required this.onSubmit});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Center(child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.1),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(Icons.lock_reset_outlined, size: 36, color: AppColors.primary),
-      )),
-      const SizedBox(height: 20),
-      Center(child: Text('Forgot Password?', style: TextStyle(
-        fontSize: 22, fontWeight: FontWeight.w700, color: context.appOnSurface,
-      ))),
-      const SizedBox(height: 8),
-      Center(child: Text(
-        'Enter your email address and we\'ll send you a link to reset your password.',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.5),
-      )),
-      const SizedBox(height: 28),
-
-      Text('Email Address', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-      const SizedBox(height: 8),
-      TextField(
-        controller: emailC,
-        keyboardType: TextInputType.emailAddress,
-        autofocus: true,
-        decoration: const InputDecoration(
-          hintText: 'your@email.com',
-          prefixIcon: Icon(Icons.email_outlined, size: 20),
-        ),
-      ),
-      const SizedBox(height: 20),
-
-      if (error != null)
-        Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppColors.error.withOpacity(0.08),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.error.withOpacity(0.3)),
-          ),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.error_outline, color: AppColors.error, size: 18),
-            const SizedBox(width: 10),
-            Expanded(child: Text(error!, style: TextStyle(color: AppColors.error, fontSize: 13.5, height: 1.4))),
-          ]),
-        ),
-
-      SizedBox(
-        width: double.infinity, height: 52,
-        child: ElevatedButton(
-          onPressed: loading ? null : onSubmit,
-          child: loading
-              ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-              : const Text('Send Reset Link', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-        ),
-      ),
-    ]);
-  }
-}
-
-class _SuccessView extends StatelessWidget {
-  final String email;
-  const _SuccessView({required this.email});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFF16A34A).withOpacity(0.1),
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.mark_email_read_outlined, size: 48, color: Color(0xFF16A34A)),
-      ),
-      const SizedBox(height: 24),
-      const Text('Check Your Email', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 12),
-      Text(
-        'We sent a password reset link to\n$email',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.6),
-      ),
-      const SizedBox(height: 16),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.primary.withOpacity(0.05),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.primary.withOpacity(0.15)),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.info_outline, size: 18, color: AppColors.primary),
-          const SizedBox(width: 10),
-          Expanded(child: Text(
-            'The link expires in 1 hour. If you don\'t see the email, check your spam folder.',
-            style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted, height: 1.5),
-          )),
-        ]),
-      ),
-      const SizedBox(height: 24),
-      SizedBox(
-        width: double.infinity, height: 48,
-        child: ElevatedButton(
-          onPressed: () => context.go('/login'),
-          child: const Text('Back to Sign In', style: TextStyle(fontWeight: FontWeight.w600)),
-        ),
-      ),
-    ]);
   }
 }

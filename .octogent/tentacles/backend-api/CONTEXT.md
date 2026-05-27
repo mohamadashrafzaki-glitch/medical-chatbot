@@ -4,12 +4,13 @@ Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispat
 
 ## Scope
 - `backend/server.js` — Express + Socket.IO bootstrap (helmet CSP, HPP, compression, morgan, global rate limiter, graceful shutdown)
-- `backend/routes/*.routes.js` — 20 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history, crm
+- `backend/routes/*.routes.js` — 21 modules mounted at `/api/<name>`: auth, users, appointments, doctors, hospital, pharmacy, lab, staff, medications, refills, chat (DoctorBot/Gemini), reports, schedule, notifications, family, gdpr, admin, upload, medical-history, crm, patient-registration
 - `backend/middleware/` — `auth.js` (JWT + role gate), `audit.js`, `errorHandler.js`, `rateLimiter.js`, `validation.js` (Joi schemas), `premium.js` (CRM subscription gate — queries `subscriptions` table for `tier = 'premium' AND is_active = true`; returns 403 `PREMIUM_REQUIRED` otherwise)
 - `backend/config/` — `database.js` (pg Pool)
-- `backend/utils/` — `crypto.js`, `fcm.js`, `initAdmin.js`, `jwt.js`, `mailer.js` (Resend HTTP, NOT SMTP), `mfa.js` (speakeasy TOTP), `realtime.js` (Socket.IO emit helper — `req.app.get('io')` wrapper extracted from route handlers)
+- `backend/utils/` — `cors.js`, `crypto.js`, `fcm.js`, `fieldEncryption.js` (field-level AES for patient-registration), `initAdmin.js`, `jwt.js`, `logger.js` (structured logger), `mailer.js` (Resend HTTP, NOT SMTP), `mfa.js` (speakeasy TOTP), `realtime.js` (Socket.IO emit helper)
 - `backend/workers/followup.js` — 5-min poll of `followup_reminders` → FCM push
-- `backend/tests/` — Jest + supertest; `backend/tests/security/` covers jwt-tampering, path-traversal, rbac, upload-encryption, column-encryption; `backend/tests/premium.spec.js` covers subscription-gated CRM features
+- `backend/__tests__/` — Jest + supertest; 40+ test files covering routes, middleware, workers, utils, migrations, scripts. Run: `cd backend && npm test`
+- `backend/tests/security/` — security regression specs (jwt-tampering, path-traversal, rbac, upload-encryption, column-encryption, mfa-bypass, etc). Run: `npm run test:security`. **Owned by auth-security tentacle.**
 
 ## Key Decisions
 - **JWT shape**: short-lived access + SHA-256-hashed refresh stored in `users.refresh_token_hash`. `authenticate` middleware emits `code: 'TOKEN_EXPIRED'` on expiry so clients trigger refresh (`middleware/auth.js:28`).

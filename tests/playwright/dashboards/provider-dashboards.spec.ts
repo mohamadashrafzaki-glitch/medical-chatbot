@@ -119,7 +119,21 @@ test.describe('Pharmacy dashboard', () => {
     await expect(page.locator('#tab-sales')).toBeVisible();
   });
 
-  test.skip(true, 'TODO: refill_update Socket.IO event not implemented client-side — backend emits via DB notifications only; add this test when pharmacy.html adds socket listener');
+  test('socket.io client connects for real-time order updates', async ({ page }) => {
+    await loginDashboard(page, 'pharmacy', 'pharmacy.html');
+    // _pharmacySocket is set synchronously after page load; wait for connection
+    const socketExists = await page.waitForFunction(
+      () => !!(window as any)._pharmacySocket,
+      { timeout: 10_000 }
+    ).then(() => true).catch(() => false);
+    expect(socketExists, 'window._pharmacySocket must be set by pharmacy-dashboard.js').toBe(true);
+    // Verify socket connected (JWT auth succeeds for logged-in pharmacy user)
+    const connected = await page.waitForFunction(
+      () => (window as any)._pharmacySocket?.connected === true,
+      { timeout: 10_000 }
+    ).then(() => true).catch(() => false);
+    expect(connected, 'Socket must authenticate and connect successfully').toBe(true);
+  });
 });
 
 // ─── HOSPITAL DASHBOARD ──────────────────────────────────────────────────────

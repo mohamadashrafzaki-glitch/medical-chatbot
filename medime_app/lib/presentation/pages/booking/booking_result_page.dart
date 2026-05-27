@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/color_extensions.dart';
+import '../../widgets/widgets.dart';
 
-enum BookingResultType { success, slotConflict, error }
+enum BookingResultType { success, conflict, slotConflict, error }
 
-class BookingResultPage extends StatelessWidget {
+class BookingResultPage extends StatefulWidget {
   final BookingResultType result;
   final String? confirmationId;
   final String? doctorName;
@@ -24,286 +24,219 @@ class BookingResultPage extends StatelessWidget {
   });
 
   @override
+  State<BookingResultPage> createState() => _BookingResultPageState();
+}
+
+class _BookingResultPageState extends State<BookingResultPage> {
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: context.appCanvas,
-      appBar: AppBar(
-        backgroundColor: context.appSurface,
-        foregroundColor: Colors.white,
-        automaticallyImplyLeading: false,
-        title: Text(
-          result == BookingResultType.success ? 'Booking Confirmed' : 'Booking Failed',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
-      body: switch (result) {
-        BookingResultType.success => _SuccessView(
-            confirmationId: confirmationId ?? '',
-            doctorName: doctorName ?? '',
-            date: date ?? '',
-            time: time ?? '',
-          ),
-        BookingResultType.slotConflict => const _ConflictView(),
-        BookingResultType.error => _ErrorView(message: errorMessage ?? 'Something went wrong.'),
-      },
-    );
-  }
-}
-
-class _SuccessView extends StatelessWidget {
-  final String confirmationId;
-  final String doctorName;
-  final String date;
-  final String time;
-
-  const _SuccessView({
-    required this.confirmationId,
-    required this.doctorName,
-    required this.date,
-    required this.time,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0.0, end: 1.0),
-              duration: const Duration(milliseconds: 600),
-              curve: Curves.elasticOut,
-              builder: (_, v, child) => Transform.scale(scale: v, child: child),
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.check_circle_rounded, size: 56, color: AppColors.primary),
-              ),
+      backgroundColor: AppColors.bgLight,
+      body: Column(
+        children: [
+          // ── Gradient header with centered checkmark ──────────────────────
+          Container(
+            decoration: const BoxDecoration(gradient: AppColors.gradientPrimary),
+            padding: EdgeInsets.fromLTRB(
+              20,
+              MediaQuery.of(context).padding.top + 28,
+              20,
+              32,
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Appointment Booked!',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                color: context.appOnSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'You\'ll receive a reminder before your visit.',
-              style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 32),
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: context.appSurfaceRaised,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.appBorderDim),
-              ),
-              child: Column(
-                children: [
-                  _DetailRow(label: 'Confirmation', value: '#${confirmationId.length > 8 ? confirmationId.substring(0, 8).toUpperCase() : confirmationId.toUpperCase()}'),
-                  _DetailRow(label: 'Doctor', value: doctorName),
-                  _DetailRow(label: 'Date', value: date),
-                  _DetailRow(label: 'Time', value: time, isLast: true),
-                ],
-              ),
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => context.go('/schedule'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-                child: const Text('View My Schedule', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => context.go('/'),
-              child: Text('Back to Home', style: TextStyle(color: context.appOnSurfaceMuted, fontSize: 14)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ConflictView extends StatefulWidget {
-  const _ConflictView();
-
-  @override
-  State<_ConflictView> createState() => _ConflictViewState();
-}
-
-class _ConflictViewState extends State<_ConflictView> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-  late final Animation<double> _fade;
-  late final Animation<Offset> _slide;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 500));
-    _fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    _slide = Tween<Offset>(begin: const Offset(0, 0.15), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
-    _ctrl.forward();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: FadeTransition(
-          opacity: _fade,
-          child: SlideTransition(
-            position: _slide,
+            width: double.infinity,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // Checkmark circle
                 Container(
-                  width: 96,
-                  height: 96,
+                  width: 72,
+                  height: 72,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                    color: Colors.white.withOpacity(0.20),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.event_busy_rounded, size: 52, color: Color(0xFFF59E0B)),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Slot Already Taken',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: context.appOnSurface,
+                  child: const Center(
+                    child: Text(
+                      '✓',
+                      style: TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  'Someone just booked that time slot. Please select a different time.',
-                  style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.5),
+                const SizedBox(height: 16),
+                const Text(
+                  'Booking Confirmed!',
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 36),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () => context.pop(),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFF59E0B),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: const Text('Choose Another Time', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white)),
+                const SizedBox(height: 6),
+                const Text(
+                  'Your appointment is scheduled',
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: Colors.white70,
                   ),
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ErrorView extends StatelessWidget {
-  final String message;
-  const _ErrorView({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.error_outline_rounded, size: 52, color: Colors.redAccent),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Booking Failed',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: context.appOnSurface),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              style: TextStyle(fontSize: 14, color: context.appOnSurfaceMuted, height: 1.5),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 36),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => context.pop(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          // ── Scrollable body ──────────────────────────────────────────────
+          Expanded(
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.only(top: 20, bottom: 40),
+              children: [
+                // Details card
+                AppCard(
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'APPOINTMENT DETAILS',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textLight3,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _DetailRow(
+                        label: 'Booking ID',
+                        value: widget.confirmationId ?? 'N/A',
+                        valueColor: AppColors.primary,
+                        isLast: false,
+                      ),
+                      _DetailRow(
+                        label: 'Doctor',
+                        value: widget.doctorName ?? 'N/A',
+                        isLast: false,
+                      ),
+                      _DetailRow(
+                        label: 'Date & Time',
+                        value: _formatDateTime(widget.date, widget.time),
+                        isLast: false,
+                      ),
+                      const _DetailRow(
+                        label: 'Location',
+                        value: 'MediMe Clinic',
+                        isLast: true,
+                      ),
+                    ],
+                  ),
                 ),
-                child: const Text('Try Again', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-              ),
+                // DoctorBot hint
+                AppCard(
+                  variant: AppCardVariant.success,
+                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: const [
+                      Text('🤖', style: TextStyle(fontSize: 20)),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'DoctorBot can help you prepare for your appointment. Ask it about what to expect and how to get ready.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF065F46),
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                GradientButton(
+                  label: 'View My Appointments',
+                  onTap: () => context.go('/appointments'),
+                  height: 54,
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                  fontSize: 16,
+                ),
+                const SizedBox(height: 10),
+                OutlineButtonWidget(
+                  label: 'Go to Home',
+                  onTap: () => context.go('/'),
+                  height: 50,
+                  margin: const EdgeInsets.symmetric(horizontal: 20),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  String _formatDateTime(String? date, String? time) {
+    if (date != null && time != null) return '$date · $time';
+    if (date != null) return date;
+    return 'N/A';
+  }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Detail row with border-bottom except last
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _DetailRow extends StatelessWidget {
   final String label;
   final String value;
+  final Color? valueColor;
   final bool isLast;
 
-  const _DetailRow({required this.label, required this.value, this.isLast = false});
+  const _DetailRow({
+    required this.label,
+    required this.value,
+    this.valueColor,
+    required this.isLast,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(label, style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted)),
-              Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.appOnSurface)),
-            ],
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: isLast
+          ? null
+          : const BoxDecoration(
+              border: Border(
+                bottom: BorderSide(color: AppColors.borderLight),
+              ),
+            ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              color: AppColors.textLight3,
+            ),
           ),
-        ),
-        if (!isLast) Divider(height: 1, color: context.appBorderDim),
-      ],
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: valueColor ?? AppColors.textLight1,
+              fontFeatures: valueColor != null
+                  ? const [FontFeature.tabularFigures()]
+                  : null,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

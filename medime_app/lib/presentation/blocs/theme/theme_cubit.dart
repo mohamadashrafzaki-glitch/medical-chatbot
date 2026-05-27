@@ -8,34 +8,23 @@ class ThemeState {
 }
 
 class ThemeCubit extends Cubit<ThemeState> {
-  ThemeCubit({ThemeMode initial = ThemeMode.system})
-      : super(ThemeState(initial));
+  ThemeCubit({ThemeMode initial = ThemeMode.system}) : super(ThemeState(initial));
+
+  static ThemeMode modeFromString(String? value) => switch (value) {
+        'dark' => ThemeMode.dark,
+        'light' => ThemeMode.light,
+        _ => ThemeMode.system,
+      };
 
   Future<void> setTheme(ThemeMode mode) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('theme_mode', _modeStr(mode));
+    await prefs.setString('theme_mode', switch (mode) {
+      ThemeMode.dark => 'dark',
+      ThemeMode.light => 'light',
+      _ => 'system',
+    });
     emit(ThemeState(mode));
   }
 
-  static ThemeMode modeFromString(String? s) {
-    switch (s) {
-      case 'light':
-        return ThemeMode.light;
-      case 'dark':
-        return ThemeMode.dark;
-      default:
-        return ThemeMode.system;
-    }
-  }
-
-  static String _modeStr(ThemeMode mode) {
-    switch (mode) {
-      case ThemeMode.light:
-        return 'light';
-      case ThemeMode.dark:
-        return 'dark';
-      default:
-        return 'system';
-    }
-  }
+  Future<void> setMode(ThemeMode mode) => setTheme(mode);
 }

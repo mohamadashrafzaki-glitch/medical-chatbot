@@ -72,6 +72,10 @@ class AuthRepository {
   Future<void> disableMfa() async {
     await _api.delete('/auth/mfa');
   }
+
+  Future<void> deleteAccount() async {
+    await _api.delete('/users/me');
+  }
 }
 
 class UserRepository {
@@ -134,6 +138,30 @@ class UserRepository {
     return (r.data as List)
         .map((e) => ReportDto.fromJson(e as Map<String, dynamic>))
         .toList();
+  }
+
+  Future<AppointmentDto> bookAppointment({
+    required String doctorId,
+    required String appointmentDate,
+    required String startTime,
+    String? notes,
+  }) async {
+    final r = await _api.post('/appointments/book', data: {
+      'doctorId': doctorId,
+      'appointmentDate': appointmentDate,
+      'startTime': startTime,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
+    });
+    return AppointmentDto.fromJson(r.data as Map<String, dynamic>);
+  }
+
+  Future<void> cancelAppointment(String id) async {
+    await _api.put('/appointments/$id/status', data: {'status': 'cancelled'});
+  }
+
+  Future<List<Map<String, dynamic>>> getMedicalHistory() async {
+    final r = await _api.get('/medical-history');
+    return List<Map<String, dynamic>>.from(r.data as List);
   }
 }
 

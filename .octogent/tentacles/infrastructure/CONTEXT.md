@@ -5,8 +5,8 @@ Docker Compose stack on DigitalOcean droplet 167.99.247.130, fronted by Caddy �
 ## Scope
 - `docker-compose.yml` — 5+ services: `db` (postgres:16-alpine), `backend` (Node), `file-service` (Python), 3 nginx containers (`website-provider`, `website-admin`, `website-provider-dash`), `caddy` (production profile)
 - `backup/` — `backup.sh` (pg_dump + R2 upload), `crontab` (schedule), `Dockerfile` (backup container), `test_backup.sh` (restore verification). Backup runs as a compose sidecar.
-- `monitoring/setup-monitors.sh` — provisions Uptime Kuma monitors for backend, file-service, and all three public domains. Dashboard at `https://monitor.medime.dev`. See `MONITORING.md` for monitor table and alert thresholds.
-- `nginx-snippets/` — `csp-admin.conf`, `csp-portal.conf`, `security-headers.conf`. Reference snippets for nginx CSP and security header rules; applied in the main nginx configs.
+- `monitoring/setup-monitors.sh` — provisions Uptime Kuma monitors for backend, file-service, and all three public domains. Dashboard at `https://monitor.medime.dev`.
+- `nginx-snippets/` — `csp-admin.conf`, `csp-common.conf`, `csp-portal.conf`, `security-headers.conf`. Reference snippets for nginx CSP and security header rules; applied in the main nginx configs.
 - `nginx-staging.conf` — staging vhost config at repo root; wired into `website-staging` compose service (port 3005, staging profile).
 - `Caddyfile` — three vhosts: `medime.dev`/`www` → website-provider; `admin.medime.dev` → website-admin; `provider.medime.dev` → website-provider-dash
 - `nginx.conf`, `nginx-admin.conf`, `nginx-provider.conf`, `nginx-provider-dash.conf` — internal port 80 servers (Caddy terminates TLS)

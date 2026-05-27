@@ -1,254 +1,368 @@
-﻿import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:speech_to_text/speech_to_text.dart';
-import '../../../core/di/service_locator.dart';
-import '../../../core/l10n/app_localizations.dart';
-import '../../../core/network/api_client.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/color_extensions.dart';
-import '../../../data/models/chat_response_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../blocs/chat/chat_bloc.dart';
 
-class ChatbotPage extends StatefulWidget {
+class ChatbotPage extends StatelessWidget {
   const ChatbotPage({super.key});
-  @override State<ChatbotPage> createState() => _ChatbotPageState();
-}
-
-class _ChatbotPageState extends State<ChatbotPage> {
-  final _chatRepo = getIt<ChatRepository>();
-  final _api = getIt<ApiClient>();
-  final _controller = TextEditingController();
-  final _scrollController = ScrollController();
-  final _stt = SpeechToText();
-  final List<Map<String, String>> _messages = [];
-  String? _sessionId;
-  bool _isLoading = false;
-  bool _consentGranted = false;
-  bool _isListening = false;
 
   @override
-  void initState() {
-    super.initState();
-    _messages.add({'role': 'assistant', 'content': 'Hello! I am DoctorBot, your AI health assistant. Please remember I am not a substitute for a licensed medical professional. How can I help you today?\n\n**Try asking:** *What are common symptoms of the flu?* or *How can I manage seasonal allergies?*'});
-    _checkConsent();
-  }
-
-  Future<void> _checkConsent() async {
-    final prefs = await SharedPreferences.getInstance();
-    final granted = prefs.getBool('ai_consent_granted');
-    if (granted == true) {
-      setState(() => _consentGranted = true);
-    } else if (granted == false) {
-      if (mounted) context.pop();
-    } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _showConsentDialog());
-    }
-  }
-
-  Future<void> _showConsentDialog() async {
-    if (!mounted) return;
-    final result = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        title: const Text('AI Data Sharing Consent'),
-        content: const Text(
-          'DoctorBot is powered by Google Gemini AI. Your health questions '
-          'will be processed by Google\'s servers.\n\n'
-          'We do not share your personal identity — only your questions.\n\n'
-          'Do you consent to this data sharing?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Decline', style: TextStyle(color: Colors.red)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Accept'),
-          ),
-        ],
-      ),
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ChatBloc(GetIt.I<ChatRepository>()),
+      child: const _ChatView(),
     );
-
-    final prefs = await SharedPreferences.getInstance();
-    if (result == true) {
-      await prefs.setBool('ai_consent_granted', true);
-      try {
-        await _api.post('/gdpr/consent', data: {
-          'consentType': 'ai_data_sharing',
-          'granted': true,
-        });
-      } catch (_) {}
-      if (mounted) setState(() => _consentGranted = true);
-    } else {
-      await prefs.setBool('ai_consent_granted', false);
-      if (mounted) context.pop();
-    }
   }
+}
+
+class _ChatView extends StatefulWidget {
+  const _ChatView();
+
+  @override
+  State<_ChatView> createState() => _ChatViewState();
+}
+
+class _ChatViewState extends State<_ChatView> {
+  final TextEditingController _inputController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  static const List<String> _quickReplies = [
+    'What are my medications?',
+    'Explain my lab results',
+    'I have a headache',
+    'Blood pressure advice',
+  ];
 
   @override
   void dispose() {
-    _stt.cancel();
-    _controller.dispose();
+    _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _toggleListening() async {
-    if (_isListening) {
-      await _stt.stop();
-      setState(() => _isListening = false);
-      return;
-    }
-    final localeId = Localizations.localeOf(context).languageCode == 'ar' ? 'ar_SA' : 'en_US';
-    final available = await _stt.initialize(
-      onError: (_) => setState(() => _isListening = false),
-    );
-    if (!available) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Microphone not available or permission denied')));
-      }
-      return;
-    }
-    setState(() => _isListening = true);
-    await _stt.listen(
-      onResult: (result) {
-        setState(() => _controller.text = result.recognizedWords);
-        if (result.finalResult) {
-          setState(() => _isListening = false);
-          if (_controller.text.trim().isNotEmpty) _sendMessage();
-        }
-      },
-      localeId: localeId,
-      cancelOnError: true,
-    );
-  }
-
-  Future<void> _sendMessage() async {
-    if (!_consentGranted) {
-      _showConsentDialog();
-      return;
-    }
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
-    _controller.clear();
-    setState(() { _messages.add({'role': 'user', 'content': text}); _isLoading = true; });
-    _scrollToBottom();
-
-    try {
-      final ChatResponseDto result = await _chatRepo.sendMessage(text, sessionId: _sessionId);
-      _sessionId = result.sessionId;
-      setState(() { _messages.add({'role': 'assistant', 'content': result.response ?? ''}); _isLoading = false; });
-    } catch (e) {
-      setState(() { _messages.add({'role': 'assistant', 'content': 'Sorry, I encountered an error. Please try again.'}); _isLoading = false; });
-    }
-    _scrollToBottom();
-  }
-
   void _scrollToBottom() {
-    Future.delayed(const Duration(milliseconds: 100), () {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
-        _scrollController.animateTo(_scrollController.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
       }
     });
   }
 
+  void _send(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    _inputController.clear();
+    context.read<ChatBloc>().add(SendChatMessage(trimmed));
+    _scrollToBottom();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final bottomPadding = MediaQuery.of(context).padding.bottom;
+
     return Scaffold(
-      appBar: AppBar(
-        title: Row(children: [
-          Container(padding: const EdgeInsets.all(6), decoration: BoxDecoration(color: AppColors.cardPink, borderRadius: BorderRadius.circular(8)),
-            child: const Icon(Icons.smart_toy, color: Colors.white, size: 20)),
-          const SizedBox(width: 10),
-          Text(AppLocalizations.of(context).t('doctorBotTitle')),
-        ]),
-      ),
-      body: Column(children: [
-        // Chat messages
-        Expanded(child: ListView.builder(
-          controller: _scrollController, padding: const EdgeInsets.all(16),
-          itemCount: _messages.length + (_isLoading ? 1 : 0),
-          itemBuilder: (_, i) {
-            if (i == _messages.length && _isLoading) {
-              return Align(alignment: AlignmentDirectional.centerStart, child: Container(
-                margin: const EdgeInsets.only(bottom: 8), padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: context.appCanvas, borderRadius: BorderRadius.circular(16)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary)),
-                  const SizedBox(width: 8), const Text('Thinking...', style: TextStyle(fontSize: 13)),
-                ]),
-              ));
-            }
-            final msg = _messages[i];
-            final isUser = msg['role'] == 'user';
-            return Align(
-              alignment: isUser ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(14),
-                constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-                decoration: BoxDecoration(
-                  color: isUser ? AppColors.primary : context.appCanvas,
-                  borderRadius: BorderRadiusDirectional.only(
-                    topStart: const Radius.circular(16), topEnd: const Radius.circular(16),
-                    bottomStart: Radius.circular(isUser ? 16 : 4),
-                    bottomEnd: Radius.circular(isUser ? 4 : 16),
+      backgroundColor: AppColors.bgLight,
+      body: BlocConsumer<ChatBloc, ChatState>(
+        listenWhen: (prev, curr) => curr is ChatReady && !curr.isTyping,
+        listener: (_, __) => _scrollToBottom(),
+        builder: (context, state) {
+          final messages = state is ChatReady ? state.messages : <ChatMessage>[];
+          final isTyping = state is ChatReady ? state.isTyping : false;
+
+          return Column(
+            children: [
+              _ChatHeader(),
+              Container(
+                color: const Color(0xFFFFFBEB),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('⚠️', style: TextStyle(fontSize: 14)),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'DoctorBot provides health information only. Always consult your doctor for medical decisions.',
+                        style: TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w500,
+                          color: Color(0xFF92400E), height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 44,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  itemCount: _quickReplies.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (_, i) => GestureDetector(
+                    onTap: () => _send(_quickReplies[i]),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.surfaceLight,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.borderLight),
+                      ),
+                      child: Text(
+                        _quickReplies[i],
+                        style: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w600,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                child: Text(msg['content']!, style: TextStyle(
-                  color: isUser ? Colors.white : context.appOnSurface, fontSize: 14, height: 1.4)),
               ),
-            );
-          },
-        )),
-
-        // Input bar
-        Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
-          decoration: BoxDecoration(color: Colors.white, boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, -2))]),
-          child: SafeArea(child: Row(children: [
-            Expanded(child: TextField(
-              controller: _controller, textInputAction: TextInputAction.send,
-              onSubmitted: (_) => _sendMessage(),
-              decoration: InputDecoration(
-                hintText: _isListening
-                    ? 'Listening...'
-                    : AppLocalizations.of(context).t('askDoctorBot'),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
-                filled: true, fillColor: context.appCanvas,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              ),
-            )),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: _toggleListening,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 44, height: 44,
-                decoration: BoxDecoration(
-                  color: _isListening ? AppColors.error : context.appCanvas,
-                  shape: BoxShape.circle,
+              Expanded(
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  itemCount: messages.length + (isTyping ? 1 : 0),
+                  itemBuilder: (_, i) {
+                    if (isTyping && i == messages.length) return _TypingIndicator();
+                    final msg = messages[i];
+                    return msg.role == 'bot'
+                        ? _BotBubble(text: msg.text)
+                        : _UserBubble(text: msg.text);
+                  },
                 ),
-                child: Icon(
-                  _isListening ? Icons.stop_rounded : Icons.mic_rounded,
-                  color: _isListening ? Colors.white : context.appOnSurfaceMuted, size: 20),
               ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: _sendMessage,
-              child: Container(width: 44, height: 44,
-                decoration: BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
-                child: const Icon(Icons.send_rounded, color: Colors.white, size: 20)),
-            ),
-          ])),
-        ),
-      ]),
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceLight,
+                  border: Border(top: BorderSide(color: AppColors.borderLight)),
+                ),
+                padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomPadding),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.bgLight,
+                          borderRadius: BorderRadius.circular(24),
+                          border: Border.all(color: AppColors.borderLight),
+                        ),
+                        child: TextField(
+                          controller: _inputController,
+                          minLines: 1,
+                          maxLines: 4,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: const TextStyle(fontSize: 14, color: AppColors.textLight1),
+                          decoration: const InputDecoration(
+                            hintText: 'Ask DoctorBot anything…',
+                            hintStyle: TextStyle(color: AppColors.textLight3, fontSize: 14),
+                            border: InputBorder.none,
+                            contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                          ),
+                          onSubmitted: _send,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    GestureDetector(
+                      onTap: () => _send(_inputController.text),
+                      child: Container(
+                        width: 48, height: 48,
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.gradientPrimary,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Center(
+                          child: Icon(Icons.arrow_upward_rounded, color: Colors.white, size: 22),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
+class _ChatHeader extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(gradient: AppColors.gradientPrimary),
+      padding: EdgeInsets.fromLTRB(16, MediaQuery.of(context).padding.top + 12, 16, 16),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 44, height: 44,
+            decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(22)),
+            child: const Center(child: Text('🤖', style: TextStyle(fontSize: 22))),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('DoctorBot', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                Text('Powered by MediMe Core · Always available', style: TextStyle(fontSize: 13, color: Colors.white70)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BotBubble extends StatelessWidget {
+  final String text;
+  const _BotBubble({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            width: 32, height: 32,
+            decoration: BoxDecoration(gradient: AppColors.gradientPrimary, borderRadius: BorderRadius.circular(16)),
+            child: const Center(child: Text('🤖', style: TextStyle(fontSize: 16))),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: const BoxDecoration(
+                color: AppColors.surfaceLight,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16), topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(4), bottomRight: Radius.circular(16),
+                ),
+                boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1))],
+              ),
+              child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.5)),
+            ),
+          ),
+          const SizedBox(width: 40),
+        ],
+      ),
+    );
+  }
+}
+
+class _UserBubble extends StatelessWidget {
+  final String text;
+  const _UserBubble({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          const SizedBox(width: 48),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: const BoxDecoration(
+                gradient: AppColors.gradientPrimary,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(16), topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16), bottomRight: Radius.circular(4),
+                ),
+              ),
+              child: Text(text, style: const TextStyle(fontSize: 14, color: Colors.white, height: 1.5)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TypingIndicator extends StatefulWidget {
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Container(
+            width: 32, height: 32,
+            decoration: BoxDecoration(gradient: AppColors.gradientPrimary, borderRadius: BorderRadius.circular(16)),
+            child: const Center(child: Text('🤖', style: TextStyle(fontSize: 16))),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceLight,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(16), topRight: Radius.circular(16),
+                bottomLeft: Radius.circular(4), bottomRight: Radius.circular(16),
+              ),
+            ),
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (_, __) => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (i) {
+                  final offset = (i * 0.3).clamp(0.0, 1.0);
+                  final opacity = (_controller.value - offset).clamp(0.0, 1.0);
+                  return Padding(
+                    padding: EdgeInsets.only(left: i > 0 ? 4.0 : 0),
+                    child: Container(
+                      width: 8, height: 8,
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.3 + opacity * 0.7),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -23,6 +23,7 @@ GDPR + HIPAA lifecycle: consent, erasure, retention, audit, and legal web pages.
 - `website/subprocessors.html` — sub-processor list: Cloudflare R2, Google FCM, MediMe Core AI, **Resend** (transactional email — added 2026-05-26)
 - `website/js/cookie-banner.js` — IIFE; accept/reject consent; writes `localStorage['medime-cookie-consent']`; themed via CSS vars
 - `docs/data-retention-policy.md` — authoritative data retention policy document (audit logs 730d, patient data, GDPR erasure window)
+- `docs/column-decommission-policy.md` — policy for safely removing encrypted columns (additive-only schema rule exceptions, data migration steps)
 
 ## Key Decisions
 - **30-day erasure window VERIFIED**: `DELETE /api/gdpr/delete` inserts `scheduled_wipe_at = NOW() + INTERVAL '30 days'`. `gdprPurge.js` worker scans `WHERE scheduled_wipe_at <= NOW()`. Both sides confirmed in sync. NULL `scheduled_wipe_at` rows are safely excluded (no `IS NOT NULL` bypass).

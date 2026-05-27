@@ -1,136 +1,231 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/color_extensions.dart';
-import '../../../core/di/service_locator.dart';
 import '../../../data/models/notification_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../blocs/notifications/notifications_bloc.dart';
 import '../../widgets/widgets.dart';
 
-class NotificationsPage extends StatefulWidget {
+class NotificationsPage extends StatelessWidget {
   const NotificationsPage({super.key});
-  @override State<NotificationsPage> createState() => _NotificationsPageState();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => NotificationsBloc(GetIt.I<NotificationRepository>())..add(LoadNotifications()),
+      child: const _NotificationsView(),
+    );
+  }
 }
 
-class _NotificationsPageState extends State<NotificationsPage> {
-  final _notifRepo = getIt<NotificationRepository>();
-  List<NotificationDto> _notifications = [];
-  bool _loading = true;
-
-  @override void initState() { super.initState(); _load(); }
-  Future<void> _load() async {
-    try { _notifications = await _notifRepo.getNotifications(); } catch (_) {}
-    setState(() => _loading = false);
-  }
-
-  IconData _iconFor(String? name) {
-    switch (name) {
-      case 'alert-triangle': return Icons.warning_amber;
-      case 'Check': return Icons.check_circle;
-      case 'clipboard-list': return Icons.assignment;
-      case 'Pill': return Icons.medication;
-      case 'UserPlus': return Icons.person_add;
-      default: return Icons.notifications;
-    }
-  }
-
-  void _navigateFor(NotificationDto n) {
-    final type    = n.type ?? '';
-    final title   = (n.title  ?? '').toLowerCase();
-    final message = (n.message ?? '').toLowerCase();
-    final text = '$title $message';
-
-    if (type == 'appointment' || text.contains('appointment')) {
-      context.go('/schedule');
-    } else if (type == 'medication' || text.contains('medication') || text.contains('refill') || text.contains('prescription')) {
-      context.go('/medications');
-    } else if (type == 'invitation' || text.contains('invited') || text.contains('family')) {
-      context.go('/family');
-    } else if (text.contains('lab') || text.contains('result') || text.contains('test')) {
-      context.go('/lab-results');
-    } else if (text.contains('pharmacy') || text.contains('order') || text.contains('shipped') || text.contains('delivered')) {
-      context.go('/pharmacy-order');
-    } else if (text.contains('report')) {
-      context.go('/reports');
-    }
-  }
-
-  Color _colorFor(String? cls) {
-    if (cls == null) return AppColors.info;
-    if (cls.contains('red')) return AppColors.error;
-    if (cls.contains('purple')) return AppColors.secondary;
-    if (cls.contains('indigo')) return AppColors.cardIndigo;
-    if (cls.contains('orange')) return AppColors.warning;
-    if (cls.contains('green')) return AppColors.success;
-    return AppColors.info;
-  }
+class _NotificationsView extends StatelessWidget {
+  const _NotificationsView();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications'), actions: [
-        TextButton(onPressed: () async { await _notifRepo.markAllRead(); _load(); }, child: const Text('Mark all read')),
-      ]),
-      body: _loading ? const Center(child: CircularProgressIndicator())
-        : _notifications.isEmpty
-          ? const AppEmptyState(
-              icon: Icons.notifications_off,
-              title: 'You are all caught up!',
-              iconSize: 64,
-            )
-          : ListView.builder(padding: const EdgeInsets.all(16), itemCount: _notifications.length,
-            itemBuilder: (_, i) {
-              final n = _notifications[i];
-              final isRead = n.isRead == true;
-              return Dismissible(
-                key: Key(n.id ?? i.toString()),
-                background: Container(
-                  decoration: BoxDecoration(color: AppColors.success, borderRadius: BorderRadius.circular(12)),
-                  alignment: AlignmentDirectional.centerEnd,
-                  padding: const EdgeInsetsDirectional.only(end: 16),
-                  child: const Icon(Icons.check, color: Colors.white),
+      backgroundColor: AppColors.bgLight,
+      body: BlocBuilder<NotificationsBloc, NotificationsState>(
+        builder: (context, state) {
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: _NotificationsHeader(
+                  unreadCount: state is NotificationsLoaded ? state.unreadCount : 0,
+                  onMarkAll: state is NotificationsLoaded && state.unreadCount > 0
+                      ? () => context.read<NotificationsBloc>().add(MarkAllNotificationsRead())
+                      : null,
                 ),
-                onDismissed: (_) async {
-                  await _notifRepo.markAsRead(n.id ?? '');
-                  setState(() => _notifications.removeAt(i));
-                },
-                child: GestureDetector(
-                  onTap: () async {
-                    if (!isRead) {
-                      await _notifRepo.markAsRead(n.id ?? '');
-                      setState(() => _notifications[i] = n.copyWith(isRead: true));
-                    }
-                    _navigateFor(n);
-                  },
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isRead ? Colors.white : _colorFor(n.bgClass).withOpacity(0.06),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isRead ? context.appBorder.withOpacity(0.5) : _colorFor(n.colorClass).withOpacity(0.3),
-                        width: isRead ? 1.0 : 1.5,
-                      ),
+              ),
+              if (state is NotificationsLoading)
+                const SliverFillRemaining(
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (state is NotificationsError)
+                SliverFillRemaining(
+                  child: Center(
+                    child: Text(state.message, style: const TextStyle(color: AppColors.textLight3)),
+                  ),
+                )
+              else if (state is NotificationsLoaded && state.notifications.isEmpty)
+                const SliverFillRemaining(
+                  child: Center(
+                    child: Text('No notifications', style: TextStyle(color: AppColors.textLight3)),
+                  ),
+                )
+              else if (state is NotificationsLoaded)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (ctx, i) {
+                        final n = state.notifications[i];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _NotificationCard(
+                            notification: n,
+                            onTap: () {
+                              ctx.read<NotificationsBloc>().add(MarkNotificationRead(n.id ?? ''));
+                              _navigateForNotification(ctx, n);
+                            },
+                          ),
+                        );
+                      },
+                      childCount: state.notifications.length,
                     ),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Container(padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: _colorFor(n.colorClass).withOpacity(0.12), borderRadius: BorderRadius.circular(8)),
-                        child: Icon(_iconFor(n.iconName), color: _colorFor(n.colorClass), size: 20)),
-                      const SizedBox(width: 12),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(n.title ?? '', style: TextStyle(fontWeight: isRead ? FontWeight.w400 : FontWeight.w700, fontSize: 13)),
-                        const SizedBox(height: 2),
-                        Text(n.message ?? '', style: TextStyle(fontSize: 13, color: context.appOnSurfaceMuted, height: 1.4)),
-                      ])),
-                      if (!isRead)
-                        Container(width: 8, height: 8, margin: const EdgeInsets.only(top: 4),
-                          decoration: BoxDecoration(color: _colorFor(n.colorClass), shape: BoxShape.circle)),
-                    ]),
                   ),
                 ),
-              );
-            }),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _NotificationsHeader extends StatelessWidget {
+  final int unreadCount;
+  final VoidCallback? onMarkAll;
+
+  const _NotificationsHeader({required this.unreadCount, this.onMarkAll});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(gradient: AppColors.gradientPrimary),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, 20),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Notifications',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                ),
+                if (unreadCount > 0)
+                  Text(
+                    '$unreadCount unread',
+                    style: const TextStyle(fontSize: 13, color: Colors.white70),
+                  ),
+              ],
+            ),
+          ),
+          if (onMarkAll != null)
+            GestureDetector(
+              onTap: onMarkAll,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Text(
+                  'Mark all read',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+void _navigateForNotification(BuildContext context, NotificationDto n) {
+  switch (n.type) {
+    case 'lab_result':
+    case 'referral':
+      context.push('/lab-results');
+      break;
+    case 'appointment':
+      context.push('/appointments');
+      break;
+    case 'medication':
+      context.push('/medications');
+      break;
+    default:
+      // generic — no navigation, mark-read is sufficient
+      break;
+  }
+}
+
+class _NotificationCard extends StatelessWidget {
+  final NotificationDto notification;
+  final VoidCallback onTap;
+
+  const _NotificationCard({required this.notification, required this.onTap});
+
+  String get _emoji {
+    switch (notification.type) {
+      case 'lab_result': return '🧪';
+      case 'medication': return '💊';
+      case 'appointment': return '📅';
+      case 'referral': return '🔬';
+      default: return '🔔';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isUnread = notification.isRead == false;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AppCard(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 42, height: 42,
+              decoration: BoxDecoration(
+                color: isUnread
+                    ? AppColors.primary.withOpacity(0.12)
+                    : AppColors.bgLight,
+                borderRadius: BorderRadius.circular(21),
+              ),
+              child: Center(child: Text(_emoji, style: const TextStyle(fontSize: 20))),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          notification.title ?? 'Notification',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: isUnread ? FontWeight.w700 : FontWeight.w600,
+                            color: AppColors.textLight1,
+                          ),
+                        ),
+                      ),
+                      if (isUnread)
+                        Container(
+                          width: 8, height: 8,
+                          decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    notification.message ?? '',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textLight2, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

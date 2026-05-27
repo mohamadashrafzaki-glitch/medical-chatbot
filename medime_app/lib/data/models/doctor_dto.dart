@@ -5,6 +5,8 @@ part 'doctor_dto.g.dart';
 
 @freezed
 class DoctorDto with _$DoctorDto {
+  const DoctorDto._();
+
   const factory DoctorDto({
     String? id,
     @JsonKey(name: 'first_name') String? firstName,
@@ -23,4 +25,7 @@ class DoctorDto with _$DoctorDto {
 
   factory DoctorDto.fromJson(Map<String, dynamic> json) =>
       _$DoctorDtoFromJson(json);
+
+  String get fullName =>
+      'Dr. ${[firstName, lastName].whereType<String>().join(' ')}'.trim();
 }

@@ -47,6 +47,8 @@ dependencies:
 
   # Utilities
   flutter_local_notifications: ^17.2.4
+  url_launcher: ^6.3.0
+  qr_flutter: ^4.1.0
 
   # Offline cache
   sqflite: ^2.3.0

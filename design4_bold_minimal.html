@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design 4 — Bold Minimal</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #F5F5F5;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Outfit', sans-serif;
+}
+.phone {
+  width: 390px;
+  height: 844px;
+  background: #FFFFFF;
+  border-radius: 48px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.14), 0 0 0 10px #1a1a1a;
+  display: flex;
+  flex-direction: column;
+}
+.status-bar {
+  height: 50px;
+  background: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  flex-shrink: 0;
+}
+.status-bar span { font-size: 12px; font-weight: 600; color: #09090B; }
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 0 90px;
+}
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 22px 18px;
+  border-bottom: 1px solid #F4F4F5;
+}
+.logo { font-size: 16px; font-weight: 800; color: #09090B; letter-spacing: -0.5px; }
+.logo span { color: #0D9488; }
+.topbar-right { display: flex; gap: 10px; align-items: center; }
+.icon-btn {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: #F4F4F5;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.avatar {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: #09090B;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 700; font-size: 14px;
+}
+.greeting-block { padding: 20px 22px 0; }
+.date-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #F4F4F5;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px; font-weight: 600; color: #71717A;
+  margin-bottom: 10px;
+}
+.date-chip::before { content: '●'; color: #0D9488; font-size: 8px; }
+.big-greeting {
+  font-size: 34px; font-weight: 900; color: #09090B;
+  line-height: 1.1; letter-spacing: -1.5px; margin-bottom: 20px;
+}
+.big-greeting span { color: #0D9488; }
+.appt-block {
+  margin: 0 22px 22px;
+  background: #09090B;
+  border-radius: 20px;
+  padding: 20px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.appt-block::after {
+  content: '9:00';
+  position: absolute;
+  right: -10px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 80px; font-weight: 900;
+  color: rgba(255,255,255,0.04);
+  letter-spacing: -4px;
+}
+.appt-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(13,148,136,0.2);
+  border: 1px solid rgba(13,148,136,0.3);
+  color: #2DD4BF;
+  font-size: 11px; font-weight: 600;
+  padding: 4px 10px; border-radius: 20px;
+  margin-bottom: 10px;
+}
+.appt-doctor { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 3px; }
+.appt-meta { font-size: 13px; color: rgba(255,255,255,0.5); margin-bottom: 16px; }
+.appt-row { display: flex; gap: 10px; }
+.appt-btn-primary {
+  background: #0D9488; color: white;
+  border-radius: 10px; padding: 10px 16px;
+  font-size: 13px; font-weight: 700; flex: 1; text-align: center;
+}
+.appt-btn-ghost {
+  background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.6);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; font-weight: 600;
+}
+.pills-row {
+  display: flex; gap: 8px;
+  padding: 4px 22px 20px;
+  overflow-x: auto;
+}
+.pill {
+  display: flex; align-items: center; gap: 6px;
+  background: #F4F4F5; border-radius: 20px;
+  padding: 8px 14px; white-space: nowrap;
+}
+.pill-icon { font-size: 16px; }
+.pill-text { font-size: 12px; font-weight: 600; color: #3F3F46; }
+.pill-badge {
+  background: #0D9488; color: white;
+  font-size: 10px; font-weight: 700;
+  padding: 2px 6px; border-radius: 20px;
+}
+.section-header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  padding: 0 22px 14px;
+}
+.section-title { font-size: 18px; font-weight: 800; color: #09090B; letter-spacing: -0.5px; }
+.section-link { font-size: 13px; color: #0D9488; font-weight: 600; }
+.timeline { padding: 0 22px; }
+.timeline-item { display: flex; gap: 14px; margin-bottom: 14px; }
+.timeline-left {
+  display: flex; flex-direction: column; align-items: center;
+  min-width: 36px;
+}
+.tl-time { font-size: 11px; font-weight: 700; color: #09090B; font-variant-numeric: tabular-nums; }
+.tl-period { font-size: 9px; color: #A1A1AA; font-weight: 600; }
+.tl-line { flex: 1; width: 1px; background: #E4E4E7; margin: 4px 0; }
+.tl-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #0D9488; margin: 2px auto;
+  box-shadow: 0 0 0 3px rgba(13,148,136,0.15);
+}
+.tl-dot.yellow { background: #F59E0B; box-shadow: 0 0 0 3px rgba(245,158,11,0.15); }
+.timeline-card {
+  flex: 1; background: #F8F8F8;
+  border-radius: 14px; padding: 12px 14px;
+  border-left: 3px solid #0D9488;
+}
+.timeline-card.yellow { border-left-color: #F59E0B; }
+.tl-card-title { font-size: 14px; font-weight: 700; color: #09090B; margin-bottom: 2px; }
+.tl-card-sub { font-size: 12px; color: #71717A; }
+.bottom-nav {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 80px; background: white;
+  border-top: 1px solid #F4F4F5;
+  display: flex; align-items: center;
+  justify-content: space-around;
+  padding: 0 10px 14px;
+}
+.nav-item { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 52px; }
+.nav-icon { font-size: 20px; opacity: 0.3; }
+.nav-label { font-size: 10px; font-weight: 600; color: #A1A1AA; }
+.nav-item.active .nav-icon { opacity: 1; }
+.nav-item.active .nav-label { color: #09090B; font-weight: 700; }
+.nav-active-bar { width: 20px; height: 2px; background: #0D9488; border-radius: 2px; margin: 1px auto 0; }
+.nav-mic {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: #09090B;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 12px;
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span>9:41</span>
+    <span>●●●●  WiFi  🔋</span>
+  </div>
+  <div class="content">
+    <div class="topbar">
+      <div class="logo">Medi<span>Me</span></div>
+      <div class="topbar-right">
+        <div class="icon-btn">🔔</div>
+        <div class="avatar">M</div>
+      </div>
+    </div>
+    <div class="greeting-block">
+      <div class="date-chip">Tuesday, May 27</div>
+      <div class="big-greeting">Good<br>morning,<br><span>Mohamed.</span></div>
+    </div>
+    <div class="appt-block">
+      <div class="appt-tag">● Upcoming today</div>
+      <div class="appt-doctor">Dr. Adam Smith</div>
+      <div class="appt-meta">Cardiology · 9:00 AM</div>
+      <div class="appt-row">
+        <div class="appt-btn-primary">View Details</div>
+        <div class="appt-btn-ghost">Cancel</div>
+      </div>
+    </div>
+    <div class="pills-row">
+      <div class="pill"><span class="pill-icon">💊</span><span class="pill-text">Medications</span><span class="pill-badge">3</span></div>
+      <div class="pill"><span class="pill-icon">🧪</span><span class="pill-text">Lab Results</span><span class="pill-badge">1</span></div>
+      <div class="pill"><span class="pill-icon">📋</span><span class="pill-text">History</span></div>
+      <div class="pill"><span class="pill-icon">👨‍👩‍👧</span><span class="pill-text">Family</span></div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">Today's timeline</div>
+      <div class="section-link">Week →</div>
+    </div>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-left">
+          <div class="tl-time">09:00</div>
+          <div class="tl-period">AM</div>
+          <div class="tl-dot"></div>
+          <div class="tl-line"></div>
+        </div>
+        <div class="timeline-card">
+          <div class="tl-card-title">Dr. Adam Smith</div>
+          <div class="tl-card-sub">Cardiology consultation</div>
+        </div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-left">
+          <div class="tl-time">14:00</div>
+          <div class="tl-period">PM</div>
+          <div class="tl-dot yellow"></div>
+        </div>
+        <div class="timeline-card yellow">
+          <div class="tl-card-title">Blood Test</div>
+          <div class="tl-card-sub">Central Lab · Referral</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="nav-item active">
+      <div class="nav-icon">🏠</div>
+      <div class="nav-label">Home</div>
+      <div class="nav-active-bar"></div>
+    </div>
+    <div class="nav-item">
+      <div class="nav-icon">📅</div>
+      <div class="nav-label">Schedule</div>
+    </div>
+    <div class="nav-mic">🎤</div>
+    <div class="nav-item">
+      <div class="nav-icon">💊</div>
+      <div class="nav-label">Meds</div>
+    </div>
+    <div class="nav-item">
+      <div class="nav-icon">⚙️</div>
+      <div class="nav-label">Settings</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

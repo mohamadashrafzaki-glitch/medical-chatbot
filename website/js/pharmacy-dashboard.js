@@ -262,6 +262,26 @@ async function fulfillOrder(id, status) {
 loadProfile();
 loadOrders();
 
+// Real-time order updates via Socket.IO
+const _socket = io({ auth: { token: api.token } });
+window._pharmacySocket = _socket;
+
+_socket.on('notification', (data) => {
+  if (data.type === 'order') {
+    loadOrders();
+    showToast(`New order #${data.orderNumber} received`);
+  }
+});
+
+_socket.on('refill_update', (data) => {
+  loadOrders();
+  showToast(`Order #${data.orderNumber} updated: ${data.status}`);
+});
+
+_socket.on('connect_error', (err) => {
+  console.error('Socket connection error:', err.message);
+});
+
 // Expose functions needed by inline HTML handlers
 window.saveProfile = saveProfile;
 window.fulfillOrder = fulfillOrder;

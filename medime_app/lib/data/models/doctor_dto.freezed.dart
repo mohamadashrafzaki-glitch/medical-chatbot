@@ -267,7 +267,7 @@ class __$$DoctorDtoImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$DoctorDtoImpl implements _DoctorDto {
+class _$DoctorDtoImpl extends _DoctorDto {
   const _$DoctorDtoImpl(
       {this.id,
       @JsonKey(name: 'first_name') this.firstName,
@@ -281,7 +281,8 @@ class _$DoctorDtoImpl implements _DoctorDto {
       @JsonKey(name: 'experience_years') this.experienceYears,
       this.bio,
       this.city,
-      this.country});
+      this.country})
+      : super._();
 
   factory _$DoctorDtoImpl.fromJson(Map<String, dynamic> json) =>
       _$$DoctorDtoImplFromJson(json);
@@ -387,7 +388,7 @@ class _$DoctorDtoImpl implements _DoctorDto {
   }
 }
 
-abstract class _DoctorDto implements DoctorDto {
+abstract class _DoctorDto extends DoctorDto {
   const factory _DoctorDto(
       {final String? id,
       @JsonKey(name: 'first_name') final String? firstName,
@@ -402,6 +403,7 @@ abstract class _DoctorDto implements DoctorDto {
       final String? bio,
       final String? city,
       final String? country}) = _$DoctorDtoImpl;
+  const _DoctorDto._() : super._();
 
   factory _DoctorDto.fromJson(Map<String, dynamic> json) =
       _$DoctorDtoImpl.fromJson;

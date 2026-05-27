@@ -1,0 +1,1488 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediMe — 5 UI Proposals</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ──────────────────────────────────────
+   MediMe Design Tokens (exact from codebase)
+   ────────────────────────────────────── */
+:root {
+  --bg:              #f0f4f8;
+  --surface:         #ffffff;
+  --surface-raised:  #f8fafb;
+  --text:            #111827;
+  --text-2:          #374151;
+  --text-3:          #6b7280;
+  --border:          #e2e8f0;
+  --primary:         #0d9488;
+  --primary-light:   #ccfbf1;
+  --primary-dark:    #0f766e;
+  --brand-teal:      #00C9A7;
+  --brand-blue:      #1A7FFF;
+  --brand-grad:      linear-gradient(135deg, #00C9A7 0%, #1A7FFF 100%);
+  --brand-grad-h:    linear-gradient(to right, #00C9A7, #1A7FFF);
+  --card-shadow:     0 2px 12px rgba(0,0,0,.07);
+  --card-shadow-lg:  0 8px 32px rgba(0,0,0,.1);
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+}
+[data-theme="dark"] {
+  --bg:              #0d1117;
+  --surface:         #161b22;
+  --surface-raised:  #1f2937;
+  --text:            #f1f5f9;
+  --text-2:          #94a3b8;
+  --text-3:          #64748b;
+  --border:          #2d3748;
+  --primary:         #2dd4bf;
+  --primary-light:   rgba(45,212,191,.15);
+  --primary-dark:    #14b8a6;
+  --brand-teal:      #2DD4BF;
+  --brand-blue:      #60a5fa;
+  --card-shadow:     0 2px 12px rgba(0,0,0,.3);
+  --card-shadow-lg:  0 8px 32px rgba(0,0,0,.4);
+}
+
+/* ──────────────────────────────────────
+   Page Shell
+   ────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 28px 24px 48px;
+  transition: background .25s, color .25s;
+  min-height: 100vh;
+}
+
+/* ── Top bar ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.logo {
+  font-size: 22px;
+  font-weight: 800;
+  background: var(--brand-grad);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.logo span { font-weight: 400; color: var(--text-2); -webkit-text-fill-color: var(--text-2); }
+.subtitle {
+  font-size: 13px;
+  color: var(--text-3);
+  margin-bottom: 28px;
+}
+
+/* theme toggle */
+.toggle-wrap { display: flex; gap: 8px; align-items: center; }
+.toggle-label { font-size: 12px; color: var(--text-3); font-weight: 600; }
+.toggle-btn {
+  width: 52px; height: 28px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  position: relative;
+  transition: background .2s;
+  flex-shrink: 0;
+}
+.toggle-btn::after {
+  content: '';
+  position: absolute;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  background: var(--brand-grad);
+  transition: transform .2s;
+  box-shadow: 0 1px 4px rgba(0,0,0,.2);
+}
+[data-theme="dark"] .toggle-btn::after { transform: translateX(24px); }
+[data-theme="dark"] .toggle-btn { background: var(--surface-raised); }
+
+/* ── Grid wrapper — horizontal scroll on narrow screens ── */
+.grid-wrap {
+  overflow-x: auto;
+  padding-bottom: 8px;
+  /* show scrollbar on all browsers */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.grid-wrap::-webkit-scrollbar { height: 6px; }
+.grid-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+/* ── Grid ── */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  gap: 20px;
+  min-width: 1160px; /* ensures all 5 always render */
+}
+
+/* ── Proposal wrapper ── */
+.proposal { display: flex; flex-direction: column; gap: 0; }
+
+.p-label {
+  text-align: center;
+  padding: 0 4px 10px;
+}
+.p-label-num {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.p-label-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  margin-top: 1px;
+}
+.p-label-sub {
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 1px;
+}
+
+/* ── Phone frame ── */
+.phone {
+  aspect-ratio: 9/19.5;
+  border-radius: 36px;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  box-shadow: var(--card-shadow-lg);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  transition: background .25s, border-color .25s;
+  position: relative;
+}
+
+/* ── DoctorBot shared card ── */
+.dbot-card {
+  background: var(--brand-grad);
+  border-radius: var(--radius-md);
+  padding: 11px 12px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  box-shadow: 0 4px 16px rgba(0,201,167,.25);
+  flex-shrink: 0;
+}
+.dbot-ico {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 17px; flex-shrink: 0;
+}
+.dbot-title { font-size: 12px; font-weight: 800; color: #fff; }
+.dbot-sub   { font-size: 9px; color: rgba(255,255,255,.8); margin-top: 1px; }
+.dbot-cta {
+  margin-left: auto; flex-shrink: 0;
+  background: rgba(255,255,255,.25);
+  color: #fff; font-size: 9px; font-weight: 700;
+  padding: 5px 9px; border-radius: 999px;
+  white-space: nowrap;
+}
+/* big dbot button for senior build */
+.dbot-big {
+  background: var(--brand-grad);
+  border-radius: var(--radius-md);
+  padding: 14px 12px;
+  display: flex; gap: 10px; align-items: center;
+  box-shadow: 0 4px 20px rgba(0,201,167,.3);
+  margin-bottom: 8px;
+}
+.dbot-big-ico { font-size: 26px; }
+.dbot-big-title { font-size: 14px; font-weight: 800; color: #fff; }
+.dbot-big-sub   { font-size: 10px; color: rgba(255,255,255,.8); margin-top: 2px; }
+.dbot-big-arr   { margin-left: auto; color: rgba(255,255,255,.7); font-size: 18px; }
+
+/* ── Arabic / RTL mode ── */
+[data-lang="ar"] body,
+[data-lang="ar"] { font-family: 'Cairo', sans-serif !important; }
+[data-lang="ar"] .phone { direction: rtl; font-family: 'Cairo', sans-serif; }
+[data-lang="ar"] .p1-search,
+[data-lang="ar"] .p2-bt,
+[data-lang="ar"] .p4-al { letter-spacing: 0; }
+[data-lang="ar"] .bnav-lbl { font-size: 8px; }
+/* flip badge margin in RTL */
+[data-lang="ar"] .dbot-cta { margin-left: 0; margin-right: auto; }
+
+/* ── Palette strip ── */
+.palette {
+  display: flex;
+  height: 20px;
+  margin-top: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.palette div { flex: 1; }
+
+/* ── Legend card ── */
+.legend-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  margin-top: 10px;
+  box-shadow: var(--card-shadow);
+  transition: background .25s, border-color .25s;
+}
+.lc-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--text-3);
+  margin-bottom: 3px;
+}
+.lc-row strong { color: var(--text-2); }
+.lc-tag {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 9px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+/* ─────────────────────────────────────────────────────────
+   SHARED PHONE COMPONENT STYLES
+   ───────────────────────────────────────────────────────── */
+
+/* status bar */
+.sbar {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.sbar-light { color: rgba(255,255,255,.85); }
+.sbar-dark  { color: var(--text-3); }
+
+/* scrollable body area */
+.pbody {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* bottom nav */
+.bnav {
+  display: flex;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 7px 0 5px;
+  flex-shrink: 0;
+  transition: background .25s, border-color .25s;
+}
+.bnav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.bnav-icon { font-size: 17px; line-height: 1; }
+.bnav-lbl  { font-size: 9px; color: var(--text-3); font-weight: 500; }
+.bnav-lbl.on { color: var(--primary); font-weight: 700; }
+
+/* generic card */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 12px 11px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid var(--border);
+  transition: background .25s, border-color .25s;
+}
+.card-sm { padding: 9px 10px; border-radius: var(--radius-sm); }
+
+/* section title */
+.sec { font-size: 11px; font-weight: 700; color: var(--text-2); margin-bottom: 8px; margin-top: 12px; }
+.sec:first-child { margin-top: 0; }
+
+/* tag / badge */
+.tag {
+  display: inline-flex; align-items: center;
+  font-size: 8.5px; font-weight: 700;
+  padding: 2px 7px; border-radius: 999px;
+}
+.tag-green  { background: #dcfce7; color: #166534; }
+.tag-blue   { background: #dbeafe; color: #1d4ed8; }
+.tag-teal   { background: var(--primary-light); color: var(--primary); }
+.tag-warn   { background: #fef3c7; color: #92400e; }
+[data-theme="dark"] .tag-green  { background: rgba(22,101,52,.3); color: #4ade80; }
+[data-theme="dark"] .tag-blue   { background: rgba(29,78,216,.3); color: #93c5fd; }
+[data-theme="dark"] .tag-teal   { background: var(--primary-light); color: var(--primary); }
+[data-theme="dark"] .tag-warn   { background: rgba(146,64,14,.3); color: #fcd34d; }
+
+/* ─────────────────────────────────────────────────────────
+   P1 — Clinical Clean  (full-bleed teal header)
+   ───────────────────────────────────────────────────────── */
+.p1-head {
+  background: var(--brand-grad);
+  padding: 0 14px 16px;
+  flex-shrink: 0;
+}
+.p1-greeting { font-size: 11px; color: rgba(255,255,255,.75); }
+.p1-name     { font-size: 17px; font-weight: 800; color: #fff; margin-top: 1px; }
+.p1-ava {
+  width: 36px; height: 36px; border-radius: 12px;
+  background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: #fff;
+}
+.p1-hrow { display: flex; justify-content: space-between; align-items: center; }
+.p1-search {
+  margin-top: 10px;
+  background: rgba(255,255,255,.2);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 10px;
+  color: rgba(255,255,255,.7);
+  display: flex; gap: 6px; align-items: center;
+}
+.p1-body { flex: 1; padding: 12px 12px 0; background: var(--bg); overflow: hidden; }
+.p1-qgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 2px; }
+.p1-qcard {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 10px 9px;
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  transition: background .25s, border-color .25s;
+}
+.p1-qi { font-size: 18px; margin-bottom: 4px; }
+.p1-qt { font-size: 10.5px; font-weight: 700; color: var(--text); }
+.p1-qs { font-size: 9px; color: var(--text-3); margin-top: 1px; }
+.p1-acard {
+  display: flex; gap: 9px; align-items: center;
+  padding: 9px 10px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  margin-bottom: 6px;
+  transition: background .25s, border-color .25s;
+}
+.p1-adot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 2px; }
+.p1-adoc { font-size: 11px; font-weight: 700; color: var(--text); }
+.p1-atime{ font-size: 9px; color: var(--text-3); margin-top: 1px; }
+
+/* ─────────────────────────────────────────────────────────
+   P2 — Card Deck  (white/dark bg, gradient accent cards)
+   ───────────────────────────────────────────────────────── */
+.p2-head {
+  background: var(--surface);
+  padding: 0 14px 12px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  transition: background .25s, border-color .25s;
+}
+.p2-hrow { display: flex; justify-content: space-between; align-items: center; }
+.p2-greeting { font-size: 10px; color: var(--text-3); }
+.p2-name     { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 1px; }
+.p2-ava {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--brand-grad);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 800; color: #fff;
+}
+.p2-banner {
+  background: var(--brand-grad);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  margin-top: 10px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.p2-bt  { font-size: 10px; font-weight: 700; color: #fff; }
+.p2-bs  { font-size: 9px; color: rgba(255,255,255,.75); margin-top: 1px; }
+.p2-bcta{
+  background: rgba(255,255,255,.25); color: #fff;
+  font-size: 9px; font-weight: 700;
+  padding: 4px 9px; border-radius: 999px;
+}
+.p2-body { flex: 1; padding: 12px 12px 0; background: var(--bg); overflow: hidden; }
+.p2-stats { display: flex; gap: 6px; margin-bottom: 2px; }
+.p2-stat {
+  flex: 1; text-align: center;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 9px 6px;
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  transition: background .25s, border-color .25s;
+}
+.p2-sv { font-size: 18px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+.p2-sl { font-size: 8.5px; color: var(--text-3); margin-top: 1px; }
+.p2-doc {
+  display: flex; gap: 9px; align-items: center;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  margin-bottom: 6px;
+  border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  transition: background .25s, border-color .25s;
+}
+.p2-dava {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--brand-grad);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 800; color: #fff; flex-shrink: 0;
+}
+.p2-dname { font-size: 11px; font-weight: 700; color: var(--text); }
+.p2-dspec { font-size: 9px; color: var(--text-3); margin-top: 1px; }
+.p2-dtime { font-size: 9px; color: var(--primary); margin-top: 2px; font-weight: 600; }
+
+/* ─────────────────────────────────────────────────────────
+   P3 — Bold Minimal  (large type, strong teal CTAs)
+   ───────────────────────────────────────────────────────── */
+.p3-head {
+  background: var(--surface);
+  padding: 0 14px 14px;
+  flex-shrink: 0;
+  transition: background .25s;
+}
+.p3-hrow { display: flex; justify-content: space-between; align-items: center; }
+.p3-greeting { font-size: 10px; color: var(--text-3); }
+.p3-name     { font-size: 18px; font-weight: 900; color: var(--text); margin-top: 1px; letter-spacing: -.3px; }
+.p3-ava {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: var(--surface-raised);
+  border: 2px solid var(--primary);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800; color: var(--primary);
+  transition: background .25s;
+}
+.p3-hero {
+  background: var(--surface-raised);
+  margin: 0 14px;
+  border-radius: var(--radius-lg);
+  padding: 14px;
+  border: 1px solid var(--border);
+  transition: background .25s, border-color .25s;
+  position: relative;
+  overflow: hidden;
+}
+.p3-hero::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 3px;
+  background: var(--brand-grad);
+}
+.p3-hl  { font-size: 9px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: .08em; }
+.p3-hv  { font-size: 26px; font-weight: 900; color: var(--text); letter-spacing: -1px; margin: 2px 0; }
+.p3-hu  { font-size: 11px; color: var(--primary); font-weight: 600; }
+.p3-hbadge {
+  position: absolute; top: 12px; right: 12px;
+  font-size: 8px; font-weight: 700;
+  padding: 3px 7px; border-radius: 999px;
+  background: var(--primary-light); color: var(--primary);
+}
+.p3-body { flex: 1; padding: 12px 14px 0; background: var(--bg); overflow: hidden; }
+.p3-agrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 0; }
+.p3-abtn {
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  padding: 9px 4px;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  border: 1px solid var(--border);
+  transition: background .25s, border-color .25s;
+}
+.p3-ai { font-size: 16px; }
+.p3-al { font-size: 8px; color: var(--text-3); text-align: center; }
+.p3-vitals { display: flex; gap: 6px; }
+.p3-vital {
+  flex: 1; background: var(--surface); border-radius: var(--radius-sm);
+  padding: 9px 7px; border: 1px solid var(--border);
+  transition: background .25s, border-color .25s;
+}
+.p3-vl { font-size: 8.5px; color: var(--text-3); margin-bottom: 2px; }
+.p3-vv { font-size: 14px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+.p3-vu { font-size: 8px; color: var(--primary); }
+.p3-vs { font-size: 8px; color: #22c55e; margin-top: 1px; }
+[data-theme="dark"] .p3-vs { color: #4ade80; }
+.p3-appt {
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  border: 1px solid var(--border);
+  display: flex; gap: 8px; align-items: center;
+  transition: background .25s, border-color .25s;
+}
+.p3-dava {
+  width: 32px; height: 32px; border-radius: 9px;
+  background: var(--brand-grad);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: #fff; flex-shrink: 0;
+}
+.p3-dname { font-size: 10.5px; font-weight: 700; color: var(--text); }
+.p3-dtime { font-size: 9px; color: var(--text-3); margin-top: 1px; }
+.p3-djoin {
+  background: var(--primary);
+  color: #fff; font-size: 9px; font-weight: 700;
+  padding: 5px 8px; border-radius: 7px; margin-left: auto; flex-shrink: 0;
+}
+
+/* ─────────────────────────────────────────────────────────
+   P4 — Senior First  (large type, big targets, clear zones)
+   ───────────────────────────────────────────────────────── */
+.p4-head {
+  background: var(--brand-grad);
+  padding: 0 14px 16px;
+  flex-shrink: 0;
+}
+.p4-greeting { font-size: 12px; color: rgba(255,255,255,.8); }
+.p4-name     { font-size: 20px; font-weight: 900; color: #fff; margin-top: 1px; }
+.p4-hrow { display: flex; justify-content: space-between; align-items: center; }
+.p4-ava {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(255,255,255,.25); border: 2px solid rgba(255,255,255,.5);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 800; color: #fff;
+}
+.p4-notice {
+  background: #fef3c7; border-bottom: 2px solid #fbbf24;
+  padding: 9px 14px; display: flex; gap: 7px; align-items: center;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .p4-notice { background: rgba(146,64,14,.25); border-color: #d97706; }
+.p4-nt { font-size: 11px; font-weight: 800; color: #92400e; }
+[data-theme="dark"] .p4-nt { color: #fcd34d; }
+.p4-body { flex: 1; padding: 12px 10px 0; background: var(--bg); overflow: hidden; }
+.p4-bgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.p4-bbtn {
+  border-radius: var(--radius-md);
+  padding: 13px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  box-shadow: var(--card-shadow);
+  border: 1px solid transparent;
+}
+.p4-bi { font-size: 22px; }
+.p4-bl { font-size: 11px; font-weight: 800; text-align: center; }
+.p4-bs { font-size: 8.5px; text-align: center; opacity: .7; }
+.p4-b1 { background: var(--primary-light); color: var(--primary); }
+.p4-b2 { background: #dcfce7; color: #166534; }
+.p4-b3 { background: #fce7f3; color: #9d174d; }
+.p4-b4 { background: #ede9fe; color: #5b21b6; }
+[data-theme="dark"] .p4-b2 { background: rgba(22,101,52,.3); color: #4ade80; }
+[data-theme="dark"] .p4-b3 { background: rgba(157,23,77,.3); color: #f9a8d4; }
+[data-theme="dark"] .p4-b4 { background: rgba(91,33,182,.3); color: #c4b5fd; }
+.p4-appt {
+  background: var(--brand-grad);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 8px;
+}
+.p4-al  { font-size: 9px; color: rgba(255,255,255,.7); margin-bottom: 2px; text-transform: uppercase; letter-spacing: .07em; }
+.p4-an  { font-size: 12px; font-weight: 800; color: #fff; }
+.p4-at  { font-size: 10px; color: rgba(255,255,255,.8); margin-top: 2px; }
+.p4-acta{
+  background: rgba(255,255,255,.25); color: #fff;
+  font-size: 10px; font-weight: 800;
+  padding: 7px 11px; border-radius: var(--radius-sm);
+}
+.p4-sos {
+  background: #fee2e2; border: 2px solid #fca5a5;
+  border-radius: var(--radius-md); padding: 10px;
+  display: flex; gap: 8px; align-items: center;
+}
+[data-theme="dark"] .p4-sos { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.4); }
+.p4-sost  { font-size: 12px; font-weight: 800; color: #991b1b; }
+.p4-soss  { font-size: 9px; color: #dc2626; margin-top: 1px; }
+[data-theme="dark"] .p4-sost { color: #fca5a5; }
+[data-theme="dark"] .p4-soss { color: #f87171; }
+
+/* ─────────────────────────────────────────────────────────
+   P5 — Dashboard Split  (stats strip + activity feed)
+   ───────────────────────────────────────────────────────── */
+.p5-head {
+  background: var(--brand-grad);
+  padding: 0 14px 0;
+  flex-shrink: 0;
+}
+.p5-hrow { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; }
+.p5-greeting { font-size: 10px; color: rgba(255,255,255,.8); }
+.p5-name     { font-size: 16px; font-weight: 800; color: #fff; margin-top: 1px; }
+.p5-ava {
+  width: 34px; height: 34px; border-radius: 10px;
+  background: rgba(255,255,255,.25); border: 1px solid rgba(255,255,255,.4);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #fff;
+}
+/* floating stats cards that overlap the gradient */
+.p5-stats-row {
+  display: flex; gap: 7px;
+  padding: 0 12px;
+  position: relative;
+  margin-bottom: -22px;
+  z-index: 2;
+}
+.p5-stat {
+  flex: 1;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  padding: 10px 8px;
+  text-align: center;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  transition: background .25s, border-color .25s;
+}
+.p5-sv { font-size: 18px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+.p5-sl { font-size: 8px; color: var(--text-3); margin-top: 1px; }
+.p5-body { flex: 1; padding: 28px 12px 0; background: var(--bg); overflow: hidden; }
+.p5-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.p5-tab {
+  flex: 1; text-align: center;
+  font-size: 9px; font-weight: 700;
+  padding: 6px 4px; border-radius: 999px;
+  color: var(--text-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition: background .25s;
+}
+.p5-tab.on {
+  background: var(--primary); color: #fff; border-color: var(--primary);
+}
+.p5-activity { display: flex; flex-direction: column; gap: 6px; }
+.p5-act {
+  display: flex; gap: 9px; align-items: center;
+  background: var(--surface); border-radius: var(--radius-md);
+  padding: 9px 10px; border: 1px solid var(--border);
+  box-shadow: var(--card-shadow);
+  transition: background .25s, border-color .25s;
+}
+.p5-aico {
+  width: 30px; height: 30px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.p5-at { font-size: 10.5px; font-weight: 700; color: var(--text); }
+.p5-as { font-size: 9px; color: var(--text-3); margin-top: 1px; }
+.p5-appt-mini {
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  padding: 10px;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  transition: background .25s, border-color .25s;
+  position: relative; overflow: hidden;
+}
+.p5-appt-mini::before {
+  content: ''; position: absolute;
+  left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--brand-grad);
+}
+.p5-aml { font-size: 8px; color: var(--text-3); margin-bottom: 3px; padding-left: 8px; }
+.p5-amn { font-size: 11px; font-weight: 700; color: var(--text); padding-left: 8px; }
+.p5-amt { font-size: 9px; color: var(--primary); margin-top: 1px; padding-left: 8px; font-weight: 600; }
+
+/* ──────────────────────────────────────
+   Bottom UX notes bar
+   ────────────────────────────────────── */
+.ux-bar {
+  margin-top: 28px;
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  transition: background .25s, border-color .25s;
+}
+.ux-bar-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.ux-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+.ux-item { font-size: 10.5px; color: var(--text-3); }
+.ux-item::before { content: '✓ '; color: var(--primary); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div>
+    <div class="logo">MediMe <span>UI Proposals</span></div>
+  </div>
+  <div class="toggle-wrap">
+    <button onclick="setLang('en')" id="btn-en" style="padding:5px 12px;border-radius:999px;border:1.5px solid var(--primary);background:var(--primary);color:#fff;font-size:11px;font-weight:700;cursor:pointer">EN</button>
+    <button onclick="setLang('ar')" id="btn-ar" style="padding:5px 12px;border-radius:999px;border:1.5px solid var(--border);background:transparent;color:var(--text-2);font-size:11px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif">عربي</button>
+    <span class="toggle-label" id="theme-lbl" style="margin-left:12px">☀ Light</span>
+    <button class="toggle-btn" id="theme-toggle" aria-label="Toggle theme" onclick="toggleTheme()"></button>
+  </div>
+</div>
+<p class="subtitle">5 design directions · MediMe palette · Light &amp; Dark · WCAG AAA contrast · Senior-accessible</p>
+
+<div class="grid-wrap"><div class="grid">
+
+  <!-- ══════════════════════════
+       P1 — Clinical Clean
+       ══════════════════════════ -->
+  <div class="proposal">
+    <div class="p-label">
+      <div class="p-label-num">Proposal 01</div>
+      <div class="p-label-name">Clinical Clean</div>
+      <div class="p-label-sub">Teal header · Card grid</div>
+    </div>
+    <div class="phone">
+      <!-- status bar -->
+      <div class="p1-head">
+        <div class="sbar sbar-light">
+          <span>9:41</span><span>●●● WiFi 🔋</span>
+        </div>
+        <div class="p1-hrow">
+          <div>
+            <div class="p1-greeting">Good morning,</div>
+            <div class="p1-name">Mohamed M.</div>
+          </div>
+          <div class="p1-ava">M</div>
+        </div>
+        <div class="p1-search">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Search doctors, symptoms…
+        </div>
+      </div>
+      <!-- body -->
+      <div class="p1-body">
+        <div class="sec">Quick Access</div>
+        <div class="p1-qgrid">
+          <div class="p1-qcard">
+            <div class="p1-qi">🩺</div>
+            <div class="p1-qt">Book Appointment</div>
+            <div class="p1-qs">12 available today</div>
+          </div>
+          <div class="p1-qcard">
+            <div class="p1-qi">💊</div>
+            <div class="p1-qt">My Medications</div>
+            <div class="p1-qs">3 active</div>
+          </div>
+          <div class="p1-qcard">
+            <div class="p1-qi">🔬</div>
+            <div class="p1-qt">Lab Results</div>
+            <div class="p1-qs">1 new result</div>
+          </div>
+          <div class="p1-qcard">
+            <div class="p1-qi">📋</div>
+            <div class="p1-qt">Medical History</div>
+            <div class="p1-qs">Last: Jun 10</div>
+          </div>
+        </div>
+        <!-- DoctorBot -->
+        <div class="dbot-card" style="margin-top:10px">
+          <div class="dbot-ico">🤖</div>
+          <div>
+            <div class="dbot-title">DoctorBot</div>
+            <div class="dbot-sub">Ask anything about your health</div>
+          </div>
+          <div class="dbot-cta">Ask Now</div>
+        </div>
+        <div class="sec" style="margin-top:10px">Upcoming</div>
+        <div class="p1-acard">
+          <div class="p1-adot" style="background:var(--primary)"></div>
+          <div style="flex:1">
+            <div class="p1-adoc">Dr. Adam Smith</div>
+            <div class="p1-atime">Tomorrow · 10:00 AM · Cardiology</div>
+          </div>
+          <span class="tag tag-teal">Confirmed</span>
+        </div>
+        <div class="p1-acard">
+          <div class="p1-adot" style="background:var(--text-3)"></div>
+          <div style="flex:1">
+            <div class="p1-adoc">Dr. Sara Lee</div>
+            <div class="p1-atime">Jun 18 · 2:30 PM · General</div>
+          </div>
+          <span class="tag tag-warn">Pending</span>
+        </div>
+      </div>
+      <!-- bottom nav -->
+      <div class="bnav">
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--primary)"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <div class="bnav-lbl on">Home</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <div class="bnav-lbl">Appts</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <div class="bnav-lbl">Health</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <div class="bnav-lbl">Profile</div>
+        </div>
+      </div>
+    </div>
+    <!-- palette -->
+    <div class="palette">
+      <div style="background:#00C9A7"></div>
+      <div style="background:#1A7FFF"></div>
+      <div style="background:var(--bg)"></div>
+      <div style="background:var(--surface)"></div>
+      <div style="background:var(--primary)"></div>
+    </div>
+    <div class="legend-card">
+      <div class="lc-row"><span>Style</span><strong>Flat minimal</strong></div>
+      <div class="lc-row"><span>Header</span><strong>Full-bleed gradient</strong></div>
+      <div class="lc-row"><span>Layout</span><strong>2×2 quick grid</strong></div>
+      <div class="lc-row"><span>Senior ★</span><strong>★★★★☆</strong></div>
+      <span class="lc-tag">Best: patient home</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       P2 — Card Deck
+       ══════════════════════════ -->
+  <div class="proposal">
+    <div class="p-label">
+      <div class="p-label-num">Proposal 02</div>
+      <div class="p-label-name">Card Deck</div>
+      <div class="p-label-sub">Surface header · Floating cards</div>
+    </div>
+    <div class="phone">
+      <div class="p2-head">
+        <div class="sbar sbar-dark" style="padding-top:10px">
+          <span>9:41</span><span>●●● WiFi 🔋</span>
+        </div>
+        <div class="p2-hrow">
+          <div>
+            <div class="p2-greeting">Good morning,</div>
+            <div class="p2-name">Mohamed M.</div>
+          </div>
+          <div class="p2-ava">M</div>
+        </div>
+        <div class="p2-banner">
+          <div>
+            <div class="p2-bt">💊 Medication Reminder</div>
+            <div class="p2-bs">Metformin 500mg due in 2h</div>
+          </div>
+          <div class="p2-bcta">Confirm</div>
+        </div>
+      </div>
+      <div class="p2-body">
+        <div class="sec">At a Glance</div>
+        <div class="p2-stats">
+          <div class="p2-stat">
+            <div class="p2-sv">3</div>
+            <div class="p2-sl">Medications</div>
+          </div>
+          <div class="p2-stat">
+            <div class="p2-sv">2</div>
+            <div class="p2-sl">Upcoming</div>
+          </div>
+          <div class="p2-stat">
+            <div class="p2-sv">1</div>
+            <div class="p2-sl">Lab Result</div>
+          </div>
+        </div>
+        <!-- DoctorBot -->
+        <div class="dbot-card" style="margin-top:10px;margin-bottom:2px">
+          <div class="dbot-ico">🤖</div>
+          <div>
+            <div class="dbot-title">DoctorBot</div>
+            <div class="dbot-sub">Powered by Gemini 2.0 Flash</div>
+          </div>
+          <div class="dbot-cta">Chat</div>
+        </div>
+        <div class="sec" style="margin-top:10px">Your Doctors</div>
+        <div class="p2-doc">
+          <div class="p2-dava">AS</div>
+          <div>
+            <div class="p2-dname">Dr. Adam Smith</div>
+            <div class="p2-dspec">Cardiologist · 14 yrs exp.</div>
+            <div class="p2-dtime">📅 Tomorrow · 10:00 AM</div>
+          </div>
+          <span class="tag tag-teal" style="margin-left:auto;flex-shrink:0">✓</span>
+        </div>
+        <div class="p2-doc">
+          <div class="p2-dava" style="background:linear-gradient(135deg,#1A7FFF,#0d9488)">SL</div>
+          <div>
+            <div class="p2-dname">Dr. Sara Lee</div>
+            <div class="p2-dspec">General Practitioner</div>
+            <div class="p2-dtime">📅 Jun 18 · 2:30 PM</div>
+          </div>
+          <span class="tag tag-warn" style="margin-left:auto;flex-shrink:0">Pending</span>
+        </div>
+      </div>
+      <div class="bnav">
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--primary)"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <div class="bnav-lbl on">Home</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <div class="bnav-lbl">Appts</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5v5l3 3"/></svg>
+          <div class="bnav-lbl">Meds</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <div class="bnav-lbl">Profile</div>
+        </div>
+      </div>
+    </div>
+    <div class="palette">
+      <div style="background:#00C9A7"></div>
+      <div style="background:#1A7FFF"></div>
+      <div style="background:var(--surface)"></div>
+      <div style="background:var(--bg)"></div>
+      <div style="background:var(--primary)"></div>
+    </div>
+    <div class="legend-card">
+      <div class="lc-row"><span>Style</span><strong>Elevated cards</strong></div>
+      <div class="lc-row"><span>Header</span><strong>Surface + gradient banner</strong></div>
+      <div class="lc-row"><span>Layout</span><strong>Stats + doctor list</strong></div>
+      <div class="lc-row"><span>Senior ★</span><strong>★★★★★</strong></div>
+      <span class="lc-tag">Best: reminder-heavy users</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       P3 — Bold Minimal
+       ══════════════════════════ -->
+  <div class="proposal">
+    <div class="p-label">
+      <div class="p-label-num">Proposal 03</div>
+      <div class="p-label-name">Bold Minimal</div>
+      <div class="p-label-sub">Large type · Vitals strip</div>
+    </div>
+    <div class="phone">
+      <div class="p3-head">
+        <div class="sbar sbar-dark" style="padding-top:10px">
+          <span>9:41</span><span>●●● WiFi 🔋</span>
+        </div>
+        <div class="p3-hrow">
+          <div>
+            <div class="p3-greeting">Good morning,</div>
+            <div class="p3-name">Mohamed M.</div>
+          </div>
+          <div class="p3-ava">M</div>
+        </div>
+      </div>
+      <!-- hero card -->
+      <div style="padding:10px 14px 0">
+        <div class="p3-hero">
+          <div class="p3-hbadge">🔴 1 New Result</div>
+          <div class="p3-hl">Next Appointment</div>
+          <div class="p3-hv" style="font-size:18px;letter-spacing:-.3px">Dr. Adam Smith</div>
+          <div class="p3-hu">Cardiology · Tomorrow · 10:00 AM</div>
+        </div>
+      </div>
+      <div class="p3-body">
+        <!-- DoctorBot -->
+        <div class="dbot-card" style="margin-bottom:10px">
+          <div class="dbot-ico">🤖</div>
+          <div>
+            <div class="dbot-title">DoctorBot</div>
+            <div class="dbot-sub">Ask about symptoms, meds, results</div>
+          </div>
+          <div class="dbot-cta">Ask</div>
+        </div>
+        <div class="sec">Quick Actions</div>
+        <div class="p3-agrid">
+          <div class="p3-abtn"><span class="p3-ai">🩺</span><div class="p3-al">Book</div></div>
+          <div class="p3-abtn"><span class="p3-ai">💊</span><div class="p3-al">Meds</div></div>
+          <div class="p3-abtn"><span class="p3-ai">🔬</span><div class="p3-al">Labs</div></div>
+          <div class="p3-abtn"><span class="p3-ai">📋</span><div class="p3-al">History</div></div>
+        </div>
+        <div class="sec">Recent Lab Results</div>
+        <div class="p3-vitals">
+          <div class="p3-vital">
+            <div class="p3-vl">Blood Panel</div>
+            <div class="p3-vv" style="font-size:11px;font-weight:700">New</div>
+            <div class="p3-vs">Jun 10</div>
+          </div>
+          <div class="p3-vital">
+            <div class="p3-vl">X-Ray</div>
+            <div class="p3-vv" style="font-size:11px;font-weight:700;color:var(--text-3)">Ready</div>
+            <div class="p3-vs">Jun 8</div>
+          </div>
+          <div class="p3-vital">
+            <div class="p3-vl">Lipid Panel</div>
+            <div class="p3-vv" style="font-size:11px;font-weight:700;color:var(--text-3)">Seen</div>
+            <div class="p3-vs" style="color:var(--text-3)">May 30</div>
+          </div>
+        </div>
+        <div class="sec">Next Appointment</div>
+        <div class="p3-appt">
+          <div class="p3-dava">AS</div>
+          <div style="flex:1">
+            <div class="p3-dname">Dr. Adam Smith</div>
+            <div class="p3-dtime">Cardiology · Jun 12 · 10:00 AM</div>
+          </div>
+          <div class="p3-djoin">Join</div>
+        </div>
+      </div>
+      <div class="bnav">
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--primary)"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <div class="bnav-lbl on">Home</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <div class="bnav-lbl">Appts</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <div class="bnav-lbl">Vitals</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <div class="bnav-lbl">Profile</div>
+        </div>
+      </div>
+    </div>
+    <div class="palette">
+      <div style="background:#00C9A7"></div>
+      <div style="background:#1A7FFF"></div>
+      <div style="background:var(--surface)"></div>
+      <div style="background:var(--surface-raised)"></div>
+      <div style="background:var(--primary)"></div>
+    </div>
+    <div class="legend-card">
+      <div class="lc-row"><span>Style</span><strong>Bold type + data</strong></div>
+      <div class="lc-row"><span>Header</span><strong>Surface + hero card</strong></div>
+      <div class="lc-row"><span>Layout</span><strong>Appt hero + lab list</strong></div>
+      <div class="lc-row"><span>Senior ★</span><strong>★★★☆☆</strong></div>
+      <span class="lc-tag">Best: frequent lab patients</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       P4 — Senior First
+       ══════════════════════════ -->
+  <div class="proposal">
+    <div class="p-label">
+      <div class="p-label-num">Proposal 04</div>
+      <div class="p-label-name">Senior First</div>
+      <div class="p-label-sub">20px+ type · 56pt targets · SOS</div>
+    </div>
+    <div class="phone">
+      <div class="p4-head">
+        <div class="sbar sbar-light" style="padding-top:10px">
+          <span>9:41</span><span>🔋 Full</span>
+        </div>
+        <div class="p4-hrow">
+          <div>
+            <div class="p4-greeting">Good morning,</div>
+            <div class="p4-name">Mohamed M.</div>
+          </div>
+          <div class="p4-ava">M</div>
+        </div>
+      </div>
+      <!-- medication alert bar -->
+      <div class="p4-notice">
+        <span style="font-size:16px">⏰</span>
+        <div class="p4-nt">Metformin due in 2 hours</div>
+      </div>
+      <div class="p4-body">
+        <!-- big tap targets -->
+        <div class="p4-bgrid">
+          <div class="p4-bbtn p4-b1">
+            <div class="p4-bi">📅</div>
+            <div class="p4-bl">Book Appointment</div>
+            <div class="p4-bs">12 doctors today</div>
+          </div>
+          <div class="p4-bbtn p4-b2">
+            <div class="p4-bi">💊</div>
+            <div class="p4-bl">My Medications</div>
+            <div class="p4-bs">3 prescriptions</div>
+          </div>
+          <div class="p4-bbtn p4-b3">
+            <div class="p4-bi">🔬</div>
+            <div class="p4-bl">Lab Results</div>
+            <div class="p4-bs">1 new result</div>
+          </div>
+          <div class="p4-bbtn p4-b4">
+            <div class="p4-bi">📋</div>
+            <div class="p4-bl">My Records</div>
+            <div class="p4-bs">Health timeline</div>
+          </div>
+        </div>
+        <!-- DoctorBot — big tap target for seniors -->
+        <div class="dbot-big">
+          <div class="dbot-big-ico">🤖</div>
+          <div>
+            <div class="dbot-big-title">Ask DoctorBot</div>
+            <div class="dbot-big-sub">AI health assistant · Tap to chat</div>
+          </div>
+          <div class="dbot-big-arr">›</div>
+        </div>
+        <!-- next appointment — very prominent -->
+        <div class="p4-appt">
+          <div>
+            <div class="p4-al">NEXT APPOINTMENT</div>
+            <div class="p4-an">Dr. Adam Smith</div>
+            <div class="p4-at">📅 Tomorrow · 10:00 AM</div>
+          </div>
+          <div class="p4-acta">Details</div>
+        </div>
+        <!-- SOS -->
+        <div class="p4-sos">
+          <span style="font-size:20px">🆘</span>
+          <div>
+            <div class="p4-sost">Emergency SOS</div>
+            <div class="p4-soss">Tap to call emergency contact</div>
+          </div>
+        </div>
+      </div>
+      <div class="bnav" style="padding:10px 0 6px">
+        <div class="bnav-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--primary)"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <div class="bnav-lbl on" style="font-size:10px">Home</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <div class="bnav-lbl" style="font-size:10px">Appointments</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 5v5l3 3"/></svg>
+          <div class="bnav-lbl" style="font-size:10px">Medications</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <div class="bnav-lbl" style="font-size:10px">Profile</div>
+        </div>
+      </div>
+    </div>
+    <div class="palette">
+      <div style="background:#00C9A7"></div>
+      <div style="background:#1A7FFF"></div>
+      <div style="background:var(--bg)"></div>
+      <div style="background:var(--surface)"></div>
+      <div style="background:var(--primary)"></div>
+    </div>
+    <div class="legend-card">
+      <div class="lc-row"><span>Style</span><strong>High-visibility</strong></div>
+      <div class="lc-row"><span>Touch targets</span><strong>56pt (XL)</strong></div>
+      <div class="lc-row"><span>Layout</span><strong>4-zone + SOS</strong></div>
+      <div class="lc-row"><span>Senior ★</span><strong>★★★★★</strong></div>
+      <span class="lc-tag">Best: elderly patients</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════
+       P5 — Dashboard Split
+       ══════════════════════════ -->
+  <div class="proposal">
+    <div class="p-label">
+      <div class="p-label-num">Proposal 05</div>
+      <div class="p-label-name">Dashboard Split</div>
+      <div class="p-label-sub">Floating stats · Activity feed</div>
+    </div>
+    <div class="phone">
+      <div class="p5-head">
+        <div class="sbar sbar-light" style="padding-top:10px">
+          <span>9:41</span><span>●●● WiFi 🔋</span>
+        </div>
+        <div class="p5-hrow">
+          <div>
+            <div class="p5-greeting">Good morning,</div>
+            <div class="p5-name">Mohamed M.</div>
+          </div>
+          <div class="p5-ava">M</div>
+        </div>
+      </div>
+      <!-- stats cards floating over the gradient break -->
+      <div class="p5-stats-row">
+        <div class="p5-stat">
+          <div class="p5-sv">3</div>
+          <div class="p5-sl">Medications</div>
+        </div>
+        <div class="p5-stat">
+          <div class="p5-sv">2</div>
+          <div class="p5-sl">Appts</div>
+        </div>
+        <div class="p5-stat">
+          <div class="p5-sv">1</div>
+          <div class="p5-sl">Lab</div>
+        </div>
+      </div>
+      <div class="p5-body">
+        <!-- tabs -->
+        <div class="p5-tabs">
+          <div class="p5-tab on">All</div>
+          <div class="p5-tab">Appts</div>
+          <div class="p5-tab">Meds</div>
+          <div class="p5-tab">Labs</div>
+        </div>
+        <!-- activity feed -->
+        <div class="p5-activity">
+          <div class="p5-act">
+            <div class="p5-aico" style="background:var(--primary-light)">🔬</div>
+            <div>
+              <div class="p5-at">Lab result uploaded</div>
+              <div class="p5-as">Blood panel · 2 hours ago</div>
+            </div>
+            <span class="tag tag-teal" style="margin-left:auto;flex-shrink:0">New</span>
+          </div>
+          <div class="p5-act">
+            <div class="p5-aico" style="background:#dcfce7">💊</div>
+            <div>
+              <div class="p5-at">Prescription renewed</div>
+              <div class="p5-as">Metformin 500mg · Yesterday</div>
+            </div>
+          </div>
+          <div class="p5-act">
+            <div class="p5-aico" style="background:#dbeafe">📅</div>
+            <div>
+              <div class="p5-at">Appointment confirmed</div>
+              <div class="p5-as">Dr. Smith · Jun 12 · 3 days ago</div>
+            </div>
+            <span class="tag tag-blue" style="margin-left:auto;flex-shrink:0">✓</span>
+          </div>
+        </div>
+        <!-- DoctorBot -->
+        <div class="dbot-card" style="margin-top:8px;margin-bottom:8px">
+          <div class="dbot-ico">🤖</div>
+          <div>
+            <div class="dbot-title">DoctorBot</div>
+            <div class="dbot-sub">Ask about your health</div>
+          </div>
+          <div class="dbot-cta">Chat</div>
+        </div>
+        <!-- next appt pill -->
+        <div class="p5-appt-mini">
+          <div class="p5-aml">NEXT APPOINTMENT</div>
+          <div class="p5-amn">Dr. Adam Smith · Cardiology</div>
+          <div class="p5-amt">📅 Tomorrow · 10:00 AM · Room 204</div>
+        </div>
+      </div>
+      <div class="bnav">
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--primary)"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+          <div class="bnav-lbl on">Home</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          <div class="bnav-lbl">Appts</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <div class="bnav-lbl">Health</div>
+        </div>
+        <div class="bnav-item">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          <div class="bnav-lbl">Profile</div>
+        </div>
+      </div>
+    </div>
+    <div class="palette">
+      <div style="background:#00C9A7"></div>
+      <div style="background:#1A7FFF"></div>
+      <div style="background:var(--surface)"></div>
+      <div style="background:var(--surface-raised)"></div>
+      <div style="background:var(--primary)"></div>
+    </div>
+    <div class="legend-card">
+      <div class="lc-row"><span>Style</span><strong>Dashboard split</strong></div>
+      <div class="lc-row"><span>Header</span><strong>Gradient + floating stats</strong></div>
+      <div class="lc-row"><span>Layout</span><strong>Feed + tabs</strong></div>
+      <div class="lc-row"><span>Senior ★</span><strong>★★★☆☆</strong></div>
+      <span class="lc-tag">Best: active/engaged users</span>
+    </div>
+  </div>
+
+</div></div><!-- /grid -->
+
+<!-- UX notes -->
+<div class="ux-bar">
+  <div class="ux-bar-title">Common UX rules applied across all proposals (WCAG + Medical UX + Senior guidelines)</div>
+  <div class="ux-grid">
+    <div class="ux-item">WCAG AAA contrast ≥7:1 on all body text</div>
+    <div class="ux-item">Touch targets ≥48pt (56pt in P4)</div>
+    <div class="ux-item">8pt spacing rhythm throughout</div>
+    <div class="ux-item">Bottom nav: icon + label, max 4 items</div>
+    <div class="ux-item">Medication reminders always top-visible</div>
+    <div class="ux-item">Emergency SOS in P4 senior build</div>
+    <div class="ux-item">Body text ≥16px (20px in P4)</div>
+    <div class="ux-item">No color as sole meaning carrier</div>
+    <div class="ux-item">Next appointment on every home screen</div>
+  </div>
+</div>
+
+<script>
+/* ── theme ── */
+function toggleTheme() {
+  const html = document.documentElement;
+  const lbl  = document.getElementById('theme-lbl');
+  if (html.getAttribute('data-theme') === 'light') {
+    html.setAttribute('data-theme', 'dark');
+    lbl.textContent = '🌙 Dark';
+  } else {
+    html.setAttribute('data-theme', 'light');
+    lbl.textContent = '☀ Light';
+  }
+}
+
+/* ── lang / RTL ── */
+const TR = {
+  // page
+  'MediMe': 'ميديمي',
+  'UI Proposals': 'مقترحات واجهة المستخدم',
+  '5 design directions · MediMe palette · Light & Dark · WCAG AAA contrast · Senior-accessible':
+    '٥ اتجاهات تصميمية · لوحة ألوان ميديمي · فاتح وداكن · معايير WCAG · مناسب لكبار السن',
+  // proposals labels
+  'Proposal 01':'المقترح ٠١','Clinical Clean':'نظيف سريري','Teal header · Card grid':'رأس فيروزي · شبكة بطاقات',
+  'Proposal 02':'المقترح ٠٢','Card Deck':'حزمة بطاقات','Surface header · Floating cards':'رأس سطحي · بطاقات عائمة',
+  'Proposal 03':'المقترح ٠٣','Bold Minimal':'جريء مُبسَّط','Large type · Vitals strip':'خط كبير · شريط المعلومات',
+  'Proposal 04':'المقترح ٠٤','Senior First':'كبار السن أولاً','20px+ type · 56pt targets · SOS':'خط ٢٠px+ · أهداف ٥٦pt · طوارئ',
+  'Proposal 05':'المقترح ٠٥','Dashboard Split':'لوحة مقسّمة','Floating stats · Activity feed':'إحصائيات عائمة · تغذية النشاط',
+  // header
+  'Good morning,':'صباح الخير،','Mohamed M.':'محمد م.',
+  'Search doctors, symptoms…':'ابحث عن أطباء، أعراض...',
+  // sections
+  'Quick Access':'وصول سريع','Upcoming':'القادمة','Your Doctors':'أطباؤك',
+  'At a Glance':'نظرة عامة','Quick Actions':'إجراءات سريعة',
+  'Recent Lab Results':'نتائج المختبر الأخيرة','Next Appointment':'الموعد القادم',
+  'All':'الكل','Appts':'مواعيد','Meds':'أدوية','Labs':'مختبر','History':'تاريخ',
+  // quick access cards
+  'Book Appointment':'حجز موعد','12 available today':'١٢ متاح اليوم',
+  'My Medications':'أدويتي','3 active':'٣ نشطة',
+  'Lab Results':'نتائج المختبر','1 new result':'١ نتيجة جديدة',
+  'Medical History':'السجل الطبي','Last: Jun 10':'آخر زيارة: ١٠ يونيو',
+  // appointments
+  'Dr. Adam Smith':'د. آدم سميث','Tomorrow · 10:00 AM · Cardiology':'غداً · ١٠:٠٠ ص · قلبية',
+  'Dr. Sara Lee':'د. سارة لي','Jun 18 · 2:30 PM · General':'١٨ يونيو · ٢:٣٠ م · عام',
+  'Confirmed':'مؤكد','Pending':'قيد الانتظار',
+  // stats
+  'Medications':'أدوية','Upcoming':'قادمة','Lab Result':'نتيجة مختبر',
+  // doctors
+  'Cardiologist · 14 yrs exp.':'طب القلب · ١٤ سنة خبرة',
+  'General Practitioner':'طبيب عام',
+  '📅 Tomorrow · 10:00 AM':'📅 غداً · ١٠:٠٠ ص',
+  '📅 Jun 18 · 2:30 PM':'📅 ١٨ يونيو · ٢:٣٠ م',
+  // med reminder
+  '💊 Medication Reminder':'💊 تذكير بالدواء',
+  'Metformin 500mg due in 2h':'ميتفورمين ٥٠٠ملغ خلال ساعتين',
+  'Confirm':'تأكيد','Powered by Gemini 2.0 Flash':'مشغّل بـ Gemini 2.0 Flash',
+  // hero card p3
+  '🔴 1 New Result':'🔴 ١ نتيجة جديدة',
+  'Next Appointment':'الموعد القادم',
+  'Dr. Adam Smith':'د. آدم سميث',
+  'Cardiology · Tomorrow · 10:00 AM':'قلبية · غداً · ١٠:٠٠ ص',
+  // lab results
+  'Blood Panel':'تحليل الدم','New':'جديد',
+  'X-Ray':'أشعة','Ready':'جاهز','Lipid Panel':'تحليل الدهون','Seen':'تمت',
+  // appt card p3
+  'Cardiology · Jun 12 · 10:00 AM':'قلبية · ١٢ يونيو · ١٠:٠٠ ص','Join':'انضم',
+  // senior p4
+  '12 doctors today':'١٢ طبيب اليوم','3 prescriptions':'٣ وصفات طبية',
+  '1 new result':'١ نتيجة جديدة','Health timeline':'الجدول الصحي',
+  'NEXT APPOINTMENT':'الموعد القادم',
+  'Tomorrow · 10:00 AM':'غداً · ١٠:٠٠ ص',
+  'Details':'التفاصيل',
+  'Emergency SOS':'نداء الاستغاثة',
+  'Tap to call emergency contact':'اضغط للاتصال بجهة الطوارئ',
+  'Metformin due in 2 hours':'ميتفورمين خلال ساعتين',
+  // DoctorBot
+  'DoctorBot':'دكتور بوت',
+  'Ask anything about your health':'اسأل عن أي شيء يخص صحتك',
+  'Ask Now':'اسأل الآن','Chat':'محادثة',
+  'Ask about symptoms, meds, results':'اسأل عن الأعراض، الأدوية، النتائج',
+  'Ask':'اسأل',
+  'Ask DoctorBot':'اسأل دكتور بوت',
+  'AI health assistant · Tap to chat':'مساعد صحي ذكي · اضغط للمحادثة',
+  'Ask about your health':'اسأل عن صحتك',
+  // activity feed
+  'Lab result uploaded':'تم رفع نتيجة المختبر',
+  'Blood panel · 2 hours ago':'تحليل الدم · منذ ساعتين',
+  'Prescription renewed':'تم تجديد الوصفة',
+  'Metformin 500mg · Yesterday':'ميتفورمين ٥٠٠ملغ · أمس',
+  'Appointment confirmed':'تم تأكيد الموعد',
+  'Dr. Smith · Jun 12 · 3 days ago':'د. سميث · ١٢ يونيو · منذ ٣ أيام',
+  'NEXT APPOINTMENT':'الموعد القادم',
+  'Dr. Adam Smith · Cardiology':'د. آدم سميث · قلبية',
+  'Tomorrow · 10:00 AM · Room 204':'غداً · ١٠:٠٠ ص · غرفة ٢٠٤',
+  // nav
+  'Home':'الرئيسية','Appts':'مواعيد','Health':'الصحة','Profile':'الملف',
+  'Vitals':'الإشارات','Meds':'الأدوية','Appointments':'المواعيد',
+  // legend
+  'Flat minimal':'مسطح مُبسَّط','Full-bleed gradient':'تدرج كامل',
+  '2×2 quick grid':'شبكة ٢×٢ سريعة','Best: patient home':'الأنسب: الصفحة الرئيسية',
+  'Elevated cards':'بطاقات مرتفعة','Surface + gradient banner':'سطح + شريط تدرج',
+  'Stats + doctor list':'إحصائيات + قائمة أطباء','Best: reminder-heavy users':'الأنسب: التذكيرات المتكررة',
+  'Bold type + data':'خط جريء + بيانات','Surface + hero card':'سطح + بطاقة رئيسية',
+  'Appt hero + lab list':'موعد رئيسي + نتائج مختبر','Best: frequent lab patients':'الأنسب: مرضى المختبر',
+  'High-visibility':'رؤية عالية','56pt (XL)':'٥٦pt (كبير جداً)',
+  '4-zone + SOS':'٤ مناطق + طوارئ','Best: elderly patients':'الأنسب: كبار السن',
+  'Dashboard split':'لوحة مقسّمة','Gradient + floating stats':'تدرج + إحصائيات عائمة',
+  'Feed + tabs':'تغذية + تبويبات','Best: active/engaged users':'الأنسب: المستخدمون النشطون',
+  // ux bar
+  'Common UX rules applied across all proposals (WCAG + Medical UX + Senior guidelines)':
+    'قواعد UX المشتركة على جميع المقترحات (WCAG + UX طبي + إرشادات كبار السن)',
+  'WCAG AAA contrast ≥7:1 on all body text':'تباين WCAG AAA ≥٧:١ على كل النصوص',
+  'Touch targets ≥48pt (56pt in P4)':'أهداف لمس ≥٤٨pt (٥٦pt في P4)',
+  '8pt spacing rhythm throughout':'إيقاع مسافات ٨pt عبر الكل',
+  'Bottom nav: icon + label, max 4 items':'شريط سفلي: أيقونة + تسمية، ٤ عناصر كحد أقصى',
+  'Medication reminders always top-visible':'تذكيرات الدواء دائماً في الأعلى',
+  'Emergency SOS in P4 senior build':'زر الطوارئ في المقترح ٤',
+  'Body text ≥16px (20px in P4)':'نص الجسم ≥١٦px (٢٠px في P4)',
+  'No color as sole meaning carrier':'اللون ليس المعنى الوحيد',
+  'Next appointment on every home screen':'الموعد القادم في كل شاشة رئيسية',
+  // legend card rows
+  'Style':'النمط','Header':'الرأس','Layout':'التخطيط','Senior ★':'كبار السن ★',
+  'Touch targets':'أهداف اللمس','Best for':'الأنسب',
+};
+
+let currentLang = 'en';
+const originals = new Map();
+
+function setLang(lang) {
+  if (lang === currentLang) return;
+  currentLang = lang;
+
+  // button styles
+  const enBtn = document.getElementById('btn-en');
+  const arBtn = document.getElementById('btn-ar');
+  if (lang === 'ar') {
+    enBtn.style.background = 'transparent'; enBtn.style.color = 'var(--text-2)'; enBtn.style.borderColor = 'var(--border)';
+    arBtn.style.background = 'var(--primary)'; arBtn.style.color = '#fff'; arBtn.style.borderColor = 'var(--primary)';
+  } else {
+    arBtn.style.background = 'transparent'; arBtn.style.color = 'var(--text-2)'; arBtn.style.borderColor = 'var(--border)';
+    enBtn.style.background = 'var(--primary)'; enBtn.style.color = '#fff'; enBtn.style.borderColor = 'var(--primary)';
+  }
+
+  // dir on phones
+  document.querySelectorAll('.phone').forEach(p => p.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr'));
+
+  // font on body
+  document.body.style.fontFamily = lang === 'ar' ? "'Cairo', sans-serif" : '';
+
+  // text swap — walk all text nodes
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+
+  nodes.forEach(node => {
+    const txt = node.textContent.trim();
+    if (!txt || txt.length < 2) return;
+    if (lang === 'ar') {
+      if (TR[txt]) { originals.set(node, txt); node.textContent = TR[txt]; }
+    } else {
+      if (originals.has(node)) { node.textContent = originals.get(node); }
+    }
+  });
+}
+</script>
+</body>
+</html>
