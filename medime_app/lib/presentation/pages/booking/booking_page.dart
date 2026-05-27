@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/color_extensions.dart';
 import '../../../core/di/service_locator.dart';
 import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -255,7 +253,7 @@ class _DoctorCard extends StatelessWidget {
     final d = doctor;
     final initials =
         '${d.firstName?.isNotEmpty == true ? d.firstName![0] : ''}${d.lastName?.isNotEmpty == true ? d.lastName![0] : ''}';
-    final rating = 4.8;
+    const rating = 4.8;
     final nextAvail = d.isAvailableToday == true ? 'Today' : 'Tomorrow';
 
     return Container(

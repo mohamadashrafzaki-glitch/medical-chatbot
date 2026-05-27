@@ -42,11 +42,8 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
   DoctorDto? _doctor;
   bool _loading = true;
 
-  // Booking state
   DateTime _selectedDate = DateTime.now().add(const Duration(days: 1));
   String? _selectedTime;
-
-  // Date strip — show next 5 days starting from today+1
   late final List<DateTime> _dates;
 
   @override
@@ -64,9 +61,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
   }
 
   Future<void> _load() async {
-    try {
-      _doctor = await _doctorRepo.getDoctorDetail(widget.doctorId);
-    } catch (_) {}
+    try { _doctor = await _doctorRepo.getDoctorDetail(widget.doctorId); } catch (_) {}
     setState(() => _loading = false);
   }
 
@@ -125,9 +120,6 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
       );
     }
 
-    final d = _doctor!;
-    final canBook = _selectedTime != null;
-
     return Scaffold(
       backgroundColor: _kBg,
       body: Column(
@@ -138,26 +130,19 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Doctor summary card
-                  _DoctorSummaryCard(doctor: d),
-
-                  // Date section
+                  _DoctorSummaryCard(doctor: _doctor!),
                   const _SectionTitle('Select Date'),
                   _DateStrip(
                     dates: _dates,
                     selected: _selectedDate,
                     onSelect: (dt) => setState(() => _selectedDate = dt),
                   ),
-
-                  // Time section
                   const _SectionTitle('Available Times'),
                   _TimeSlotGrid(
                     slots: _kTimeSlots,
                     selected: _selectedTime,
                     onSelect: (t) => setState(() => _selectedTime = t),
                   ),
-
-                  // Notes field
                   const _SectionTitle('Notes (optional)'),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
@@ -180,25 +165,17 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 24),
                 ],
               ),
             ),
           ),
-
-          // Gradient confirm button
-          _ConfirmButton(
-            enabled: canBook,
-            onTap: _confirmBooking,
-          ),
+          _ConfirmButton(enabled: _selectedTime != null, onTap: _confirmBooking),
         ],
       ),
     );
   }
 }
-
-// ── Gradient header ──────────────────────────────────────────────────────────
 
 class _GradHeader extends StatelessWidget {
   final VoidCallback onBack;
@@ -216,23 +193,17 @@ class _GradHeader extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onBack,
-            child: const Text(
-              '← Back',
-              style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14, fontWeight: FontWeight.w500),
-            ),
+            child: const Text('← Back',
+                style: TextStyle(color: Color(0xCCFFFFFF), fontSize: 14, fontWeight: FontWeight.w500)),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Select Time Slot',
-            style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800),
-          ),
+          const Text('Select Time Slot',
+              style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
         ],
       ),
     );
   }
 }
-
-// ── Doctor summary card ──────────────────────────────────────────────────────
 
 class _DoctorSummaryCard extends StatelessWidget {
   final DoctorDto doctor;
@@ -249,84 +220,51 @@ class _DoctorSummaryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: _kSurface,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1)),
-        ],
+        boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1))],
       ),
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 48, height: 48,
             decoration: const BoxDecoration(gradient: _kGrad, shape: BoxShape.circle),
             alignment: Alignment.center,
-            child: Text(
-              initials,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: Text(initials,
+                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Dr. ${d.firstName ?? ''} ${d.lastName ?? ''}',
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _kText),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                d.specialization ?? '',
-                style: const TextStyle(fontSize: 13, color: _kText3),
-              ),
-            ],
-          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Dr. ${d.firstName ?? ''} ${d.lastName ?? ''}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _kText)),
+            const SizedBox(height: 2),
+            Text(d.specialization ?? '',
+                style: const TextStyle(fontSize: 13, color: _kText3)),
+          ]),
         ],
       ),
     );
   }
 }
-
-// ── Section title ────────────────────────────────────────────────────────────
 
 class _SectionTitle extends StatelessWidget {
   final String text;
   const _SectionTitle(this.text);
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _kText),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+    child: Text(text,
+        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _kText)),
+  );
 }
-
-// ── Date strip ───────────────────────────────────────────────────────────────
 
 class _DateStrip extends StatelessWidget {
   final List<DateTime> dates;
   final DateTime selected;
   final ValueChanged<DateTime> onSelect;
+  const _DateStrip({required this.dates, required this.selected, required this.onSelect});
 
-  const _DateStrip({
-    required this.dates,
-    required this.selected,
-    required this.onSelect,
-  });
-
-  String _dayLabel(DateTime dt) {
-    const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    return days[dt.weekday - 1];
-  }
-
-  bool _isSameDay(DateTime a, DateTime b) =>
+  static const _days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+  bool _same(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
@@ -339,7 +277,7 @@ class _DateStrip extends StatelessWidget {
         itemCount: dates.length,
         itemBuilder: (_, i) {
           final dt = dates[i];
-          final active = _isSameDay(dt, selected);
+          final active = _same(dt, selected);
           return GestureDetector(
             onTap: () => onSelect(dt),
             child: AnimatedContainer(
@@ -348,38 +286,22 @@ class _DateStrip extends StatelessWidget {
               margin: const EdgeInsets.only(right: 8),
               decoration: BoxDecoration(
                 gradient: active ? const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
                   colors: [_kGradBegin, _kGradEnd],
                 ) : null,
                 color: active ? null : _kSurface,
-                border: active
-                    ? null
-                    : Border.all(color: _kBorder, width: 1.5),
+                border: active ? null : Border.all(color: _kBorder, width: 1.5),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _dayLabel(dt),
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: active ? Colors.white.withOpacity(0.8) : _kText3,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${dt.day}',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: active ? Colors.white : _kText,
-                    ),
-                  ),
-                ],
-              ),
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Text(_days[dt.weekday - 1],
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600,
+                        color: active ? Colors.white.withOpacity(0.8) : _kText3)),
+                const SizedBox(height: 2),
+                Text('${dt.day}',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800,
+                        color: active ? Colors.white : _kText)),
+              ]),
             ),
           );
         },
@@ -388,18 +310,11 @@ class _DateStrip extends StatelessWidget {
   }
 }
 
-// ── Time slot grid ───────────────────────────────────────────────────────────
-
 class _TimeSlotGrid extends StatelessWidget {
   final List<String> slots;
   final String? selected;
   final ValueChanged<String> onSelect;
-
-  const _TimeSlotGrid({
-    required this.slots,
-    required this.selected,
-    required this.onSelect,
-  });
+  const _TimeSlotGrid({required this.slots, required this.selected, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -409,10 +324,7 @@ class _TimeSlotGrid extends StatelessWidget {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 3,
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: 2.4,
+          crossAxisCount: 3, crossAxisSpacing: 8, mainAxisSpacing: 8, childAspectRatio: 2.4,
         ),
         itemCount: slots.length,
         itemBuilder: (_, i) {
@@ -423,28 +335,18 @@ class _TimeSlotGrid extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               decoration: BoxDecoration(
-                gradient: active
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [_kGradBegin, _kGradEnd],
-                      )
-                    : null,
+                gradient: active ? const LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [_kGradBegin, _kGradEnd],
+                ) : null,
                 color: active ? null : _kSurface,
-                border: active
-                    ? null
-                    : Border.all(color: _kBorder, width: 1.5),
+                border: active ? null : Border.all(color: _kBorder, width: 1.5),
                 borderRadius: BorderRadius.circular(10),
               ),
               alignment: Alignment.center,
-              child: Text(
-                slot,
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: active ? Colors.white : _kText2,
-                ),
-              ),
+              child: Text(slot,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700,
+                      color: active ? Colors.white : _kText2)),
             ),
           );
         },
@@ -453,12 +355,9 @@ class _TimeSlotGrid extends StatelessWidget {
   }
 }
 
-// ── Confirm button ───────────────────────────────────────────────────────────
-
 class _ConfirmButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;
-
   const _ConfirmButton({required this.enabled, required this.onTap});
 
   @override
@@ -476,21 +375,14 @@ class _ConfirmButton extends StatelessWidget {
             height: 56,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
                 colors: [_kGradBegin, _kGradEnd],
               ),
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
-            child: const Text(
-              'Confirm Booking',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: const Text('Confirm Booking',
+                style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
           ),
         ),
       ),
