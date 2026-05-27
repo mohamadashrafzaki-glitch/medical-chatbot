@@ -6,7 +6,6 @@ import '../../../core/network/api_client.dart';
 // Design tokens
 const _kPrimary = Color(0xFF0D9488);
 const _kTeal    = Color(0xFF00C9A7);
-const _kBlue    = Color(0xFF1A7FFF);
 const _kGrad    = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
