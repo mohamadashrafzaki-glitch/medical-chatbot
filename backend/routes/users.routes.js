@@ -247,6 +247,15 @@ router.post('/verify-email-change', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// DELETE /api/users/me — permanently delete the authenticated user's account
+router.delete('/me', auditLog('delete', 'account'), async (req, res, next) => {
+  try {
+    const result = await query('DELETE FROM users WHERE id = $1', [req.user.id]);
+    if (result.rowCount === 0) return res.status(404).json({ error: 'User not found' });
+    res.json({ message: 'Account deleted' });
+  } catch (err) { next(err); }
+});
+
 // PUT /api/users/fcm-token
 router.put('/fcm-token', validate(schemas.fcmToken), async (req, res, next) => {
   try {
