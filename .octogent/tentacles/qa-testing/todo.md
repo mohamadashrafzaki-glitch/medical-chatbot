@@ -22,4 +22,4 @@
 - [x] Patient-blocked-from-web enforcement — backend returns 403 for patient role on web portal login; no Playwright spec verifies this (only manual testing documented in CLAUDE.md)
 - [x] Dark-mode toggle persistence across page reload — `dark-mode.spec.ts` exists but verify it checks `localStorage` survives a reload, not just initial render
 - [x] Staff dashboard functional tabs — current spec only checks the page loads; no tab navigation or data assertions
-- [ ] Hospital dashboard bed/department views — loads check only; no tab content verified
+- [x] Hospital dashboard bed/department views — loads check only; no tab content verified

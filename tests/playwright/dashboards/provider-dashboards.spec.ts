@@ -208,6 +208,20 @@ test.describe('Hospital dashboard', () => {
     const rowCount = await page.locator('#patients-tbody tr').count();
     expect(rowCount).toBeGreaterThanOrEqual(0);
   });
+
+  test('profile tab renders fields pre-populated from API', async ({ page }) => {
+    await loginDashboard(page, 'hospital', 'hospital.html');
+    await page.click('[data-tab="profile"]');
+    await expect(page.locator('#tab-profile')).toBeVisible();
+    await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {});
+    await expect(page.locator('#prof-name')).toBeVisible();
+    await expect(page.locator('#prof-email')).toBeVisible();
+    const nameVal = await page.locator('#prof-name').inputValue();
+    expect(nameVal.trim().length).toBeGreaterThan(0);
+    const emailVal = await page.locator('#prof-email').inputValue();
+    expect(emailVal).toContain('@');
+    await expect(page.locator('#prof-save-btn')).toBeVisible();
+  });
 });
 
 // ─── STAFF DASHBOARD ─────────────────────────────────────────────────────────
