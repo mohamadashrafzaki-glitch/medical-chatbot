@@ -4,6 +4,8 @@ class InsurancePolicyDto {
   final String? id;
   final String? provider;
   final String? policyNumber;
+  final String? coveragePercentage;
+  final bool? isPrimary;
   final String? expiryDate;
   final String? status;
   final String? coverageType;
@@ -12,6 +14,8 @@ class InsurancePolicyDto {
     this.id,
     this.provider,
     this.policyNumber,
+    this.coveragePercentage,
+    this.isPrimary,
     this.expiryDate,
     this.status,
     this.coverageType,
@@ -20,7 +24,10 @@ class InsurancePolicyDto {
   factory InsurancePolicyDto.fromJson(Map<String, dynamic> json) => InsurancePolicyDto(
         id: json['id']?.toString(),
         provider: json['provider'] as String?,
-        policyNumber: (json['policy_number'] ?? json['policyNumber']) as String?,
+        // Backend returns member_id; legacy JSON may use policy_number / policyNumber
+        policyNumber: (json['member_id'] ?? json['policy_number'] ?? json['policyNumber']) as String?,
+        coveragePercentage: (json['coverage_percentage'] ?? json['coveragePercentage'])?.toString(),
+        isPrimary: json['is_primary'] as bool?,
         expiryDate: (json['expiry_date'] ?? json['expiryDate']) as String?,
         status: json['status'] as String?,
         coverageType: (json['coverage_type'] ?? json['coverageType']) as String?,
@@ -29,7 +36,9 @@ class InsurancePolicyDto {
   Map<String, dynamic> toJson() => {
         'id': id,
         'provider': provider,
-        'policy_number': policyNumber,
+        'member_id': policyNumber,
+        'coverage_percentage': coveragePercentage,
+        'is_primary': isPrimary,
         'expiry_date': expiryDate,
         'status': status,
         'coverage_type': coverageType,

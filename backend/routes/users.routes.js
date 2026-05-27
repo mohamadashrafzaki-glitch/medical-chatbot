@@ -91,6 +91,26 @@ router.post('/insurance', validate(schemas.insurance), async (req, res, next) =>
   } catch (err) { next(err); }
 });
 
+// PUT /api/users/insurance/:id
+router.put('/insurance/:id', validate(schemas.updateInsurance), async (req, res, next) => {
+  try {
+    const { provider, memberId, coveragePercentage, isPrimary } = req.body;
+    const result = await query(
+      `UPDATE insurance_info SET
+         provider            = COALESCE($1, provider),
+         member_id           = COALESCE($2, member_id),
+         coverage_percentage = COALESCE($3, coverage_percentage),
+         is_primary          = COALESCE($4, is_primary)
+       WHERE id = $5 AND user_id = $6
+       RETURNING *`,
+      [provider || null, memberId || null, coveragePercentage ?? null, isPrimary ?? null,
+       req.params.id, req.user.id]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'Insurance record not found' });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
 // GET /api/users/payment-methods
 router.get('/payment-methods', async (req, res, next) => {
   try {

@@ -98,6 +98,11 @@ class UserRepository {
         .toList();
   }
 
+  Future<InsurancePolicyDto> updateInsurance(String id, Map<String, dynamic> data) async {
+    final r = await _api.put('/users/insurance/$id', data: data);
+    return InsurancePolicyDto.fromJson(r.data as Map<String, dynamic>);
+  }
+
   Future<List<PaymentMethodDto>> getPaymentMethods() async {
     final r = await _api.get('/users/payment-methods');
     return (r.data as List)

@@ -86,10 +86,35 @@ void main() {
       expect(dto.coverageType, 'comprehensive');
     });
 
+    test('fromJson maps member_id from backend DB response', () {
+      final dto = InsurancePolicyDto.fromJson({
+        'id': '20',
+        'provider': 'Aetna',
+        'member_id': 'AE-12345',
+        'coverage_percentage': 80.0,
+        'is_primary': true,
+      });
+      expect(dto.id, '20');
+      expect(dto.provider, 'Aetna');
+      expect(dto.policyNumber, 'AE-12345');
+      expect(dto.coveragePercentage, '80.0');
+      expect(dto.isPrimary, true);
+    });
+
+    test('member_id takes precedence over policy_number', () {
+      final dto = InsurancePolicyDto.fromJson({
+        'member_id': 'MID-001',
+        'policy_number': 'POL-999',
+      });
+      expect(dto.policyNumber, 'MID-001');
+    });
+
     test('fromJson handles empty map', () {
       final dto = InsurancePolicyDto.fromJson({});
       expect(dto.id, isNull);
       expect(dto.provider, isNull);
+      expect(dto.coveragePercentage, isNull);
+      expect(dto.isPrimary, isNull);
     });
   });
 
