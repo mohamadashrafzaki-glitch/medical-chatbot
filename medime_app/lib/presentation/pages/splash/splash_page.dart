@@ -44,8 +44,12 @@ class _SplashPageState extends State<SplashPage> {
             children: [
               const Spacer(),
 
-              // EKG logo icon
-              _EkgIcon(size: 120),
+              // MediMe logo
+              Image.asset(
+                'assets/images/app_logo.png',
+                width: 120,
+                height: 120,
+              ),
 
               const SizedBox(height: 20),
 
@@ -99,51 +103,3 @@ class _SplashPageState extends State<SplashPage> {
   }
 }
 
-/// EKG heartbeat path rendered as a CustomPainter.
-class _EkgIcon extends StatelessWidget {
-  final double size;
-  const _EkgIcon({this.size = 120});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: size,
-      height: size * 0.8,
-      child: CustomPaint(painter: _EkgPainter()),
-    );
-  }
-}
-
-class _EkgPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = size.width * 0.07
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round
-      ..style = PaintingStyle.stroke;
-
-    // Viewbox 0 0 90 72 — scale to actual size
-    final double scaleX = size.width / 90;
-    final double scaleY = size.height / 72;
-
-    final path = Path();
-    // M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64
-    path.moveTo(8 * scaleX, 64 * scaleY);
-    path.lineTo(8 * scaleX, 8 * scaleY);
-    path.lineTo(30 * scaleX, 44 * scaleY);
-    path.lineTo(35 * scaleX, 44 * scaleY);
-    path.lineTo(38 * scaleX, 24 * scaleY);
-    path.lineTo(44 * scaleX, 63 * scaleY);
-    path.lineTo(49 * scaleX, 44 * scaleY);
-    path.lineTo(54 * scaleX, 44 * scaleY);
-    path.lineTo(82 * scaleX, 8 * scaleY);
-    path.lineTo(82 * scaleX, 64 * scaleY);
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_EkgPainter old) => false;
-}
