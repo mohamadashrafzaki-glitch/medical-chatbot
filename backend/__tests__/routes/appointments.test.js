@@ -32,8 +32,13 @@ jest.mock('../../utils/fcm', () => ({
   sendPushToUser: jest.fn().mockResolvedValue(true),
 }));
 
+jest.mock('../../utils/realtime', () => ({
+  emitToUser: jest.fn(),
+}));
+
 const { query, pool } = require('../../config/database');
 const { sendPushToUser } = require('../../utils/fcm');
+const { emitToUser } = require('../../utils/realtime');
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -503,6 +508,62 @@ describe('PUT /:id/complete-visit', () => {
     expect(sqlCalls()).toContain('ROLLBACK');
     expect(mockClient.release).toHaveBeenCalled();
   });
+
+  describe('Socket.IO event emission', () => {
+    test('emits appointment_completed — nextAction=none', async () => {
+      queueBase();
+      mockClient.query.mockResolvedValueOnce({ rows: [] }); // COMMIT
+
+      await request(app)
+        .put('/apt-1/complete-visit')
+        .send({ nextAction: 'none', diagnosis: 'Flu' });
+
+      expect(emitToUser).toHaveBeenCalledWith(
+        expect.anything(),
+        'pat-1',
+        'appointment_completed',
+        { appointmentId: 'apt-1', nextAction: 'none' }
+      );
+    });
+
+    test('emits appointment_completed — nextAction=followup', async () => {
+      queueBase();
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [] }) // INSERT followup_reminders
+        .mockResolvedValueOnce({ rows: [] }) // INSERT notifications
+        .mockResolvedValueOnce({ rows: [] }); // COMMIT
+
+      await request(app)
+        .put('/apt-1/complete-visit')
+        .send({ nextAction: 'followup' });
+
+      expect(emitToUser).toHaveBeenCalledWith(
+        expect.anything(),
+        'pat-1',
+        'appointment_completed',
+        { appointmentId: 'apt-1', nextAction: 'followup' }
+      );
+    });
+
+    test('emits appointment_completed — nextAction=lab', async () => {
+      queueBase();
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [{ id: 'ref-1' }] }) // INSERT referrals
+        .mockResolvedValueOnce({ rows: [] })                 // INSERT notifications
+        .mockResolvedValueOnce({ rows: [] });                // COMMIT
+
+      await request(app)
+        .put('/apt-1/complete-visit')
+        .send({ nextAction: 'lab', tests: ['CBC'] });
+
+      expect(emitToUser).toHaveBeenCalledWith(
+        expect.anything(),
+        'pat-1',
+        'appointment_completed',
+        { appointmentId: 'apt-1', nextAction: 'lab' }
+      );
+    });
+  });
 });
 
 // ── PUT /referrals/:id/upload ─────────────────────────────────────────────────
@@ -693,6 +754,163 @@ describe('POST /book — double-booking concurrency guard (load test)', () => {
       const sqlCalls = c.query.mock.calls.map(call => (typeof call[0] === 'string' ? call[0] : ''));
       expect(sqlCalls).toContain('ROLLBACK');
     });
+  });
+});
+
+// ── PUT /:id/complete-visit — appointment_completed dual-channel delivery ─────
+//
+// Verifies that completing a visit fires BOTH Socket.IO (appointment_completed)
+// and FCM (sendPushToUser) to the patient, and that the event name is the
+// specific 'appointment_completed' — NOT the generic 'notification' event emitted
+// by POST /book.
+//
+// emitToUser is mocked at module level so assertions go directly against
+// the mock function rather than a captured io.to().emit() spy.
+
+describe("PUT /:id/complete-visit — appointment_completed event (Socket.IO + FCM)", () => {
+  let mockClient;
+
+  beforeEach(() => {
+    mockClient = makeMockClient();
+    pool.connect.mockResolvedValue(mockClient);
+  });
+
+  function queueNone() {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', patient_id: 'pat-1', appointment_date: '2026-06-10', doc_first: 'Jane', doc_last: 'Doe' }] })
+      .mockResolvedValueOnce({ rows: [] })  // BEGIN
+      .mockResolvedValueOnce({ rows: [] })  // UPDATE appointments SET status='completed'
+      .mockResolvedValueOnce({ rows: [] })  // INSERT medical_histories
+      .mockResolvedValueOnce({ rows: [] }); // COMMIT
+  }
+
+  test('event name is appointment_completed — NOT the generic notification event from POST /book', async () => {
+    queueNone();
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'none' });
+
+    expect(res.status).toBe(200);
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(), 'pat-1', 'appointment_completed', expect.any(Object)
+    );
+    expect(emitToUser).not.toHaveBeenCalledWith(
+      expect.anything(), expect.anything(), 'notification', expect.anything()
+    );
+  });
+
+  test('dual-channel: emitToUser(appointment_completed) + sendPushToUser both fire (nextAction=none)', async () => {
+    queueNone();
+
+    await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'none' });
+
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(), 'pat-1', 'appointment_completed',
+      { appointmentId: 'apt-1', nextAction: 'none' }
+    );
+    expect(sendPushToUser).toHaveBeenCalledWith('pat-1', 'Visit Complete', 'Your visit is complete.');
+  });
+
+  test('dual-channel: emitToUser(appointment_completed) + sendPushToUser both fire (nextAction=followup)', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', patient_id: 'pat-1', appointment_date: '2026-06-10', doc_first: 'Jane', doc_last: 'Doe' }] })
+      .mockResolvedValueOnce({ rows: [] })  // BEGIN
+      .mockResolvedValueOnce({ rows: [] })  // UPDATE appointments
+      .mockResolvedValueOnce({ rows: [] })  // INSERT medical_histories
+      .mockResolvedValueOnce({ rows: [] })  // INSERT followup_reminders
+      .mockResolvedValueOnce({ rows: [] })  // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] }); // COMMIT
+
+    await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'followup' });
+
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(), 'pat-1', 'appointment_completed',
+      { appointmentId: 'apt-1', nextAction: 'followup' }
+    );
+    expect(sendPushToUser).toHaveBeenCalledWith(
+      'pat-1', 'Visit Complete', 'Your doctor recommends a follow-up within 7 days.'
+    );
+  });
+
+  test('dual-channel: emitToUser(appointment_completed) + sendPushToUser both fire (nextAction=lab)', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', patient_id: 'pat-1', appointment_date: '2026-06-10', doc_first: 'Jane', doc_last: 'Doe' }] })
+      .mockResolvedValueOnce({ rows: [] })                // BEGIN
+      .mockResolvedValueOnce({ rows: [] })                // UPDATE appointments
+      .mockResolvedValueOnce({ rows: [] })                // INSERT medical_histories
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-1' }] }) // INSERT referrals
+      .mockResolvedValueOnce({ rows: [] })                // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });               // COMMIT
+
+    await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'lab' });
+
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(), 'pat-1', 'appointment_completed',
+      { appointmentId: 'apt-1', nextAction: 'lab' }
+    );
+    expect(sendPushToUser).toHaveBeenCalledWith(
+      'pat-1', 'Visit Complete', 'Lab referral issued — please schedule your test.'
+    );
+  });
+
+  test('dual-channel: emitToUser(appointment_completed) + sendPushToUser both fire (nextAction=xray)', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', patient_id: 'pat-1', appointment_date: '2026-06-10', doc_first: 'Jane', doc_last: 'Doe' }] })
+      .mockResolvedValueOnce({ rows: [] })                  // BEGIN
+      .mockResolvedValueOnce({ rows: [] })                  // UPDATE appointments
+      .mockResolvedValueOnce({ rows: [] })                  // INSERT medical_histories
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-xray' }] }) // INSERT referrals
+      .mockResolvedValueOnce({ rows: [] })                  // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });                 // COMMIT
+
+    await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'xray' });
+
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(), 'pat-1', 'appointment_completed',
+      { appointmentId: 'apt-1', nextAction: 'xray' }
+    );
+    expect(sendPushToUser).toHaveBeenCalledWith(
+      'pat-1', 'Visit Complete', 'X-Ray referral issued — please schedule your scan.'
+    );
+  });
+
+  test('neither emitToUser nor sendPushToUser fire when appointment not found (404)', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [] }); // appointment lookup → not found
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'none' });
+
+    expect(res.status).toBe(404);
+    expect(emitToUser).not.toHaveBeenCalled();
+    expect(sendPushToUser).not.toHaveBeenCalled();
+  });
+
+  test('neither emitToUser nor sendPushToUser fire when not a doctor (403)', async () => {
+    mockClient.query.mockResolvedValueOnce({ rows: [] }); // doctor lookup → empty
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'none' });
+
+    expect(res.status).toBe(403);
+    expect(emitToUser).not.toHaveBeenCalled();
+    expect(sendPushToUser).not.toHaveBeenCalled();
   });
 });
 
