@@ -161,104 +161,105 @@ class AppTheme {
     );
   }
 
-  // ── Dark theme — brand-kit primary, used by MediMe app ───────────────────
+  // ── Dark theme ───────────────────────────────────────────────────────────
   static ThemeData get darkTheme {
     const scheme = ColorScheme(
       brightness: Brightness.dark,
-      // Primary
-      primary:            AppColors.primary,
+      // Primary — #2dd4bf per dark-mode design tokens
+      primary:            AppColors.primaryDarkMode,
       onPrimary:          Colors.white,
       primaryContainer:   AppColors.navyDark,
-      onPrimaryContainer: AppColors.accent,
-      // Secondary (accent teal-400)
-      secondary:            AppColors.accent,
+      onPrimaryContainer: AppColors.teal,
+      // Secondary — brand teal (#00C9A7)
+      secondary:            AppColors.teal,
       onSecondary:          AppColors.canvasBlack,
-      secondaryContainer:   AppColors.navy,
-      onSecondaryContainer: AppColors.textPrimary,
-      // Tertiary (info blue)
-      tertiary:            AppColors.info,
+      secondaryContainer:   AppColors.surfaceDark,
+      onSecondaryContainer: AppColors.textDark1,
+      // Tertiary — brand blue (#1A7FFF)
+      tertiary:            AppColors.blue,
       onTertiary:          Colors.white,
       tertiaryContainer:   AppColors.navyDark,
-      onTertiaryContainer: AppColors.textPrimary,
+      onTertiaryContainer: AppColors.textDark1,
       // Error
-      error:            AppColors.error,
+      error:            AppColors.danger,
       onError:          Colors.white,
       errorContainer:   AppColors.schedRed,
       onErrorContainer: Color(0xFFF87171),
-      // Surface
-      surface:            AppColors.navy,
-      onSurface:          AppColors.textPrimary,
-      surfaceContainerHighest: AppColors.navyDark,
-      onSurfaceVariant:   AppColors.textSecondary,
+      // Surface — #161b22 per dark-mode design tokens
+      surface:            AppColors.surfaceDark,
+      onSurface:          AppColors.textDark1,
+      surfaceContainerHighest: AppColors.surface2Dark,
+      onSurfaceVariant:   AppColors.textDark2,
       // Misc
-      outline:         AppColors.border,
+      outline:         AppColors.borderDark,
       outlineVariant:  AppColors.navyBorder,
       shadow:          Colors.black,
       scrim:           Colors.black,
-      inverseSurface:  AppColors.textPrimary,
-      onInverseSurface: AppColors.navy,
-      inversePrimary:  AppColors.primaryDark,
-      surfaceTint:     AppColors.primary,
+      inverseSurface:  AppColors.textDark1,
+      onInverseSurface: AppColors.surfaceDark,
+      inversePrimary:  AppColors.primary,
+      surfaceTint:     AppColors.primaryDarkMode,
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.canvasBlack,
+      // Scaffold — #0d1117 per dark-mode design tokens
+      scaffoldBackgroundColor: AppColors.bgDark,
 
-      // ── Typography: Outfit ─────────────────────────────────────────────
-      textTheme: GoogleFonts.outfitTextTheme(ThemeData.dark().textTheme).copyWith(
-        displayLarge:  GoogleFonts.outfit(fontSize: 57, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: -1.5),
-        displayMedium: GoogleFonts.outfit(fontSize: 45, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.5),
-        headlineLarge: GoogleFonts.outfit(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.4),
-        headlineMedium:GoogleFonts.outfit(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textPrimary, letterSpacing: -0.3),
-        titleLarge:    GoogleFonts.outfit(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-        titleMedium:   GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-        titleSmall:    GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-        bodyLarge:     GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w400, color: AppColors.textPrimary, height: 1.6),
-        bodyMedium:    GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.textSecondary, height: 1.55),
-        bodySmall:     GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.textSecondary),
-        labelLarge:    GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary),
-        labelMedium:   GoogleFonts.outfit(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textSecondary, letterSpacing: 0.04),
-        labelSmall:    GoogleFonts.outfit(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.dim, letterSpacing: 0.08),
+      // ── Typography: Inter ──────────────────────────────────────────────
+      textTheme: GoogleFonts.interTextTheme(ThemeData.dark().textTheme).copyWith(
+        displayLarge:  GoogleFonts.inter(fontSize: 57, fontWeight: FontWeight.w800, color: AppColors.textDark1, letterSpacing: -1.5),
+        displayMedium: GoogleFonts.inter(fontSize: 45, fontWeight: FontWeight.w700, color: AppColors.textDark1, letterSpacing: -0.5),
+        headlineLarge: GoogleFonts.inter(fontSize: 32, fontWeight: FontWeight.w700, color: AppColors.textDark1, letterSpacing: -0.4),
+        headlineMedium:GoogleFonts.inter(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.textDark1, letterSpacing: -0.3),
+        titleLarge:    GoogleFonts.inter(fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textDark1),
+        titleMedium:   GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.textDark1),
+        titleSmall:    GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textDark1),
+        bodyLarge:     GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w400, color: AppColors.textDark1, height: 1.6),
+        bodyMedium:    GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w400, color: AppColors.textDark2, height: 1.55),
+        bodySmall:     GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w400, color: AppColors.textDark2),
+        labelLarge:    GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textDark1),
+        labelMedium:   GoogleFonts.inter(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.textDark2, letterSpacing: 0.04),
+        labelSmall:    GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textDark3, letterSpacing: 0.08),
       ),
 
       // ── AppBar ─────────────────────────────────────────────────────────
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.navy,
-        foregroundColor: AppColors.textPrimary,
+        backgroundColor: AppColors.surfaceDark,
+        foregroundColor: AppColors.textDark1,
         elevation: 0,
         scrolledUnderElevation: 0,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: GoogleFonts.outfit(
-          fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+        titleTextStyle: GoogleFonts.inter(
+          fontSize: 20, fontWeight: FontWeight.w700, color: AppColors.textDark1,
         ),
-        iconTheme: const IconThemeData(color: AppColors.textSecondary, size: 22),
-        actionsIconTheme: const IconThemeData(color: AppColors.textSecondary, size: 22),
+        iconTheme: const IconThemeData(color: AppColors.textDark2, size: 22),
+        actionsIconTheme: const IconThemeData(color: AppColors.textDark2, size: 22),
       ),
 
       // ── Cards ─────────────────────────────────────────────────────────
       cardTheme: CardThemeData(
-        color: AppColors.navy,
+        color: AppColors.surfaceDark,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border, width: 1),
+          side: const BorderSide(color: AppColors.borderDark, width: 1),
         ),
       ),
 
       // ── Elevated Button ────────────────────────────────────────────────
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.primaryDarkMode,
           foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.navyBorder,
           disabledForegroundColor: AppColors.muted,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w700),
+          textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700),
           elevation: 0,
           shadowColor: Colors.transparent,
         ).copyWith(
@@ -270,19 +271,19 @@ class AppTheme {
       // ── Outlined Button ────────────────────────────────────────────────
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.accent,
-          side: const BorderSide(color: AppColors.primary, width: 1.5),
+          foregroundColor: AppColors.teal,
+          side: const BorderSide(color: AppColors.primaryDarkMode, width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          textStyle: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
 
       // ── Text Button ────────────────────────────────────────────────────
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.accent,
-          textStyle: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600),
+          foregroundColor: AppColors.teal,
+          textStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         ),
       ),
@@ -293,37 +294,37 @@ class AppTheme {
         fillColor: AppColors.navyDark,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: const BorderSide(color: AppColors.borderDark),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: const BorderSide(color: AppColors.borderDark),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+          borderSide: const BorderSide(color: AppColors.primaryDarkMode, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.error),
+          borderSide: const BorderSide(color: AppColors.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.error, width: 2),
+          borderSide: const BorderSide(color: AppColors.danger, width: 2),
         ),
-        hintStyle: const TextStyle(color: AppColors.dim, fontSize: 14),
-        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
-        floatingLabelStyle: const TextStyle(color: AppColors.accent, fontSize: 13),
-        prefixIconColor: AppColors.textSecondary,
-        suffixIconColor: AppColors.textSecondary,
+        hintStyle: const TextStyle(color: AppColors.textDark3, fontSize: 14),
+        labelStyle: const TextStyle(color: AppColors.textDark2, fontSize: 14),
+        floatingLabelStyle: const TextStyle(color: AppColors.teal, fontSize: 13),
+        prefixIconColor: AppColors.textDark2,
+        suffixIconColor: AppColors.textDark2,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
 
       // ── Bottom Navigation ──────────────────────────────────────────────
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
-        backgroundColor: AppColors.navy,
-        selectedItemColor: AppColors.accent,
-        unselectedItemColor: AppColors.textSecondary,
+        backgroundColor: AppColors.surfaceDark,
+        selectedItemColor: AppColors.teal,
+        unselectedItemColor: AppColors.textDark2,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
         selectedLabelStyle: TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
@@ -332,7 +333,7 @@ class AppTheme {
 
       // ── Divider ────────────────────────────────────────────────────────
       dividerTheme: const DividerThemeData(
-        color: AppColors.border,
+        color: AppColors.borderDark,
         thickness: 1,
         space: 1,
       ),
@@ -340,59 +341,59 @@ class AppTheme {
       // ── List Tile ──────────────────────────────────────────────────────
       listTileTheme: ListTileThemeData(
         tileColor: Colors.transparent,
-        selectedTileColor: AppColors.primary.withOpacity(0.1),
-        iconColor: AppColors.textSecondary,
-        textColor: AppColors.textPrimary,
+        selectedTileColor: AppColors.primaryDarkMode.withOpacity(0.1),
+        iconColor: AppColors.textDark2,
+        textColor: AppColors.textDark1,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
 
       // ── Switch ────────────────────────────────────────────────────────
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) =>
-          s.contains(WidgetState.selected) ? AppColors.accent : AppColors.textSecondary),
+          s.contains(WidgetState.selected) ? AppColors.teal : AppColors.textDark2),
         trackColor: WidgetStateProperty.resolveWith((s) =>
           s.contains(WidgetState.selected)
-            ? AppColors.primary.withOpacity(0.4)
-            : AppColors.border),
+            ? AppColors.primaryDarkMode.withOpacity(0.4)
+            : AppColors.borderDark),
       ),
 
       // ── Checkbox ──────────────────────────────────────────────────────
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith((s) =>
-          s.contains(WidgetState.selected) ? AppColors.primary : AppColors.border),
+          s.contains(WidgetState.selected) ? AppColors.primaryDarkMode : AppColors.borderDark),
         checkColor: WidgetStateProperty.all(Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-        side: const BorderSide(color: AppColors.border, width: 1.5),
+        side: const BorderSide(color: AppColors.borderDark, width: 1.5),
       ),
 
       // ── Chip ──────────────────────────────────────────────────────────
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.navyDark,
-        selectedColor: AppColors.primary.withOpacity(0.2),
+        backgroundColor: AppColors.surface2Dark,
+        selectedColor: AppColors.primaryDarkMode.withOpacity(0.2),
         disabledColor: AppColors.navyBorder,
-        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-        side: const BorderSide(color: AppColors.border),
+        labelStyle: const TextStyle(color: AppColors.textDark2, fontSize: 13),
+        side: const BorderSide(color: AppColors.borderDark),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       ),
 
       // ── Dialog ────────────────────────────────────────────────────────
       dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.navy,
+        backgroundColor: AppColors.surfaceDark,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
+          side: const BorderSide(color: AppColors.borderDark),
         ),
-        titleTextStyle: GoogleFonts.outfit(
-          fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary,
+        titleTextStyle: GoogleFonts.inter(
+          fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textDark1,
         ),
       ),
 
       // ── Bottom Sheet ──────────────────────────────────────────────────
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: AppColors.navy,
-        modalBackgroundColor: AppColors.navy,
+        backgroundColor: AppColors.surfaceDark,
+        modalBackgroundColor: AppColors.surfaceDark,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -401,9 +402,9 @@ class AppTheme {
 
       // ── Snack Bar ─────────────────────────────────────────────────────
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.border,
-        contentTextStyle: GoogleFonts.outfit(
-          color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w500,
+        backgroundColor: AppColors.surface2Dark,
+        contentTextStyle: GoogleFonts.inter(
+          color: AppColors.textDark1, fontSize: 14, fontWeight: FontWeight.w500,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         behavior: SnackBarBehavior.floating,
@@ -412,29 +413,29 @@ class AppTheme {
 
       // ── Progress Indicator ────────────────────────────────────────────
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.primary,
+        color: AppColors.primaryDarkMode,
         linearTrackColor: AppColors.navyBorder,
         circularTrackColor: AppColors.navyBorder,
       ),
 
       // ── Icon ──────────────────────────────────────────────────────────
-      iconTheme: const IconThemeData(color: AppColors.textSecondary, size: 22),
-      primaryIconTheme: const IconThemeData(color: AppColors.accent, size: 22),
+      iconTheme: const IconThemeData(color: AppColors.textDark2, size: 22),
+      primaryIconTheme: const IconThemeData(color: AppColors.teal, size: 22),
 
       // ── Tab Bar ───────────────────────────────────────────────────────
       tabBarTheme: TabBarThemeData(
-        labelColor: AppColors.accent,
-        unselectedLabelColor: AppColors.textSecondary,
-        indicatorColor: AppColors.primary,
+        labelColor: AppColors.teal,
+        unselectedLabelColor: AppColors.textDark2,
+        indicatorColor: AppColors.primaryDarkMode,
         indicatorSize: TabBarIndicatorSize.label,
-        labelStyle: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w600),
-        unselectedLabelStyle: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w500),
-        dividerColor: AppColors.border,
+        labelStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w500),
+        dividerColor: AppColors.borderDark,
       ),
 
       // ── Floating Action Button ────────────────────────────────────────
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.primaryDarkMode,
         foregroundColor: Colors.white,
         elevation: 0,
         shape: StadiumBorder(),
@@ -442,22 +443,22 @@ class AppTheme {
 
       // ── Popup Menu ────────────────────────────────────────────────────
       popupMenuTheme: PopupMenuThemeData(
-        color: AppColors.navy,
+        color: AppColors.surfaceDark,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: const BorderSide(color: AppColors.border),
+          side: const BorderSide(color: AppColors.borderDark),
         ),
-        textStyle: GoogleFonts.outfit(fontSize: 14, color: AppColors.textPrimary),
+        textStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.textDark1),
       ),
 
       // ── Tooltip ───────────────────────────────────────────────────────
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: AppColors.border,
+          color: AppColors.surface2Dark,
           borderRadius: BorderRadius.circular(6),
         ),
-        textStyle: const TextStyle(color: AppColors.textPrimary, fontSize: 12),
+        textStyle: const TextStyle(color: AppColors.textDark1, fontSize: 12),
       ),
     );
   }
