@@ -65,7 +65,8 @@ const schemas = {
     bloodType: Joi.string().max(5),
     city: Joi.string().max(100),
     country: Joi.string().max(100),
-    language: Joi.string().valid('en', 'ar')
+    language: Joi.string().valid('en', 'ar'),
+    maritalStatus: Joi.string().valid('single', 'married', 'divorced', 'widowed').allow(''),
   }),
 
   bookAppointment: Joi.object({
