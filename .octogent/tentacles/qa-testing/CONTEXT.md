@@ -38,6 +38,7 @@ Playwright web E2E + Flutter `integration_test` mobile driver + backend Jest sec
 
 ### RBAC specs
 - `tests/playwright/rbac/role-matrix.spec.ts`
+- `tests/playwright/rbac/patient-web-block.spec.ts` — removed (redundant with `auth/patient-web-block.spec.ts`; auth/ version is canonical)
 
 ### Accessibility specs
 - `tests/playwright/a11y/accessibility.spec.ts`
