@@ -166,6 +166,9 @@ class _MedicationPageState extends State<MedicationPage> {
         ),
       ),
     );
+    nameC.dispose();
+    customDosageC.dispose();
+    totalC.dispose();
   }
 
   Future<void> _showUpdateDosesDialog(MedicationDto med) async {
@@ -200,6 +203,7 @@ class _MedicationPageState extends State<MedicationPage> {
         ],
       ),
     );
+    dosesC.dispose();
   }
 
   void _showCart() {

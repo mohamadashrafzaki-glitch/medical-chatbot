@@ -166,14 +166,14 @@ class _FamilyPageState extends State<FamilyPage> {
     }
   }
 
-  void _showInviteDialog() {
+  Future<void> _showInviteDialog() async {
     final contactC = TextEditingController();
     String relationship = 'Spouse';
     String? dialogError;
     bool sending = false;
     final l = AppLocalizations.of(context);
 
-    showDialog(
+    await showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDlgState) => AlertDialog(
@@ -253,6 +253,7 @@ class _FamilyPageState extends State<FamilyPage> {
         ),
       ),
     );
+    contactC.dispose();
   }
 }
 
