@@ -32,14 +32,20 @@ class _EmergencyContactsView extends StatefulWidget {
 class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
   bool _editing = false;
 
-  final _bloodCtrl    = TextEditingController();
-  final _chronicCtrl  = TextEditingController();
-  final _opsCtrl      = TextEditingController();
-  final _transCtrl    = TextEditingController();
-  bool _organDonor    = false;
+  final _ecNameCtrl    = TextEditingController();
+  final _ecRelCtrl     = TextEditingController();
+  final _ecPhoneCtrl   = TextEditingController();
+  final _bloodCtrl     = TextEditingController();
+  final _chronicCtrl   = TextEditingController();
+  final _opsCtrl       = TextEditingController();
+  final _transCtrl     = TextEditingController();
+  bool _organDonor     = false;
 
   @override
   void dispose() {
+    _ecNameCtrl.dispose();
+    _ecRelCtrl.dispose();
+    _ecPhoneCtrl.dispose();
     _bloodCtrl.dispose();
     _chronicCtrl.dispose();
     _opsCtrl.dispose();
@@ -48,20 +54,26 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
   }
 
   void _populate(UserProfileDto u) {
-    _bloodCtrl.text   = u.bloodType          ?? '';
-    _chronicCtrl.text = u.chronicDiseases    ?? '';
-    _opsCtrl.text     = u.previousOperations ?? '';
-    _transCtrl.text   = u.transplants        ?? '';
-    _organDonor       = u.organDonor ?? false;
+    _ecNameCtrl.text  = u.emergencyContactName         ?? '';
+    _ecRelCtrl.text   = u.emergencyContactRelationship ?? '';
+    _ecPhoneCtrl.text = u.emergencyContactPhone        ?? '';
+    _bloodCtrl.text   = u.bloodType                    ?? '';
+    _chronicCtrl.text = u.chronicDiseases              ?? '';
+    _opsCtrl.text     = u.previousOperations           ?? '';
+    _transCtrl.text   = u.transplants                  ?? '';
+    _organDonor       = u.organDonor                   ?? false;
   }
 
   void _save(BuildContext ctx) {
     ctx.read<ProfileBloc>().add(UpdateProfile({
-      'blood_type':           _bloodCtrl.text.trim(),
-      'chronic_diseases':     _chronicCtrl.text.trim(),
-      'previous_operations':  _opsCtrl.text.trim(),
-      'transplants':          _transCtrl.text.trim(),
-      'organ_donor':          _organDonor,
+      'emergencyContactName':        _ecNameCtrl.text.trim(),
+      'emergencyContactRelationship': _ecRelCtrl.text.trim(),
+      'emergencyContactPhone':       _ecPhoneCtrl.text.trim(),
+      'bloodType':                   _bloodCtrl.text.trim(),
+      'chronicDiseases':             _chronicCtrl.text.trim(),
+      'previousOperations':          _opsCtrl.text.trim(),
+      'transplants':                 _transCtrl.text.trim(),
+      'organDonor':                  _organDonor,
     }));
   }
 
@@ -73,7 +85,7 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
         if (state is ProfileUpdated) {
           setState(() => _editing = false);
           ScaffoldMessenger.of(ctx).showSnackBar(
-            const SnackBar(content: Text('Medical info updated')),
+            const SnackBar(content: Text('Emergency contacts updated')),
           );
           GetIt.I<AuthBloc>().add(CheckAuthStatus());
         } else if (state is ProfileError) {
@@ -88,7 +100,7 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
         if (state is ProfileUpdating) user = state.profile;
         if (state is ProfileUpdated)  user = state.profile;
 
-        if (!_editing && user != null && _bloodCtrl.text.isEmpty) {
+        if (!_editing && user != null && _ecNameCtrl.text.isEmpty && _bloodCtrl.text.isEmpty) {
           _populate(user);
         }
 
@@ -147,38 +159,36 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
                     children: [
-                      // Info banner — emergency contact name/phone managed by admin
-                      AppCard(
-                        variant: AppCardVariant.info,
-                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(Icons.info_outline_rounded,
-                                color: Color(0xFF1E40AF), size: 18),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Emergency contact name and phone are managed by your care team via the web portal. You can update your medical alert data below.',
-                                style: TextStyle(
-                                    fontSize: 13,
-                                    color: Color(0xFF1E40AF),
-                                    fontWeight: FontWeight.w500),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                      // Primary contact — read-only (no fields in DTO)
+                      // Primary contact — editable
                       _SectionCard(
                         title: 'PRIMARY CONTACT',
                         icon: Icons.person_pin_outlined,
-                        rows: const [
-                          _ReadRow(label: 'Name',         value: null),
-                          _ReadRow(label: 'Relationship', value: null),
-                          _ReadRow(label: 'Phone',        value: null),
-                        ],
+                        rows: _editing
+                            ? [
+                                _EditRow(
+                                    label: 'Name',
+                                    ctrl: _ecNameCtrl,
+                                    hint: 'Contact name'),
+                                _EditRow(
+                                    label: 'Relationship',
+                                    ctrl: _ecRelCtrl,
+                                    hint: 'e.g. Spouse, Parent'),
+                                _EditRow(
+                                    label: 'Phone',
+                                    ctrl: _ecPhoneCtrl,
+                                    hint: '+1 555 000 0000'),
+                              ]
+                            : [
+                                _ReadRow(
+                                    label: 'Name',
+                                    value: user?.emergencyContactName),
+                                _ReadRow(
+                                    label: 'Relationship',
+                                    value: user?.emergencyContactRelationship),
+                                _ReadRow(
+                                    label: 'Phone',
+                                    value: user?.emergencyContactPhone),
+                              ],
                       ),
                       const SizedBox(height: 8),
 

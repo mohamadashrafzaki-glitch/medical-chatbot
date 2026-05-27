@@ -41,6 +41,12 @@ mixin _$UserProfileDto {
   String? get transplants => throw _privateConstructorUsedError;
   @JsonKey(name: 'organ_donor')
   bool? get organDonor => throw _privateConstructorUsedError;
+  @JsonKey(name: 'emergency_contact_name')
+  String? get emergencyContactName => throw _privateConstructorUsedError;
+  @JsonKey(name: 'emergency_contact_relationship')
+  String? get emergencyContactRelationship => throw _privateConstructorUsedError;
+  @JsonKey(name: 'emergency_contact_phone')
+  String? get emergencyContactPhone => throw _privateConstructorUsedError;
   @JsonKey(name: 'marital_status')
   String? get maritalStatus => throw _privateConstructorUsedError;
   String? get role => throw _privateConstructorUsedError;
@@ -79,6 +85,9 @@ abstract class $UserProfileDtoCopyWith<$Res> {
       @JsonKey(name: 'previous_operations') String? previousOperations,
       String? transplants,
       @JsonKey(name: 'organ_donor') bool? organDonor,
+      @JsonKey(name: 'emergency_contact_name') String? emergencyContactName,
+      @JsonKey(name: 'emergency_contact_relationship') String? emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_phone') String? emergencyContactPhone,
       @JsonKey(name: 'marital_status') String? maritalStatus,
       String? role,
       List<String>? roles,
@@ -114,6 +123,9 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
     Object? previousOperations = freezed,
     Object? transplants = freezed,
     Object? organDonor = freezed,
+    Object? emergencyContactName = freezed,
+    Object? emergencyContactRelationship = freezed,
+    Object? emergencyContactPhone = freezed,
     Object? maritalStatus = freezed,
     Object? role = freezed,
     Object? roles = freezed,
@@ -176,6 +188,18 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
           ? _value.organDonor
           : organDonor // ignore: cast_nullable_to_non_nullable
               as bool?,
+      emergencyContactName: freezed == emergencyContactName
+          ? _value.emergencyContactName
+          : emergencyContactName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      emergencyContactRelationship: freezed == emergencyContactRelationship
+          ? _value.emergencyContactRelationship
+          : emergencyContactRelationship // ignore: cast_nullable_to_non_nullable
+              as String?,
+      emergencyContactPhone: freezed == emergencyContactPhone
+          ? _value.emergencyContactPhone
+          : emergencyContactPhone // ignore: cast_nullable_to_non_nullable
+              as String?,
       maritalStatus: freezed == maritalStatus
           ? _value.maritalStatus
           : maritalStatus // ignore: cast_nullable_to_non_nullable
@@ -219,6 +243,9 @@ abstract class _$$UserProfileDtoImplCopyWith<$Res>
       @JsonKey(name: 'previous_operations') String? previousOperations,
       String? transplants,
       @JsonKey(name: 'organ_donor') bool? organDonor,
+      @JsonKey(name: 'emergency_contact_name') String? emergencyContactName,
+      @JsonKey(name: 'emergency_contact_relationship') String? emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_phone') String? emergencyContactPhone,
       @JsonKey(name: 'marital_status') String? maritalStatus,
       String? role,
       List<String>? roles,
@@ -252,6 +279,9 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
     Object? previousOperations = freezed,
     Object? transplants = freezed,
     Object? organDonor = freezed,
+    Object? emergencyContactName = freezed,
+    Object? emergencyContactRelationship = freezed,
+    Object? emergencyContactPhone = freezed,
     Object? maritalStatus = freezed,
     Object? role = freezed,
     Object? roles = freezed,
@@ -314,6 +344,18 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
           ? _value.organDonor
           : organDonor // ignore: cast_nullable_to_non_nullable
               as bool?,
+      emergencyContactName: freezed == emergencyContactName
+          ? _value.emergencyContactName
+          : emergencyContactName // ignore: cast_nullable_to_non_nullable
+              as String?,
+      emergencyContactRelationship: freezed == emergencyContactRelationship
+          ? _value.emergencyContactRelationship
+          : emergencyContactRelationship // ignore: cast_nullable_to_non_nullable
+              as String?,
+      emergencyContactPhone: freezed == emergencyContactPhone
+          ? _value.emergencyContactPhone
+          : emergencyContactPhone // ignore: cast_nullable_to_non_nullable
+              as String?,
       maritalStatus: freezed == maritalStatus
           ? _value.maritalStatus
           : maritalStatus // ignore: cast_nullable_to_non_nullable
@@ -352,6 +394,9 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
       @JsonKey(name: 'previous_operations') this.previousOperations,
       this.transplants,
       @JsonKey(name: 'organ_donor') this.organDonor,
+      @JsonKey(name: 'emergency_contact_name') this.emergencyContactName,
+      @JsonKey(name: 'emergency_contact_relationship') this.emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_phone') this.emergencyContactPhone,
       @JsonKey(name: 'marital_status') this.maritalStatus,
       this.role,
       final List<String>? roles,
@@ -397,6 +442,15 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
   @JsonKey(name: 'organ_donor')
   final bool? organDonor;
   @override
+  @JsonKey(name: 'emergency_contact_name')
+  final String? emergencyContactName;
+  @override
+  @JsonKey(name: 'emergency_contact_relationship')
+  final String? emergencyContactRelationship;
+  @override
+  @JsonKey(name: 'emergency_contact_phone')
+  final String? emergencyContactPhone;
+  @override
   @JsonKey(name: 'marital_status')
   final String? maritalStatus;
   @override
@@ -417,7 +471,7 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
 
   @override
   String toString() {
-    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified)';
+    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified)';
   }
 
   @override
@@ -447,6 +501,12 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
                 other.transplants == transplants) &&
             (identical(other.organDonor, organDonor) ||
                 other.organDonor == organDonor) &&
+            (identical(other.emergencyContactName, emergencyContactName) ||
+                other.emergencyContactName == emergencyContactName) &&
+            (identical(other.emergencyContactRelationship, emergencyContactRelationship) ||
+                other.emergencyContactRelationship == emergencyContactRelationship) &&
+            (identical(other.emergencyContactPhone, emergencyContactPhone) ||
+                other.emergencyContactPhone == emergencyContactPhone) &&
             (identical(other.maritalStatus, maritalStatus) ||
                 other.maritalStatus == maritalStatus) &&
             (identical(other.role, role) || other.role == role) &&
@@ -457,7 +517,7 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
       runtimeType,
       id,
       firstName,
@@ -473,10 +533,14 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
       previousOperations,
       transplants,
       organDonor,
+      emergencyContactName,
+      emergencyContactRelationship,
+      emergencyContactPhone,
       maritalStatus,
       role,
       const DeepCollectionEquality().hash(_roles),
-      isEmailVerified);
+      isEmailVerified,
+  ]);
 
   /// Create a copy of UserProfileDto
   /// with the given fields replaced by the non-null parameter values.
@@ -511,6 +575,9 @@ abstract class _UserProfileDto implements UserProfileDto {
       @JsonKey(name: 'previous_operations') final String? previousOperations,
       final String? transplants,
       @JsonKey(name: 'organ_donor') final bool? organDonor,
+      @JsonKey(name: 'emergency_contact_name') final String? emergencyContactName,
+      @JsonKey(name: 'emergency_contact_relationship') final String? emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_phone') final String? emergencyContactPhone,
       @JsonKey(name: 'marital_status') final String? maritalStatus,
       final String? role,
       final List<String>? roles,
@@ -555,6 +622,15 @@ abstract class _UserProfileDto implements UserProfileDto {
   @override
   @JsonKey(name: 'organ_donor')
   bool? get organDonor;
+  @override
+  @JsonKey(name: 'emergency_contact_name')
+  String? get emergencyContactName;
+  @override
+  @JsonKey(name: 'emergency_contact_relationship')
+  String? get emergencyContactRelationship;
+  @override
+  @JsonKey(name: 'emergency_contact_phone')
+  String? get emergencyContactPhone;
   @override
   @JsonKey(name: 'marital_status')
   String? get maritalStatus;
