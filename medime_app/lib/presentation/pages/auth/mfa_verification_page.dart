@@ -82,9 +82,7 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
     return BlocListener<AuthBloc, AuthState>(
       bloc: GetIt.I<AuthBloc>(),
       listener: (context, state) {
-        if (state is Authenticated) {
-          context.go('/');
-        } else if (state is AuthError) {
+        if (state is AuthError) {
           setState(() { _otpValue = ''; _otpResetKey++; });
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(state.message),
