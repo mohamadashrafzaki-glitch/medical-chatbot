@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -81,13 +80,11 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<AuthBloc, AuthState>(
-      bloc: GetIt.I<AuthBloc>(),
-      listener: (context, state) {
-        if (state is Authenticated) context.go('/');
-      },
-      child: _buildBody(context),
-    );
+    // Router redirect (app_router.dart _RefreshStream) is the sole navigation
+    // authority for Authenticated state. Having BlocListener also call
+    // context.go('/') here caused double-navigation when LoginPage remained
+    // in the animation stack during MFA verification, producing a grey page.
+    return _buildBody(context);
   }
 
   Widget _buildBody(BuildContext context) {
