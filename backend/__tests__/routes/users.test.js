@@ -290,6 +290,72 @@ describe('POST /insurance', () => {
 });
 
 // ---------------------------------------------------------------------------
+// PUT /insurance/:id
+// ---------------------------------------------------------------------------
+
+describe('PUT /insurance/:id', () => {
+  it('returns 200 with the updated insurance record', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{
+        id: 'ins-1',
+        user_id: 'user-123',
+        provider: 'Bupa',
+        member_id: 'B999',
+        coverage_percentage: 90,
+        is_primary: true,
+      }],
+    });
+    const res = await request(app)
+      .put('/insurance/ins-1')
+      .send({ provider: 'Bupa', memberId: 'B999', coveragePercentage: 90, isPrimary: true });
+    expect(res.status).toBe(200);
+    expect(res.body.provider).toBe('Bupa');
+    expect(res.body.member_id).toBe('B999');
+    expect(res.body.coverage_percentage).toBe(90);
+  });
+
+  it('returns 200 when only some fields are provided (partial update)', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{
+        id: 'ins-1',
+        user_id: 'user-123',
+        provider: 'AXA',
+        member_id: 'M123',
+        coverage_percentage: 80,
+        is_primary: false,
+      }],
+    });
+    const res = await request(app)
+      .put('/insurance/ins-1')
+      .send({ coveragePercentage: 80 });
+    expect(res.status).toBe(200);
+    expect(res.body.coverage_percentage).toBe(80);
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toMatch(/COALESCE/);
+    expect(params[0]).toBeNull();   // provider → null (COALESCE keeps existing)
+    expect(params[1]).toBeNull();   // memberId → null
+    expect(params[2]).toBe(80);     // coveragePercentage
+    expect(params[3]).toBeNull();   // isPrimary → null
+  });
+
+  it('returns 404 when insurance record not found for this user', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app)
+      .put('/insurance/nonexistent-id')
+      .send({ provider: 'AXA' });
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/Insurance record not found/i);
+  });
+
+  it('passes user_id from auth token to restrict ownership', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'ins-1', user_id: 'user-123', provider: 'AXA', member_id: 'M1', coverage_percentage: 70, is_primary: false }] });
+    await request(app).put('/insurance/ins-1').send({ provider: 'AXA' });
+    const params = query.mock.calls[0][1];
+    expect(params[5]).toBe('user-123');  // user_id from req.user.id
+  });
+});
+
+// ---------------------------------------------------------------------------
 // GET /payment-methods
 // ---------------------------------------------------------------------------
 
