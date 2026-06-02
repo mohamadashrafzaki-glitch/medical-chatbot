@@ -385,6 +385,7 @@ describe('POST /verify-email', () => {
       rows: [{
         id: 'u1',
         role: 'patient',
+        is_active: true,
         email_verification_code: '999999',
         email_verification_expires_at: new Date(Date.now() + 60000).toISOString(),
         is_email_verified: false,
@@ -393,6 +394,22 @@ describe('POST /verify-email', () => {
     const res = await request(app).post('/verify-email').send({ email: 'u@example.com', code: '000000' });
     expect(res.status).toBe(400);
     expect(res.body.error).toMatch(/Invalid or expired/i);
+  });
+
+  it('returns 403 when account is deactivated — blocks re-auth via verify-email', async () => {
+    query.mockResolvedValueOnce({
+      rows: [{
+        id: 'u1',
+        role: 'patient',
+        is_active: false,
+        email_verification_code: '123456',
+        email_verification_expires_at: new Date(Date.now() + 60000).toISOString(),
+        is_email_verified: true,
+      }],
+    });
+    const res = await request(app).post('/verify-email').send({ email: 'u@example.com', code: '123456' });
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/deactivated/i);
   });
 
   it('returns 200 with tokens on valid code', async () => {
@@ -440,15 +457,23 @@ describe('POST /refresh', () => {
 
   it('returns 401 when stored hash does not match', async () => {
     jwt.verify.mockReturnValueOnce({ userId: 'u1' });
-    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', refresh_token_hash: 'wrong-hash' }] });
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', is_active: true, refresh_token_hash: 'wrong-hash' }] });
     const res = await request(app).post('/refresh').send({ refreshToken: 'some-token' });
     expect(res.status).toBe(401);
+  });
+
+  it('returns 401 when account is deactivated — blocks deleted-account re-auth', async () => {
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', is_active: false, refresh_token_hash: 'hash:some-valid-token' }] });
+    const res = await request(app).post('/refresh').send({ refreshToken: 'some-valid-token' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/deactivated/i);
   });
 
   it('returns 200 with new tokens on valid refresh', async () => {
     jwt.verify.mockReturnValueOnce({ userId: 'u1' });
     // hashToken('some-valid-token') === 'hash:some-valid-token' per mock
-    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', refresh_token_hash: 'hash:some-valid-token' }] });
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', is_active: true, refresh_token_hash: 'hash:some-valid-token' }] });
     query.mockResolvedValueOnce({ rows: [] }); // update hash
     const res = await request(app).post('/refresh').send({ refreshToken: 'some-valid-token' });
     expect(res.status).toBe(200);

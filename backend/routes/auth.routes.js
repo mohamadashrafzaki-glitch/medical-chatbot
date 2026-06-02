@@ -328,13 +328,16 @@ router.post('/verify-email', async (req, res, next) => {
     if (!email || !code) return res.status(400).json({ error: 'Email and code required' });
 
     const result = await query(
-      `SELECT id, role, email_verification_code, email_verification_expires_at, is_email_verified
+      `SELECT id, role, is_active, email_verification_code, email_verification_expires_at, is_email_verified
        FROM users WHERE LOWER(email) = LOWER($1)`,
       [email]
     );
     if (!result.rows.length) return res.status(400).json({ error: 'Invalid code' });
 
     const user = result.rows[0];
+    if (user.is_active === false) {
+      return res.status(403).json({ error: 'Account is deactivated' });
+    }
     if (user.is_email_verified) {
       // already verified — just issue tokens
     } else if (
@@ -480,9 +483,12 @@ router.post('/refresh', async (req, res, next) => {
     const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const tokenHash = hashToken(refreshToken);
 
-    const result = await query('SELECT id, role, refresh_token_hash FROM users WHERE id = $1', [decoded.userId]);
+    const result = await query('SELECT id, role, is_active, refresh_token_hash FROM users WHERE id = $1', [decoded.userId]);
     if (result.rows.length === 0 || result.rows[0].refresh_token_hash !== tokenHash) {
       return res.status(401).json({ error: 'Invalid refresh token' });
+    }
+    if (result.rows[0].is_active === false) {
+      return res.status(401).json({ error: 'Account is deactivated' });
     }
 
     const user = result.rows[0];
