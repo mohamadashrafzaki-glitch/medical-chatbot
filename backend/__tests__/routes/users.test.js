@@ -379,15 +379,23 @@ describe('PATCH /email', () => {
 // ---------------------------------------------------------------------------
 
 describe('DELETE /me', () => {
-  it('returns 200 and deletes the authenticated user', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1, rows: [] }); // DELETE FROM users
+  it('returns 200 and soft-deactivates the authenticated user', async () => {
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
     const res = await request(app).delete('/me');
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/Account deleted/i);
-    expect(query).toHaveBeenCalledWith(
-      'DELETE FROM users WHERE id = $1',
-      ['user-123']
-    );
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toMatch(/UPDATE users SET is_active\s*=\s*false/i);
+    expect(sql).toMatch(/refresh_token_hash\s*=\s*NULL/i);
+    expect(sql).toMatch(/fcm_token\s*=\s*NULL/i);
+    expect(params[0]).toBe('user-123');
+  });
+
+  it('does not issue a hard DELETE statement', async () => {
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    await request(app).delete('/me');
+    const [sql] = query.mock.calls[0];
+    expect(sql).not.toMatch(/^DELETE FROM users/i);
   });
 
   it('returns 404 when user is not found', async () => {
