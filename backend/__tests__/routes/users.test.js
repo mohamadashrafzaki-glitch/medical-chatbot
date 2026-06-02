@@ -246,6 +246,29 @@ describe('PUT /profile', () => {
     expect(sql).toContain('previous_operations');
     expect(sql).toContain('organ_donor');
   });
+
+  it('converts empty strings to null so COALESCE preserves existing values', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app)
+      .put('/profile')
+      .send({ firstName: '', dateOfBirth: '', gender: '', city: '', country: '' });
+    const params = query.mock.calls[0][1];
+    // positions: firstName=$1, lastName=$2, phone=$3, dateOfBirth=$4, gender=$5, bloodType=$6, city=$7, country=$8
+    expect(params[0]).toBeNull(); // firstName '' → null
+    expect(params[3]).toBeNull(); // dateOfBirth '' → null
+    expect(params[4]).toBeNull(); // gender '' → null
+    expect(params[6]).toBeNull(); // city '' → null
+    expect(params[7]).toBeNull(); // country '' → null
+  });
+
+  it('patient (mobile app) can update profile — no portal block', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app)
+      .put('/profile')
+      .send({ firstName: 'Carol', lastName: 'White' });
+    expect(res.status).toBe(200);
+    expect(res.body.message).toMatch(/Profile updated/i);
+  });
 });
 
 // ---------------------------------------------------------------------------

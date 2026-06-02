@@ -77,7 +77,8 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          emergency_contact_phone        = COALESCE($17, emergency_contact_phone)
        WHERE user_id = $18`,
       [
-        firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
+        firstName || null, lastName || null, phone || null, dateOfBirth || null,
+        gender || null, bloodType || null, city || null, country || null,
         allergies !== undefined ? encrypt(allergies) : null,
         chronicDiseases !== undefined ? chronicDiseases || null : null,
         maritalStatus || null,
@@ -152,6 +153,13 @@ router.get('/payment-methods', async (req, res, next) => {
 router.put('/change-password', validate(schemas.changePassword), async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Both currentPassword and newPassword are required' });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters' });
+    }
 
     const result = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     if (!result.rows.length) return res.status(404).json({ error: 'User not found' });
