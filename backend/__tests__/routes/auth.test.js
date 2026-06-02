@@ -732,6 +732,30 @@ describe('POST /mfa/verify', () => {
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toBe('access-token');
     expect(res.body.refreshToken).toBe('refresh-token');
+    // user object must use snake_case keys so Flutter UserProfileDto.fromJson parses correctly
+    expect(res.body.user.first_name).toBe('A');
+    expect(res.body.user.last_name).toBe('B');
+    expect(res.body.user.is_email_verified).toBe(true);
+    expect(res.body.user.role).toBe('patient');
+    expect(res.body.user.email).toBe('u@example.com');
+  });
+
+  it('returns 400 when MFA not enabled or secret missing', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({
+      rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: null, mfa_enabled: true, first_name: 'A', last_name: 'B' }],
+    });
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/MFA not enabled/i);
+  });
+
+  it('returns 401 when user not found after mfa token decode', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u-missing' });
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
+    expect(res.status).toBe(401);
+    expect(res.body.error).toMatch(/User not found/i);
   });
 });
 
