@@ -380,22 +380,42 @@ describe('PATCH /email', () => {
 
 describe('DELETE /me', () => {
   it('returns 200 and soft-deactivates the authenticated user', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] }); // UPDATE users
+    query.mockResolvedValueOnce({ rows: [] });               // DELETE refresh_tokens
     const res = await request(app).delete('/me');
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/Account deleted/i);
     const [sql, params] = query.mock.calls[0];
-    expect(sql).toMatch(/UPDATE users SET is_active\s*=\s*false/i);
+    expect(sql).toMatch(/UPDATE users/i);
+    expect(sql).toMatch(/is_active\s*=\s*false/i);
     expect(sql).toMatch(/refresh_token_hash\s*=\s*NULL/i);
     expect(sql).toMatch(/fcm_token\s*=\s*NULL/i);
     expect(params[0]).toBe('user-123');
   });
 
-  it('does not issue a hard DELETE statement', async () => {
+  it('obfuscates email to free it for re-registration', async () => {
     query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).delete('/me');
+    const [, params] = query.mock.calls[0];
+    expect(params[1]).toMatch(/^deleted_user-123@deleted\.invalid$/);
+  });
+
+  it('deletes refresh_tokens table entries for the user', async () => {
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    query.mockResolvedValueOnce({ rows: [] });
+    await request(app).delete('/me');
+    const [sql, params] = query.mock.calls[1];
+    expect(sql).toMatch(/DELETE FROM refresh_tokens WHERE user_id/i);
+    expect(params[0]).toBe('user-123');
+  });
+
+  it('does not issue a hard DELETE FROM users statement', async () => {
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
+    query.mockResolvedValueOnce({ rows: [] });
     await request(app).delete('/me');
     const [sql] = query.mock.calls[0];
-    expect(sql).not.toMatch(/^DELETE FROM users/i);
+    expect(sql).not.toMatch(/^\s*DELETE FROM users/i);
   });
 
   it('returns 404 when user is not found', async () => {
