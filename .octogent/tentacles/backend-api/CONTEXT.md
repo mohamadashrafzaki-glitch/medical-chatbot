@@ -42,8 +42,10 @@ Express/Socket.IO server: 20 route modules, JWT+RBAC, post-visit clinical dispat
 
 You can use these skills if you need to.
 
+- `ecc:backend-patterns`
 - `ecc:typescript-reviewer`
 - `ecc:security-review`
-- `ecc:backend-patterns`
-- `ecc:fastapi-review`
+- `ecc:api-design`
+- `ecc:error-handling`
+- `ecc:tdd-workflow`
 <!-- octogent:suggested-skills:end -->
