@@ -77,7 +77,8 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          emergency_contact_phone        = COALESCE($17, emergency_contact_phone)
        WHERE user_id = $18`,
       [
-        firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
+        firstName || null, lastName || null, phone || null, dateOfBirth || null,
+        gender || null, bloodType || null, city || null, country || null,
         allergies !== undefined ? encrypt(allergies) : null,
         chronicDiseases !== undefined ? chronicDiseases || null : null,
         maritalStatus || null,
