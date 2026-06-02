@@ -359,7 +359,15 @@ router.post('/verify-email', async (req, res, next) => {
 
     const verRoles = [user.role];
     res.json({
-      user: { id: user.id, email, role: user.role, roles: verRoles, firstName: profile.first_name, lastName: profile.last_name },
+      user: {
+        id: user.id,
+        email,
+        role: user.role,
+        roles: verRoles,
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+        is_email_verified: true,
+      },
       accessToken,
       refreshToken,
     });

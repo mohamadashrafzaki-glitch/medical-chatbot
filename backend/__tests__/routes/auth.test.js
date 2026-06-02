@@ -412,6 +412,11 @@ describe('POST /verify-email', () => {
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toBe('access-token');
     expect(res.body.refreshToken).toBe('refresh-token');
+    // snake_case required — Flutter UserProfileDto.fromJson reads first_name/last_name
+    expect(res.body.user.first_name).toBe('Jane');
+    expect(res.body.user.last_name).toBe('Doe');
+    expect(res.body.user.is_email_verified).toBe(true);
+    expect(res.body.user.role).toBe('patient');
   });
 });
 
