@@ -359,7 +359,15 @@ router.post('/verify-email', async (req, res, next) => {
 
     const verRoles = [user.role];
     res.json({
-      user: { id: user.id, email, role: user.role, roles: verRoles, firstName: profile.first_name, lastName: profile.last_name },
+      user: {
+        id: user.id,
+        email,
+        role: user.role,
+        roles: verRoles,
+        first_name: profile.first_name,
+        last_name: profile.last_name,
+        is_email_verified: true,
+      },
       accessToken,
       refreshToken,
     });
@@ -437,7 +445,15 @@ router.post('/mfa/verify', async (req, res, next) => {
 
     const mfaRoles = [user.role];
     res.json({
-      user: { id: user.id, email: user.email, role: user.role, roles: mfaRoles, firstName: user.first_name, lastName: user.last_name },
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        roles: mfaRoles,
+        first_name: user.first_name,
+        last_name: user.last_name,
+        is_email_verified: true,
+      },
       accessToken,
       refreshToken,
     });
