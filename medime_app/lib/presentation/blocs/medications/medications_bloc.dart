@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/utils/error_parser.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -56,7 +57,7 @@ class MedicationsBloc extends Bloc<MedsEvent, MedsState> {
       final meds = await _repo.getMedications();
       emit(MedsLoaded(meds));
     } catch (e) {
-      emit(MedsError(e.toString().replaceFirst('Exception: ', '')));
+      emit(MedsError(parseApiError(e)));
     }
   }
 
@@ -65,7 +66,7 @@ class MedicationsBloc extends Bloc<MedsEvent, MedsState> {
       await _repo.toggleTaken(event.id);
       add(LoadMedications());
     } catch (e) {
-      emit(MedsError(e.toString().replaceFirst('Exception: ', '')));
+      emit(MedsError(parseApiError(e)));
     }
   }
 
@@ -74,7 +75,7 @@ class MedicationsBloc extends Bloc<MedsEvent, MedsState> {
       await _repo.deleteMedication(event.id);
       add(LoadMedications());
     } catch (e) {
-      emit(MedsError(e.toString().replaceFirst('Exception: ', '')));
+      emit(MedsError(parseApiError(e)));
     }
   }
 
@@ -83,7 +84,7 @@ class MedicationsBloc extends Bloc<MedsEvent, MedsState> {
       await _repo.addMedication(event.data);
       add(LoadMedications());
     } catch (e) {
-      emit(MedsError(e.toString().replaceFirst('Exception: ', '')));
+      emit(MedsError(parseApiError(e)));
     }
   }
 }

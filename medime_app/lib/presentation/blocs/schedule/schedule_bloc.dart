@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/schedule_item_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -44,7 +45,7 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
       final items = await _repo.getSchedule();
       emit(ScheduleLoaded(items));
     } catch (e) {
-      emit(ScheduleError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ScheduleError(parseApiError(e)));
     }
   }
 
@@ -53,7 +54,7 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
       await _repo.toggleItem(event.id);
       add(LoadSchedule());
     } catch (e) {
-      emit(ScheduleError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ScheduleError(parseApiError(e)));
     }
   }
 }

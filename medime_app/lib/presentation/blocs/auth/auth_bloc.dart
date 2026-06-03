@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/user_profile_dto.dart';
 
@@ -174,7 +175,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -196,7 +197,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -214,7 +215,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -239,7 +240,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
       emit(Authenticated(user));
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -252,7 +253,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           qrCodeDataUrl: setup.qrCodeDataUrl,
           manualEntryKey: setup.manualEntryKey));
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -263,7 +264,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _repo.enableMfa(event.totpCode);
       emit(MfaEnabled());
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -274,7 +275,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _repo.disableMfa();
       emit(MfaDisabled());
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 
@@ -295,7 +296,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _storage.deleteAll();
       emit(AccountDeleted());
     } catch (e) {
-      emit(AuthError(e.toString().replaceFirst('Exception: ', '')));
+      emit(AuthError(parseApiError(e)));
     }
   }
 }

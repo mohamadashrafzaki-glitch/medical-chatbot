@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/family_member_dto.dart';
@@ -67,7 +68,7 @@ class FamilyBloc extends Bloc<FamilyEvent, FamilyState> {
             .toList(),
       ));
     } catch (e) {
-      emit(FamilyError(e.toString().replaceFirst('Exception: ', '')));
+      emit(FamilyError(parseApiError(e)));
     }
   }
 
@@ -76,7 +77,7 @@ class FamilyBloc extends Bloc<FamilyEvent, FamilyState> {
       await _repo.sendInvitation(event.contact, event.relationship);
       add(LoadFamily());
     } catch (e) {
-      emit(FamilyError(e.toString().replaceFirst('Exception: ', '')));
+      emit(FamilyError(parseApiError(e)));
     }
   }
 
@@ -85,7 +86,7 @@ class FamilyBloc extends Bloc<FamilyEvent, FamilyState> {
       await _repo.acceptInvitation(event.token);
       add(LoadFamily());
     } catch (e) {
-      emit(FamilyError(e.toString().replaceFirst('Exception: ', '')));
+      emit(FamilyError(parseApiError(e)));
     }
   }
 
@@ -94,7 +95,7 @@ class FamilyBloc extends Bloc<FamilyEvent, FamilyState> {
       await _repo.declineInvitation(event.token);
       add(LoadFamily());
     } catch (e) {
-      emit(FamilyError(e.toString().replaceFirst('Exception: ', '')));
+      emit(FamilyError(parseApiError(e)));
     }
   }
 }

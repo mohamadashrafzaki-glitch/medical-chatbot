@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/user_profile_dto.dart';
@@ -73,7 +74,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final profile = await _userRepo.getProfile();
       emit(ProfileLoaded(profile));
     } catch (e) {
-      emit(ProfileError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ProfileError(parseApiError(e)));
     }
   }
 
@@ -85,7 +86,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       final profile = await _userRepo.getProfile();
       emit(ProfileUpdated(profile));
     } catch (e) {
-      emit(ProfileError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ProfileError(parseApiError(e)));
     }
   }
 
@@ -96,7 +97,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       await _userRepo.changePassword(event.current, event.newPw);
       if (current != null) emit(ProfileUpdated(current));
     } catch (e) {
-      emit(ProfileError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ProfileError(parseApiError(e)));
     }
   }
 
@@ -104,7 +105,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
     try {
       await _userRepo.requestEmailChange(event.newEmail);
     } catch (e) {
-      emit(ProfileError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ProfileError(parseApiError(e)));
     }
   }
 
@@ -113,7 +114,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
       await _userRepo.verifyEmailChange(event.code);
       add(LoadProfile());
     } catch (e) {
-      emit(ProfileError(e.toString().replaceFirst('Exception: ', '')));
+      emit(ProfileError(parseApiError(e)));
     }
   }
 }

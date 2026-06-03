@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/report_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -38,7 +39,7 @@ class LabResultsBloc extends Bloc<LabEvent, LabState> {
       final results = await _repo.getReports();
       emit(LabLoaded(results));
     } catch (e) {
-      emit(LabError(e.toString().replaceFirst('Exception: ', '')));
+      emit(LabError(parseApiError(e)));
     }
   }
 }

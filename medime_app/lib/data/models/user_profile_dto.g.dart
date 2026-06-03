@@ -23,13 +23,15 @@ _$UserProfileDtoImpl _$$UserProfileDtoImplFromJson(Map<String, dynamic> json) =>
       transplants: json['transplants'] as String?,
       organDonor: json['organ_donor'] as bool?,
       emergencyContactName: json['emergency_contact_name'] as String?,
-      emergencyContactRelationship: json['emergency_contact_relationship'] as String?,
+      emergencyContactRelationship:
+          json['emergency_contact_relationship'] as String?,
       emergencyContactPhone: json['emergency_contact_phone'] as String?,
       maritalStatus: json['marital_status'] as String?,
       role: json['role'] as String?,
       roles:
           (json['roles'] as List<dynamic>?)?.map((e) => e as String).toList(),
       isEmailVerified: json['is_email_verified'] as bool?,
+      mfaEnabled: json['mfa_enabled'] as bool?,
     );
 
 Map<String, dynamic> _$$UserProfileDtoImplToJson(
@@ -56,4 +58,5 @@ Map<String, dynamic> _$$UserProfileDtoImplToJson(
       'role': instance.role,
       'roles': instance.roles,
       'is_email_verified': instance.isEmailVerified,
+      'mfa_enabled': instance.mfaEnabled,
     };

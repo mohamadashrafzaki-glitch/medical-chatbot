@@ -40,12 +40,21 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
   final _cityCtrl      = TextEditingController();
   final _countryCtrl   = TextEditingController();
   final _maritalCtrl   = TextEditingController();
+  final _ecNameCtrl    = TextEditingController();
+  final _ecRelCtrl     = TextEditingController();
+  final _ecPhoneCtrl   = TextEditingController();
+  final _chronicCtrl   = TextEditingController();
+  final _opsCtrl       = TextEditingController();
+  final _transCtrl     = TextEditingController();
+  bool _organDonor     = false;
 
   @override
   void dispose() {
     for (final c in [
       _firstNameCtrl, _lastNameCtrl, _phoneCtrl, _dobCtrl,
       _genderCtrl, _bloodCtrl, _cityCtrl, _countryCtrl, _maritalCtrl,
+      _ecNameCtrl, _ecRelCtrl, _ecPhoneCtrl,
+      _chronicCtrl, _opsCtrl, _transCtrl,
     ]) { c.dispose(); }
     super.dispose();
   }
@@ -60,6 +69,13 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
     _cityCtrl.text      = u.city      ?? '';
     _countryCtrl.text   = u.country   ?? '';
     _maritalCtrl.text   = u.maritalStatus ?? '';
+    _ecNameCtrl.text    = u.emergencyContactName         ?? '';
+    _ecRelCtrl.text     = u.emergencyContactRelationship ?? '';
+    _ecPhoneCtrl.text   = u.emergencyContactPhone        ?? '';
+    _chronicCtrl.text   = u.chronicDiseases              ?? '';
+    _opsCtrl.text       = u.previousOperations           ?? '';
+    _transCtrl.text     = u.transplants                  ?? '';
+    _organDonor         = u.organDonor                   ?? false;
   }
 
   void _save(BuildContext ctx) {
@@ -72,7 +88,14 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
       'bloodType':     _bloodCtrl.text.trim(),
       'city':          _cityCtrl.text.trim(),
       'country':       _countryCtrl.text.trim(),
-      'maritalStatus': _maritalCtrl.text.trim().toLowerCase(),
+      'maritalStatus':               _maritalCtrl.text.trim().toLowerCase(),
+      'emergencyContactName':         _ecNameCtrl.text.trim(),
+      'emergencyContactRelationship': _ecRelCtrl.text.trim(),
+      'emergencyContactPhone':        _ecPhoneCtrl.text.trim(),
+      'chronicDiseases':              _chronicCtrl.text.trim(),
+      'previousOperations':           _opsCtrl.text.trim(),
+      'transplants':                  _transCtrl.text.trim(),
+      'organDonor':                   _organDonor,
     }));
   }
 
@@ -212,6 +235,42 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                                 _InfoRow(label: 'Country',      value: user?.country),
                                 _InfoRow(label: 'Marital Status',
                                     value: _cap(user?.maritalStatus)),
+                              ],
+                      ),
+                      const SizedBox(height: 4),
+                      _SectionCard(
+                        title: 'EMERGENCY CONTACT',
+                        rows: _editing
+                            ? [
+                                _EditRow(label: 'Name',         ctrl: _ecNameCtrl,  hint: 'Contact name'),
+                                _EditRow(label: 'Relationship', ctrl: _ecRelCtrl,   hint: 'e.g. Spouse, Parent'),
+                                _EditRow(label: 'Phone',        ctrl: _ecPhoneCtrl, hint: '+1 555 000 0000',
+                                    keyboard: TextInputType.phone),
+                              ]
+                            : [
+                                _InfoRow(label: 'Name',         value: user?.emergencyContactName),
+                                _InfoRow(label: 'Relationship', value: user?.emergencyContactRelationship),
+                                _InfoRow(label: 'Phone',        value: user?.emergencyContactPhone),
+                              ],
+                      ),
+                      const SizedBox(height: 4),
+                      _SectionCard(
+                        title: 'MEDICAL ALERTS',
+                        rows: _editing
+                            ? [
+                                _EditRow(label: 'Chronic Diseases',    ctrl: _chronicCtrl, hint: 'Comma-separated'),
+                                _EditRow(label: 'Previous Operations', ctrl: _opsCtrl),
+                                _EditRow(label: 'Transplants',         ctrl: _transCtrl),
+                                _OrganDonorRow(value: _organDonor, onChanged: (v) => setState(() => _organDonor = v)),
+                              ]
+                            : [
+                                _InfoRow(label: 'Chronic Diseases',    value: user?.chronicDiseases),
+                                _InfoRow(label: 'Previous Operations', value: user?.previousOperations),
+                                _InfoRow(label: 'Transplants',         value: user?.transplants),
+                                _InfoRow(
+                                  label: 'Organ Donor',
+                                  value: user?.organDonor == null ? null : (user!.organDonor! ? 'Yes' : 'No'),
+                                ),
                               ],
                       ),
                       if (_editing) ...[
@@ -388,6 +447,33 @@ class _EditRow extends StatelessWidget {
 }
 
 // ─── Verified badge ───────────────────────────────────────────────────────────
+
+class _OrganDonorRow extends StatelessWidget {
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  const _OrganDonorRow({required this.value, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Row(children: [
+        const Expanded(
+          child: Text('Organ Donor',
+              style: TextStyle(fontSize: 14, color: AppColors.textLight3, fontWeight: FontWeight.w500)),
+        ),
+        Switch(
+          value: value,
+          onChanged: onChanged,
+          activeColor: AppColors.teal,
+          activeTrackColor: AppColors.teal.withOpacity(0.3),
+          inactiveThumbColor: AppColors.textLight3,
+          inactiveTrackColor: AppColors.borderLight,
+        ),
+      ]),
+    );
+  }
+}
 
 class _VerifiedBadge extends StatelessWidget {
   @override

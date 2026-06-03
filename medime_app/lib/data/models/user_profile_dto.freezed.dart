@@ -44,7 +44,8 @@ mixin _$UserProfileDto {
   @JsonKey(name: 'emergency_contact_name')
   String? get emergencyContactName => throw _privateConstructorUsedError;
   @JsonKey(name: 'emergency_contact_relationship')
-  String? get emergencyContactRelationship => throw _privateConstructorUsedError;
+  String? get emergencyContactRelationship =>
+      throw _privateConstructorUsedError;
   @JsonKey(name: 'emergency_contact_phone')
   String? get emergencyContactPhone => throw _privateConstructorUsedError;
   @JsonKey(name: 'marital_status')
@@ -53,6 +54,8 @@ mixin _$UserProfileDto {
   List<String>? get roles => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_email_verified')
   bool? get isEmailVerified => throw _privateConstructorUsedError;
+  @JsonKey(name: 'mfa_enabled')
+  bool? get mfaEnabled => throw _privateConstructorUsedError;
 
   /// Serializes this UserProfileDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -86,12 +89,14 @@ abstract class $UserProfileDtoCopyWith<$Res> {
       String? transplants,
       @JsonKey(name: 'organ_donor') bool? organDonor,
       @JsonKey(name: 'emergency_contact_name') String? emergencyContactName,
-      @JsonKey(name: 'emergency_contact_relationship') String? emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_relationship')
+      String? emergencyContactRelationship,
       @JsonKey(name: 'emergency_contact_phone') String? emergencyContactPhone,
       @JsonKey(name: 'marital_status') String? maritalStatus,
       String? role,
       List<String>? roles,
-      @JsonKey(name: 'is_email_verified') bool? isEmailVerified});
+      @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
+      @JsonKey(name: 'mfa_enabled') bool? mfaEnabled});
 }
 
 /// @nodoc
@@ -130,6 +135,7 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
     Object? role = freezed,
     Object? roles = freezed,
     Object? isEmailVerified = freezed,
+    Object? mfaEnabled = freezed,
   }) {
     return _then(_value.copyWith(
       id: freezed == id
@@ -216,6 +222,10 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
           ? _value.isEmailVerified
           : isEmailVerified // ignore: cast_nullable_to_non_nullable
               as bool?,
+      mfaEnabled: freezed == mfaEnabled
+          ? _value.mfaEnabled
+          : mfaEnabled // ignore: cast_nullable_to_non_nullable
+              as bool?,
     ) as $Val);
   }
 }
@@ -244,12 +254,14 @@ abstract class _$$UserProfileDtoImplCopyWith<$Res>
       String? transplants,
       @JsonKey(name: 'organ_donor') bool? organDonor,
       @JsonKey(name: 'emergency_contact_name') String? emergencyContactName,
-      @JsonKey(name: 'emergency_contact_relationship') String? emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_relationship')
+      String? emergencyContactRelationship,
       @JsonKey(name: 'emergency_contact_phone') String? emergencyContactPhone,
       @JsonKey(name: 'marital_status') String? maritalStatus,
       String? role,
       List<String>? roles,
-      @JsonKey(name: 'is_email_verified') bool? isEmailVerified});
+      @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
+      @JsonKey(name: 'mfa_enabled') bool? mfaEnabled});
 }
 
 /// @nodoc
@@ -286,6 +298,7 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
     Object? role = freezed,
     Object? roles = freezed,
     Object? isEmailVerified = freezed,
+    Object? mfaEnabled = freezed,
   }) {
     return _then(_$UserProfileDtoImpl(
       id: freezed == id
@@ -372,6 +385,10 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
           ? _value.isEmailVerified
           : isEmailVerified // ignore: cast_nullable_to_non_nullable
               as bool?,
+      mfaEnabled: freezed == mfaEnabled
+          ? _value.mfaEnabled
+          : mfaEnabled // ignore: cast_nullable_to_non_nullable
+              as bool?,
     ));
   }
 }
@@ -395,12 +412,14 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
       this.transplants,
       @JsonKey(name: 'organ_donor') this.organDonor,
       @JsonKey(name: 'emergency_contact_name') this.emergencyContactName,
-      @JsonKey(name: 'emergency_contact_relationship') this.emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_relationship')
+      this.emergencyContactRelationship,
       @JsonKey(name: 'emergency_contact_phone') this.emergencyContactPhone,
       @JsonKey(name: 'marital_status') this.maritalStatus,
       this.role,
       final List<String>? roles,
-      @JsonKey(name: 'is_email_verified') this.isEmailVerified})
+      @JsonKey(name: 'is_email_verified') this.isEmailVerified,
+      @JsonKey(name: 'mfa_enabled') this.mfaEnabled})
       : _roles = roles;
 
   factory _$UserProfileDtoImpl.fromJson(Map<String, dynamic> json) =>
@@ -468,10 +487,13 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
   @override
   @JsonKey(name: 'is_email_verified')
   final bool? isEmailVerified;
+  @override
+  @JsonKey(name: 'mfa_enabled')
+  final bool? mfaEnabled;
 
   @override
   String toString() {
-    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified)';
+    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified, mfaEnabled: $mfaEnabled)';
   }
 
   @override
@@ -503,8 +525,10 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
                 other.organDonor == organDonor) &&
             (identical(other.emergencyContactName, emergencyContactName) ||
                 other.emergencyContactName == emergencyContactName) &&
-            (identical(other.emergencyContactRelationship, emergencyContactRelationship) ||
-                other.emergencyContactRelationship == emergencyContactRelationship) &&
+            (identical(other.emergencyContactRelationship,
+                    emergencyContactRelationship) ||
+                other.emergencyContactRelationship ==
+                    emergencyContactRelationship) &&
             (identical(other.emergencyContactPhone, emergencyContactPhone) ||
                 other.emergencyContactPhone == emergencyContactPhone) &&
             (identical(other.maritalStatus, maritalStatus) ||
@@ -512,35 +536,38 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
             (identical(other.role, role) || other.role == role) &&
             const DeepCollectionEquality().equals(other._roles, _roles) &&
             (identical(other.isEmailVerified, isEmailVerified) ||
-                other.isEmailVerified == isEmailVerified));
+                other.isEmailVerified == isEmailVerified) &&
+            (identical(other.mfaEnabled, mfaEnabled) ||
+                other.mfaEnabled == mfaEnabled));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
   int get hashCode => Object.hashAll([
-      runtimeType,
-      id,
-      firstName,
-      lastName,
-      email,
-      phone,
-      city,
-      country,
-      gender,
-      bloodType,
-      dateOfBirth,
-      chronicDiseases,
-      previousOperations,
-      transplants,
-      organDonor,
-      emergencyContactName,
-      emergencyContactRelationship,
-      emergencyContactPhone,
-      maritalStatus,
-      role,
-      const DeepCollectionEquality().hash(_roles),
-      isEmailVerified,
-  ]);
+        runtimeType,
+        id,
+        firstName,
+        lastName,
+        email,
+        phone,
+        city,
+        country,
+        gender,
+        bloodType,
+        dateOfBirth,
+        chronicDiseases,
+        previousOperations,
+        transplants,
+        organDonor,
+        emergencyContactName,
+        emergencyContactRelationship,
+        emergencyContactPhone,
+        maritalStatus,
+        role,
+        const DeepCollectionEquality().hash(_roles),
+        isEmailVerified,
+        mfaEnabled
+      ]);
 
   /// Create a copy of UserProfileDto
   /// with the given fields replaced by the non-null parameter values.
@@ -575,14 +602,18 @@ abstract class _UserProfileDto implements UserProfileDto {
       @JsonKey(name: 'previous_operations') final String? previousOperations,
       final String? transplants,
       @JsonKey(name: 'organ_donor') final bool? organDonor,
-      @JsonKey(name: 'emergency_contact_name') final String? emergencyContactName,
-      @JsonKey(name: 'emergency_contact_relationship') final String? emergencyContactRelationship,
-      @JsonKey(name: 'emergency_contact_phone') final String? emergencyContactPhone,
+      @JsonKey(name: 'emergency_contact_name')
+      final String? emergencyContactName,
+      @JsonKey(name: 'emergency_contact_relationship')
+      final String? emergencyContactRelationship,
+      @JsonKey(name: 'emergency_contact_phone')
+      final String? emergencyContactPhone,
       @JsonKey(name: 'marital_status') final String? maritalStatus,
       final String? role,
       final List<String>? roles,
-      @JsonKey(name: 'is_email_verified')
-      final bool? isEmailVerified}) = _$UserProfileDtoImpl;
+      @JsonKey(name: 'is_email_verified') final bool? isEmailVerified,
+      @JsonKey(name: 'mfa_enabled')
+      final bool? mfaEnabled}) = _$UserProfileDtoImpl;
 
   factory _UserProfileDto.fromJson(Map<String, dynamic> json) =
       _$UserProfileDtoImpl.fromJson;
@@ -641,6 +672,9 @@ abstract class _UserProfileDto implements UserProfileDto {
   @override
   @JsonKey(name: 'is_email_verified')
   bool? get isEmailVerified;
+  @override
+  @JsonKey(name: 'mfa_enabled')
+  bool? get mfaEnabled;
 
   /// Create a copy of UserProfileDto
   /// with the given fields replaced by the non-null parameter values.

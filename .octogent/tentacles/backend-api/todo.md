@@ -1,5 +1,7 @@
 # Backend API — Open Items
 
+- [x] [BUG-ADMIN-002] 429 Too Many Requests on admin portal — `backend/server.js`: add `app.set('trust proxy', 1);` immediately before `app.use(globalRateLimiter);` (line 86). Without this, nginx makes all requests appear as req.ip=127.0.0.1; all users share one 200-req/15min bucket. Fix restores per-real-IP rate limiting via X-Forwarded-For. SCP server.js to server + run deploy.sh.
+
 - [x] [BUG-APP-001] 2FA backend fix — (1) In POST /login success response change `firstName: user.first_name` → `first_name: user.first_name` and `lastName: user.last_name` → `last_name: user.last_name` to match Flutter UserProfileDto @JsonKey contract; (2) add `await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id])` before res.json() in POST /mfa/verify success path; (3) update auth.test.js login success assertion from res.body.user.firstName to res.body.user.first_name; (4) run npm test → confirm green; (5) deploy backend.
 - [x] [BUG-APP-002] Personal Info Edit — patient profile edit endpoint incorrectly blocked for mobile app; returns "use portal" error
 - [x] [BUG-APP-003] Emergency Contacts — emergency contacts write endpoint blocked for app clients; returns "use portal" error
@@ -24,3 +26,5 @@
   (1) PATCH `GET /api/admin/users`: add `u.mfa_enabled` to both SELECT branches (entity-join branch and generic branch); handle `role=provider` query param as alias for `role IN ('doctor','hospital','pharmacy','lab','staff')` with parameterized IN clause (indices must shift correctly).
   (2) ADD `PUT /api/admin/users/:id/disable-mfa`: `UPDATE users SET mfa_enabled=false, mfa_secret_encrypted=NULL, mfa_preference='none' WHERE id=$1`; 404 if user not found; 400 if admin tries to disable own MFA (guard: `req.user.id === req.params.id`).
   (3) ADD `POST /api/admin/users/:id/send-password-reset`: body `{ targetEmail }` required; validate targetEmail is valid email format; generate 14-char base64url temp password via `crypto.randomBytes(10).toString('base64url').slice(0,14)`; `hashPassword()` it; `UPDATE users SET password_hash=$1, failed_login_attempts=0, locked_until=NULL WHERE id=$2`; 404 if user not found; call `sendMail()` to `targetEmail` (same HTML template as create-user welcome email, subject "Your MediMe Password Has Been Reset", show temp password); deploy backend.
+
+- [ ] [BUG-APP-012] Add `u.mfa_enabled` to `GET /api/users/profile` SELECT — `backend/routes/users.routes.js` line 19: add `u.mfa_enabled,` after `u.is_email_verified,`. SCP users.routes.js to server + run deploy.sh. PREREQUISITE for mobile-app BUG-APP-012.

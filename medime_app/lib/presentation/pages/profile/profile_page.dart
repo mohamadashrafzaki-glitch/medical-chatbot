@@ -81,9 +81,10 @@ class ProfilePage extends StatelessWidget {
                               onTap: () => context.push('/personal-info'),
                               showDivider: true,
                             ),
-                            _ProfileListTile(
+                            _ProfileListTileWithTrailing(
                               emoji: '🛡️',
                               title: 'Two-Factor Auth',
+                              trailing: user?.mfaEnabled == true ? 'Active' : 'Off',
                               onTap: () => context.push('/mfa-setup'),
                               showDivider: true,
                             ),
@@ -92,27 +93,6 @@ class ProfilePage extends StatelessWidget {
                               title: 'Change Password',
                               onTap: () =>
                                   context.go('/security-settings'),
-                              showDivider: false,
-                            ),
-                          ],
-                        ),
-                      ),
-                      _SectionLabel('Health'),
-                      AppCard(
-                        margin: const EdgeInsets.only(bottom: 20),
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            _ProfileListTile(
-                              emoji: '🏥',
-                              title: 'Insurance Details',
-                              onTap: () => context.push('/insurance'),
-                              showDivider: true,
-                            ),
-                            _ProfileListTile(
-                              emoji: '🚨',
-                              title: 'Emergency Contacts',
-                              onTap: () => context.push('/emergency-contacts'),
                               showDivider: false,
                             ),
                           ],

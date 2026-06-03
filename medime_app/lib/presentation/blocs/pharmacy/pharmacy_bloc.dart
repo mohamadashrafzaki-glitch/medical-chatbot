@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/medication_dto.dart';
@@ -42,7 +43,7 @@ class PharmacyBloc extends Bloc<PharmacyEvent, PharmacyState> {
           .toList();
       emit(PharmacyLoaded(refillable));
     } catch (e) {
-      emit(PharmacyError(e.toString().replaceFirst('Exception: ', '')));
+      emit(PharmacyError(parseApiError(e)));
     }
   }
 }

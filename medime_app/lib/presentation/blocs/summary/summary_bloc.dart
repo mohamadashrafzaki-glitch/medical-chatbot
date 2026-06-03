@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/chat_summary_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -30,7 +31,7 @@ class SummaryBloc extends Bloc<SummaryEvent, SummaryState> {
       final summaries = await _repo.getSummaries();
       emit(SummaryLoaded(summaries));
     } catch (e) {
-      emit(SummaryError(e.toString().replaceFirst('Exception: ', '')));
+      emit(SummaryError(parseApiError(e)));
     }
   }
 }

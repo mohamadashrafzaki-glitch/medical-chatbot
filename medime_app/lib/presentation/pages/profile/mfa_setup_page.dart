@@ -21,7 +21,11 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
   @override
   void initState() {
     super.initState();
-    GetIt.I<AuthBloc>().add(SetupMfaRequested());
+    final auth = GetIt.I<AuthBloc>().state;
+    final alreadyEnabled = auth is Authenticated && (auth.user.mfaEnabled ?? false);
+    if (!alreadyEnabled) {
+      GetIt.I<AuthBloc>().add(SetupMfaRequested());
+    }
   }
 
   @override
@@ -31,11 +35,16 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
     return BlocConsumer<AuthBloc, AuthState>(
       bloc: GetIt.I<AuthBloc>(),
       listenWhen: (_, s) =>
-          s is MfaEnabled || s is AuthError,
+          s is MfaEnabled || s is MfaDisabled || s is AuthError,
       listener: (ctx, state) {
         if (state is MfaEnabled) {
           ScaffoldMessenger.of(ctx).showSnackBar(
             const SnackBar(content: Text('Two-factor authentication enabled')),
+          );
+          ctx.pop();
+        } else if (state is MfaDisabled) {
+          ScaffoldMessenger.of(ctx).showSnackBar(
+            const SnackBar(content: Text('Two-factor authentication disabled')),
           );
           ctx.pop();
         } else if (state is AuthError) {
@@ -49,9 +58,8 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
         final setupReady = state is MfaSetupReady ? state : null;
 
         final authState = GetIt.I<AuthBloc>().state;
-        final email = authState is Authenticated
-            ? (authState.user.email ?? '')
-            : '';
+        final email = authState is Authenticated ? (authState.user.email ?? '') : '';
+        final mfaEnabled = authState is Authenticated ? (authState.user.mfaEnabled ?? false) : false;
 
         return Scaffold(
           backgroundColor: AppColors.bgLight,
@@ -96,6 +104,45 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
               if (isLoading)
                 const SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator()),
+                )
+              else if (mfaEnabled)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate([
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.success.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.success.withOpacity(0.3)),
+                        ),
+                        child: const Row(children: [
+                          Icon(Icons.verified_user_rounded, color: AppColors.success, size: 20),
+                          SizedBox(width: 10),
+                          Expanded(child: Text(
+                            'Two-factor authentication is enabled on your account.',
+                            style: TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.4),
+                          )),
+                        ]),
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.danger,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          onPressed: () => GetIt.I<AuthBloc>().add(DisableMfaRequested()),
+                          child: const Text('Disable Two-Factor Auth',
+                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        ),
+                      ),
+                    ]),
+                  ),
                 )
               else if (setupReady != null)
                 SliverPadding(

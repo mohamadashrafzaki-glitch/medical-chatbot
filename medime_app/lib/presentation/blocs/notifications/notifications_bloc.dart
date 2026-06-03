@@ -1,3 +1,4 @@
+import '../../../core/utils/error_parser.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/notification_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -44,7 +45,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
         results[1] as int,
       ));
     } catch (e) {
-      emit(NotificationsError(e.toString().replaceFirst('Exception: ', '')));
+      emit(NotificationsError(parseApiError(e)));
     }
   }
 
