@@ -27,6 +27,7 @@ class UserProfileDto with _$UserProfileDto {
     String? role,
     List<String>? roles,
     @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
+    @JsonKey(name: 'mfa_enabled') bool? mfaEnabled,
   }) = _UserProfileDto;
 
   factory UserProfileDto.fromJson(Map<String, dynamic> json) =>

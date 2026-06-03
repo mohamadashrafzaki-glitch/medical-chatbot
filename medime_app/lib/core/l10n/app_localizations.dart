@@ -108,6 +108,7 @@ class AppLocalizations {
     'settings': 'Settings',
     'languageSettings': 'LANGUAGE',
     'appLanguage': 'App Language',
+    'medicalHistory': 'History',
   };
 
   static const _ar = {
@@ -201,6 +202,7 @@ class AppLocalizations {
     'settings': 'الإعدادات',
     'languageSettings': 'اللغة',
     'appLanguage': 'لغة التطبيق',
+    'medicalHistory': 'السجل',
   };
 
   String t(String key) {
