@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/repositories/auth_repository.dart';
+import 'package:medime_app/core/utils/error_parser.dart';
 
 // ── Events ────────────────────────────────────────────────────────────────────
 abstract class MedHistoryEvent {}
@@ -37,7 +38,7 @@ class MedHistoryBloc extends Bloc<MedHistoryEvent, MedHistoryState> {
       final list = await _repo.getMedicalHistory();
       emit(MedHistoryLoaded(list));
     } catch (e) {
-      emit(MedHistoryError(e.toString()));
+      emit(MedHistoryError(parseApiError(e)));
     }
   }
 }
