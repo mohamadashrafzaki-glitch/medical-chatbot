@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 
@@ -20,6 +21,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
   final _emergencyNameController = TextEditingController();
   final _emergencyRelController = TextEditingController();
   final _emergencyPhoneController = TextEditingController();
+  bool _showEmergency = false;
 
   @override
   void dispose() {
@@ -37,13 +39,6 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
     return null;
   }
 
-  String? _validatePhone(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Phone number is required';
-    final digits = v.replaceAll(RegExp(r'[^\d]'), '');
-    if (digits.length < 7) return 'Enter a valid phone number';
-    return null;
-  }
-
   void _continue() {
     if (!_formKey.currentState!.validate()) return;
 
@@ -54,58 +49,59 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
           'city': _cityController.text.trim(),
           'state': _stateController.text.trim(),
         },
-        'emergencyContact': {
-          'name': _emergencyNameController.text.trim(),
-          'relationship': _emergencyRelController.text.trim(),
-          'phone': _emergencyPhoneController.text.trim(),
-        },
+        if (_showEmergency)
+          'emergencyContact': {
+            'name': _emergencyNameController.text.trim(),
+            'relationship': _emergencyRelController.text.trim(),
+            'phone': _emergencyPhoneController.text.trim(),
+          },
       });
 
     context.go('/register/clinical', extra: data);
   }
 
   Widget _sectionLabel(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w700,
-        color: AppColors.textLight3,
-        letterSpacing: 0.5,
-      ),
-    ),
-  );
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: AppColors.textLight3,
+            letterSpacing: 0.5,
+          ),
+        ),
+      );
 
   InputDecoration _inputDec(String hint, {Widget? prefix}) => InputDecoration(
-    hintText: hint,
-    hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
-    prefixIcon: prefix,
-    filled: true,
-    fillColor: AppColors.surfaceLight,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
-    ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.primary, width: 2),
-    ),
-    errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-    ),
-    focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.danger, width: 2),
-    ),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-    constraints: const BoxConstraints(minHeight: 56),
-  );
+        hintText: hint,
+        hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
+        prefixIcon: prefix,
+        filled: true,
+        fillColor: AppColors.surfaceLight,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.danger, width: 2),
+        ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+        constraints: const BoxConstraints(minHeight: 56),
+      );
 
   Widget _rawField({
     required String label,
@@ -120,10 +116,9 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            label,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
-          ),
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2)),
           const SizedBox(height: 6),
           TextFormField(
             controller: controller,
@@ -157,7 +152,8 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     GestureDetector(
-                      onTap: () => context.go('/register/identity', extra: widget.registrationData),
+                      onTap: () =>
+                          context.go('/register/identity', extra: widget.registrationData),
                       child: Container(
                         width: 40,
                         height: 40,
@@ -171,7 +167,8 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                     const SizedBox(height: 16),
                     const Text(
                       'Location & Emergency',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: TextStyle(
+                          fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
                     const Text(
@@ -179,23 +176,28 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                       style: TextStyle(fontSize: 14, color: Colors.white70),
                     ),
                     const SizedBox(height: 16),
-                    Row(children: [
-                      const Text('Step 3 of 4', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-                      const SizedBox(width: 8),
-                      const Text('· Location', style: TextStyle(fontSize: 13, color: Colors.white70)),
+                    const Row(children: [
+                      Text('Step 3 of 4',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                      SizedBox(width: 8),
+                      Text('· Location', style: TextStyle(fontSize: 13, color: Colors.white70)),
                     ]),
                     const SizedBox(height: 10),
                     Row(
-                      children: List.generate(4, (i) => Expanded(
-                        child: Container(
-                          height: 4,
-                          margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
-                          decoration: BoxDecoration(
-                            color: i <= 2 ? Colors.white : Colors.white.withOpacity(0.35),
-                            borderRadius: BorderRadius.circular(2),
+                      children: List.generate(
+                        4,
+                        (i) => Expanded(
+                          child: Container(
+                            height: 4,
+                            margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                            decoration: BoxDecoration(
+                              color: i <= 2 ? Colors.white : Colors.white.withOpacity(0.35),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      )),
+                      ),
                     ),
                   ],
                 ),
@@ -229,15 +231,17 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'City',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
-                                  ),
+                                  const Text('City',
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textLight2)),
                                   const SizedBox(height: 6),
                                   TextFormField(
                                     controller: _cityController,
                                     validator: (v) => _validateRequired(v, 'City'),
-                                    style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+                                    style: const TextStyle(
+                                        fontSize: 16, color: AppColors.textLight1),
                                     decoration: _inputDec('New York'),
                                   ),
                                 ],
@@ -248,14 +252,16 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
-                                    'State / Governorate',
-                                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
-                                  ),
+                                  const Text('State / Governorate',
+                                      style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textLight2)),
                                   const SizedBox(height: 6),
                                   TextFormField(
                                     controller: _stateController,
-                                    style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+                                    style: const TextStyle(
+                                        fontSize: 16, color: AppColors.textLight1),
                                     decoration: _inputDec('NY'),
                                   ),
                                 ],
@@ -264,35 +270,97 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                           ],
                         ),
                       ),
+
+                      // Emergency contact — collapsible
                       const Divider(color: AppColors.borderLight, height: 1),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: OutlinedButton.icon(
+                          onPressed: () => setState(() => _showEmergency = !_showEmergency),
+                          icon: Icon(_showEmergency ? Icons.remove : Icons.add, size: 16),
+                          label: Text(_showEmergency
+                              ? 'Remove Emergency Contact'
+                              : 'Add Emergency Contact'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.primary,
+                            side: const BorderSide(color: AppColors.primary),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                      if (_showEmergency) ...[
+                        const SizedBox(height: 14),
+                        _rawField(
+                          label: 'Contact Name',
+                          placeholder: 'Jane Doe',
+                          controller: _emergencyNameController,
+                        ),
+                        _rawField(
+                          label: 'Relationship',
+                          placeholder: 'Spouse, Parent, Sibling…',
+                          controller: _emergencyRelController,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Phone Number',
+                                  style: TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textLight2)),
+                              const SizedBox(height: 6),
+                              IntlPhoneField(
+                                controller: _emergencyPhoneController,
+                                initialCountryCode: 'US',
+                                decoration: InputDecoration(
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12)),
+                                  enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                          color: AppColors.borderLight, width: 1.5)),
+                                  focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(
+                                          color: AppColors.primary, width: 2)),
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                  constraints: const BoxConstraints(minHeight: 56),
+                                ),
+                                onChanged: (phone) =>
+                                    _emergencyPhoneController.text = phone.completeNumber,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 8),
-                      _sectionLabel('EMERGENCY CONTACT'),
-                      _rawField(
-                        label: 'Contact Name',
-                        placeholder: 'Jane Doe',
-                        controller: _emergencyNameController,
-                        validator: (v) => _validateRequired(v, 'Contact name'),
-                      ),
-                      _rawField(
-                        label: 'Relationship',
-                        placeholder: 'Spouse, Parent, Sibling…',
-                        controller: _emergencyRelController,
-                      ),
-                      _rawField(
-                        label: 'Phone Number',
-                        placeholder: '+1 (555) 000-0000',
-                        controller: _emergencyPhoneController,
-                        keyboardType: TextInputType.phone,
-                        prefix: const Icon(Icons.phone_outlined, color: AppColors.textLight3, size: 20),
-                        validator: _validatePhone,
+
+                      // Skip button
+                      Center(
+                        child: TextButton(
+                          onPressed: () => context.go('/register/clinical',
+                              extra: widget.registrationData),
+                          child: const Text(
+                            'Skip this step →',
+                            style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textLight3),
+                          ),
+                        ),
                       ),
                       const SizedBox(height: 8),
+
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
                           label: 'Continue →',
-                          onTap: _continue,
-                          margin: EdgeInsets.zero,
+                          onPressed: _continue,
                         ),
                       ),
                       const SizedBox(height: 40),

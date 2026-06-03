@@ -14,6 +14,8 @@ class FieldBox extends StatefulWidget {
   final Widget? prefix;
   final bool enabled;
   final String? Function(String?)? validator;
+  final bool encrypted;
+  final String? helperText;
 
   const FieldBox({
     super.key,
@@ -29,6 +31,8 @@ class FieldBox extends StatefulWidget {
     this.prefix,
     this.enabled = true,
     this.validator,
+    this.encrypted = false,
+    this.helperText,
   });
 
   @override
@@ -51,10 +55,37 @@ class _FieldBoxState extends State<FieldBox> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(widget.label,
-            style: const TextStyle(
-              fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2,
-            )),
+          Row(
+            children: [
+              Text(
+                widget.label,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textLight2,
+                ),
+              ),
+              if (widget.encrypted) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppColors.success.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Text(
+                    'ENCRYPTED',
+                    style: TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.success,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 6),
           TextFormField(
             controller: widget.controller,
@@ -71,8 +102,10 @@ class _FieldBoxState extends State<FieldBox> {
               errorText: widget.errorText,
               suffixIcon: widget.obscure
                   ? IconButton(
-                      icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: AppColors.textLight3),
+                      icon: Icon(
+                        _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                        color: AppColors.textLight3,
+                      ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     )
                   : widget.suffix,
@@ -99,6 +132,19 @@ class _FieldBoxState extends State<FieldBox> {
               constraints: const BoxConstraints(minHeight: 56),
             ),
           ),
+          if (widget.helperText != null) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                const Icon(Icons.lock_outline_rounded, size: 12, color: AppColors.textLight3),
+                const SizedBox(width: 4),
+                Text(
+                  widget.helperText!,
+                  style: const TextStyle(fontSize: 11, color: AppColors.textLight3),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

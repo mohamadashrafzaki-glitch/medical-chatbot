@@ -28,6 +28,20 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
   bool _consent1 = true;
   bool _consent2 = true;
 
+  final _heightController = TextEditingController();
+  final _weightController = TextEditingController();
+  final _occupationController = TextEditingController();
+  String _heightUnit = 'cm';
+  String _weightUnit = 'kg';
+
+  @override
+  void dispose() {
+    _heightController.dispose();
+    _weightController.dispose();
+    _occupationController.dispose();
+    super.dispose();
+  }
+
   void _complete() {
     if (!_consent1 || !_consent2) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -44,6 +58,11 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
         'bloodType': _selectedBloodType,
         'chronicConditions': _selectedConditions.toList(),
         'allergies': _selectedAllergies.toList(),
+        'height': _heightController.text.trim(),
+        'heightUnit': _heightUnit,
+        'weight': _weightController.text.trim(),
+        'weightUnit': _weightUnit,
+        'occupation': _occupationController.text.trim(),
       });
 
     GetIt.I<AuthBloc>().add(RegisterRequested(data));
@@ -55,13 +74,21 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Add Condition'),
-        content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: 'e.g. Epilepsy')),
+        content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'e.g. Epilepsy')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
               final v = ctrl.text.trim();
-              if (v.isNotEmpty) setState(() { _conditions.add(v); _selectedConditions.add(v); });
+              if (v.isNotEmpty) {
+                setState(() {
+                  _conditions.add(v);
+                  _selectedConditions.add(v);
+                });
+              }
               Navigator.pop(context);
             },
             child: const Text('Add'),
@@ -77,13 +104,21 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Add Allergy'),
-        content: TextField(controller: ctrl, autofocus: true, decoration: const InputDecoration(hintText: 'e.g. Sulfa drugs')),
+        content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            decoration: const InputDecoration(hintText: 'e.g. Sulfa drugs')),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
             onPressed: () {
               final v = ctrl.text.trim();
-              if (v.isNotEmpty) setState(() { _allergies.add(v); _selectedAllergies.add(v); });
+              if (v.isNotEmpty) {
+                setState(() {
+                  _allergies.add(v);
+                  _selectedAllergies.add(v);
+                });
+              }
               Navigator.pop(context);
             },
             child: const Text('Add'),
@@ -124,7 +159,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
   Widget _conditionChip(String label) {
     final selected = _selectedConditions.contains(label);
     return GestureDetector(
-      onTap: () => setState(() => selected ? _selectedConditions.remove(label) : _selectedConditions.add(label)),
+      onTap: () => setState(
+          () => selected ? _selectedConditions.remove(label) : _selectedConditions.add(label)),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         margin: const EdgeInsets.only(right: 8, bottom: 8),
@@ -152,7 +188,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
   Widget _allergyChip(String label) {
     final selected = _selectedAllergies.contains(label);
     return GestureDetector(
-      onTap: () => setState(() => selected ? _selectedAllergies.remove(label) : _selectedAllergies.add(label)),
+      onTap: () => setState(
+          () => selected ? _selectedAllergies.remove(label) : _selectedAllergies.add(label)),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         margin: const EdgeInsets.only(right: 8, bottom: 8),
@@ -177,6 +214,25 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
     );
   }
 
+  Widget _unitToggle({
+    required String currentUnit,
+    required List<String> units,
+    required ValueChanged<int> onPressed,
+  }) {
+    return ToggleButtons(
+      isSelected: units.map((u) => u == currentUnit).toList(),
+      onPressed: onPressed,
+      borderRadius: BorderRadius.circular(10),
+      selectedColor: Colors.white,
+      fillColor: AppColors.primary,
+      color: AppColors.textLight2,
+      borderColor: AppColors.borderLight,
+      selectedBorderColor: AppColors.primary,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      children: units.map((u) => Text(u)).toList(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
@@ -185,7 +241,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
       bloc: GetIt.I<AuthBloc>(),
       listener: (context, state) {
         if (state is Authenticated) {
-          final firstName = (widget.registrationData['firstName'] as String?) ?? 'there';
+          final firstName =
+              (widget.registrationData['firstName'] as String?) ?? 'there';
           context.go('/register/complete', extra: {'firstName': firstName});
         } else if (state is EmailVerificationRequired) {
           context.go('/register/verify', extra: {
@@ -219,7 +276,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         GestureDetector(
-                          onTap: () => context.go('/register/address', extra: widget.registrationData),
+                          onTap: () => context.go('/register/address',
+                              extra: widget.registrationData),
                           child: Container(
                             width: 40,
                             height: 40,
@@ -227,13 +285,15 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                               color: Colors.white.withOpacity(0.2),
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+                            child: const Icon(Icons.arrow_back_rounded,
+                                color: Colors.white, size: 20),
                           ),
                         ),
                         const SizedBox(height: 16),
                         const Text(
                           'Health Profile',
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                          style: TextStyle(
+                              fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                         const SizedBox(height: 4),
                         const Text(
@@ -241,23 +301,31 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                           style: TextStyle(fontSize: 14, color: Colors.white70),
                         ),
                         const SizedBox(height: 16),
-                        Row(children: [
-                          const Text('Step 4 of 4', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-                          const SizedBox(width: 8),
-                          const Text('· Health Profile', style: TextStyle(fontSize: 13, color: Colors.white70)),
+                        const Row(children: [
+                          Text('Step 4 of 4',
+                              style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.white)),
+                          SizedBox(width: 8),
+                          Text('· Health Profile',
+                              style: TextStyle(fontSize: 13, color: Colors.white70)),
                         ]),
                         const SizedBox(height: 10),
                         Row(
-                          children: List.generate(4, (i) => Expanded(
-                            child: Container(
-                              height: 4,
-                              margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(2),
+                          children: List.generate(
+                            4,
+                            (i) => Expanded(
+                              child: Container(
+                                height: 4,
+                                margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
                               ),
                             ),
-                          )),
+                          ),
                         ),
                       ],
                     ),
@@ -287,45 +355,170 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                               child: const Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Icon(Icons.lock_outline_rounded, color: AppColors.primary, size: 18),
+                                  Icon(Icons.lock_outline_rounded,
+                                      color: AppColors.primary, size: 18),
                                   SizedBox(width: 10),
                                   Expanded(
                                     child: Text(
                                       'Clinical data is encrypted with AES-256 and only accessible to your authorized healthcare providers.',
-                                      style: TextStyle(fontSize: 13, color: AppColors.primary, height: 1.5),
+                                      style: TextStyle(
+                                          fontSize: 13, color: AppColors.primary, height: 1.5),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
+
                           // Blood type
                           Padding(
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Blood Type',
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
-                                ),
+                                const Text('Blood Type',
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textLight1)),
                                 const SizedBox(height: 10),
                                 Wrap(children: _bloodTypes.map(_bloodChip).toList()),
                               ],
                             ),
                           ),
-                          const Divider(color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
+
+                          // Height
+                          const Divider(
+                              color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
                           const SizedBox(height: 16),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Height',
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textLight1)),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _heightController,
+                                        keyboardType: TextInputType.number,
+                                        style: const TextStyle(
+                                            fontSize: 16, color: AppColors.textLight1),
+                                        decoration: InputDecoration(
+                                          hintText: _heightUnit == 'cm' ? '170' : '5\'11"',
+                                          hintStyle: const TextStyle(
+                                              fontSize: 16, color: AppColors.textLight3),
+                                          filled: true,
+                                          fillColor: AppColors.surfaceLight,
+                                          border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: const BorderSide(
+                                                  color: AppColors.borderLight, width: 1.5)),
+                                          enabledBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: const BorderSide(
+                                                  color: AppColors.borderLight, width: 1.5)),
+                                          focusedBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: const BorderSide(
+                                                  color: AppColors.primary, width: 2)),
+                                          contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: 16, vertical: 0),
+                                          constraints: const BoxConstraints(minHeight: 56),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    _unitToggle(
+                                      currentUnit: _heightUnit,
+                                      units: const ['cm', 'ft'],
+                                      onPressed: (i) =>
+                                          setState(() => _heightUnit = i == 0 ? 'cm' : 'ft'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Weight
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Weight',
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textLight1)),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextFormField(
+                                        controller: _weightController,
+                                        keyboardType: TextInputType.number,
+                                        style: const TextStyle(
+                                            fontSize: 16, color: AppColors.textLight1),
+                                        decoration: InputDecoration(
+                                          hintText: _weightUnit == 'kg' ? '70' : '154',
+                                          hintStyle: const TextStyle(
+                                              fontSize: 16, color: AppColors.textLight3),
+                                          filled: true,
+                                          fillColor: AppColors.surfaceLight,
+                                          border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: const BorderSide(
+                                                  color: AppColors.borderLight, width: 1.5)),
+                                          enabledBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: const BorderSide(
+                                                  color: AppColors.borderLight, width: 1.5)),
+                                          focusedBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              borderSide: const BorderSide(
+                                                  color: AppColors.primary, width: 2)),
+                                          contentPadding: const EdgeInsets.symmetric(
+                                              horizontal: 16, vertical: 0),
+                                          constraints: const BoxConstraints(minHeight: 56),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    _unitToggle(
+                                      currentUnit: _weightUnit,
+                                      units: const ['kg', 'lbs'],
+                                      onPressed: (i) =>
+                                          setState(() => _weightUnit = i == 0 ? 'kg' : 'lbs'),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const Divider(
+                              color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
+                          const SizedBox(height: 16),
+
                           // Chronic conditions
                           Padding(
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Chronic Conditions',
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
-                                ),
+                                const Text('Chronic Conditions',
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textLight1)),
                                 const SizedBox(height: 10),
                                 Wrap(
                                   children: [
@@ -334,18 +527,24 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                       onTap: _addCondition,
                                       child: Container(
                                         margin: const EdgeInsets.only(right: 8, bottom: 8),
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 6),
                                         decoration: BoxDecoration(
                                           color: AppColors.bgLight,
                                           borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(color: AppColors.borderLight, style: BorderStyle.solid),
+                                          border: Border.all(
+                                              color: AppColors.borderLight,
+                                              style: BorderStyle.solid),
                                         ),
                                         child: const Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(Icons.add_rounded, size: 14, color: AppColors.textLight3),
+                                            Icon(Icons.add_rounded,
+                                                size: 14, color: AppColors.textLight3),
                                             SizedBox(width: 4),
-                                            Text('Add', style: TextStyle(fontSize: 13, color: AppColors.textLight3)),
+                                            Text('Add',
+                                                style: TextStyle(
+                                                    fontSize: 13, color: AppColors.textLight3)),
                                           ],
                                         ),
                                       ),
@@ -355,18 +554,22 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                               ],
                             ),
                           ),
-                          const Divider(color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
+
+                          const Divider(
+                              color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
                           const SizedBox(height: 16),
+
                           // Known allergies
                           Padding(
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Known Allergies',
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
-                                ),
+                                const Text('Known Allergies',
+                                    style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textLight1)),
                                 const SizedBox(height: 10),
                                 Wrap(
                                   children: [
@@ -375,18 +578,23 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                       onTap: _addAllergy,
                                       child: Container(
                                         margin: const EdgeInsets.only(right: 8, bottom: 8),
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 6),
                                         decoration: BoxDecoration(
                                           color: AppColors.bgLight,
                                           borderRadius: BorderRadius.circular(16),
-                                          border: Border.all(color: AppColors.borderLight),
+                                          border:
+                                              Border.all(color: AppColors.borderLight),
                                         ),
                                         child: const Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Icon(Icons.add_rounded, size: 14, color: AppColors.textLight3),
+                                            Icon(Icons.add_rounded,
+                                                size: 14, color: AppColors.textLight3),
                                             SizedBox(width: 4),
-                                            Text('Add', style: TextStyle(fontSize: 13, color: AppColors.textLight3)),
+                                            Text('Add',
+                                                style: TextStyle(
+                                                    fontSize: 13, color: AppColors.textLight3)),
                                           ],
                                         ),
                                       ),
@@ -396,8 +604,21 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                               ],
                             ),
                           ),
-                          const Divider(color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
+
+                          // Occupation
+                          const Divider(
+                              color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
+                          const SizedBox(height: 16),
+                          FieldBox(
+                            label: 'Occupation',
+                            placeholder: 'e.g. Engineer, Teacher, Student',
+                            controller: _occupationController,
+                          ),
+
+                          const Divider(
+                              color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
                           const SizedBox(height: 20),
+
                           // Consent checkboxes
                           Padding(
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
@@ -410,7 +631,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                     value: _consent1,
                                     onChanged: (v) => setState(() => _consent1 = v ?? true),
                                     activeColor: AppColors.primary,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4)),
                                   ),
                                   const SizedBox(width: 4),
                                   const Expanded(
@@ -418,7 +640,10 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                       padding: EdgeInsets.only(top: 12),
                                       child: Text(
                                         'I agree to the Terms of Service and Privacy Policy, including the processing of my personal health information.',
-                                        style: TextStyle(fontSize: 13, color: AppColors.textLight2, height: 1.5),
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.textLight2,
+                                            height: 1.5),
                                       ),
                                     ),
                                   ),
@@ -437,7 +662,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                     value: _consent2,
                                     onChanged: (v) => setState(() => _consent2 = v ?? true),
                                     activeColor: AppColors.primary,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4)),
                                   ),
                                   const SizedBox(width: 4),
                                   const Expanded(
@@ -445,7 +671,10 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                       padding: EdgeInsets.only(top: 12),
                                       child: Text(
                                         'I confirm the information I provided is accurate to the best of my knowledge.',
-                                        style: TextStyle(fontSize: 13, color: AppColors.textLight2, height: 1.5),
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            color: AppColors.textLight2,
+                                            height: 1.5),
                                       ),
                                     ),
                                   ),
@@ -453,6 +682,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                               ),
                             ),
                           ),
+
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: loading
@@ -463,25 +693,30 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                       borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: const Center(
-                                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
+                                      child: CircularProgressIndicator(
+                                          color: Colors.white, strokeWidth: 2.5),
                                     ),
                                   )
                                 : GradientButton(
                                     label: 'Complete Registration →',
-                                    onTap: _complete,
-                                    margin: EdgeInsets.zero,
+                                    onPressed: _complete,
                                   ),
                           ),
                           const SizedBox(height: 16),
                           Center(
                             child: GestureDetector(
                               onTap: () {
-                                final firstName = (widget.registrationData['firstName'] as String?) ?? 'there';
-                                context.go('/register/complete', extra: {'firstName': firstName});
+                                final firstName =
+                                    (widget.registrationData['firstName'] as String?) ?? 'there';
+                                context.go('/register/complete',
+                                    extra: {'firstName': firstName});
                               },
                               child: const Text(
                                 'Skip for now →',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textLight3),
+                                style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight3),
                               ),
                             ),
                           ),

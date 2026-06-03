@@ -1,9 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 
 enum _BiologicalSex { male, female, other }
+
+const _kCountries = [
+  (code: 'US', name: 'United States', dial: '+1'),
+  (code: 'GB', name: 'United Kingdom', dial: '+44'),
+  (code: 'EG', name: 'Egypt', dial: '+20'),
+  (code: 'SA', name: 'Saudi Arabia', dial: '+966'),
+  (code: 'AE', name: 'United Arab Emirates', dial: '+971'),
+  (code: 'JO', name: 'Jordan', dial: '+962'),
+  (code: 'LB', name: 'Lebanon', dial: '+961'),
+  (code: 'KW', name: 'Kuwait', dial: '+965'),
+  (code: 'QA', name: 'Qatar', dial: '+974'),
+  (code: 'BH', name: 'Bahrain', dial: '+973'),
+  (code: 'OM', name: 'Oman', dial: '+968'),
+  (code: 'CA', name: 'Canada', dial: '+1'),
+  (code: 'AU', name: 'Australia', dial: '+61'),
+  (code: 'DE', name: 'Germany', dial: '+49'),
+  (code: 'FR', name: 'France', dial: '+33'),
+  (code: 'IN', name: 'India', dial: '+91'),
+  (code: 'PK', name: 'Pakistan', dial: '+92'),
+  (code: 'TR', name: 'Turkey', dial: '+90'),
+  (code: 'MA', name: 'Morocco', dial: '+212'),
+  (code: 'NG', name: 'Nigeria', dial: '+234'),
+];
 
 class RegisterIdentityPage extends StatefulWidget {
   final Map<String, dynamic> registrationData;
@@ -18,23 +42,49 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
   final _formKey = GlobalKey<FormState>();
   final _dobController = TextEditingController();
   final _phoneController = TextEditingController();
-  final _nationalIdController = TextEditingController();
+  final _idNumberController = TextEditingController();
   _BiologicalSex? _selectedSex;
   String? _sexError;
+  String _selectedCountryCode = 'US';
+  String _selectedCountryName = 'United States';
+  String _selectedIdType = 'National ID';
+
+  String get _idLabel {
+    switch (_selectedIdType) {
+      case 'Passport':
+        return 'Passport Number';
+      case "Driver's License":
+        return 'License Number';
+      default:
+        return 'ID Number';
+    }
+  }
+
+  static const _dropdownDecoration = InputDecoration(
+    filled: true,
+    fillColor: AppColors.surfaceLight,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide(color: AppColors.borderLight, width: 1.5),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide(color: AppColors.borderLight, width: 1.5),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(12)),
+      borderSide: BorderSide(color: AppColors.primary, width: 2),
+    ),
+    contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+    constraints: BoxConstraints(minHeight: 56),
+  );
 
   @override
   void dispose() {
     _dobController.dispose();
     _phoneController.dispose();
-    _nationalIdController.dispose();
+    _idNumberController.dispose();
     super.dispose();
-  }
-
-  String? _validatePhone(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Phone number is required';
-    final digits = v.replaceAll(RegExp(r'[^\d]'), '');
-    if (digits.length < 7) return 'Enter a valid phone number';
-    return null;
   }
 
   Future<void> _pickDate() async {
@@ -63,7 +113,6 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
   }
 
   void _continue() {
-    // Validate sex separately (not a form field)
     if (_selectedSex == null) {
       setState(() => _sexError = 'Please select biological sex');
     } else {
@@ -76,7 +125,10 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
         'dateOfBirth': _dobController.text,
         'biologicalSex': _selectedSex!.name,
         'phone': _phoneController.text.trim(),
-        'nationalId': _nationalIdController.text.trim(),
+        'nationalId': _idNumberController.text.trim(),
+        'country': _selectedCountryName,
+        'countryCode': _selectedCountryCode,
+        'idType': _selectedIdType,
       });
 
     context.go('/register/address', extra: data);
@@ -86,7 +138,10 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
     final selected = _selectedSex == sex;
     return Expanded(
       child: GestureDetector(
-        onTap: () => setState(() { _selectedSex = sex; _sexError = null; }),
+        onTap: () => setState(() {
+          _selectedSex = sex;
+          _sexError = null;
+        }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           height: 44,
@@ -154,23 +209,27 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                       style: TextStyle(fontSize: 14, color: Colors.white70),
                     ),
                     const SizedBox(height: 16),
-                    Row(children: [
-                      const Text('Step 2 of 4', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-                      const SizedBox(width: 8),
-                      const Text('· Identity', style: TextStyle(fontSize: 13, color: Colors.white70)),
+                    const Row(children: [
+                      Text('Step 2 of 4',
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                      SizedBox(width: 8),
+                      Text('· Identity', style: TextStyle(fontSize: 13, color: Colors.white70)),
                     ]),
                     const SizedBox(height: 10),
                     Row(
-                      children: List.generate(4, (i) => Expanded(
-                        child: Container(
-                          height: 4,
-                          margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
-                          decoration: BoxDecoration(
-                            color: i <= 1 ? Colors.white : Colors.white.withOpacity(0.35),
-                            borderRadius: BorderRadius.circular(2),
+                      children: List.generate(
+                        4,
+                        (i) => Expanded(
+                          child: Container(
+                            height: 4,
+                            margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                            decoration: BoxDecoration(
+                              color: i <= 1 ? Colors.white : Colors.white.withOpacity(0.35),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
-                      )),
+                      ),
                     ),
                   ],
                 ),
@@ -187,51 +246,98 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 28),
-                      // Date of Birth
+
+                      // 1. Country dropdown
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Date of Birth',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
+                            const Text('Country',
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight2)),
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              value: _selectedCountryCode,
+                              decoration: _dropdownDecoration,
+                              style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+                              items: _kCountries
+                                  .map((c) => DropdownMenuItem(
+                                        value: c.code,
+                                        child: Text('${c.dial}  ${c.name}'),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) {
+                                if (v == null) return;
+                                final country = _kCountries.firstWhere((c) => c.code == v);
+                                setState(() {
+                                  _selectedCountryCode = country.code;
+                                  _selectedCountryName = country.name;
+                                });
+                              },
+                              validator: (v) => v == null ? 'Country is required' : null,
                             ),
+                          ],
+                        ),
+                      ),
+
+                      // 2. Date of Birth
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('Date of Birth',
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight2)),
                             const SizedBox(height: 6),
                             GestureDetector(
                               onTap: _pickDate,
                               child: AbsorbPointer(
                                 child: TextFormField(
                                   controller: _dobController,
-                                  validator: (v) => (v == null || v.isEmpty) ? 'Date of birth is required' : null,
+                                  validator: (v) =>
+                                      (v == null || v.isEmpty) ? 'Date of birth is required' : null,
                                   style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
                                   decoration: InputDecoration(
                                     hintText: 'DD / MM / YYYY',
-                                    hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
-                                    suffixIcon: const Icon(Icons.calendar_today_outlined, color: AppColors.textLight3, size: 18),
+                                    hintStyle:
+                                        const TextStyle(fontSize: 16, color: AppColors.textLight3),
+                                    suffixIcon: const Icon(Icons.calendar_today_outlined,
+                                        color: AppColors.textLight3, size: 18),
                                     filled: true,
                                     fillColor: AppColors.surfaceLight,
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                                      borderSide:
+                                          const BorderSide(color: AppColors.borderLight, width: 1.5),
                                     ),
                                     enabledBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                                      borderSide:
+                                          const BorderSide(color: AppColors.borderLight, width: 1.5),
                                     ),
                                     focusedBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                                      borderSide:
+                                          const BorderSide(color: AppColors.primary, width: 2),
                                     ),
                                     errorBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+                                      borderSide:
+                                          const BorderSide(color: AppColors.danger, width: 1.5),
                                     ),
                                     focusedErrorBorder: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
-                                      borderSide: const BorderSide(color: AppColors.danger, width: 2),
+                                      borderSide:
+                                          const BorderSide(color: AppColors.danger, width: 2),
                                     ),
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                    contentPadding:
+                                        const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
                                     constraints: const BoxConstraints(minHeight: 56),
                                   ),
                                 ),
@@ -240,16 +346,18 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                           ],
                         ),
                       ),
-                      // Biological Sex selector
+
+                      // 3. Biological Sex
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Biological Sex',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
-                            ),
+                            const Text('Biological Sex',
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight2)),
                             const SizedBox(height: 8),
                             Row(
                               children: [
@@ -262,140 +370,86 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                             ),
                             if (_sexError != null) ...[
                               const SizedBox(height: 6),
-                              Text(
-                                _sexError!,
-                                style: const TextStyle(fontSize: 12, color: AppColors.danger),
-                              ),
+                              Text(_sexError!,
+                                  style: const TextStyle(fontSize: 12, color: AppColors.danger)),
                             ],
                           ],
                         ),
                       ),
-                      // Phone field
+
+                      // 4. Phone (IntlPhoneField)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                        child: IntlPhoneField(
+                          initialCountryCode: _selectedCountryCode,
+                          decoration: InputDecoration(
+                            labelText: 'Phone Number',
+                            border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12)),
+                            enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide:
+                                    const BorderSide(color: AppColors.borderLight, width: 1.5)),
+                            focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+                            contentPadding:
+                                const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                            constraints: const BoxConstraints(minHeight: 56),
+                          ),
+                          onChanged: (phone) => _phoneController.text = phone.completeNumber,
+                          validator: (v) =>
+                              (v == null || v.number.isEmpty) ? 'Phone number is required' : null,
+                        ),
+                      ),
+
+                      // 5. ID Type dropdown
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Phone Number',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
-                            ),
+                            const Text('ID Type',
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight2)),
                             const SizedBox(height: 6),
-                            TextFormField(
-                              controller: _phoneController,
-                              keyboardType: TextInputType.phone,
-                              validator: _validatePhone,
+                            DropdownButtonFormField<String>(
+                              value: _selectedIdType,
+                              decoration: _dropdownDecoration,
                               style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
-                              decoration: InputDecoration(
-                                hintText: '+1 (555) 000-0000',
-                                hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
-                                prefixIcon: const Icon(Icons.phone_outlined, color: AppColors.textLight3, size: 20),
-                                filled: true,
-                                fillColor: AppColors.surfaceLight,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                                ),
-                                errorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-                                ),
-                                focusedErrorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.danger, width: 2),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                                constraints: const BoxConstraints(minHeight: 56),
-                              ),
+                              items: ['National ID', 'Passport', "Driver's License"]
+                                  .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                                  .toList(),
+                              onChanged: (v) => setState(() => _selectedIdType = v!),
+                              validator: (v) => v == null ? 'ID type is required' : null,
                             ),
                           ],
                         ),
                       ),
-                      // National ID with ENCRYPTED badge
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                const Text(
-                                  'National ID / Passport',
-                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.success.withOpacity(0.12),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: const Text(
-                                    'ENCRYPTED',
-                                    style: TextStyle(
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.success,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            TextFormField(
-                              controller: _nationalIdController,
-                              style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
-                              decoration: InputDecoration(
-                                hintText: 'ID number or passport number',
-                                hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
-                                filled: true,
-                                fillColor: AppColors.surfaceLight,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-                                constraints: const BoxConstraints(minHeight: 56),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Row(
-                              children: [
-                                Icon(Icons.lock_outline_rounded, size: 12, color: AppColors.textLight3),
-                                SizedBox(width: 4),
-                                Text(
-                                  'Stored encrypted with AES-256. Never shared without consent.',
-                                  style: TextStyle(fontSize: 11, color: AppColors.textLight3),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
+
+                      // 6. ID Number (FieldBox with encrypted + helperText)
+                      FieldBox(
+                        label: _idLabel,
+                        placeholder: 'Enter your ID number',
+                        encrypted: true,
+                        helperText:
+                            'Stored encrypted with AES-256. Never shared without consent.',
+                        controller: _idNumberController,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return 'ID number is required';
+                          if (v.trim().length < 4) return 'Must be at least 4 characters';
+                          return null;
+                        },
                       ),
+
                       const SizedBox(height: 8),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
                           label: 'Continue →',
-                          onTap: _continue,
-                          margin: EdgeInsets.zero,
+                          onPressed: _continue,
                         ),
                       ),
                       const SizedBox(height: 40),

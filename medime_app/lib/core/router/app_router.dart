@@ -5,20 +5,14 @@ import '../../core/di/service_locator.dart';
 import '../../presentation/blocs/auth/auth_bloc.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/register_page.dart';
+import '../../presentation/pages/auth/register/register_identity_page.dart';
+import '../../presentation/pages/auth/register/register_address_page.dart';
+import '../../presentation/pages/auth/register/register_clinical_page.dart';
 import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/auth/reset_password_page.dart';
 import '../../presentation/pages/auth/email_verification_page.dart';
 import '../../presentation/pages/auth/mfa_verification_page.dart';
-import '../../presentation/pages/auth/register/verify_email_page.dart';
-import '../../presentation/pages/auth/register/register_identity_page.dart';
-import '../../presentation/pages/auth/register/register_address_page.dart';
-import '../../presentation/pages/auth/register/register_clinical_page.dart';
-import '../../presentation/pages/auth/register/register_complete_page.dart';
 import '../../presentation/pages/profile/security_settings_page.dart';
-import '../../presentation/pages/profile/personal_info_page.dart';
-import '../../presentation/pages/profile/insurance_page.dart';
-import '../../presentation/pages/profile/emergency_contacts_page.dart';
-import '../../presentation/pages/profile/mfa_setup_page.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
@@ -27,7 +21,6 @@ import '../../presentation/pages/family/family_page.dart';
 import '../../presentation/pages/family/family_member_detail_page.dart';
 import '../../presentation/pages/booking/booking_page.dart';
 import '../../presentation/pages/booking/booking_result_page.dart';
-import '../../presentation/pages/booking/select_time_slot_page.dart';
 import '../../presentation/pages/booking/doctor_detail_page.dart';
 import '../../presentation/pages/medical_history/medical_history_page.dart';
 import '../../presentation/pages/reports/reports_page.dart';
@@ -64,58 +57,38 @@ class AppRouter {
     redirect: (context, state) {
       final auth = getIt<AuthBloc>().state;
       final loggedIn = auth is Authenticated;
-      final pending = auth is AuthInitial || auth is AuthLoading
-          || auth is MfaSetupReady || auth is MfaEnabled || auth is MfaDisabled
-          || auth is MfaRequired;
+      final pending = auth is AuthInitial || auth is AuthLoading;
       final onAuthPage = state.matchedLocation == '/login' ||
           state.matchedLocation == '/register' ||
-          state.matchedLocation.startsWith('/register/') ||
+          state.matchedLocation == '/register/identity' ||
+          state.matchedLocation == '/register/address' ||
+          state.matchedLocation == '/register/clinical' ||
           state.matchedLocation == '/forgot-password' ||
           state.matchedLocation == '/verify-email' ||
           state.matchedLocation == '/mfa-verify' ||
           state.matchedLocation == '/reset-password';
       if (pending) return null;
       if (!loggedIn && !onAuthPage) return '/login';
-      if (loggedIn && onAuthPage && state.matchedLocation != '/mfa-verify' && !state.matchedLocation.startsWith('/register/')) return '/';
+      if (loggedIn && onAuthPage) return '/';
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
       GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
       GoRoute(
-        path: '/register/verify',
-        builder: (_, state) {
-          final extra = state.extra as Map<String, dynamic>;
-          return VerifyEmailPage(
-            email: extra['email'] as String,
-            registrationData: extra,
-          );
-        },
-      ),
-      GoRoute(
         path: '/register/identity',
         builder: (_, state) => RegisterIdentityPage(
-          registrationData: state.extra as Map<String, dynamic>,
-        ),
+            registrationData: (state.extra as Map<String, dynamic>?) ?? {}),
       ),
       GoRoute(
         path: '/register/address',
         builder: (_, state) => RegisterAddressPage(
-          registrationData: state.extra as Map<String, dynamic>,
-        ),
+            registrationData: (state.extra as Map<String, dynamic>?) ?? {}),
       ),
       GoRoute(
         path: '/register/clinical',
         builder: (_, state) => RegisterClinicalPage(
-          registrationData: state.extra as Map<String, dynamic>,
-        ),
-      ),
-      GoRoute(
-        path: '/register/complete',
-        builder: (_, state) {
-          final extra = state.extra as Map<String, dynamic>;
-          return RegisterCompletePage(firstName: extra['firstName'] as String? ?? 'there');
-        },
+            registrationData: (state.extra as Map<String, dynamic>?) ?? {}),
       ),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
       GoRoute(
@@ -129,8 +102,8 @@ class AppRouter {
       GoRoute(
         path: '/mfa-verify',
         builder: (_, state) {
-          final extra = state.extra as Map<String, dynamic>;
-          return MfaVerificationPage(mfaToken: extra['mfaToken'] as String, mfaPreference: extra['mfaPreference'] as String);
+          final extra = state.extra as Map<String, String>;
+          return MfaVerificationPage(mfaToken: extra['mfaToken']!, mfaPreference: extra['mfaPreference']!);
         },
       ),
       ShellRoute(
@@ -138,9 +111,9 @@ class AppRouter {
         routes: [
           GoRoute(path: '/', builder: (_, __) => const HomePage()),
           GoRoute(path: '/schedule', builder: (_, __) => const SchedulePage()),
-          GoRoute(path: '/medications', builder: (_, __) => const MedicationsPage()),
+          GoRoute(path: '/medications', builder: (_, __) => const MedicationPage()),
           GoRoute(path: '/appointments', builder: (_, __) => const AppointmentsPage()),
-          GoRoute(path: '/family', builder: (_, __) => const FamilyCarePage()),
+          GoRoute(path: '/family', builder: (_, __) => const FamilyPage()),
           GoRoute(
             path: '/family-member',
             builder: (_, state) {
@@ -152,17 +125,6 @@ class AppRouter {
             },
           ),
           GoRoute(path: '/booking', builder: (_, __) => const BookingPage()),
-          GoRoute(
-            path: '/book/slot',
-            builder: (_, state) {
-              final extra = state.extra as Map<String, dynamic>;
-              return SelectTimeSlotPage(
-                doctorId: extra['doctorId'] as String,
-                doctorName: extra['doctorName'] as String,
-                specialty: extra['specialty'] as String,
-              );
-            },
-          ),
           GoRoute(
             path: '/doctor/:id',
             builder: (_, state) => DoctorDetailPage(doctorId: state.pathParameters['id']!),
@@ -179,10 +141,6 @@ class AppRouter {
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
-          GoRoute(path: '/personal-info', builder: (_, __) => const PersonalInfoPage()),
-          GoRoute(path: '/insurance', builder: (_, __) => const InsurancePage()),
-          GoRoute(path: '/emergency-contacts', builder: (_, __) => const EmergencyContactsPage()),
-          GoRoute(path: '/mfa-setup', builder: (_, __) => const MfaSetupPage()),
           GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
           GoRoute(
