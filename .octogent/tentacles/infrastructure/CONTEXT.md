@@ -43,4 +43,5 @@ You can use these skills if you need to.
 - `ecc:docker-patterns`
 - `ecc:deployment-patterns`
 - `ecc:github-ops`
+- `ecc:security-review`
 <!-- octogent:suggested-skills:end -->

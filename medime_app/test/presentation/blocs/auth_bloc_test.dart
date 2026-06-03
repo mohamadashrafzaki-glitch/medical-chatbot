@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medime_app/data/models/auth_response_dto.dart';
 import 'package:medime_app/data/models/mfa_setup_dto.dart';
@@ -169,14 +170,14 @@ void main() {
   // =========================================================================
   group('CheckAuthStatus', () {
     test('no stored token → Unauthenticated', () async {
-      final states = await _emit(AuthBloc(repo), CheckAuthStatus());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<Unauthenticated>()]);
     });
 
     test('token + patient + verified → Authenticated', () async {
       _setupStorage({'access_token': 'tok'});
       repo.onGetProfile = () async => _patient;
-      final states = await _emit(AuthBloc(repo), CheckAuthStatus());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<Authenticated>()]);
       expect((states.first as Authenticated).user.role, 'patient');
     });
@@ -184,7 +185,7 @@ void main() {
     test('token + non-patient role → Unauthenticated', () async {
       _setupStorage({'access_token': 'tok'});
       repo.onGetProfile = () async => _doctor;
-      final states = await _emit(AuthBloc(repo), CheckAuthStatus());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<Unauthenticated>()]);
       expect(_store.containsKey('access_token'), isFalse);
     });
@@ -192,7 +193,7 @@ void main() {
     test('token + unverified email → EmailVerificationRequired', () async {
       _setupStorage({'access_token': 'tok'});
       repo.onGetProfile = () async => _patientUnverified;
-      final states = await _emit(AuthBloc(repo), CheckAuthStatus());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<EmailVerificationRequired>()]);
       expect(
           (states.first as EmailVerificationRequired).email, 'unv@test.com');
@@ -202,14 +203,14 @@ void main() {
       _setupStorage({'access_token': 'tok'});
       repo.onGetProfile =
           () async => throw _dioError({'error': 'token expired'}, 401);
-      final states = await _emit(AuthBloc(repo), CheckAuthStatus());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<Unauthenticated>()]);
     });
 
     test('token + unrelated error → Authenticated fallback', () async {
       _setupStorage({'access_token': 'tok'});
       repo.onGetProfile = () async => throw Exception('network blip');
-      final states = await _emit(AuthBloc(repo), CheckAuthStatus());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<Authenticated>()]);
       expect((states.first as Authenticated).user.firstName, 'User');
     });
@@ -220,7 +221,7 @@ void main() {
     test('success → AuthLoading, Authenticated', () async {
       repo.onLogin = (_, __) async => _loginOk;
       final states =
-          await _emit(AuthBloc(repo), LoginRequested('alice@test.com', 'pw'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), LoginRequested('alice@test.com', 'pw'));
       expect(states, [isA<AuthLoading>(), isA<Authenticated>()]);
     });
 
@@ -228,14 +229,14 @@ void main() {
         () async {
       repo.onLogin = (_, __) async => _emailVerifRequired;
       final states =
-          await _emit(AuthBloc(repo), LoginRequested('unv@test.com', 'pw'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), LoginRequested('unv@test.com', 'pw'));
       expect(states, [isA<AuthLoading>(), isA<EmailVerificationRequired>()]);
     });
 
     test('MFA required → AuthLoading, MfaRequired', () async {
       repo.onLogin = (_, __) async => _mfaRequired;
       final states =
-          await _emit(AuthBloc(repo), LoginRequested('a@b.com', 'pw'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), LoginRequested('a@b.com', 'pw'));
       expect(states, [isA<AuthLoading>(), isA<MfaRequired>()]);
       final mfa = states.last as MfaRequired;
       expect(mfa.mfaToken, 'mfatok');
@@ -245,7 +246,7 @@ void main() {
     test('null user in response → AuthLoading, AuthError', () async {
       repo.onLogin = (_, __) async => const AuthResponseDto();
       final states =
-          await _emit(AuthBloc(repo), LoginRequested('a@b.com', 'pw'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), LoginRequested('a@b.com', 'pw'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
 
@@ -256,7 +257,7 @@ void main() {
             user: _doctor,
           );
       final states =
-          await _emit(AuthBloc(repo), LoginRequested('doc@b.com', 'pw'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), LoginRequested('doc@b.com', 'pw'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
       expect(
           (states.last as AuthError).message, contains('patients only'));
@@ -265,7 +266,7 @@ void main() {
     test('exception → AuthLoading, AuthError', () async {
       repo.onLogin = (_, __) async => throw Exception('server down');
       final states =
-          await _emit(AuthBloc(repo), LoginRequested('a@b.com', 'pw'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), LoginRequested('a@b.com', 'pw'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });
@@ -275,7 +276,7 @@ void main() {
     test('success → AuthLoading, Authenticated', () async {
       repo.onRegister = (_) async => _loginOk;
       final states = await _emit(
-          AuthBloc(repo), RegisterRequested({'email': 'new@test.com'}));
+          AuthBloc(repo, const FlutterSecureStorage()), RegisterRequested({'email': 'new@test.com'}));
       expect(states, [isA<AuthLoading>(), isA<Authenticated>()]);
     });
 
@@ -283,14 +284,14 @@ void main() {
         () async {
       repo.onRegister = (_) async => _emailVerifRequired;
       final states = await _emit(
-          AuthBloc(repo), RegisterRequested({'email': 'u@test.com'}));
+          AuthBloc(repo, const FlutterSecureStorage()), RegisterRequested({'email': 'u@test.com'}));
       expect(states, [isA<AuthLoading>(), isA<EmailVerificationRequired>()]);
     });
 
     test('exception → AuthLoading, AuthError', () async {
       repo.onRegister = (_) async => throw Exception('bad data');
       final states = await _emit(
-          AuthBloc(repo), RegisterRequested({'email': 'x@test.com'}));
+          AuthBloc(repo, const FlutterSecureStorage()), RegisterRequested({'email': 'x@test.com'}));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });
@@ -300,7 +301,7 @@ void main() {
     test('clears storage, emits Unauthenticated', () async {
       _setupStorage({'access_token': 'at', 'refresh_token': 'rt'});
       repo.onLogout = () async {};
-      final states = await _emit(AuthBloc(repo), LogoutRequested());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), LogoutRequested());
       expect(states, [isA<Unauthenticated>()]);
       expect(_store, isEmpty);
     });
@@ -311,7 +312,7 @@ void main() {
     test('success → AuthLoading, Authenticated', () async {
       repo.onVerifyEmail = (_, __) async => _loginOk;
       final states = await _emit(
-          AuthBloc(repo), VerifyEmailRequested('a@test.com', '123456'));
+          AuthBloc(repo, const FlutterSecureStorage()), VerifyEmailRequested('a@test.com', '123456'));
       expect(states, [isA<AuthLoading>(), isA<Authenticated>()]);
     });
 
@@ -319,7 +320,7 @@ void main() {
       repo.onVerifyEmail =
           (_, __) async => const AuthResponseDto(accessToken: 'at');
       final states = await _emit(
-          AuthBloc(repo), VerifyEmailRequested('a@test.com', '000'));
+          AuthBloc(repo, const FlutterSecureStorage()), VerifyEmailRequested('a@test.com', '000'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
 
@@ -327,7 +328,7 @@ void main() {
       repo.onVerifyEmail =
           (_, __) async => throw Exception('invalid code');
       final states = await _emit(
-          AuthBloc(repo), VerifyEmailRequested('a@test.com', 'xxx'));
+          AuthBloc(repo, const FlutterSecureStorage()), VerifyEmailRequested('a@test.com', 'xxx'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });
@@ -337,7 +338,7 @@ void main() {
     test('fire-and-forget — no state change', () async {
       repo.onSendVerification = (_) async {};
       final states = await _emit(
-          AuthBloc(repo), ResendVerificationRequested('a@test.com'));
+          AuthBloc(repo, const FlutterSecureStorage()), ResendVerificationRequested('a@test.com'));
       expect(states, isEmpty);
     });
   });
@@ -347,21 +348,21 @@ void main() {
     test('success → AuthLoading, Authenticated', () async {
       repo.onVerifyMfa = (_, __) async => _loginOk;
       final states =
-          await _emit(AuthBloc(repo), MfaVerifyRequested('mfatok', '123456'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), MfaVerifyRequested('mfatok', '123456'));
       expect(states, [isA<AuthLoading>(), isA<Authenticated>()]);
     });
 
     test('null user → AuthLoading, AuthError', () async {
       repo.onVerifyMfa = (_, __) async => const AuthResponseDto();
       final states =
-          await _emit(AuthBloc(repo), MfaVerifyRequested('tok', '000'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), MfaVerifyRequested('tok', '000'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
 
     test('exception → AuthLoading, AuthError', () async {
       repo.onVerifyMfa = (_, __) async => throw Exception('bad code');
       final states =
-          await _emit(AuthBloc(repo), MfaVerifyRequested('tok', 'xxx'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), MfaVerifyRequested('tok', 'xxx'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });
@@ -370,14 +371,14 @@ void main() {
   group('SetupMfaRequested', () {
     test('success → AuthLoading, MfaSetupReady', () async {
       repo.onSetupMfa = () async => _mfaSetup;
-      final states = await _emit(AuthBloc(repo), SetupMfaRequested());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), SetupMfaRequested());
       expect(states, [isA<AuthLoading>(), isA<MfaSetupReady>()]);
       expect((states.last as MfaSetupReady).manualEntryKey, 'KEY');
     });
 
     test('exception → AuthLoading, AuthError', () async {
       repo.onSetupMfa = () async => throw Exception('setup failed');
-      final states = await _emit(AuthBloc(repo), SetupMfaRequested());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), SetupMfaRequested());
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });
@@ -387,13 +388,13 @@ void main() {
     test('success → AuthLoading, MfaEnabled', () async {
       repo.onEnableMfa = (_) async {};
       final states =
-          await _emit(AuthBloc(repo), EnableMfaRequested('123456'));
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), EnableMfaRequested('123456'));
       expect(states, [isA<AuthLoading>(), isA<MfaEnabled>()]);
     });
 
     test('exception → AuthLoading, AuthError', () async {
       repo.onEnableMfa = (_) async => throw Exception('wrong code');
-      final states = await _emit(AuthBloc(repo), EnableMfaRequested('xxx'));
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), EnableMfaRequested('xxx'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });
@@ -402,13 +403,13 @@ void main() {
   group('DisableMfaRequested', () {
     test('success → AuthLoading, MfaDisabled', () async {
       repo.onDisableMfa = () async {};
-      final states = await _emit(AuthBloc(repo), DisableMfaRequested());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), DisableMfaRequested());
       expect(states, [isA<AuthLoading>(), isA<MfaDisabled>()]);
     });
 
     test('exception → AuthLoading, AuthError', () async {
       repo.onDisableMfa = () async => throw Exception('fail');
-      final states = await _emit(AuthBloc(repo), DisableMfaRequested());
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), DisableMfaRequested());
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
     });
   });

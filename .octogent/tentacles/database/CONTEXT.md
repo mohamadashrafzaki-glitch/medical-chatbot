@@ -33,4 +33,5 @@ You can use these skills if you need to.
 
 - `ecc:database-migrations`
 - `ecc:postgres-patterns`
+- `ecc:security-review`
 <!-- octogent:suggested-skills:end -->

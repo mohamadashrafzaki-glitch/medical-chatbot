@@ -41,7 +41,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, email);
     await tester.enterText(find.byType(TextField).at(1), pass);
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Sign In').first);
+    await tester.tap(find.text('Sign In').first);
 
     // Wait for home shell nav bar to appear after successful login
     await _waitFor(tester, find.byIcon(Icons.home_rounded), maxSeconds: 30);

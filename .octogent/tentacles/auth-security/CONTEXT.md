@@ -65,5 +65,6 @@ You can use these skills if you need to.
 
 - `ecc:security-review`
 - `ecc:hipaa-compliance`
-- `ecc:django-security`
+- `ecc:backend-patterns`
+- `ecc:error-handling`
 <!-- octogent:suggested-skills:end -->

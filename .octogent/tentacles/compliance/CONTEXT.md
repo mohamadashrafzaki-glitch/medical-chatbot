@@ -42,7 +42,7 @@ GDPR + HIPAA lifecycle: consent, erasure, retention, audit, and legal web pages.
 
 You can use these skills if you need to.
 
-- `ecc:django-security`
 - `ecc:security-review`
 - `ecc:hipaa-compliance`
+- `ecc:backend-patterns`
 <!-- octogent:suggested-skills:end -->

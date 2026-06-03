@@ -126,4 +126,5 @@ You can use these skills if you need to.
 
 - `ecc:backend-patterns`
 - `ecc:security-review`
+- `ecc:flutter-dart-code-review`
 <!-- octogent:suggested-skills:end -->

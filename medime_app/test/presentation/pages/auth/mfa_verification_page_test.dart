@@ -3,14 +3,16 @@
 // Verifies that:
 // 1. Page renders OTP input and instruction text correctly.
 // 2. AuthError state shows error SnackBar (error path still works after fix).
-// 3. Authenticated state does NOT trigger a second context.go('/') from the
-//    BlocListener — navigation is handled solely by the router redirect in
-//    app_router.dart. The pre-fix double-call caused a blank grey page.
+// 3. Authenticated state triggers exactly ONE context.go('/') from the
+//    BlocListener — explicit navigation prevents the blank grey page that
+//    occurred when relying solely on the router refreshListenable redirect
+//    (top-level → ShellRoute transition produced a grey frame).
 //
 // Run: flutter test test/presentation/pages/auth/mfa_verification_page_test.dart
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
@@ -114,7 +116,7 @@ Future<({AuthBloc bloc, _NavLog navLog})> _pumpPage(
   required _FakeAuthRepo repo,
   String mfaPreference = 'totp',
 }) async {
-  final bloc = AuthBloc(repo);
+  final bloc = AuthBloc(repo, const FlutterSecureStorage());
   final navLog = _NavLog();
 
   final getIt = GetIt.instance;
@@ -195,8 +197,8 @@ void main() {
     });
 
     testWidgets(
-        'BUG-APP-001: Authenticated fires router redirect ONCE — BlocListener '
-        'must NOT add a second context.go call', (tester) async {
+        'BUG-APP-001: Authenticated triggers exactly one navigation to home',
+        (tester) async {
       final repo = _FakeAuthRepo()
         ..onVerifyMfa = (_, __) async => _loginOk;
 
@@ -208,17 +210,20 @@ void main() {
       bloc.add(MfaVerifyRequested('tok', '123456'));
       await tester.pump();                              // process AuthLoading
       await tester.pump(const Duration(milliseconds: 500)); // process Authenticated
+      await tester.pumpAndSettle();
 
       final countAfter = navLog.events.length;
       final navigations = countAfter - countBefore;
 
-      // Before the fix the BlocListener called context.go('/') AND the router
-      // redirect fired — two navigation events in the same frame → blank grey
-      // page. After fix only the router redirect should fire (≤ 1 event).
-      expect(navigations, lessThanOrEqualTo(1),
-          reason:
-              'Double navigation from BlocListener + redirect caused blank grey '
-              'page (BUG-APP-001). BlocListener must not call context.go("/").');
+      // BlocListener must call context.go('/') on Authenticated — exactly once.
+      // Previously the page had no Authenticated handler and relied on the
+      // refreshListenable redirect; transitioning from the top-level /mfa-verify
+      // route into the ShellRoute produced a blank grey frame (BUG-APP-001).
+      expect(navigations, equals(1),
+          reason: 'BlocListener must navigate to "/" exactly once on Authenticated.');
+
+      // Confirm the user lands on the home stub page.
+      expect(find.text('home'), findsOneWidget);
     });
   });
 }

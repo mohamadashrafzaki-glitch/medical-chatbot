@@ -167,5 +167,21 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
       },
     },
+    {
+      name: 'pro-dashboards',
+      testMatch: /dashboards\/pro-(doctor|hospital|pharmacy|lab|staff|subscription-gate)\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+      },
+    },
+    {
+      name: 'billing',
+      testMatch: /dashboards\/billing\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+      },
+    },
   ],
 });

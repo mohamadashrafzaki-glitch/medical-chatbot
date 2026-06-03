@@ -1,28 +1,30 @@
-{
-  "name": "medime",
-  "version": "1.0.0",
-  "description": "��#\u0000 \u0000M\u0000e\u0000d\u0000i\u0000M\u0000e\u0000_\u0000F\u0000i\u0000n\u0000a\u0000l\u0000\r\u0000 \u0000",
-  "main": "index.js",
-  "directories": {
-    "test": "tests"
-  },
-  "scripts": {
-    "test:load": "k6 run tests/load/book-double-booking.js"
-  },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Moussa6503Mohamed/MediMe_Final.git"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "bugs": {
-    "url": "https://github.com/Moussa6503Mohamed/MediMe_Final/issues"
-  },
-  "homepage": "https://github.com/Moussa6503Mohamed/MediMe_Final#readme",
-  "devDependencies": {
-    "@playwright/test": "^1.60.0",
-    "@types/node": "^25.7.0"
-  }
+﻿{
+    "name":  "medime",
+    "version":  "1.0.0",
+    "description":  "MediMe medical management system - monorepo root (Playwright tests)",
+    "main":  "index.js",
+    "directories":  {
+                        "test":  "tests"
+                    },
+    "scripts":  {
+                    "test:load":  "k6 run tests/load/book-double-booking.js"
+                },
+    "repository":  {
+                       "type":  "git",
+                       "url":  "git+https://github.com/Moussa6503Mohamed/MediMe_Final.git"
+                   },
+    "keywords":  [
+
+                 ],
+    "author":  "",
+    "license":  "ISC",
+    "type":  "commonjs",
+    "bugs":  {
+                 "url":  "https://github.com/Moussa6503Mohamed/MediMe_Final/issues"
+             },
+    "homepage":  "https://github.com/Moussa6503Mohamed/MediMe_Final#readme",
+    "devDependencies":  {
+                            "@playwright/test":  "^1.60.0",
+                            "@types/node":  "^25.7.0"
+                        }
 }

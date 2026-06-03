@@ -61,28 +61,42 @@ async function loadAnalytics() {
 }
 
 // ── Users ──────────────────────────────────────────────────────────
+let _currentUserId = null;
+let _currentUserData = null;
+let _currentUserType = 'patient';
+
+function switchUserType(type) {
+  _currentUserType = type;
+  const active = 'background:#0d9488;color:#fff';
+  const inactive = 'background:#f1f5f9;color:#64748b';
+  document.getElementById('pill-patient').style.cssText = type === 'patient' ? active : inactive;
+  document.getElementById('pill-provider').style.cssText = type === 'provider' ? active : inactive;
+  const roleCol = document.getElementById('th-role');
+  if (roleCol) roleCol.style.display = type === 'provider' ? '' : 'none';
+  loadUsers();
+}
+
 async function loadUsers() {
-  const search = document.getElementById('user-search').value;
-  const role = document.getElementById('user-role-filter').value;
+  const search = (document.getElementById('user-search')?.value || '').trim();
+  const mfaBadge = on => on
+    ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700">2FA On</span>'
+    : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">2FA Off</span>';
   try {
-    const data = await api.get(`/admin/users?search=${encodeURIComponent(search)}&role=${role}`);
-    document.getElementById('users-tbody').innerHTML = data.users.length === 0
-      ? '<tr><td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">No users found.</td></tr>'
-      : data.users.map(u => `
-        <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-          <td class="px-6 py-4 text-sm font-medium">${u.first_name || ''} ${u.last_name || ''}</td>
-          <td class="px-6 py-4 text-sm text-slate-500">${u.email}</td>
-          <td class="px-6 py-4">${roleBadge(u.role)}</td>
+    const data = await api.get(`/admin/users?search=${encodeURIComponent(search)}&role=${_currentUserType}`);
+    const users = data.users || [];
+    const isProvider = _currentUserType === 'provider';
+    document.getElementById('users-tbody').innerHTML = users.length === 0
+      ? `<tr><td colspan="${isProvider ? 6 : 5}" class="px-6 py-10 text-center text-sm text-slate-400">No users found.</td></tr>`
+      : users.map(u => `
+        <tr data-user-id="${u.id}" class="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer" onclick="openUserModal('${u.id}')">
+          <td class="px-6 py-4 text-sm font-medium" style="color:var(--text)">${u.first_name || ''} ${u.last_name || ''}</td>
+          <td class="px-6 py-4 text-sm" style="color:var(--text-secondary)">${u.email}</td>
+          ${isProvider ? `<td class="px-6 py-4">${roleBadge(u.role)}</td>` : ''}
           <td class="px-6 py-4">${u.is_active
             ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>'
             : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Inactive</span>'}</td>
+          <td class="px-6 py-4">${mfaBadge(u.mfa_enabled)}</td>
           <td class="px-6 py-4 text-sm text-slate-400">${formatDate(u.created_at)}</td>
-          <td class="px-6 py-4">
-            <button onclick="toggleUser('${u.id}')"
-              class="text-xs px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-100 font-medium transition-colors duration-150 cursor-pointer">
-              ${u.is_active ? 'Deactivate' : 'Activate'}
-            </button>
-          </td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
 }
@@ -93,6 +107,82 @@ async function toggleUser(id) {
     loadUsers();
     toast('User status updated');
   } catch (e) { toast(e.message, 'error'); }
+}
+
+// ── User Detail Modal ──────────────────────────────────────────────
+async function openUserModal(userId) {
+  _currentUserId = userId;
+  _currentUserData = null;
+  try {
+    const data = await api.get(`/admin/entity-profile/${userId}`);
+    _currentUserData = data;
+    const u = data.user;
+    document.getElementById('udm-id-suffix').textContent = `ID: …${u.id.slice(-4)}`;
+    document.getElementById('udm-email').textContent = u.email;
+    document.getElementById('udm-badges').innerHTML = `
+      ${u.is_active
+        ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>'
+        : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700">Inactive</span>'}
+      ${roleBadge(u.role)}
+      ${u.mfa_enabled
+        ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700">2FA On</span>'
+        : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-500">2FA Off</span>'}`;
+    document.getElementById('udm-btn-toggle').textContent = u.is_active ? 'Deactivate' : 'Activate';
+    document.getElementById('udm-btn-mfa').classList.toggle('hidden', !u.mfa_enabled);
+    document.getElementById('udm-btn-delete').classList.toggle('hidden', u.role === 'admin');
+    document.getElementById('udm-reset-panel').classList.add('hidden');
+    document.getElementById('udm-reset-email').value = '';
+    document.getElementById('user-detail-modal').classList.remove('hidden');
+  } catch (e) { toast(e.message || 'Failed to load user', 'error'); }
+}
+
+function closeUserModal() {
+  document.getElementById('user-detail-modal').classList.add('hidden');
+  _currentUserId = null;
+  _currentUserData = null;
+}
+
+async function udmToggleActive() {
+  if (!_currentUserId) return;
+  try {
+    await api.put(`/admin/users/${_currentUserId}/toggle-active`);
+    toast('Status updated');
+    loadUsers();
+    openUserModal(_currentUserId);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+async function udmDisableMfa() {
+  if (!_currentUserId) return;
+  try {
+    await api.put(`/admin/users/${_currentUserId}/disable-mfa`);
+    toast('2FA disabled');
+    loadUsers();
+    openUserModal(_currentUserId);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function udmShowResetForm() {
+  document.getElementById('udm-reset-panel').classList.remove('hidden');
+}
+
+async function udmSendReset() {
+  if (!_currentUserId) return;
+  const targetEmail = document.getElementById('udm-reset-email').value.trim();
+  if (!targetEmail) { toast('Enter target email', 'error'); return; }
+  try {
+    await api.post(`/admin/users/${_currentUserId}/send-password-reset`, { targetEmail });
+    document.getElementById('udm-reset-panel').classList.add('hidden');
+    toast(`Reset sent to ${targetEmail}`);
+  } catch (e) { toast(e.message, 'error'); }
+}
+
+function udmDelete() {
+  if (!_currentUserId || !_currentUserData) return;
+  const id = _currentUserId;
+  const email = _currentUserData.user.email;
+  closeUserModal();
+  confirmGdprDelete(id, email);
 }
 
 // ── Subscriptions ──────────────────────────────────────────────────
@@ -558,10 +648,46 @@ if (_me) {
 switchTab('overview');
 loadAnalytics();
 
+// ── GDPR Account Deletion ───────────────────────────────────────────
+let _gdprDeleteTargetId = null;
+
+function confirmGdprDelete(userId, email) {
+  _gdprDeleteTargetId = userId;
+  document.getElementById('gdprDeleteModalEmail').textContent = email;
+  document.getElementById('gdprDeleteModal').style.display = 'flex';
+}
+
+function closeGdprDeleteModal() {
+  _gdprDeleteTargetId = null;
+  document.getElementById('gdprDeleteModal').style.display = 'none';
+}
+
+async function executeGdprDelete() {
+  if (!_gdprDeleteTargetId) return;
+  const userId = _gdprDeleteTargetId;
+  closeGdprDeleteModal();
+  try {
+    await api.del(`/admin/users/${userId}`);
+    toast('Account permanently deleted (GDPR).', 'success');
+    const row = document.querySelector(`tr[data-user-id="${userId}"]`);
+    if (row) row.remove();
+  } catch (err) {
+    toast(err.message || 'Delete failed.', 'error');
+  }
+}
+
 // Expose functions needed by inline HTML handlers
 window.switchTab = switchTab;
 window.loadUsers = loadUsers;
+window.switchUserType = switchUserType;
 window.toggleUser = toggleUser;
+window.openUserModal = openUserModal;
+window.closeUserModal = closeUserModal;
+window.udmToggleActive = udmToggleActive;
+window.udmDisableMfa = udmDisableMfa;
+window.udmShowResetForm = udmShowResetForm;
+window.udmSendReset = udmSendReset;
+window.udmDelete = udmDelete;
 window.upgradeSub = upgradeSub;
 window.setLicView = setLicView;
 window.verifyLicense = verifyLicense;
@@ -576,3 +702,6 @@ window.saveSettingsPassword = saveSettingsPassword;
 window.settingsThemeToggle = settingsThemeToggle;
 window.exportAnalyticsCSV = exportAnalyticsCSV;
 window.setPermission = setPermission;
+window.confirmGdprDelete = confirmGdprDelete;
+window.closeGdprDeleteModal = closeGdprDeleteModal;
+window.executeGdprDelete = executeGdprDelete;

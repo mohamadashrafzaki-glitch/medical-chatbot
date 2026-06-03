@@ -650,6 +650,22 @@ input, select, textarea, .sidebar, .topbar, .nav-item {
 .theme-toggle:active { transform: scale(0.93); }
 .theme-toggle-fixed { position: fixed; top: 16px; right: 16px; z-index: 1000; }
 
+/* ── Pro SaaS — Upgrade Banner ──────────────────────────────────────────── */
+.upgrade-banner { background: linear-gradient(135deg, #0d9488, #1a7fff); color: #fff; padding: 12px 20px; border-radius: 8px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.upgrade-banner-content { font-size: 14px; line-height: 1.5; }
+.upgrade-cta { color: #fff; font-weight: 600; text-decoration: underline; margin-left: 12px; white-space: nowrap; }
+
+/* ── Pro SaaS — Kanban board (Tasks) ────────────────────────────────────── */
+.kanban-board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+@media (max-width: 768px) { .kanban-board { grid-template-columns: 1fr; } }
+.kanban-col { background: var(--surface-raised); border-radius: var(--radius); padding: 14px; min-height: 200px; }
+.kanban-col-header { font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); margin-bottom: 12px; }
+
+/* ── Pro SaaS — Billing modal line items ────────────────────────────────── */
+#inv-items-body td { padding: 4px 2px; }
+#inv-items-body input { padding: 6px 8px; }
+.inv-total-row { font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* ── Admin dashboard (Tailwind utility overrides) ─────────────────────── */
 .admin-dash * { font-family: 'Inter', sans-serif; }
 .admin-dash .nav-inactive { color: #94a3b8; }

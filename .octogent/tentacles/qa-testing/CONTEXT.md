@@ -81,4 +81,5 @@ You can use these skills if you need to.
 - `ecc:flutter-test`
 - `ecc:browser-qa`
 - `ecc:tdd-workflow`
+- `ecc:accessibility`
 <!-- octogent:suggested-skills:end -->

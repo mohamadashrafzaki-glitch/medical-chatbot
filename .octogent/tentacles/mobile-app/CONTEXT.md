@@ -4,9 +4,9 @@ Flutter patient app: BLoC + GoRouter + GetIt, AES-aware Dio client, FCM, AR/EN l
 
 ## Scope
 - `medime_app/lib/main.dart` — independently fenced init: Firebase → ServiceLocator → FCM; each wrapped in try/catch with 10s timeout
-- `medime_app/lib/core/` — `di/service_locator.dart` (GetIt), `network/api_client.dart` (Dio + JWT refresh interceptor), `network/socket_service.dart` (Socket.IO client — real-time notifications), `router/app_router.dart` (GoRouter ShellRoute bottom nav), `theme/app_theme.dart` (light + dark), `theme/color_extensions.dart`, `services/fcm_service.dart`, `l10n/` (EN/AR ARB → generated `AppLocalizations`), `cache/cache_database.dart` + `cache/offline_cache_interceptor.dart` (local SQLite cache layer — Dio interceptor serves cached responses when offline), `utils/error_handler.dart`, `utils/app_logger.dart`, `data/countries_cities.dart`
+- `medime_app/lib/core/` — `di/service_locator.dart` (GetIt), `network/api_client.dart` (Dio + JWT refresh interceptor), `network/socket_service.dart` (Socket.IO client — real-time notifications), `router/app_router.dart` (GoRouter ShellRoute bottom nav), `theme/app_theme.dart` (light + dark), `theme/app_colors.dart`, `theme/app_text_styles.dart`, `theme/color_extensions.dart`, `services/fcm_service.dart`, `l10n/` (EN/AR ARB → generated `AppLocalizations`), `cache/cache_database.dart` + `cache/offline_cache_interceptor.dart` (local SQLite cache layer — Dio interceptor serves cached responses when offline), `utils/error_handler.dart`, `utils/app_logger.dart`, `data/countries_cities.dart`
 - `medime_app/lib/data/repositories/` — 9 repos: auth, chat, doctor, family, medication, notification, report, schedule, user
-- `medime_app/lib/presentation/blocs/` — `auth/auth_bloc.dart`, `locale/locale_bloc.dart`, `theme/theme_cubit.dart`
+- `medime_app/lib/presentation/blocs/` — `appointments/appointments_bloc.dart`, `auth/auth_bloc.dart`, `booking/booking_bloc.dart`, `chat/chat_bloc.dart`, `family/family_bloc.dart`, `home/home_bloc.dart`, `lab_results/lab_results_bloc.dart`, `locale/locale_bloc.dart`, `medical_history/medical_history_bloc.dart`, `medications/medications_bloc.dart`, `notifications/notifications_bloc.dart`, `pharmacy/pharmacy_bloc.dart`, `profile/profile_bloc.dart`, `reports/reports_bloc.dart`, `schedule/schedule_bloc.dart`, `summary/summary_bloc.dart`, `theme/theme_cubit.dart`
 - `medime_app/lib/presentation/pages/` — 18 domains: appointments, auth, booking, chatbot, family, home, lab, medical_history, medication, notifications, pharmacy, profile, reports, schedule, settings, shell, splash, summary
 - `medime_app/integration_test/` — 11 Flutter driver E2E tests (work around ADB `@` injection bug):
   - `login_timeline_test.dart` — login → medical history timeline, live data verification
@@ -45,8 +45,10 @@ Flutter patient app: BLoC + GoRouter + GetIt, AES-aware Dio client, FCM, AR/EN l
 
 You can use these skills if you need to.
 
-- `ecc:flutter-test`
-- `ecc:flutter-build`
 - `ecc:flutter-review`
+- `ecc:flutter-build`
+- `ecc:flutter-test`
 - `ecc:dart-flutter-patterns`
+- `ecc:e2e-testing`
+- `ecc:accessibility`
 <!-- octogent:suggested-skills:end -->

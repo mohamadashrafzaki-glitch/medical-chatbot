@@ -303,6 +303,11 @@ describe('POST /login', () => {
     expect(res.body.accessToken).toBe('access-token');
     expect(res.body.refreshToken).toBe('refresh-token');
     expect(res.body.user.email).toBe('user@example.com');
+    // snake_case required — Flutter UserProfileDto.fromJson reads first_name/last_name
+    expect(res.body.user.first_name).toBe('Test');
+    expect(res.body.user.last_name).toBe('User');
+    expect(res.body.user).not.toHaveProperty('firstName');
+    expect(res.body.user).not.toHaveProperty('lastName');
   });
 
   // ------- patient-vs-web 403 block ----------------------------------------

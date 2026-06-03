@@ -15,9 +15,9 @@
     <div class="logo" style="display:flex;align-items:center;gap:8px">
       <svg width="24" height="19" viewBox="0 0 90 72" fill="none" aria-hidden="true">
         <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
-              stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              stroke="#00C9A7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      Medi<em style="color:#2dd4bf;font-style:normal">Me</em>
+      Medi<em style="color:#00C9A7;font-style:normal">Me</em>
     </div>
     <span class="role-badge">DOCTOR</span>
     <div id="doctor-name"></div>
@@ -47,6 +47,31 @@
         CRM
         <span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
       </a>
+      <!-- Pro tabs -->
+      <a href="#" data-pro-tab="note-templates" data-pro="true" title="Reusable SOAP note templates">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Note Templates<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="telemedicine" data-pro="true" title="Telemedicine sessions">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        Telemedicine<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="waitlist" data-pro="true" title="Patient waitlist">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg>
+        Waitlist<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="claims" data-pro="true" title="Insurance claims">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Claims<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="revenue" data-pro="true" title="Revenue analytics">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Revenue<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="billing" data-pro="true" title="Invoices &amp; billing">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Billing<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
       <a href="#" data-tab="profile" title="Edit your profile">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
         Profile
@@ -59,6 +84,69 @@
   </aside>
 
   <main class="main-content">
+    <!-- Upgrade Banner -->
+    <div id="upgradeBanner" class="upgrade-banner" style="display:none">
+      <div class="upgrade-banner-content"><strong>Unlock MediMe Pro</strong> — Get advanced tools to run your entire practice.</div>
+      <a href="mailto:sales@medime.dev" class="upgrade-cta">Contact Sales →</a>
+    </div>
+
+    <!-- Pro Panes -->
+    <section id="pro-pane-note-templates" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">Note Templates</h2>
+        <button class="btn btn-primary btn-sm" onclick="showNoteTemplateModal(null)">+ New Template</button>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Title</th><th>Content</th><th>Actions</th></tr></thead><tbody id="note-tmpl-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="pro-pane-telemedicine" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">Telemedicine Sessions</h2>
+        <button class="btn btn-primary btn-sm" onclick="showTeleModal(null)">+ New Session</button>
+      </div>
+      <div id="tele-list" class="card" style="padding:16px"></div>
+    </section>
+
+    <section id="pro-pane-waitlist" class="pro-pane" style="display:none">
+      <h2 style="margin-bottom:16px">Patient Waitlist</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Patient ID</th><th>Preferred Date</th><th>Preferred Time</th><th>Status</th><th>Actions</th></tr></thead><tbody id="waitlist-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="pro-pane-claims" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">Insurance Claims</h2>
+        <button class="btn btn-primary btn-sm" onclick="showClaimModal()">+ New Claim</button>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Insurer</th><th>Amount</th><th>Status</th><th>Date</th><th>Update Status</th></tr></thead><tbody id="claims-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="pro-pane-revenue" class="pro-pane" style="display:none">
+      <h2 style="margin-bottom:16px">Revenue Analytics</h2>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap">
+        <label style="font-size:13px;display:flex;align-items:center;gap:6px">From <input id="rev-from" type="date" class="input" style="padding:6px 10px"></label>
+        <label style="font-size:13px;display:flex;align-items:center;gap:6px">To <input id="rev-to" type="date" class="input" style="padding:6px 10px"></label>
+        <button id="rev-apply" class="btn btn-sm btn-outline">Apply</button>
+      </div>
+      <div class="card" style="padding:16px"><div id="revenue-chart"></div></div>
+    </section>
+
+    <section id="pro-pane-billing" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <h2 style="margin:0">Billing &amp; Invoices</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="billing-status-filter" class="input" style="padding:6px 10px;font-size:13px">
+            <option value="">All Statuses</option>
+            <option value="unpaid">Unpaid</option>
+            <option value="paid">Paid</option>
+            <option value="overdue">Overdue</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="showNewInvoiceModal()">+ New Invoice</button>
+        </div>
+      </div>
+      <div id="billing-revenue-summary" style="margin-bottom:16px"></div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Invoice #</th><th>Patient</th><th>Total</th><th>Status</th><th>Due</th><th>Paid</th><th></th></tr></thead><tbody id="billing-invoices-tbody"></tbody></table></div></div>
+    </section>
+
     <section id="tab-overview">
       <h2 id="overview-welcome" style="margin-bottom:20px">Welcome, Doctor</h2>
       <div class="stats-grid">
@@ -247,6 +335,86 @@
 <script src="../js/cookie-banner.js?v=8073df7"></script>
 <script src="../js/theme.js?v=8073df7"></script>
 <script src="../js/api.js?v=8073df7"></script>
+<script src="../js/billing.js"></script>
+<script src="../js/pro-doctor.js"></script>
 <script type="module" src="../js/doctor-dashboard.js?v=8073df7"></script>
 </body>
+
+<!-- Note Template Modal -->
+<div class="modal-overlay" id="note-tmpl-modal" style="display:none">
+  <div class="modal" style="max-width:520px;width:100%">
+    <h3>Note Template</h3>
+    <input type="hidden" id="note-tmpl-id">
+    <div class="form-group"><label>Title *</label><input id="note-tmpl-title" class="input" type="text" placeholder="e.g. SOAP — Hypertension Follow-up"></div>
+    <div class="form-group"><label>Content</label><textarea id="note-tmpl-content" class="input" rows="6" placeholder="Template content…" style="resize:vertical"></textarea></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideNoteTemplateModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveNoteTemplate()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Telemedicine Modal -->
+<div class="modal-overlay" id="tele-modal" style="display:none">
+  <div class="modal" style="max-width:480px;width:100%">
+    <h3>Telemedicine Session</h3>
+    <input type="hidden" id="tele-id">
+    <div class="form-group"><label>Appointment ID (optional)</label><input id="tele-appt-id" class="input" type="text"></div>
+    <div class="form-group"><label>Session URL</label><input id="tele-url" class="input" type="url" placeholder="https://meet.example.com/room"></div>
+    <div class="form-group"><label>Scheduled At</label><input id="tele-sched" class="input" type="datetime-local"></div>
+    <div class="form-group"><label>Duration (minutes)</label><input id="tele-duration" class="input" type="number" min="5" value="30"></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideTeleModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveTeleSession()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Insurance Claim Modal -->
+<div class="modal-overlay" id="claim-modal" style="display:none">
+  <div class="modal" style="max-width:440px;width:100%">
+    <h3>New Insurance Claim</h3>
+    <div class="form-group"><label>Insurer Name *</label><input id="claim-insurer" class="input" type="text" placeholder="e.g. BlueCross"></div>
+    <div class="form-group"><label>Claim Amount *</label><input id="claim-amount" class="input" type="number" min="0" step="0.01" placeholder="0.00" style="font-variant-numeric:tabular-nums"></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideClaimModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveInsuranceClaim()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal-overlay" id="invoice-modal" style="display:none">
+  <div class="modal" style="max-width:600px;width:100%">
+    <h3>New Invoice</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group" style="margin:0"><label>Patient ID *</label><input id="inv-patient" class="input" type="text"></div>
+      <div class="form-group" style="margin:0"><label>Due Date</label><input id="inv-due-date" class="input" type="date"></div>
+    </div>
+    <div style="margin-top:14px;margin-bottom:8px;font-weight:500;font-size:14px">Line Items</div>
+    <div style="overflow-x:auto;margin-bottom:8px">
+      <table style="width:100%;font-size:13px;border-collapse:collapse">
+        <thead><tr style="border-bottom:2px solid var(--border)">
+          <th style="padding:6px 4px;text-align:left">Description</th>
+          <th style="padding:6px 4px;text-align:left;width:70px">Qty</th>
+          <th style="padding:6px 4px;text-align:left;width:100px">Unit Price</th>
+          <th style="padding:6px 4px;text-align:left;width:90px">Subtotal</th>
+          <th style="width:30px"></th>
+        </tr></thead>
+        <tbody id="inv-items-body"></tbody>
+      </table>
+    </div>
+    <button class="btn btn-sm btn-outline" onclick="addInvoiceItem()" style="margin-bottom:12px">+ Add Item</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="form-group" style="margin:0"><label>Tax Rate (%)</label><input id="inv-tax-rate" class="input" type="number" min="0" max="100" step="0.1" value="0" oninput="updateInvoiceTotal()" style="font-variant-numeric:tabular-nums"></div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end"><div style="font-size:14px;color:var(--text-secondary)">Total: <strong id="inv-total-preview" style="color:var(--text);font-variant-numeric:tabular-nums">$0.00</strong></div></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="inv-notes" class="input" rows="2" style="resize:vertical"></textarea></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideInvoiceModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitNewInvoice()">Create Invoice</button>
+    </div>
+  </div>
+</div>
+
 </html>

@@ -31,9 +31,12 @@ router.get('/users', authorize('admin'), async (req, res, next) => {
       lab:      { join: 'LEFT JOIN labs d ON d.user_id = u.id',       extra: `d.id AS entity_id, d.name AS entity_name, d.license_number, d.license_verified AS verification_status, d.license_expires_at, d.subscription_tier` },
     };
 
-    if (role && entityJoins[role]) {
+    const PROVIDER_ROLES_LIST = ['doctor', 'hospital', 'pharmacy', 'lab', 'staff'];
+    const isProvider = role === 'provider';
+
+    if (!isProvider && role && entityJoins[role]) {
       const { join, extra } = entityJoins[role];
-      sql = `SELECT u.id, u.email, u.role, u.is_active, u.created_at,
+      sql = `SELECT u.id, u.email, u.role, u.is_active, u.mfa_enabled, u.created_at,
                     p.first_name, p.last_name, ${extra}
              FROM users u
              LEFT JOIN user_profiles p ON p.user_id = u.id
@@ -41,9 +44,10 @@ router.get('/users', authorize('admin'), async (req, res, next) => {
              WHERE u.role = $${idx++}`;
       params.push(role);
     } else {
-      sql = `SELECT u.id, u.email, u.role, u.is_active, u.created_at, p.first_name, p.last_name
+      sql = `SELECT u.id, u.email, u.role, u.is_active, u.mfa_enabled, u.created_at, p.first_name, p.last_name
              FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE 1=1`;
-      if (role) { sql += ` AND u.role = $${idx++}`; params.push(role); }
+      if (isProvider) { sql += ` AND u.role = ANY($${idx++})`; params.push(PROVIDER_ROLES_LIST); }
+      else if (role)  { sql += ` AND u.role = $${idx++}`;      params.push(role); }
     }
 
     if (search) {
@@ -55,10 +59,17 @@ router.get('/users', authorize('admin'), async (req, res, next) => {
     params.push(parseInt(limit), parseInt(offset));
 
     const result = await query(sql, params);
-    const countParams = role ? [role] : [];
-    const countSql = role
-      ? 'SELECT COUNT(*) FROM users WHERE role = $1'
-      : 'SELECT COUNT(*) FROM users';
+    let countSql, countParams;
+    if (isProvider) {
+      countSql = 'SELECT COUNT(*) FROM users WHERE role = ANY($1)';
+      countParams = [PROVIDER_ROLES_LIST];
+    } else if (role) {
+      countSql = 'SELECT COUNT(*) FROM users WHERE role = $1';
+      countParams = [role];
+    } else {
+      countSql = 'SELECT COUNT(*) FROM users';
+      countParams = [];
+    }
     const count = await query(countSql, countParams);
     res.json({ users: result.rows, total: parseInt(count.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
   } catch (err) { next(err); }
@@ -251,6 +262,53 @@ router.put('/users/:id/toggle-active', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ─── PUT /api/admin/users/:id/disable-mfa ────────────────────────────────────
+router.put('/users/:id/disable-mfa', async (req, res, next) => {
+  try {
+    if (req.user.id === req.params.id) return res.status(400).json({ error: 'Cannot disable your own MFA.' });
+    const exists = await query('SELECT id FROM users WHERE id = $1', [req.params.id]);
+    if (!exists.rows.length) return res.status(404).json({ error: 'User not found' });
+    await query(
+      `UPDATE users SET mfa_enabled = false, mfa_secret_encrypted = NULL, mfa_preference = 'none' WHERE id = $1`,
+      [req.params.id]
+    );
+    res.json({ message: 'MFA disabled' });
+  } catch (err) { next(err); }
+});
+
+// ─── POST /api/admin/users/:id/send-password-reset ───────────────────────────
+router.post('/users/:id/send-password-reset', async (req, res, next) => {
+  try {
+    const { targetEmail } = req.body;
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      return res.status(400).json({ error: 'Valid targetEmail is required' });
+    }
+    const userResult = await query('SELECT id, email FROM users WHERE id = $1', [req.params.id]);
+    if (!userResult.rows.length) return res.status(404).json({ error: 'User not found' });
+    const tempPassword = crypto.randomBytes(10).toString('base64url').slice(0, 14);
+    const hash = await hashPassword(tempPassword);
+    await query(
+      'UPDATE users SET password_hash = $1, failed_login_attempts = 0, locked_until = NULL WHERE id = $2',
+      [hash, req.params.id]
+    );
+    sendMail({
+      to: targetEmail,
+      subject: 'Your MediMe Password Has Been Reset',
+      html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#fff;border-radius:12px;border:1px solid #e2e8f0">
+        <div style="margin-bottom:24px"><span style="font-size:24px;font-weight:800;color:#2563eb">MediMe</span></div>
+        <h2 style="color:#1e293b;font-size:20px;margin-bottom:8px">Password Reset by Admin</h2>
+        <p style="color:#475569;line-height:1.6;margin-bottom:16px">An administrator has reset the password for account <strong>${userResult.rows[0].email}</strong>.</p>
+        <p style="color:#475569;line-height:1.6;margin-bottom:24px"><strong>Temporary Password:</strong> ${tempPassword}</p>
+        <a href="https://provider.medime.dev/login.html" style="display:inline-block;padding:14px 28px;background:#2563eb;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">Sign In Now</a>
+        <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">
+        <p style="color:#94a3b8;font-size:12px">MediMe Healthcare Platform</p>
+      </div>`,
+      text: `MediMe Password Reset\n\nAdmin reset password for ${userResult.rows[0].email}.\nTemporary Password: ${tempPassword}\n\nSign in at https://provider.medime.dev/login.html`,
+    }).catch(() => {});
+    res.json({ message: 'Password reset and email sent', targetEmail });
+  } catch (err) { next(err); }
+});
+
 // ─── DELETE /api/admin/users/:id ──────────────────────────────────────────────
 router.delete('/users/:id', async (req, res, next) => {
   const targetId = req.params.id;
@@ -263,6 +321,8 @@ router.delete('/users/:id', async (req, res, next) => {
 
     // Patient-side cleanups (every role)
     await query('UPDATE audit_logs SET user_id = NULL WHERE user_id = $1', [targetId]);
+    await query('UPDATE report_attachments SET uploaded_by = NULL WHERE uploaded_by = $1', [targetId]);
+    await query('UPDATE family_members SET member_user_id = NULL WHERE member_user_id = $1', [targetId]);
     await query('DELETE FROM data_deletion_requests WHERE user_id = $1', [targetId]);
     await query('DELETE FROM chat_summaries WHERE patient_id = $1', [targetId]);
     await query('DELETE FROM medication_logs WHERE patient_id = $1', [targetId]);
@@ -388,7 +448,7 @@ router.get('/entity-profile/:userId', async (req, res, next) => {
   try {
     const { userId } = req.params;
     const userResult = await query(
-      `SELECT u.id, u.email, u.role, u.is_active, u.created_at, u.last_login_at,
+      `SELECT u.id, u.email, u.role, u.is_active, u.mfa_enabled, u.created_at, u.last_login_at,
               p.first_name, p.last_name, p.phone, p.city, p.country, p.gender, p.date_of_birth, p.blood_type,
               p.allergies_encrypted AS allergies, p.chronic_diseases
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,

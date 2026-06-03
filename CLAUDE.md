@@ -243,7 +243,7 @@ Present this confirmation checkpoint as follows:
 
 If the user confirms, you must sequentially execute:
 1. The production web build and asset synchronization to the live web cluster.
-2. The Android production release compilation pipeline targeting the canonical path (`C:\Users\moham\.gemini\antigravity\scratch\medime\MediMe.apk`).
+2. The Android production release compilation pipeline targeting the canonical path (`C:\Users\moham\.gemini\antigravity\scratch\medime\releases\MediMe.apk`).
 3. The iOS static type and build verification routines to guarantee the entire ecosystem is 100% live, unified, and ready for immediate ground-truth testing.
 
 ---
@@ -358,7 +358,7 @@ Splash background: `#00C9A7`. Analyzer excludes `integration_test/` and `test_dr
 
 ### Android Emulator
 - AVD: `MediMe_Pixel` — `%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe -avd MediMe_Pixel -no-snapshot-load`
-- ADB: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe install -r MediMe.apk`
+- ADB: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe install -r releases\MediMe.apk`
 - Package: `com.medime.app` / Activity: `com.medime.medime_app.MainActivity`
 - Verified: past splash → login screen, app responsive (no freeze)
 
@@ -468,7 +468,7 @@ run_migration() {
 | 3 | Doctor | Web Playwright | Login provider portal → complete-visit modal → submit lab referral | ✅ 200 OK, referral `0d2d0c50` |
 | 4 | Lab | Web Playwright | Doctor Referrals tab → upload result → `PUT /referrals/:id/upload` | ✅ 200 OK, FCM notify fired |
 | 5 | Patient | DB verify | `medical_histories` rows: `appointment` + `lab_result` events | ✅ 2 rows confirmed |
-| — | App | Android ADB | Install `MediMe.apk` → launch → splash → login screen | ✅ no freeze |
+| — | App | Android ADB | Install `releases/MediMe.apk` → launch → splash → login screen | ✅ no freeze |
 | — | App | Android ADB | Email input with `@` char | ❌ ADB limitation — use `integration_test` driver |
 
 **Mobile booking workaround:** Patients are blocked from web portals by design (backend Origin check). ADB `input text` with `@` breaks Flutter `TextFormField`. Patient booking executed via direct API call (`/api/appointments/book`) to validate backend + cross-platform DB sync; mobile UI path requires Flutter `integration_test` driver.

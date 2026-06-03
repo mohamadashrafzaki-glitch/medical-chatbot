@@ -1,6 +1,6 @@
 # MediMe ER Diagram
 
-**Source:** `database/schema.sql` + migrations 002–017 (as of migration 017 — cookie_consents GDPR compliance)  
+**Source:** `database/schema.sql` + migrations 002–030 (as of migration 030 — Pro SaaS billing)  
 **Format:** [dbdiagram.io](https://dbdiagram.io) DBML — see `er-diagram.dbml`
 
 ## How to view
@@ -20,6 +20,11 @@
 | `medications_orders` | 8 | Medication tracker, refill orders, lab orders, lab results |
 | `patient_features` | 8 | Family, chat (DoctorBot), schedule, notifications, subscriptions |
 | `crm` | 4 | Premium CRM — unified pipeline: contacts, interactions, tasks, pipeline stages |
+| `pro_doctor` | 4 | Doctor Pro: note_templates, telemedicine_sessions, appointment_waitlist, insurance_claims |
+| `pro_hospital` | 7 | Hospital Pro: beds, bed_admissions, shift_schedules, operating_rooms, or_bookings, hospital_equipment, equipment_maintenance_logs |
+| `pro_pharmacy` | 5 | Pharmacy Pro: suppliers, purchase_orders, purchase_order_items, medication_batch_lots, pharmacy_reorder_alerts |
+| `pro_lab` | 6 | Lab Pro: lab_report_templates, lab_equipment, calibration_logs, qc_records, sample_batches, batch_samples |
+| `billing` | 2 | Cross-provider billing: invoices, invoice_items |
 | `system` | 2 | Migration tracking (`schema_migrations`), pre-launch waitlist |
 
 ## Key cross-cutting joins
@@ -73,3 +78,15 @@ entity_staff.staff_user_id  → users (staff app account, nullable)
 | `015_crm.sql` | Replaces old CRM tables (`doctor_crm_patients`, `doctor_crm_revenue`, `pharmacy_crm_sales`, `lab_crm_patients`) with unified `crm_pipeline_stages`, `crm_contacts`, `crm_interactions`, `crm_tasks`; migrates data; drops old tables |
 | `016_waitlist.sql` | Adds `waitlist` table (email, subscribed_at, ip_hash, notified) with functional unique index on `LOWER(TRIM(email))` and partial index for pending notification queue |
 | `017_cookie_consents.sql` | Adds `cookie_consents` table (user_id nullable, session_id, categories_accepted TEXT[], consented_at, ip_address, user_agent, policy_version, withdrawn_at) for GDPR/PECR cookie audit trail |
+| `018_admin_permissions_check_constraint.sql` | Adds check constraint on `users.admin_permissions` |
+| `019_gdpr_erasure_requests.sql` | Adds `gdpr_erasure_requests` table |
+| `020_audit_logs_retention.sql` | Adds retention policy for `audit_logs` |
+| `022_medical_histories_retention.sql` | Adds retention policy for `medical_histories` |
+| `023_sort_covering_indexes.sql` | Adds covering indexes for sort-heavy queries |
+| `024_gdpr_erasure_scheduled_wipe.sql` | Adds scheduled GDPR wipe job support |
+| `025_patient_registration.sql` | Adds `patient_registration` field-encryption support |
+| `026_pro_doctor.sql` | Adds `note_templates`, `telemedicine_sessions`, `appointment_waitlist`, `insurance_claims` (Doctor Pro) |
+| `027_pro_hospital.sql` | Adds `beds`, `bed_admissions`, `shift_schedules`, `operating_rooms`, `or_bookings`, `hospital_equipment`, `equipment_maintenance_logs` (Hospital Pro) |
+| `028_pro_pharmacy.sql` | Adds `suppliers`, `purchase_orders`, `purchase_order_items`, `medication_batch_lots`, `pharmacy_reorder_alerts` (Pharmacy Pro enhanced inventory) |
+| `029_pro_lab.sql` | Adds `lab_report_templates`, `lab_equipment`, `calibration_logs`, `qc_records`, `sample_batches`, `batch_samples` (Lab Pro) |
+| `030_pro_billing.sql` | Adds `invoices`, `invoice_items` (cross-provider billing, all Pro roles) |

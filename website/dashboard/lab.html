@@ -15,9 +15,9 @@
     <div class="logo" style="display:flex;align-items:center;gap:8px">
       <svg width="24" height="19" viewBox="0 0 90 72" fill="none" aria-hidden="true">
         <path d="M 8 64 L 8 8 L 30 44 L 35 44 L 38 24 L 44 63 L 49 44 L 54 44 L 82 8 L 82 64"
-              stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              stroke="#00C9A7" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      Medi<em style="color:#2dd4bf;font-style:normal">Me</em>
+      Medi<em style="color:#00C9A7;font-style:normal">Me</em>
     </div>
     <span class="role-badge">LAB</span>
     <div id="lab-name"></div>
@@ -44,8 +44,31 @@
       </a>
       <a href="/dashboard/crm.html" id="nav-crm" style="display:none" title="Pro CRM workspace">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        CRM
-        <span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+        CRM<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="report-templates" data-pro="true" title="Report templates">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Report Templates<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="lab-equipment" data-pro="true" title="Equipment &amp; calibration">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.77 3.77z"/></svg>
+        Equipment<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="qc-records" data-pro="true" title="QC records">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        QC Records<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="batches" data-pro="true" title="Batch processing">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8L6 7h12l-2-4z"/></svg>
+        Batches<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="tat-analytics" data-pro="true" title="TAT analytics">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        TAT Analytics<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
+      </a>
+      <a href="#" data-pro-tab="billing" data-pro="true" title="Billing &amp; invoices">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Billing<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
       </a>
       <a href="#" onclick="api.logout()" title="Sign out of MediMe">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
@@ -55,6 +78,57 @@
   </aside>
 
   <main class="main-content">
+    <div id="upgradeBanner" class="upgrade-banner" style="display:none">
+      <div class="upgrade-banner-content"><strong>Unlock MediMe Pro</strong> — Get advanced tools to run your entire practice.</div>
+      <a href="mailto:sales@medime.dev" class="upgrade-cta">Contact Sales →</a>
+    </div>
+
+    <section id="pro-pane-report-templates" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">Report Templates</h2>
+        <button class="btn btn-primary btn-sm" onclick="showRptTmplModal(null)">+ New Template</button>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Test Name</th><th>Fields</th><th>Actions</th></tr></thead><tbody id="rpt-tmpl-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="pro-pane-lab-equipment" class="pro-pane" style="display:none">
+      <h2 style="margin-bottom:16px">Equipment &amp; Calibration</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Name</th><th>Last Calibrated</th><th>Next Calibration</th><th>Status</th><th></th></tr></thead><tbody id="lab-equip-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="pro-pane-qc-records" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">QC Records</h2>
+        <button class="btn btn-primary btn-sm" onclick="showQCModal()">+ Add QC Record</button>
+      </div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Test</th><th>Target</th><th>Min</th><th>Max</th><th>Actual</th><th>Result</th></tr></thead><tbody id="qc-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="pro-pane-batches" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h2 style="margin:0">Batch Processing</h2>
+        <button class="btn btn-primary btn-sm" onclick="showCreateBatchModal()">+ Create Batch</button>
+      </div>
+      <div id="batches-list"></div>
+    </section>
+
+    <section id="pro-pane-tat-analytics" class="pro-pane" style="display:none">
+      <h2 style="margin-bottom:16px">TAT Analytics</h2>
+      <div class="card" style="padding:16px"><div id="tat-analytics"></div></div>
+    </section>
+
+    <section id="pro-pane-billing" class="pro-pane" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <h2 style="margin:0">Billing &amp; Invoices</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="billing-status-filter" class="input" style="padding:6px 10px;font-size:13px"><option value="">All</option><option value="unpaid">Unpaid</option><option value="paid">Paid</option><option value="overdue">Overdue</option></select>
+          <button class="btn btn-primary btn-sm" onclick="showNewInvoiceModal()">+ New Invoice</button>
+        </div>
+      </div>
+      <div id="billing-revenue-summary" style="margin-bottom:16px"></div>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Invoice #</th><th>Patient</th><th>Total</th><th>Status</th><th>Due</th><th>Paid</th><th></th></tr></thead><tbody id="billing-invoices-tbody"></tbody></table></div></div>
+    </section>
+
     <!-- Orders -->
     <section id="tab-orders">
       <h2 style="margin-bottom:20px">Lab Orders</h2>
@@ -229,6 +303,109 @@
 <script src="../js/cookie-banner.js?v=8073df7"></script>
 <script src="../js/theme.js?v=8073df7"></script>
 <script src="../js/api.js?v=8073df7"></script>
+<script src="../js/billing.js"></script>
+<script src="../js/pro-lab.js"></script>
 <script type="module" src="../js/lab-dashboard.js?v=8073df7"></script>
 </body>
+
+<!-- Report Template Modal -->
+<div class="modal-overlay" id="rpt-tmpl-modal" style="display:none">
+  <div class="modal" style="max-width:520px;width:100%">
+    <h3>Report Template</h3>
+    <input type="hidden" id="rpt-tmpl-id">
+    <div class="form-group"><label>Test Name *</label><input id="rpt-test-name" class="input" type="text" placeholder="e.g. Complete Blood Count"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <span style="font-weight:500;font-size:14px">Fields</span>
+      <button class="btn btn-sm btn-outline" onclick="addRptField()">+ Add Field</button>
+    </div>
+    <div id="rpt-fields-list" style="max-height:240px;overflow-y:auto;margin-bottom:12px"></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideRptTmplModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveRptTmpl()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Calibration Modal -->
+<div class="modal-overlay" id="calib-modal" style="display:none">
+  <div class="modal" style="max-width:440px;width:100%">
+    <h3>Log Calibration — <span id="calib-equip-name"></span></h3>
+    <input type="hidden" id="calib-equip-id">
+    <div class="form-group"><label>Result Summary</label><input id="calib-result" class="input" type="text" placeholder="e.g. Zero-point adjusted"></div>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="calib-pass" type="checkbox" checked> Passed calibration</label></div>
+    <div class="form-group"><label>Notes</label><textarea id="calib-notes" class="input" rows="3" style="resize:vertical"></textarea></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideCalibModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveCalibration()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- QC Record Modal -->
+<div class="modal-overlay" id="qc-modal" style="display:none">
+  <div class="modal" style="max-width:440px;width:100%">
+    <h3>Add QC Record</h3>
+    <div class="form-group"><label>Test Name *</label><input id="qc-test-name" class="input" type="text"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group" style="margin:0"><label>Target Value</label><input id="qc-target" class="input" type="number" step="0.01" style="font-variant-numeric:tabular-nums"></div>
+      <div class="form-group" style="margin:0"><label>Actual Value *</label><input id="qc-actual" class="input" type="number" step="0.01" style="font-variant-numeric:tabular-nums"></div>
+      <div class="form-group" style="margin:0"><label>Min Acceptable</label><input id="qc-min" class="input" type="number" step="0.01" style="font-variant-numeric:tabular-nums"></div>
+      <div class="form-group" style="margin:0"><label>Max Acceptable</label><input id="qc-max" class="input" type="number" step="0.01" style="font-variant-numeric:tabular-nums"></div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:14px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideQCModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveQCRecord()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Batch Modal -->
+<div class="modal-overlay" id="create-batch-modal" style="display:none">
+  <div class="modal" style="max-width:380px;width:100%">
+    <h3>Create Batch</h3>
+    <div class="form-group"><label>Batch Code *</label><input id="batch-code-input" class="input" type="text" placeholder="e.g. BATCH-2026-001"></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideCreateBatchModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="createBatch()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Sample Modal -->
+<div class="modal-overlay" id="sample-modal" style="display:none">
+  <div class="modal" style="max-width:380px;width:100%">
+    <h3>Add Sample</h3>
+    <div class="form-group"><label>Sample Code *</label><input id="sample-code" class="input" type="text"></div>
+    <div class="form-group"><label>Referral ID (optional)</label><input id="sample-referral" class="input" type="text"></div>
+    <div class="form-group"><label>Collected At</label><input id="sample-collected" class="input" type="datetime-local"></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideSampleModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveSample()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Modal -->
+<div class="modal-overlay" id="invoice-modal" style="display:none">
+  <div class="modal" style="max-width:600px;width:100%">
+    <h3>New Invoice</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="form-group" style="margin:0"><label>Patient ID *</label><input id="inv-patient" class="input" type="text"></div>
+      <div class="form-group" style="margin:0"><label>Due Date</label><input id="inv-due-date" class="input" type="date"></div>
+    </div>
+    <div style="margin-top:14px;margin-bottom:8px;font-weight:500;font-size:14px">Line Items</div>
+    <div style="overflow-x:auto;margin-bottom:8px"><table style="width:100%;font-size:13px;border-collapse:collapse"><thead><tr style="border-bottom:2px solid var(--border)"><th style="padding:6px 4px;text-align:left">Description</th><th style="padding:6px 4px;text-align:left;width:70px">Qty</th><th style="padding:6px 4px;text-align:left;width:100px">Unit Price</th><th style="padding:6px 4px;text-align:left;width:90px">Subtotal</th><th style="width:30px"></th></tr></thead><tbody id="inv-items-body"></tbody></table></div>
+    <button class="btn btn-sm btn-outline" onclick="addInvoiceItem()" style="margin-bottom:12px">+ Add Item</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+      <div class="form-group" style="margin:0"><label>Tax Rate (%)</label><input id="inv-tax-rate" class="input" type="number" min="0" max="100" step="0.1" value="0" oninput="updateInvoiceTotal()"></div>
+      <div style="display:flex;flex-direction:column;justify-content:flex-end"><div style="font-size:14px;color:var(--text-secondary)">Total: <strong id="inv-total-preview" style="color:var(--text);font-variant-numeric:tabular-nums">$0.00</strong></div></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="inv-notes" class="input" rows="2" style="resize:vertical"></textarea></div>
+    <div style="display:flex;gap:12px;margin-top:4px">
+      <button class="btn btn-outline" style="flex:1" onclick="hideInvoiceModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitNewInvoice()">Create Invoice</button>
+    </div>
+  </div>
+</div>
+
 </html>

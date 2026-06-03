@@ -63,7 +63,9 @@ Internal-only: bound to `file-service:8000` inside compose network. Backend reac
 
 You can use these skills if you need to.
 
-- `ecc:python-patterns`
-- `ecc:security-review`
 - `ecc:fastapi-patterns`
+- `ecc:fastapi-review`
+- `ecc:python-patterns`
+- `ecc:python-testing`
+- `ecc:security-review`
 <!-- octogent:suggested-skills:end -->

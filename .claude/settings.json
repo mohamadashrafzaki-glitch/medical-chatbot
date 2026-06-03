@@ -42,16 +42,6 @@
             "timeout": 5
           }
         ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "curl -s -X POST \"http://127.0.0.1:8788/api/hooks/session-start?octogent_session=$OCTOGENT_SESSION_ID\" -H 'Content-Type: application/json' -d @- || true",
-            "timeout": 5
-          }
-        ]
       }
     ],
     "UserPromptSubmit": [
@@ -64,16 +54,6 @@
             "timeout": 5
           }
         ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "curl -s -X POST \"http://127.0.0.1:8788/api/hooks/user-prompt-submit?octogent_session=$OCTOGENT_SESSION_ID\" -H 'Content-Type: application/json' -d @- || true",
-            "timeout": 5
-          }
-        ]
       }
     ],
     "PostToolUse": [
@@ -83,22 +63,6 @@
           {
             "type": "http",
             "url": "http://127.0.0.1:8787/api/code-intel/events",
-            "headers": {
-              "X-Octogent-Session": "$OCTOGENT_SESSION_ID"
-            },
-            "allowedEnvVars": [
-              "OCTOGENT_SESSION_ID"
-            ],
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "http",
-            "url": "http://127.0.0.1:8788/api/code-intel/events",
             "headers": {
               "X-Octogent-Session": "$OCTOGENT_SESSION_ID"
             },
@@ -126,22 +90,6 @@
             "timeout": 5
           }
         ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "http",
-            "url": "http://127.0.0.1:8788/api/hooks/notification",
-            "headers": {
-              "X-Octogent-Session": "$OCTOGENT_SESSION_ID"
-            },
-            "allowedEnvVars": [
-              "OCTOGENT_SESSION_ID"
-            ],
-            "timeout": 5
-          }
-        ]
       }
     ],
     "Stop": [
@@ -151,16 +99,6 @@
           {
             "type": "command",
             "command": "curl -s -X POST \"http://127.0.0.1:8787/api/hooks/stop?octogent_session=$OCTOGENT_SESSION_ID\" -H 'Content-Type: application/json' -d @- || true",
-            "timeout": 15
-          }
-        ]
-      },
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "curl -s -X POST \"http://127.0.0.1:8788/api/hooks/stop?octogent_session=$OCTOGENT_SESSION_ID\" -H 'Content-Type: application/json' -d @- || true",
             "timeout": 15
           }
         ]

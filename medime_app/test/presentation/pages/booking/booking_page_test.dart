@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:medime_app/core/network/api_client.dart';
@@ -9,6 +10,8 @@ import 'package:medime_app/presentation/pages/booking/booking_page.dart';
 
 // Minimal ApiClient override — never hits network.
 class _FakeApiClient extends ApiClient {
+  _FakeApiClient() : super(storage: const FlutterSecureStorage());
+
   @override
   Future<Response<dynamic>> get(String path,
           {Map<String, dynamic>? queryParams}) async =>

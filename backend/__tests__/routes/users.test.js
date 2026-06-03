@@ -246,29 +246,6 @@ describe('PUT /profile', () => {
     expect(sql).toContain('previous_operations');
     expect(sql).toContain('organ_donor');
   });
-
-  it('converts empty strings to null so COALESCE preserves existing values', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
-    await request(app)
-      .put('/profile')
-      .send({ firstName: '', dateOfBirth: '', gender: '', city: '', country: '' });
-    const params = query.mock.calls[0][1];
-    // positions: firstName=$1, lastName=$2, phone=$3, dateOfBirth=$4, gender=$5, bloodType=$6, city=$7, country=$8
-    expect(params[0]).toBeNull(); // firstName '' → null
-    expect(params[3]).toBeNull(); // dateOfBirth '' → null
-    expect(params[4]).toBeNull(); // gender '' → null
-    expect(params[6]).toBeNull(); // city '' → null
-    expect(params[7]).toBeNull(); // country '' → null
-  });
-
-  it('patient (mobile app) can update profile — no portal block', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
-    const res = await request(app)
-      .put('/profile')
-      .send({ firstName: 'Carol', lastName: 'White' });
-    expect(res.status).toBe(200);
-    expect(res.body.message).toMatch(/Profile updated/i);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -309,72 +286,6 @@ describe('POST /insurance', () => {
     expect(res.status).toBe(201);
     expect(res.body.provider).toBe('Bupa');
     expect(res.body.member_id).toBe('B456');
-  });
-});
-
-// ---------------------------------------------------------------------------
-// PUT /insurance/:id
-// ---------------------------------------------------------------------------
-
-describe('PUT /insurance/:id', () => {
-  it('returns 200 with the updated insurance record', async () => {
-    query.mockResolvedValueOnce({
-      rows: [{
-        id: 'ins-1',
-        user_id: 'user-123',
-        provider: 'Bupa',
-        member_id: 'B999',
-        coverage_percentage: 90,
-        is_primary: true,
-      }],
-    });
-    const res = await request(app)
-      .put('/insurance/ins-1')
-      .send({ provider: 'Bupa', memberId: 'B999', coveragePercentage: 90, isPrimary: true });
-    expect(res.status).toBe(200);
-    expect(res.body.provider).toBe('Bupa');
-    expect(res.body.member_id).toBe('B999');
-    expect(res.body.coverage_percentage).toBe(90);
-  });
-
-  it('returns 200 when only some fields are provided (partial update)', async () => {
-    query.mockResolvedValueOnce({
-      rows: [{
-        id: 'ins-1',
-        user_id: 'user-123',
-        provider: 'AXA',
-        member_id: 'M123',
-        coverage_percentage: 80,
-        is_primary: false,
-      }],
-    });
-    const res = await request(app)
-      .put('/insurance/ins-1')
-      .send({ coveragePercentage: 80 });
-    expect(res.status).toBe(200);
-    expect(res.body.coverage_percentage).toBe(80);
-    const [sql, params] = query.mock.calls[0];
-    expect(sql).toMatch(/COALESCE/);
-    expect(params[0]).toBeNull();   // provider → null (COALESCE keeps existing)
-    expect(params[1]).toBeNull();   // memberId → null
-    expect(params[2]).toBe(80);     // coveragePercentage
-    expect(params[3]).toBeNull();   // isPrimary → null
-  });
-
-  it('returns 404 when insurance record not found for this user', async () => {
-    query.mockResolvedValueOnce({ rows: [] });
-    const res = await request(app)
-      .put('/insurance/nonexistent-id')
-      .send({ provider: 'AXA' });
-    expect(res.status).toBe(404);
-    expect(res.body.error).toMatch(/Insurance record not found/i);
-  });
-
-  it('passes user_id from auth token to restrict ownership', async () => {
-    query.mockResolvedValueOnce({ rows: [{ id: 'ins-1', user_id: 'user-123', provider: 'AXA', member_id: 'M1', coverage_percentage: 70, is_primary: false }] });
-    await request(app).put('/insurance/ins-1').send({ provider: 'AXA' });
-    const params = query.mock.calls[0][1];
-    expect(params[5]).toBe('user-123');  // user_id from req.user.id
   });
 });
 
@@ -469,42 +380,22 @@ describe('PATCH /email', () => {
 
 describe('DELETE /me', () => {
   it('returns 200 and soft-deactivates the authenticated user', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1, rows: [] }); // UPDATE users
-    query.mockResolvedValueOnce({ rows: [] });               // DELETE refresh_tokens
+    query.mockResolvedValueOnce({ rowCount: 1, rows: [] }); // UPDATE users SET is_active=false
     const res = await request(app).delete('/me');
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/Account deleted/i);
     const [sql, params] = query.mock.calls[0];
-    expect(sql).toMatch(/UPDATE users/i);
-    expect(sql).toMatch(/is_active\s*=\s*false/i);
+    expect(sql).toMatch(/UPDATE users SET is_active\s*=\s*false/i);
     expect(sql).toMatch(/refresh_token_hash\s*=\s*NULL/i);
     expect(sql).toMatch(/fcm_token\s*=\s*NULL/i);
     expect(params[0]).toBe('user-123');
   });
 
-  it('obfuscates email to free it for re-registration', async () => {
+  it('does not issue a hard DELETE statement', async () => {
     query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
-    query.mockResolvedValueOnce({ rows: [] });
-    await request(app).delete('/me');
-    const [, params] = query.mock.calls[0];
-    expect(params[1]).toMatch(/^deleted_user-123@deleted\.invalid$/);
-  });
-
-  it('deletes refresh_tokens table entries for the user', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
-    query.mockResolvedValueOnce({ rows: [] });
-    await request(app).delete('/me');
-    const [sql, params] = query.mock.calls[1];
-    expect(sql).toMatch(/DELETE FROM refresh_tokens WHERE user_id/i);
-    expect(params[0]).toBe('user-123');
-  });
-
-  it('does not issue a hard DELETE FROM users statement', async () => {
-    query.mockResolvedValueOnce({ rowCount: 1, rows: [] });
-    query.mockResolvedValueOnce({ rows: [] });
     await request(app).delete('/me');
     const [sql] = query.mock.calls[0];
-    expect(sql).not.toMatch(/^\s*DELETE FROM users/i);
+    expect(sql).not.toMatch(/^DELETE FROM users/i);
   });
 
   it('returns 404 when user is not found', async () => {

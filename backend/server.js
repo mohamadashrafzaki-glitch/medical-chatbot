@@ -13,6 +13,8 @@ const { initAdmin } = require('./utils/initAdmin');
 const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
 const { startFollowupWorker, getMetrics: getFollowupMetrics } = require('./workers/followup');
+const { startExpiryAlertsWorker } = require('./workers/expiry-alerts');
+const { startReorderAlertsWorker } = require('./workers/reorder-alerts');
 const { startGdprPurgeWorker } = require('./workers/gdprPurge');
 const { startAuditRetentionWorker, getMetrics: getAuditRetentionMetrics } = require('./workers/auditRetention');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
@@ -115,6 +117,12 @@ app.use('/api/medical-history', require('./routes/medical-history.routes'));
 app.use('/api/upload', require('./routes/upload.routes'));
 app.use('/api/crm', require('./routes/crm.routes'));
 app.use('/api/waitlist', require('./routes/waitlist.routes'));
+app.use('/api/pro-doctor',   require('./routes/pro-doctor.routes'));
+app.use('/api/pro-hospital', require('./routes/pro-hospital.routes'));
+app.use('/api/pro-pharmacy', require('./routes/pro-pharmacy.routes'));
+app.use('/api/pro-lab',      require('./routes/pro-lab.routes'));
+app.use('/api/pro-staff',    require('./routes/pro-staff.routes'));
+app.use('/api/billing',      require('./routes/billing.routes'));
 
 // ── API Docs ──
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
@@ -125,8 +133,8 @@ app.get('/api/health', (req, res) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
     version: '2.0.0',
-    followupWorker: getFollowupMetrics(),
-    auditRetention: getAuditRetentionMetrics(),
+    followupWorker: typeof getFollowupMetrics === 'function' ? getFollowupMetrics() : null,
+    auditRetention: typeof getAuditRetentionMetrics === 'function' ? getAuditRetentionMetrics() : null,
   });
 });
 
@@ -221,6 +229,8 @@ async function startServer() {
     initFirebase();
     initMailer();
     startFollowupWorker();
+    startExpiryAlertsWorker();
+    startReorderAlertsWorker();
     startGdprPurgeWorker();
     startAuditRetentionWorker();
     server.listen(PORT, () => {

@@ -85,7 +85,9 @@ jobs:
       # Applied in order: 002..010 (schema), 011..016 (indexes/CRM),
       # 017 (cookie_consents), 018 (admin_permissions), 019 (gdpr_erasure_requests),
       # 020 (audit_logs_retention), 022 (medical_histories_retention),
-      # 023 (sort_covering_indexes), 024 (gdpr_erasure_scheduled_wipe).
+      # 023 (sort_covering_indexes), 024 (gdpr_erasure_scheduled_wipe),
+      # 025 (patient_registration), 026 (pro_doctor), 027 (pro_hospital),
+      # 028 (pro_pharmacy), 029 (pro_lab), 030 (pro_billing).
       - name: Sync database migrations
         run: |
           rsync -avz \

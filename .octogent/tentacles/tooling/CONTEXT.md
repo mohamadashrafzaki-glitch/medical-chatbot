@@ -47,6 +47,7 @@ Developer tooling layer: 21st-SDK agent definitions, a Next.js agent chat scaffo
 You can use these skills if you need to.
 
 - `ecc:typescript-reviewer`
-- `ecc:python-review`
+- `ecc:python-patterns`
 - `ecc:security-review`
+- `ecc:api-design`
 <!-- octogent:suggested-skills:end -->

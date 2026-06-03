@@ -77,8 +77,7 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          emergency_contact_phone        = COALESCE($17, emergency_contact_phone)
        WHERE user_id = $18`,
       [
-        firstName || null, lastName || null, phone || null, dateOfBirth || null,
-        gender || null, bloodType || null, city || null, country || null,
+        firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
         allergies !== undefined ? encrypt(allergies) : null,
         chronicDiseases !== undefined ? chronicDiseases || null : null,
         maritalStatus || null,
@@ -153,13 +152,6 @@ router.get('/payment-methods', async (req, res, next) => {
 router.put('/change-password', validate(schemas.changePassword), async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
-
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ error: 'Both currentPassword and newPassword are required' });
-    }
-    if (newPassword.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters' });
-    }
 
     const result = await query('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
     if (!result.rows.length) return res.status(404).json({ error: 'User not found' });
@@ -255,26 +247,19 @@ router.post('/verify-email-change', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// DELETE /api/users/me — soft-delete the authenticated user's account
-// Hard DELETE causes FK violations on referrals, medication_logs, chat_summaries,
-// lab_results, and data_deletion_requests (no ON DELETE CASCADE), leaving the row
-// intact and re-authenticable for any patient with data. Soft-delete:
-//   1. Deactivates account (is_active=false blocks login + authenticate middleware)
-//   2. Obfuscates email so the address is freed for re-registration
-//   3. Wipes all token state (refresh_token_hash, fcm_token, refresh_tokens table)
+// DELETE /api/users/me — deactivate the authenticated user's account
+// Hard DELETE is avoided because non-cascading FK constraints on referrals,
+// medication_logs, chat_summaries, lab_results and data_deletion_requests cause
+// a 23503 FK violation for any patient with data, leaving the account intact and
+// re-authenticable. Soft-delete (is_active=false + token wipe) prevents all
+// re-authentication paths immediately and is safe regardless of data presence.
 router.delete('/me', auditLog('delete', 'account'), async (req, res, next) => {
   try {
     const result = await query(
-      `UPDATE users
-         SET is_active = false,
-             email = $2,
-             refresh_token_hash = NULL,
-             fcm_token = NULL
-       WHERE id = $1`,
-      [req.user.id, `deleted_${req.user.id}@deleted.invalid`]
+      'UPDATE users SET is_active = false, refresh_token_hash = NULL, fcm_token = NULL WHERE id = $1',
+      [req.user.id]
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'User not found' });
-    await query('DELETE FROM refresh_tokens WHERE user_id = $1', [req.user.id]);
     res.json({ message: 'Account deleted' });
   } catch (err) { next(err); }
 });

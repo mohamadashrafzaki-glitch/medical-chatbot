@@ -83,4 +83,6 @@ You can use these skills if you need to.
 - `frontend-design:frontend-design`
 - `taste-skill:redesign-skill`
 - `ecc:browser-qa`
+- `ecc:security-review`
+- `ecc:seo`
 <!-- octogent:suggested-skills:end -->

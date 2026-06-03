@@ -272,7 +272,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const roles = [user.role];
     res.json({
-      user: { id: user.id, email: user.email, role: user.role, roles, firstName: user.first_name, lastName: user.last_name },
+      user: { id: user.id, email: user.email, role: user.role, roles, first_name: user.first_name, last_name: user.last_name },
       accessToken,
       refreshToken
     });
@@ -380,6 +380,10 @@ router.post('/verify-email', async (req, res, next) => {
 // POST /api/auth/mfa/setup — authenticated: generate TOTP secret + QR code
 router.post('/mfa/setup', authenticate, async (req, res, next) => {
   try {
+    const userResult = await query('SELECT mfa_enabled FROM users WHERE id = $1', [req.user.id]);
+    if (userResult.rows[0]?.mfa_enabled) {
+      return res.status(409).json({ error: 'MFA is already enabled. Disable it first before re-setup.' });
+    }
     const secret = generateTotpSecret();
     const qrCodeDataUrl = await generateQrCodeDataUrl(secret.base32, req.user.email);
     // Store encrypted secret but don't enable yet — user must confirm first
@@ -445,6 +449,7 @@ router.post('/mfa/verify', async (req, res, next) => {
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
     await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
     const mfaRoles = [user.role];
     res.json({
