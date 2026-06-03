@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import 'package:medime_app/core/utils/error_parser.dart';
 
 // ── Events ────────────────────────────────────────────────────────────────────
 abstract class AppointmentsEvent {}
@@ -55,7 +56,7 @@ class AppointmentsBloc extends Bloc<AppointmentsEvent, AppointmentsState> {
 
       emit(AppointmentsLoaded(upcoming: upcoming, past: past));
     } catch (e) {
-      emit(AppointmentsError(e.toString()));
+      emit(AppointmentsError(parseApiError(e)));
     }
   }
 
@@ -64,7 +65,7 @@ class AppointmentsBloc extends Bloc<AppointmentsEvent, AppointmentsState> {
       await _repo.cancelAppointment(event.appointmentId);
       add(LoadAppointments());
     } catch (e) {
-      emit(AppointmentsError(e.toString()));
+      emit(AppointmentsError(parseApiError(e)));
     }
   }
 }
