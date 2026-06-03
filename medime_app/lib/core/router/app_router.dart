@@ -65,7 +65,8 @@ class AppRouter {
       final auth = getIt<AuthBloc>().state;
       final loggedIn = auth is Authenticated;
       final pending = auth is AuthInitial || auth is AuthLoading
-          || auth is MfaSetupReady || auth is MfaEnabled || auth is MfaDisabled;
+          || auth is MfaSetupReady || auth is MfaEnabled || auth is MfaDisabled
+          || auth is MfaRequired;
       final onAuthPage = state.matchedLocation == '/login' ||
           state.matchedLocation == '/register' ||
           state.matchedLocation.startsWith('/register/') ||
@@ -75,7 +76,7 @@ class AppRouter {
           state.matchedLocation == '/reset-password';
       if (pending) return null;
       if (!loggedIn && !onAuthPage) return '/login';
-      if (loggedIn && onAuthPage) return '/';
+      if (loggedIn && onAuthPage && state.matchedLocation != '/mfa-verify' && !state.matchedLocation.startsWith('/register/')) return '/';
       return null;
     },
     routes: [
@@ -128,8 +129,8 @@ class AppRouter {
       GoRoute(
         path: '/mfa-verify',
         builder: (_, state) {
-          final extra = state.extra as Map<String, String>;
-          return MfaVerificationPage(mfaToken: extra['mfaToken']!, mfaPreference: extra['mfaPreference']!);
+          final extra = state.extra as Map<String, dynamic>;
+          return MfaVerificationPage(mfaToken: extra['mfaToken'] as String, mfaPreference: extra['mfaPreference'] as String);
         },
       ),
       ShellRoute(
