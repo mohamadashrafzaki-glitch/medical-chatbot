@@ -28,7 +28,7 @@ mixin _$DoctorDto {
   String? get specialization => throw _privateConstructorUsedError;
   @JsonKey(name: 'facility_name')
   String? get facilityName => throw _privateConstructorUsedError;
-  @JsonKey(name: 'consultation_price')
+  @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
   num? get consultationPrice => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_available_today')
   bool? get isAvailableToday => throw _privateConstructorUsedError;
@@ -61,7 +61,8 @@ abstract class $DoctorDtoCopyWith<$Res> {
       @JsonKey(name: 'last_name') String? lastName,
       String? specialization,
       @JsonKey(name: 'facility_name') String? facilityName,
-      @JsonKey(name: 'consultation_price') num? consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      num? consultationPrice,
       @JsonKey(name: 'is_available_today') bool? isAvailableToday,
       String? education,
       String? fellowship,
@@ -171,7 +172,8 @@ abstract class _$$DoctorDtoImplCopyWith<$Res>
       @JsonKey(name: 'last_name') String? lastName,
       String? specialization,
       @JsonKey(name: 'facility_name') String? facilityName,
-      @JsonKey(name: 'consultation_price') num? consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      num? consultationPrice,
       @JsonKey(name: 'is_available_today') bool? isAvailableToday,
       String? education,
       String? fellowship,
@@ -274,7 +276,8 @@ class _$DoctorDtoImpl extends _DoctorDto {
       @JsonKey(name: 'last_name') this.lastName,
       this.specialization,
       @JsonKey(name: 'facility_name') this.facilityName,
-      @JsonKey(name: 'consultation_price') this.consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      this.consultationPrice,
       @JsonKey(name: 'is_available_today') this.isAvailableToday,
       this.education,
       this.fellowship,
@@ -301,7 +304,7 @@ class _$DoctorDtoImpl extends _DoctorDto {
   @JsonKey(name: 'facility_name')
   final String? facilityName;
   @override
-  @JsonKey(name: 'consultation_price')
+  @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
   final num? consultationPrice;
   @override
   @JsonKey(name: 'is_available_today')
@@ -395,7 +398,8 @@ abstract class _DoctorDto extends DoctorDto {
       @JsonKey(name: 'last_name') final String? lastName,
       final String? specialization,
       @JsonKey(name: 'facility_name') final String? facilityName,
-      @JsonKey(name: 'consultation_price') final num? consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      final num? consultationPrice,
       @JsonKey(name: 'is_available_today') final bool? isAvailableToday,
       final String? education,
       final String? fellowship,
@@ -422,7 +426,7 @@ abstract class _DoctorDto extends DoctorDto {
   @JsonKey(name: 'facility_name')
   String? get facilityName;
   @override
-  @JsonKey(name: 'consultation_price')
+  @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
   num? get consultationPrice;
   @override
   @JsonKey(name: 'is_available_today')

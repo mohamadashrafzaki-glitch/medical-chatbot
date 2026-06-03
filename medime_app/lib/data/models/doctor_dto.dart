@@ -3,6 +3,8 @@
 part 'doctor_dto.freezed.dart';
 part 'doctor_dto.g.dart';
 
+num? _numFromDynamic(dynamic v) => v == null ? null : num.tryParse(v.toString());
+
 @freezed
 class DoctorDto with _$DoctorDto {
   const DoctorDto._();
@@ -13,7 +15,7 @@ class DoctorDto with _$DoctorDto {
     @JsonKey(name: 'last_name') String? lastName,
     String? specialization,
     @JsonKey(name: 'facility_name') String? facilityName,
-    @JsonKey(name: 'consultation_price') num? consultationPrice,
+    @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic) num? consultationPrice,
     @JsonKey(name: 'is_available_today') bool? isAvailableToday,
     String? education,
     String? fellowship,

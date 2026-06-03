@@ -13,7 +13,7 @@ _$DoctorDtoImpl _$$DoctorDtoImplFromJson(Map<String, dynamic> json) =>
       lastName: json['last_name'] as String?,
       specialization: json['specialization'] as String?,
       facilityName: json['facility_name'] as String?,
-      consultationPrice: json['consultation_price'] as num?,
+      consultationPrice: _numFromDynamic(json['consultation_price']),
       isAvailableToday: json['is_available_today'] as bool?,
       education: json['education'] as String?,
       fellowship: json['fellowship'] as String?,
