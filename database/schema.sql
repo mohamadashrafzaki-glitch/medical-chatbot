@@ -41,8 +41,15 @@ CREATE TABLE user_profiles (
     avatar_url TEXT,
     city VARCHAR(100),
     country VARCHAR(100),
-    emergency_contact_encrypted TEXT,
     allergies_encrypted TEXT,
+    chronic_diseases TEXT,
+    marital_status VARCHAR(50),
+    previous_operations TEXT,
+    transplants TEXT,
+    organ_donor BOOLEAN DEFAULT false,
+    emergency_contact_name VARCHAR(100),
+    emergency_contact_relationship VARCHAR(100),
+    emergency_contact_phone VARCHAR(20),
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
