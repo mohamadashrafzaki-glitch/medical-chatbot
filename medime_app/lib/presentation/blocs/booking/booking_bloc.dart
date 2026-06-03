@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../../../data/models/doctor_dto.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import 'package:medime_app/core/utils/error_parser.dart';
 
 // ── Events ────────────────────────────────────────────────────────────────────
 
@@ -132,7 +133,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       final doctors = results[1] as List<DoctorDto>;
       emit(SpecialtiesLoaded(_cachedSpecialties, doctors, null));
     } catch (e) {
-      emit(BookingError(e.toString()));
+      emit(BookingError(parseApiError(e)));
     }
   }
 
@@ -142,7 +143,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       final doctors = await _doctorRepo.searchDoctors(specialty: event.specialty);
       emit(SpecialtiesLoaded(_cachedSpecialties, doctors, event.specialty));
     } catch (e) {
-      emit(BookingError(e.toString()));
+      emit(BookingError(parseApiError(e)));
     }
   }
 
@@ -169,7 +170,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         slots: availability.slots,
       ));
     } catch (e) {
-      emit(BookingError(e.toString()));
+      emit(BookingError(parseApiError(e)));
     }
   }
 
@@ -205,10 +206,10 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
       if (e.response?.statusCode == 409) {
         emit(BookingConflict());
       } else {
-        emit(BookingError(e.toString()));
+        emit(BookingError(parseApiError(e)));
       }
     } catch (e) {
-      emit(BookingError(e.toString()));
+      emit(BookingError(parseApiError(e)));
     }
   }
 
