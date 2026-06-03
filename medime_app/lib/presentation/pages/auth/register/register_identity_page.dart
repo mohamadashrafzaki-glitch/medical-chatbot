@@ -187,7 +187,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     GestureDetector(
-                      onTap: () => context.go('/register/verify', extra: widget.registrationData),
+                      onTap: () => context.go('/register'),
                       child: Container(
                         width: 40,
                         height: 40,

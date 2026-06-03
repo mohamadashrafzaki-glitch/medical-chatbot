@@ -98,7 +98,9 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       bloc: GetIt.I<AuthBloc>(),
       listener: (context, state) {
         if (state is Authenticated) {
-          context.go('/register/identity', extra: widget.registrationData);
+          context.go('/register/complete', extra: {
+            'firstName': (widget.registrationData['firstName'] as String?) ?? 'there',
+          });
         } else if (state is AuthError) {
           setState(() { _otp = ''; _otpResetKey++; });
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(

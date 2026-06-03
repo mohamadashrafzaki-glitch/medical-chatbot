@@ -81,12 +81,12 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
 
   void _continue() {
     if (!_formKey.currentState!.validate()) return;
-
-    context.go('/register/verify', extra: {
-      'firstName': _firstNameController.text.trim(),
-      'lastName': _lastNameController.text.trim(),
+    context.go('/register/identity', extra: {
       'email': _emailController.text.trim(),
       'password': _passwordController.text,
+      'role': 'patient',
+      'firstName': _firstNameController.text.trim(),
+      'lastName': _lastNameController.text.trim(),
     });
   }
 
@@ -247,7 +247,7 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
-                          label: 'Continue — Verify Email →',
+                          label: 'Continue →',
                           onTap: _continue,
                           margin: EdgeInsets.zero,
                         ),

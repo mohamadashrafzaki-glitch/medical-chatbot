@@ -8,6 +8,8 @@ import '../../presentation/pages/auth/register_page.dart';
 import '../../presentation/pages/auth/register/register_identity_page.dart';
 import '../../presentation/pages/auth/register/register_address_page.dart';
 import '../../presentation/pages/auth/register/register_clinical_page.dart';
+import '../../presentation/pages/auth/register/verify_email_page.dart' as reg_verify;
+import '../../presentation/pages/auth/register/register_complete_page.dart';
 import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/auth/reset_password_page.dart';
 import '../../presentation/pages/auth/email_verification_page.dart';
@@ -63,13 +65,15 @@ class AppRouter {
           state.matchedLocation == '/register/identity' ||
           state.matchedLocation == '/register/address' ||
           state.matchedLocation == '/register/clinical' ||
+          state.matchedLocation == '/register/verify' ||
+          state.matchedLocation == '/register/complete' ||
           state.matchedLocation == '/forgot-password' ||
           state.matchedLocation == '/verify-email' ||
           state.matchedLocation == '/mfa-verify' ||
           state.matchedLocation == '/reset-password';
       if (pending) return null;
       if (!loggedIn && !onAuthPage) return '/login';
-      if (loggedIn && onAuthPage) return '/';
+      if (loggedIn && onAuthPage && !state.matchedLocation.startsWith('/register/')) return '/';
       return null;
     },
     routes: [
@@ -89,6 +93,25 @@ class AppRouter {
         path: '/register/clinical',
         builder: (_, state) => RegisterClinicalPage(
             registrationData: (state.extra as Map<String, dynamic>?) ?? {}),
+      ),
+      GoRoute(
+        path: '/register/verify',
+        builder: (_, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return reg_verify.VerifyEmailPage(
+            email: (extra['email'] as String?) ?? '',
+            registrationData: extra,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/register/complete',
+        builder: (_, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return RegisterCompletePage(
+            firstName: (extra['firstName'] as String?) ?? 'there',
+          );
+        },
       ),
       GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
       GoRoute(
