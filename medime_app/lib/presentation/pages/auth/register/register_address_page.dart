@@ -360,7 +360,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
                           label: 'Continue →',
-                          onPressed: _continue,
+                          onTap: _continue,
                         ),
                       ),
                       const SizedBox(height: 40),

@@ -111,9 +111,9 @@ class AppRouter {
         routes: [
           GoRoute(path: '/', builder: (_, __) => const HomePage()),
           GoRoute(path: '/schedule', builder: (_, __) => const SchedulePage()),
-          GoRoute(path: '/medications', builder: (_, __) => const MedicationPage()),
+          GoRoute(path: '/medications', builder: (_, __) => const MedicationsPage()),
           GoRoute(path: '/appointments', builder: (_, __) => const AppointmentsPage()),
-          GoRoute(path: '/family', builder: (_, __) => const FamilyPage()),
+          GoRoute(path: '/family', builder: (_, __) => const FamilyCarePage()),
           GoRoute(
             path: '/family-member',
             builder: (_, state) {

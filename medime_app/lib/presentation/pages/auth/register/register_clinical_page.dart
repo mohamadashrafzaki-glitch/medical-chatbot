@@ -699,7 +699,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                   )
                                 : GradientButton(
                                     label: 'Complete Registration →',
-                                    onPressed: _complete,
+                                    onTap: _complete,
                                   ),
                           ),
                           const SizedBox(height: 16),

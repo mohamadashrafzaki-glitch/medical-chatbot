@@ -449,7 +449,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
                           label: 'Continue →',
-                          onPressed: _continue,
+                          onTap: _continue,
                         ),
                       ),
                       const SizedBox(height: 40),
