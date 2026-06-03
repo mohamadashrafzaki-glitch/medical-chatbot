@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
+import 'package:medime_app/core/utils/error_parser.dart';
 
 // ── Events ────────────────────────────────────────────────────────────────────
 abstract class HomeEvent {}
@@ -62,7 +63,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
       emit(HomeLoaded(nextAppointment: nextAppointment, pendingMeds: pendingMeds));
     } catch (e) {
-      emit(HomeError(e.toString()));
+      emit(HomeError(parseApiError(e)));
     }
   }
 }
