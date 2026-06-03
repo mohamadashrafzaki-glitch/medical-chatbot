@@ -35,7 +35,7 @@ class AppointmentDto {
         endTime: (json['end_time'] ?? json['endTime']) as String?,
         status: json['status'] as String?,
         appointmentType: (json['appointment_type'] ?? json['appointmentType']) as String?,
-        consultationFee: json['consultation_fee'] as num? ?? json['consultationFee'] as num?,
+        consultationFee: _parseNum(json['consultation_fee'] ?? json['consultationFee']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -51,3 +51,5 @@ class AppointmentDto {
         'consultation_fee': consultationFee,
       };
 }
+
+num? _parseNum(dynamic v) => v == null ? null : num.tryParse(v.toString());

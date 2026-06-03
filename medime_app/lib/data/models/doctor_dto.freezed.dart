@@ -28,7 +28,7 @@ mixin _$DoctorDto {
   String? get specialization => throw _privateConstructorUsedError;
   @JsonKey(name: 'facility_name')
   String? get facilityName => throw _privateConstructorUsedError;
-  @JsonKey(name: 'consultation_price')
+  @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
   num? get consultationPrice => throw _privateConstructorUsedError;
   @JsonKey(name: 'is_available_today')
   bool? get isAvailableToday => throw _privateConstructorUsedError;
@@ -61,7 +61,8 @@ abstract class $DoctorDtoCopyWith<$Res> {
       @JsonKey(name: 'last_name') String? lastName,
       String? specialization,
       @JsonKey(name: 'facility_name') String? facilityName,
-      @JsonKey(name: 'consultation_price') num? consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      num? consultationPrice,
       @JsonKey(name: 'is_available_today') bool? isAvailableToday,
       String? education,
       String? fellowship,
@@ -171,7 +172,8 @@ abstract class _$$DoctorDtoImplCopyWith<$Res>
       @JsonKey(name: 'last_name') String? lastName,
       String? specialization,
       @JsonKey(name: 'facility_name') String? facilityName,
-      @JsonKey(name: 'consultation_price') num? consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      num? consultationPrice,
       @JsonKey(name: 'is_available_today') bool? isAvailableToday,
       String? education,
       String? fellowship,
@@ -267,21 +269,23 @@ class __$$DoctorDtoImplCopyWithImpl<$Res>
 
 /// @nodoc
 @JsonSerializable()
-class _$DoctorDtoImpl implements _DoctorDto {
+class _$DoctorDtoImpl extends _DoctorDto {
   const _$DoctorDtoImpl(
       {this.id,
       @JsonKey(name: 'first_name') this.firstName,
       @JsonKey(name: 'last_name') this.lastName,
       this.specialization,
       @JsonKey(name: 'facility_name') this.facilityName,
-      @JsonKey(name: 'consultation_price') this.consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      this.consultationPrice,
       @JsonKey(name: 'is_available_today') this.isAvailableToday,
       this.education,
       this.fellowship,
       @JsonKey(name: 'experience_years') this.experienceYears,
       this.bio,
       this.city,
-      this.country});
+      this.country})
+      : super._();
 
   factory _$DoctorDtoImpl.fromJson(Map<String, dynamic> json) =>
       _$$DoctorDtoImplFromJson(json);
@@ -300,7 +304,7 @@ class _$DoctorDtoImpl implements _DoctorDto {
   @JsonKey(name: 'facility_name')
   final String? facilityName;
   @override
-  @JsonKey(name: 'consultation_price')
+  @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
   final num? consultationPrice;
   @override
   @JsonKey(name: 'is_available_today')
@@ -387,14 +391,15 @@ class _$DoctorDtoImpl implements _DoctorDto {
   }
 }
 
-abstract class _DoctorDto implements DoctorDto {
+abstract class _DoctorDto extends DoctorDto {
   const factory _DoctorDto(
       {final String? id,
       @JsonKey(name: 'first_name') final String? firstName,
       @JsonKey(name: 'last_name') final String? lastName,
       final String? specialization,
       @JsonKey(name: 'facility_name') final String? facilityName,
-      @JsonKey(name: 'consultation_price') final num? consultationPrice,
+      @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
+      final num? consultationPrice,
       @JsonKey(name: 'is_available_today') final bool? isAvailableToday,
       final String? education,
       final String? fellowship,
@@ -402,6 +407,7 @@ abstract class _DoctorDto implements DoctorDto {
       final String? bio,
       final String? city,
       final String? country}) = _$DoctorDtoImpl;
+  const _DoctorDto._() : super._();
 
   factory _DoctorDto.fromJson(Map<String, dynamic> json) =
       _$DoctorDtoImpl.fromJson;
@@ -420,7 +426,7 @@ abstract class _DoctorDto implements DoctorDto {
   @JsonKey(name: 'facility_name')
   String? get facilityName;
   @override
-  @JsonKey(name: 'consultation_price')
+  @JsonKey(name: 'consultation_price', fromJson: _numFromDynamic)
   num? get consultationPrice;
   @override
   @JsonKey(name: 'is_available_today')
