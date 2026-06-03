@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
@@ -41,7 +42,8 @@ Future<void> setupServiceLocator() async {
   // 'en' state that would trigger an extra BlocBuilder rebuild (and a
   // GoRouter redirect re-evaluation) on every app launch.
   final prefs = await SharedPreferences.getInstance();
-  final savedLang = prefs.getString('language') ?? 'en';
+  final systemLang = PlatformDispatcher.instance.locale.languageCode;
+  final savedLang = prefs.getString('language') ?? (const ['en', 'ar'].contains(systemLang) ? systemLang : 'en');
   getIt.registerLazySingleton(() => LocaleBloc(initialLang: savedLang));
 
   final savedTheme = ThemeCubit.modeFromString(prefs.getString('theme_mode'));

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
-import '../../blocs/theme/theme_cubit.dart';
 import '../../widgets/widgets.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -24,8 +23,6 @@ class _SettingsPageState extends State<SettingsPage> {
     final cs = Theme.of(context).colorScheme;
     final localeLang =
         context.watch<LocaleBloc>().state.locale.languageCode;
-    final themeMode = context.watch<ThemeCubit>().state.mode;
-
     return Scaffold(
       backgroundColor: cs.surfaceContainerHighest,
       body: ListView(
@@ -71,42 +68,6 @@ class _SettingsPageState extends State<SettingsPage> {
                       selected: localeLang == 'ar',
                       onTap: () =>
                           context.read<LocaleBloc>().setLocale('ar'),
-                      cs: cs,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-
-                // ── APPEARANCE ────────────────────────────────────────────
-                _SectionLabel(label: 'APPEARANCE', cs: cs),
-                const SizedBox(height: 10),
-                _SettingsCard(
-                  cs: cs,
-                  children: [
-                    _SelectRow(
-                      label: 'System',
-                      selected: themeMode == ThemeMode.system,
-                      onTap: () => context
-                          .read<ThemeCubit>()
-                          .setTheme(ThemeMode.system),
-                      cs: cs,
-                    ),
-                    _Divider(cs: cs),
-                    _SelectRow(
-                      label: 'Light',
-                      selected: themeMode == ThemeMode.light,
-                      onTap: () => context
-                          .read<ThemeCubit>()
-                          .setTheme(ThemeMode.light),
-                      cs: cs,
-                    ),
-                    _Divider(cs: cs),
-                    _SelectRow(
-                      label: 'Dark',
-                      selected: themeMode == ThemeMode.dark,
-                      onTap: () => context
-                          .read<ThemeCubit>()
-                          .setTheme(ThemeMode.dark),
                       cs: cs,
                     ),
                   ],

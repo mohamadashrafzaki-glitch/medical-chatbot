@@ -1,5 +1,15 @@
 # Mobile App — Open Items
 
+- [x] [BUG-MFA-001] 2FA enable redirects to login: `app_router.dart` L61 — change `final loggedIn = auth is Authenticated` to `final loggedIn = auth is Authenticated || auth is MfaEnabled || auth is MfaSetupReady || auth is MfaDisabled`. Must be done before BUG-PROFILE-001.
+
+- [x] [BUG-PROFILE-001] Missing routes: add 4 GoRoute entries to `app_router.dart` ShellRoute block + imports for `personal_info_page.dart`, `mfa_setup_page.dart`, `insurance_page.dart`, `emergency_contacts_page.dart` at paths `/personal-info`, `/mfa-setup`, `/insurance`, `/emergency-contacts`. DEPENDS_ON: BUG-MFA-001 (same file, same edit session).
+
+- [x] [BUG-PROFILE-002] Profile "Language" tile label: `profile_page.dart` L135 — change title from `'Language'` to `'App Settings'`, remove `trailing:'English'` param.
+
+- [x] [BUG-L10N-001] System locale init: `service_locator.dart` L44 — change `prefs.getString('language') ?? 'en'` to `prefs.getString('language') ?? PlatformDispatcher.instance.locale.languageCode`; add `import 'dart:ui'`. Also in `settings_page.dart` replace hardcoded section label strings with `AppLocalizations.of(context).t(key)` calls for `'languageSettings'`, `'settings'`, `'appLanguage'` keys (already in `_ar` map).
+
+- [x] [BUG-THEME-001] Remove dark mode: (1) `settings_page.dart` — delete entire APPEARANCE `_SectionLabel` + `_SettingsCard` block (lines 80-113), remove `ThemeCubit` watch (line 27), remove ThemeCubit import. (2) `main.dart` — replace `BlocBuilder<ThemeCubit>` outer wrapper with plain child, hardcode `themeMode: ThemeMode.light`, remove ThemeCubit `BlocProvider` and its import. Rebuild APK + deploy after all changes.
+
 - [x] Wire Socket.IO page-level handlers: `appointment_completed` → post-visit summary notification; `referral_result_ready` → prompt to view lab results page (`app_shell.dart:36-37` — both SnackBar handlers registered in `_connectAndListen`)
 - [x] Update CONTEXT.md scope: add `appointments/` and `splash/` page dirs to the 16-domain list; add `page_wiring_smoke_test.dart` to integration tests list (11th test, undocumented)
 - [x] [BUG-APP-001] 2FA Error — submitting verification code redirects to blank grey page instead of dashboard. ROOT CAUSE: login_page.dart has uncommitted changes (today) that re-introduced BlocListener+BlocBuilder — commit d759a30 explicitly removed this pattern because LoginPage lingers in GoRouter animation stack during /login→/mfa-verify transition; when Authenticated fires after MFA, lingering BlocBuilder rebuild collides with _RefreshStream redirect → grey page. FIX: revert login_page.dart to committed state: `git checkout HEAD -- medime_app/lib/presentation/pages/auth/login_page.dart` (committed state already has bool _loading+setState loading indicator, direct repo call in _submit, no BlocListener). Then build APK + deploy.

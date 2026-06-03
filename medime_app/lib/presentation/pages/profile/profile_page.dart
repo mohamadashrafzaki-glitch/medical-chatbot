@@ -131,10 +131,9 @@ class ProfilePage extends StatelessWidget {
                                   context.go('/notifications'),
                               showDivider: true,
                             ),
-                            _ProfileListTileWithTrailing(
-                              emoji: '🌐',
-                              title: 'Language',
-                              trailing: 'English',
+                            _ProfileListTile(
+                              emoji: '⚙️',
+                              title: 'App Settings',
                               onTap: () => context.go('/settings'),
                               showDivider: false,
                             ),

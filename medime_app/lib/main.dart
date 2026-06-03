@@ -11,7 +11,6 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/app_logger.dart';
 import 'presentation/blocs/auth/auth_bloc.dart';
 import 'presentation/blocs/locale/locale_bloc.dart';
-import 'presentation/blocs/theme/theme_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,24 +59,21 @@ class MediMeApp extends StatelessWidget {
       providers: [
         BlocProvider(create: (_) => getIt<AuthBloc>()..add(CheckAuthStatus())),
         BlocProvider(create: (_) => getIt<LocaleBloc>()),
-        BlocProvider(create: (_) => getIt<ThemeCubit>()),
       ],
-      child: BlocBuilder<ThemeCubit, ThemeState>(
-        builder: (context, themeState) => BlocBuilder<LocaleBloc, LocaleState>(
-          builder: (context, localeState) {
-            return MaterialApp.router(
-              title: 'MediMe',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.lightTheme,
-              darkTheme: AppTheme.darkTheme,
-              themeMode: themeState.mode,
-              locale: localeState.locale,
-              supportedLocales: const [Locale('en'), Locale('ar')],
-              localizationsDelegates: AppLocalizations.localizationsDelegates,
-              routerConfig: AppRouter.router,
-            );
-          },
-        ),
+      child: BlocBuilder<LocaleBloc, LocaleState>(
+        builder: (context, localeState) {
+          return MaterialApp.router(
+            title: 'MediMe',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ThemeMode.light,
+            locale: localeState.locale,
+            supportedLocales: const [Locale('en'), Locale('ar')],
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            routerConfig: AppRouter.router,
+          );
+        },
       ),
     );
   }

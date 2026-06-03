@@ -15,6 +15,10 @@ import '../../presentation/pages/auth/reset_password_page.dart';
 import '../../presentation/pages/auth/email_verification_page.dart';
 import '../../presentation/pages/auth/mfa_verification_page.dart';
 import '../../presentation/pages/profile/security_settings_page.dart';
+import '../../presentation/pages/profile/personal_info_page.dart';
+import '../../presentation/pages/profile/mfa_setup_page.dart';
+import '../../presentation/pages/profile/insurance_page.dart';
+import '../../presentation/pages/profile/emergency_contacts_page.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
@@ -58,7 +62,7 @@ class AppRouter {
     refreshListenable: _RefreshStream(getIt<AuthBloc>().stream),
     redirect: (context, state) {
       final auth = getIt<AuthBloc>().state;
-      final loggedIn = auth is Authenticated;
+      final loggedIn = auth is Authenticated || auth is MfaEnabled || auth is MfaSetupReady || auth is MfaDisabled;
       final pending = auth is AuthInitial || auth is AuthLoading;
       final onAuthPage = state.matchedLocation == '/login' ||
           state.matchedLocation == '/register' ||
@@ -164,6 +168,10 @@ class AppRouter {
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
+          GoRoute(path: '/personal-info', builder: (_, __) => const PersonalInfoPage()),
+          GoRoute(path: '/mfa-setup', builder: (_, __) => const MfaSetupPage()),
+          GoRoute(path: '/insurance', builder: (_, __) => const InsurancePage()),
+          GoRoute(path: '/emergency-contacts', builder: (_, __) => const EmergencyContactsPage()),
           GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
           GoRoute(
