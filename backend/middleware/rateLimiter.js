@@ -26,4 +26,20 @@ const chatRateLimiter = rateLimit({
   legacyHeaders: false
 });
 
-module.exports = { globalRateLimiter, authRateLimiter, chatRateLimiter };
+const registrationRateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: { error: 'Too many registration attempts. Try again in an hour.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+const otpRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { error: 'Too many OTP attempts. Try again in 15 minutes.' },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
+module.exports = { globalRateLimiter, authRateLimiter, chatRateLimiter, registrationRateLimiter, otpRateLimiter };
