@@ -286,6 +286,14 @@ class AppLocalizations {
     'wantToBookFirst': 'Want to book your first appointment?',
     'requestRefill': 'Request Refill',
     'submitRefillRequest': 'Submit Refill Request',
+    'pharmacyOrders': 'Pharmacy Orders',
+    'searchMedications': 'Search medications...',
+    'findNearbyPharmacy': 'Find Nearby Pharmacy',
+    'openingPharmacyLocator': 'Opening pharmacy locator...',
+    'allMedsWellStocked': 'All medications are well-stocked',
+    'noRefillsNeeded': 'No refills needed right now.',
+    'runningLowRefill': 'running low — refill soon',
+    'requestingRefillFor': 'Requesting refill for',
   };
 
   static const _ar = {
@@ -557,6 +565,14 @@ class AppLocalizations {
     'wantToBookFirst': 'هل تريد حجز موعدك الأول؟',
     'requestRefill': 'طلب إعادة التعبئة',
     'submitRefillRequest': 'إرسال طلب إعادة التعبئة',
+    'pharmacyOrders': 'طلبات الصيدلية',
+    'searchMedications': 'ابحث عن الأدوية...',
+    'findNearbyPharmacy': 'ابحث عن صيدلية قريبة',
+    'openingPharmacyLocator': 'فتح محدد الصيدليات...',
+    'allMedsWellStocked': 'جميع الأدوية متوفرة بشكل كافٍ',
+    'noRefillsNeeded': 'لا حاجة لإعادة التعبئة الآن.',
+    'runningLowRefill': 'منخفضة — أعد التعبئة قريباً',
+    'requestingRefillFor': 'طلب إعادة تعبئة',
   };
 
   String t(String key) {

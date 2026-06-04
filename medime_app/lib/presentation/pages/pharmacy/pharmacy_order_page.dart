@@ -6,6 +6,7 @@ import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/pharmacy/pharmacy_bloc.dart';
 import '../../widgets/widgets.dart';
+import '../../../core/l10n/app_localizations.dart';
 
 class PharmacyOrderPage extends StatelessWidget {
   const PharmacyOrderPage({super.key});
@@ -44,11 +45,12 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<PharmacyBloc, PharmacyState>(
         builder: (context, state) {
+          final l10n = AppLocalizations.of(context);
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: GradientHeader(
-                    title: 'Pharmacy Orders',
+                    title: l10n.t('pharmacyOrders'),
                     bottomPadding: 20),
               ),
               SliverPadding(
@@ -69,6 +71,7 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
 
   List<Widget> _buildBody(
       BuildContext context, PharmacyState state) {
+    final l10n = AppLocalizations.of(context);
     return [
       // Search bar
       Container(
@@ -86,8 +89,8 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
         ),
         child: TextField(
           controller: _searchController,
-          decoration: const InputDecoration(
-            hintText: 'Search medications...',
+          decoration: InputDecoration(
+            hintText: l10n.t('searchMedications'),
             hintStyle: TextStyle(
                 color: AppColors.textLight3, fontSize: 14),
             prefixIcon: Icon(Icons.search,
@@ -126,9 +129,9 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
           const SizedBox(height: 8),
           GestureDetector(
             onTap: () => ScaffoldMessenger.of(context)
-                .showSnackBar(const SnackBar(
+                .showSnackBar(SnackBar(
                     content:
-                        Text('Opening pharmacy locator...'))),
+                        Text(l10n.t('openingPharmacyLocator')))),
             child: Container(
               width: double.infinity,
               padding:
@@ -137,15 +140,15 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
                 gradient: AppColors.gradientPrimary,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Center(
+              child: Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.location_on,
+                    const Icon(Icons.location_on,
                         color: Colors.white, size: 18),
-                    SizedBox(width: 8),
-                    Text('Find Nearby Pharmacy',
-                        style: TextStyle(
+                    const SizedBox(width: 8),
+                    Text(l10n.t('findNearbyPharmacy'),
+                        style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
                             fontSize: 15)),
@@ -165,22 +168,22 @@ class _EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 48),
-      child: const Column(
+      child: Column(
         children: [
-          Icon(Icons.medication_outlined,
+          const Icon(Icons.medication_outlined,
               size: 56, color: AppColors.textLight3),
-          SizedBox(height: 16),
+          const SizedBox(height: 16),
           Text(
-            'All medications are well-stocked',
-            style: TextStyle(
+            AppLocalizations.of(context).t('allMedsWellStocked'),
+            style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
                 color: AppColors.textLight2),
           ),
-          SizedBox(height: 6),
+          const SizedBox(height: 6),
           Text(
-            'No refills needed right now.',
-            style: TextStyle(
+            AppLocalizations.of(context).t('noRefillsNeeded'),
+            style: const TextStyle(
                 fontSize: 13, color: AppColors.textLight3),
           ),
         ],
@@ -210,7 +213,7 @@ class _RefillHeader extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$count medication${count == 1 ? '' : 's'} running low — refill soon',
+              '$count ${AppLocalizations.of(context).t('runningLowRefill')}',
               style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -229,6 +232,7 @@ class _MedicationRefillCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final name = medication.name ?? 'Medication';
     final dosage = medication.dosage ?? '';
     final stock = medication.stockDoses ?? 0;
@@ -281,7 +285,7 @@ class _MedicationRefillCard extends StatelessWidget {
                               fontSize: 12,
                               color: AppColors.textLight3)),
                     ],
-                    Text('$stock doses remaining',
+                    Text('$stock ${l10n.t('dosesRemaining')}',
                         style: TextStyle(
                             fontSize: 12,
                             color: stock <= 5
@@ -298,7 +302,7 @@ class _MedicationRefillCard extends StatelessWidget {
           GestureDetector(
             onTap: () => ScaffoldMessenger.of(context)
                 .showSnackBar(SnackBar(
-                    content: Text('Requesting refill for $name'))),
+                    content: Text('${l10n.t('requestingRefillFor')} $name'))),
             child: Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: 16, vertical: 8),
@@ -306,7 +310,7 @@ class _MedicationRefillCard extends StatelessWidget {
                 gradient: AppColors.gradientPrimary,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text('Refill',
+              child: Text(l10n.t('refill'),
                   style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
