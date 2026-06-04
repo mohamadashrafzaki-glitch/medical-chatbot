@@ -2,6 +2,7 @@ const speakeasy = require('speakeasy');
 const qrcode = require('qrcode');
 const crypto = require('crypto');
 const { getRedisClient } = require('../config/redis');
+const logger = require('./logger');
 
 const ALGORITHM = 'aes-256-cbc';
 // 90-second replay window (3 × 30 s TOTP steps: previous, current, next).
@@ -109,7 +110,7 @@ async function verifyTotp(encryptedSecret, token) {
     } catch (err) {
       // Redis error — fall through to in-process Map fallback below.
       if (process.env.NODE_ENV !== 'test') {
-        console.error('[Redis] TOTP replay guard error, falling back to in-process Map:', err.message);
+        logger.error({ msg: 'TOTP replay guard error, falling back to in-process Map', error: err.message });
       }
     }
   }

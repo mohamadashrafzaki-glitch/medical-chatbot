@@ -1,14 +1,12 @@
 ﻿const router = require('express').Router();
 const crypto = require('crypto');
-const { query } = require('../config/database');
+const { pool, query } = require('../config/database');
 const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { sendPushToUser } = require('../utils/fcm');
 const { hashPassword } = require('../utils/jwt');
 const { sendMail } = require('../utils/mailer');
-const { SUPER_ADMIN_EMAIL } = require('../utils/initAdmin');
-
 const PROVIDER_ROLES = ['doctor', 'hospital', 'pharmacy', 'lab'];
 
 router.use(authenticate);
@@ -51,8 +49,9 @@ router.get('/users', authorize('admin'), async (req, res, next) => {
     }
 
     if (search) {
-      sql += ` AND (LOWER(u.email) LIKE $${idx} OR LOWER(COALESCE(p.first_name,'') || ' ' || COALESCE(p.last_name,'')) LIKE $${idx++})`;
       params.push(`%${search.toLowerCase()}%`);
+      sql += ` AND (LOWER(u.email) LIKE $${idx} OR LOWER(COALESCE(p.first_name,'') || ' ' || COALESCE(p.last_name,'')) LIKE $${idx})`;
+      idx++;
     }
 
     sql += ` ORDER BY u.created_at DESC LIMIT $${idx++} OFFSET $${idx++}`;
@@ -99,8 +98,8 @@ router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), validate(sche
       return res.status(400).json({ error: 'email, role, firstName, lastName are required' });
     }
 
-    // Generate a secure password server-side — never exposed to the admin
-    const password = crypto.randomBytes(10).toString('base64url').slice(0, 14);
+    // Generate a secure temporary password server-side — never exposed to the admin
+    const password = crypto.randomBytes(16).toString('hex');
 
     const isAdmin = req.user.role === 'admin';
     const isProvider = PROVIDER_ROLES.includes(req.user.role);
@@ -114,8 +113,7 @@ router.post('/create-user', authorize('admin', ...PROVIDER_ROLES), validate(sche
     if (!validRoles.includes(role)) return res.status(400).json({ error: 'Invalid role.' });
 
     if (role === 'admin') {
-      const requester = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
-      if (requester.rows[0]?.email !== SUPER_ADMIN_EMAIL) {
+      if (req.user.is_super_admin !== true) {
         return res.status(403).json({ error: 'Only the super admin can create admin accounts.' });
       }
     }
@@ -221,7 +219,6 @@ router.put('/users/:id/password', validate(schemas.adminResetPassword), async (r
     const { newPassword } = req.body;
     const exists = await query('SELECT id FROM users WHERE id = $1', [req.params.id]);
     if (!exists.rows.length) return res.status(404).json({ error: 'User not found' });
-    const { hashPassword } = require('../utils/jwt');
     const hash = await hashPassword(newPassword);
     await query('UPDATE users SET password_hash = $1, failed_login_attempts = 0, locked_until = NULL WHERE id = $2',
                 [hash, req.params.id]);
@@ -279,33 +276,31 @@ router.put('/users/:id/disable-mfa', async (req, res, next) => {
 // ─── POST /api/admin/users/:id/send-password-reset ───────────────────────────
 router.post('/users/:id/send-password-reset', async (req, res, next) => {
   try {
-    const { targetEmail } = req.body;
-    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
-      return res.status(400).json({ error: 'Valid targetEmail is required' });
-    }
     const userResult = await query('SELECT id, email FROM users WHERE id = $1', [req.params.id]);
     if (!userResult.rows.length) return res.status(404).json({ error: 'User not found' });
-    const tempPassword = crypto.randomBytes(10).toString('base64url').slice(0, 14);
+    const recipientEmail = userResult.rows[0].email;
+    const tempPassword = crypto.randomBytes(16).toString('hex');
     const hash = await hashPassword(tempPassword);
     await query(
       'UPDATE users SET password_hash = $1, failed_login_attempts = 0, locked_until = NULL WHERE id = $2',
       [hash, req.params.id]
     );
     sendMail({
-      to: targetEmail,
+      to: recipientEmail,
       subject: 'Your MediMe Password Has Been Reset',
       html: `<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px;background:#fff;border-radius:12px;border:1px solid #e2e8f0">
         <div style="margin-bottom:24px"><span style="font-size:24px;font-weight:800;color:#2563eb">MediMe</span></div>
         <h2 style="color:#1e293b;font-size:20px;margin-bottom:8px">Password Reset by Admin</h2>
-        <p style="color:#475569;line-height:1.6;margin-bottom:16px">An administrator has reset the password for account <strong>${userResult.rows[0].email}</strong>.</p>
-        <p style="color:#475569;line-height:1.6;margin-bottom:24px"><strong>Temporary Password:</strong> ${tempPassword}</p>
+        <p style="color:#475569;line-height:1.6;margin-bottom:16px">An administrator has reset the password for account <strong>${recipientEmail}</strong>.</p>
+        <p style="color:#475569;line-height:1.6;margin-bottom:8px"><strong>Temporary Password:</strong> ${tempPassword}</p>
+        <p style="color:#475569;line-height:1.6;margin-bottom:24px">You must change your password after your first login.</p>
         <a href="https://provider.medime.dev/login.html" style="display:inline-block;padding:14px 28px;background:#2563eb;color:#fff;text-decoration:none;border-radius:8px;font-weight:600">Sign In Now</a>
         <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0">
         <p style="color:#94a3b8;font-size:12px">MediMe Healthcare Platform</p>
       </div>`,
-      text: `MediMe Password Reset\n\nAdmin reset password for ${userResult.rows[0].email}.\nTemporary Password: ${tempPassword}\n\nSign in at https://provider.medime.dev/login.html`,
+      text: `MediMe Password Reset\n\nAdmin reset password for ${recipientEmail}.\nTemporary Password: ${tempPassword}\n\nSign in at https://provider.medime.dev/login.html\n\nYou must change your password after your first login.`,
     }).catch(() => {});
-    res.json({ message: 'Password reset and email sent', targetEmail });
+    res.json({ message: 'Password reset and email sent' });
   } catch (err) { next(err); }
 });
 
@@ -313,43 +308,50 @@ router.post('/users/:id/send-password-reset', async (req, res, next) => {
 router.delete('/users/:id', async (req, res, next) => {
   const targetId = req.params.id;
   if (req.user.id === targetId) return res.status(400).json({ error: 'You cannot delete your own account.' });
-  const targetUser = await query('SELECT role FROM users WHERE id = $1', [targetId]);
-  if (!targetUser.rows.length) return res.status(404).json({ error: 'User not found.' });
-  if (targetUser.rows[0].role === 'admin') return res.status(403).json({ error: 'Admin accounts cannot be deleted.' });
+  const client = await pool.connect();
   try {
-    await query('BEGIN');
+    const targetUser = await client.query('SELECT role FROM users WHERE id = $1', [targetId]);
+    if (!targetUser.rows.length) return res.status(404).json({ error: 'User not found.' });
+    if (targetUser.rows[0].role === 'admin') return res.status(403).json({ error: 'Admin accounts cannot be deleted.' });
+
+    await client.query('BEGIN');
 
     // Patient-side cleanups (every role)
-    await query('UPDATE audit_logs SET user_id = NULL WHERE user_id = $1', [targetId]);
-    await query('UPDATE report_attachments SET uploaded_by = NULL WHERE uploaded_by = $1', [targetId]);
-    await query('UPDATE family_members SET member_user_id = NULL WHERE member_user_id = $1', [targetId]);
-    await query('DELETE FROM data_deletion_requests WHERE user_id = $1', [targetId]);
-    await query('DELETE FROM chat_summaries WHERE patient_id = $1', [targetId]);
-    await query('DELETE FROM medication_logs WHERE patient_id = $1', [targetId]);
-    await query('DELETE FROM lab_results WHERE patient_id = $1', [targetId]);
-    await query('DELETE FROM referrals WHERE patient_id = $1', [targetId]);
+    await client.query('UPDATE audit_logs SET user_id = NULL WHERE user_id = $1', [targetId]);
+    await client.query('UPDATE report_attachments SET uploaded_by = NULL WHERE uploaded_by = $1', [targetId]);
+    await client.query('UPDATE family_members SET member_user_id = NULL WHERE member_user_id = $1', [targetId]);
+    await client.query('DELETE FROM data_deletion_requests WHERE user_id = $1', [targetId]);
+    await client.query('DELETE FROM chat_summaries WHERE patient_id = $1', [targetId]);
+    await client.query('DELETE FROM medication_logs WHERE patient_id = $1', [targetId]);
+    await client.query('DELETE FROM lab_results WHERE patient_id = $1', [targetId]);
+    await client.query('DELETE FROM referrals WHERE patient_id = $1', [targetId]);
 
     // Doctor-side: every table that references doctors.id without CASCADE.
     // The doctors row itself cascades via users → doctors FK.
-    await query('DELETE FROM prescriptions WHERE doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
-    await query('DELETE FROM referrals    WHERE from_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
-    await query('UPDATE referrals SET to_doctor_id = NULL WHERE to_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
-    await query('UPDATE lab_orders SET referring_doctor_id = NULL WHERE referring_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
-    await query('UPDATE hospital_departments SET head_doctor_id = NULL WHERE head_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await client.query('DELETE FROM prescriptions WHERE doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await client.query('DELETE FROM referrals    WHERE from_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await client.query('UPDATE referrals SET to_doctor_id = NULL WHERE to_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await client.query('UPDATE lab_orders SET referring_doctor_id = NULL WHERE referring_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await client.query('UPDATE hospital_departments SET head_doctor_id = NULL WHERE head_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
 
     // Pharmacy-side
-    await query('DELETE FROM refill_orders WHERE pharmacy_id IN (SELECT id FROM pharmacies WHERE user_id = $1)', [targetId]);
+    await client.query('DELETE FROM refill_orders WHERE pharmacy_id IN (SELECT id FROM pharmacies WHERE user_id = $1)', [targetId]);
 
     // Lab-side
-    await query('DELETE FROM lab_results WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
-    await query('DELETE FROM lab_orders  WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
-    await query('UPDATE referrals SET to_lab_id = NULL WHERE to_lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
+    await client.query('DELETE FROM lab_results WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
+    await client.query('DELETE FROM lab_orders  WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
+    await client.query('UPDATE referrals SET to_lab_id = NULL WHERE to_lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
 
     // Finally remove the user (entity rows cascade via users FK)
-    await query('DELETE FROM users WHERE id = $1', [targetId]);
-    await query('COMMIT');
+    await client.query('DELETE FROM users WHERE id = $1', [targetId]);
+    await client.query('COMMIT');
     res.json({ message: 'User permanently deleted.' });
-  } catch (err) { await query('ROLLBACK'); next(err); }
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 // ─── PUT /api/admin/verify-license/:userId ────────────────────────────────────
@@ -358,6 +360,7 @@ router.put('/verify-license/:userId', validate(schemas.verifyLicense), async (re
   try {
     const { status, entityType, licenseExpiresAt } = req.body;
     const tableMap = { doctor: 'doctors', hospital: 'hospitals', pharmacy: 'pharmacies', lab: 'labs' };
+    if (!tableMap[entityType]) return res.status(400).json({ error: 'Invalid entity type' });
 
     // Build dynamic SET clause so license_expires_at is optional
     const setClauses = ['license_verified = $1'];
@@ -774,6 +777,28 @@ router.put('/lab-orders/:id/status', validate(schemas.labOrderStatus), async (re
 });
 
 
+// ─── DELETE /api/admin/reviews/:id ───────────────────────────────────────────
+router.delete('/reviews/:id', async (req, res, next) => {
+  try {
+    const review = await query(
+      `UPDATE doctor_reviews SET is_visible = false WHERE id = $1 RETURNING doctor_id`,
+      [req.params.id]
+    );
+    if (review.rows.length === 0) return res.status(404).json({ error: 'Review not found' });
+
+    const doctorId = review.rows[0].doctor_id;
+    await query(
+      `UPDATE doctors
+       SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM doctor_reviews WHERE doctor_id = $1 AND is_visible = true), 0),
+           review_count = (SELECT COUNT(*) FROM doctor_reviews WHERE doctor_id = $1 AND is_visible = true)
+       WHERE id = $1`,
+      [doctorId]
+    );
+
+    res.json({ message: 'Review hidden and doctor rating recalculated' });
+  } catch (err) { next(err); }
+});
+
 // ─── PUT /api/admin/users/:id/permissions ─────────────────────────────────
 // Super admin only: toggle a sub-admin permission for a given tab module
 router.put('/users/:id/permissions', validate(schemas.adminPermission), async (req, res, next) => {
@@ -783,7 +808,9 @@ router.put('/users/:id/permissions', validate(schemas.adminPermission), async (r
     const existing = await query('SELECT admin_permissions FROM users WHERE id = $1', [req.params.id]);
     if (existing.rows.length === 0) return res.status(404).json({ error: 'User not found' });
     let perms = {};
-    try { perms = JSON.parse(existing.rows[0].admin_permissions || '{}'); } catch (_) {}
+    try { perms = JSON.parse(existing.rows[0].admin_permissions || '{}'); } catch (parseErr) {
+      console.error('[admin] Failed to parse admin_permissions for user', req.params.id, parseErr);
+    }
     perms[tab] = enabled;
     await query('UPDATE users SET admin_permissions = $1 WHERE id = $2', [JSON.stringify(perms), req.params.id]);
     res.json({ message: 'Permission updated', permissions: perms });

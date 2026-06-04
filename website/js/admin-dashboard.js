@@ -19,6 +19,7 @@ function switchTab(tab) {
   document.querySelectorAll('section[id^="tab-"]').forEach(s => s.classList.add('hidden'));
   document.getElementById(`tab-${tab}`)?.classList.remove('hidden');
   document.getElementById('page-title').textContent = PAGE_TITLES[tab] || '';
+  if (tab === 'overview') { typeof loadAnalytics === 'function' && loadAnalytics(); }
   if (tab === 'users') loadUsers();
   if (tab === 'subscriptions') loadSubscriptions();
   if (tab === 'audit') loadAuditLogs();
@@ -57,8 +58,15 @@ async function loadAnalytics() {
     document.getElementById('stat-appointments').textContent = data.appointments.reduce((s, a) => s + parseInt(a.count), 0);
     document.getElementById('stat-revenue').textContent = `$${(parseFloat(data.totalRevenue)||0).toFixed(0)}`;
     document.getElementById('recent-activity').innerHTML = '<span class="text-emerald-600 font-medium">✓</span> All systems operational.';
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    const ra = document.getElementById('recent-activity');
+    if (ra) ra.innerHTML = `<span style="color:var(--error,#ef4444)">Failed to load overview stats.</span>`;
+  }
 }
+
+// ── Appointment map (F-120: avoid JSON-in-onclick) ─────────────────
+const _apptMap = new Map();
 
 // ── Users ──────────────────────────────────────────────────────────
 let _currentUserId = null;
@@ -89,8 +97,8 @@ async function loadUsers() {
       ? `<tr><td colspan="${isProvider ? 6 : 5}" class="px-6 py-10 text-center text-sm text-slate-400">No users found.</td></tr>`
       : users.map(u => `
         <tr data-user-id="${u.id}" class="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer" onclick="openUserModal('${u.id}')">
-          <td class="px-6 py-4 text-sm font-medium" style="color:var(--text)">${u.first_name || ''} ${u.last_name || ''}</td>
-          <td class="px-6 py-4 text-sm" style="color:var(--text-secondary)">${u.email}</td>
+          <td class="px-6 py-4 text-sm font-medium" style="color:var(--text)">${htmlEscape(u.first_name) || ''} ${htmlEscape(u.last_name) || ''}</td>
+          <td class="px-6 py-4 text-sm" style="color:var(--text-secondary)">${htmlEscape(u.email)}</td>
           ${isProvider ? `<td class="px-6 py-4">${roleBadge(u.role)}</td>` : ''}
           <td class="px-6 py-4">${u.is_active
             ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">Active</span>'
@@ -99,14 +107,6 @@ async function loadUsers() {
           <td class="px-6 py-4 text-sm text-slate-400">${formatDate(u.created_at)}</td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
-}
-
-async function toggleUser(id) {
-  try {
-    await api.put(`/admin/users/${id}/toggle-active`);
-    loadUsers();
-    toast('User status updated');
-  } catch (e) { toast(e.message, 'error'); }
 }
 
 // ── User Detail Modal ──────────────────────────────────────────────
@@ -406,10 +406,10 @@ async function loadAuditLogs() {
       : data.map(l => `
         <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
           <td class="px-6 py-4 text-sm text-slate-400">${new Date(l.created_at).toLocaleString()}</td>
-          <td class="px-6 py-4 text-sm font-medium">${l.email || 'System'}</td>
-          <td class="px-6 py-4 text-sm">${l.action}</td>
-          <td class="px-6 py-4 text-sm text-slate-500">${l.resource_type || '—'}</td>
-          <td class="px-6 py-4 text-xs font-mono text-slate-400">${l.ip_address || '—'}</td>
+          <td class="px-6 py-4 text-sm font-medium">${htmlEscape(l.email) || 'System'}</td>
+          <td class="px-6 py-4 text-sm">${htmlEscape(l.action)}</td>
+          <td class="px-6 py-4 text-sm text-slate-500">${htmlEscape(l.resource_type) || '—'}</td>
+          <td class="px-6 py-4 text-xs font-mono text-slate-400">${htmlEscape(l.ip_address) || '—'}</td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
 }
@@ -426,30 +426,32 @@ async function loadAdminAppointments() {
     const data = Array.isArray(raw) ? raw : (raw.appointments || []);
     document.getElementById('appts-tbody').innerHTML = data.length === 0
       ? '<tr><td colspan="8" class="px-6 py-10 text-center text-sm text-slate-400">No appointments found.</td></tr>'
-      : data.map(a => `
+      : data.map(a => { _apptMap.set(String(a.id), a); return `
         <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-          <td class="px-6 py-4 text-sm font-medium">${a.patient_first || ''} ${a.patient_last || ''}</td>
-          <td class="px-6 py-4 text-sm text-slate-500">Dr. ${a.doctor_first || ''} ${a.doctor_last || ''}</td>
+          <td class="px-6 py-4 text-sm font-medium">${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
+          <td class="px-6 py-4 text-sm text-slate-500">Dr. ${htmlEscape(a.doctor_first) || ''} ${htmlEscape(a.doctor_last) || ''}</td>
           <td class="px-6 py-4 text-sm">${formatDate(a.appointment_date)}</td>
           <td class="px-6 py-4 text-sm">${formatTime(a.start_time)}</td>
-          <td class="px-6 py-4 text-sm text-slate-500">${a.appointment_type || 'Consultation'}</td>
+          <td class="px-6 py-4 text-sm text-slate-500">${htmlEscape(a.appointment_type) || 'Consultation'}</td>
           <td class="px-6 py-4 text-sm">${a.consultation_fee ? '$' + parseFloat(a.consultation_fee).toFixed(2) : '—'}</td>
           <td class="px-6 py-4">
             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${APPT_STATUS_STYLE[a.status] || 'bg-slate-100 text-slate-600'}">
-              ${a.status}
+              ${htmlEscape(a.status)}
             </span>
           </td>
           <td class="px-6 py-4">
-            <button onclick="openApptModal(${JSON.stringify(a).replace(/"/g, '&quot;')})"
+            <button onclick="openApptModal('${htmlEscape(String(a.id))}')"
               class="text-xs px-3 py-1.5 border border-slate-200 rounded-lg hover:bg-slate-100 font-medium transition-colors duration-150 cursor-pointer">
               Edit
             </button>
           </td>
-        </tr>`).join('');
+        </tr>`;}).join('');
   } catch (e) { console.error(e); }
 }
 
-function openApptModal(a) {
+function openApptModal(idOrObj) {
+  const a = (typeof idOrObj === 'object') ? idOrObj : _apptMap.get(String(idOrObj));
+  if (!a) return;
   document.getElementById('modal-appt-id').value = a.id;
   document.getElementById('modal-date').value = a.appointment_date ? a.appointment_date.split('T')[0] : '';
   document.getElementById('modal-time').value = a.start_time ? a.start_time.substring(0, 5) : '';
@@ -582,7 +584,11 @@ async function loadAnalytics2() {
         <td class="py-2.5 text-right font-medium tabular-nums">${userMap[r] || 0}</td>
       </tr>`).join('')}</tbody>
     </table>`;
-  } catch (e) { console.error(e); }
+  } catch (e) {
+    console.error(e);
+    const el = document.getElementById('analytics-revenue-chart');
+    if (el) el.innerHTML = `<p style="color:var(--error,#ef4444);font-size:13px">Failed to load analytics.</p>`;
+  }
 }
 
 function exportAnalyticsCSV() {
@@ -624,7 +630,7 @@ async function loadAccessControl() {
       <tbody>${admins.map(u => {
         const perms = u.admin_permissions || {};
         return `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
-          <td class="px-6 py-3 font-medium text-slate-800">${u.first_name || ''} ${u.last_name || ''}<br><span class="text-xs text-slate-400 font-normal">${u.email}</span></td>
+          <td class="px-6 py-3 font-medium text-slate-800">${htmlEscape(u.first_name) || ''} ${htmlEscape(u.last_name) || ''}<br><span class="text-xs text-slate-400 font-normal">${htmlEscape(u.email)}</span></td>
           ${ACM_TABS.map(t => `<td class="px-3 py-3 text-center"><input type="checkbox" ${perms[t] !== false ? 'checked' : ''} onchange="setPermission('${u.id}','${t}',this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer"></td>`).join('')}
         </tr>`;
       }).join('')}</tbody></table></div>`;
@@ -680,7 +686,6 @@ async function executeGdprDelete() {
 window.switchTab = switchTab;
 window.loadUsers = loadUsers;
 window.switchUserType = switchUserType;
-window.toggleUser = toggleUser;
 window.openUserModal = openUserModal;
 window.closeUserModal = closeUserModal;
 window.udmToggleActive = udmToggleActive;

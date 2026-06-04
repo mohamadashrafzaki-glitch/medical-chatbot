@@ -64,28 +64,9 @@ class _BookAppointmentView extends StatelessWidget {
                   );
                 }
                 if (state is BookingError) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          state.message,
-                          style: const TextStyle(color: AppColors.textLight3),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        GestureDetector(
-                          onTap: () => context.read<BookingBloc>().add(LoadSpecialties()),
-                          child: const Text(
-                            'Retry',
-                            style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  return AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<BookingBloc>().add(LoadSpecialties()),
                   );
                 }
                 if (state is SpecialtiesLoaded) {

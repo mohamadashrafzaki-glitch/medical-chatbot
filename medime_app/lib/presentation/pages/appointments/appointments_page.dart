@@ -101,22 +101,9 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state is AppointmentsError) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          state.message,
-                          style: const TextStyle(fontSize: 14, color: AppColors.textLight2),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () => context.read<AppointmentsBloc>().add(LoadAppointments()),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                  return AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<AppointmentsBloc>().add(LoadAppointments()),
                   );
                 }
                 final loaded = state is AppointmentsLoaded

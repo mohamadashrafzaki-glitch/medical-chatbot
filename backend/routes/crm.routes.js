@@ -116,9 +116,18 @@ router.get('/contacts/link-search', async (req, res, next) => {
   try {
     const { q } = req.query;
     if (!q || q.length < 2) return res.json({ users: [] });
+    // F-063: users table has no full_name column; derive it from user_profiles via JOIN
     const { rows } = await pool.query(
-      `SELECT id, full_name, phone, email FROM users
-       WHERE role = 'patient' AND (full_name ILIKE $1 OR phone ILIKE $1 OR email ILIKE $1)
+      `SELECT u.id,
+              CONCAT(p.first_name, ' ', p.last_name) AS full_name,
+              u.email,
+              p.phone
+       FROM users u
+       LEFT JOIN user_profiles p ON p.user_id = u.id
+       WHERE u.role = 'patient'
+         AND (CONCAT(p.first_name, ' ', p.last_name) ILIKE $1
+              OR p.phone ILIKE $1
+              OR u.email ILIKE $1)
        LIMIT 20`,
       [`%${q}%`]
     );
@@ -322,14 +331,22 @@ router.get('/contacts/:id/interactions', async (req, res, next) => {
       [req.params.id, req.user.id]
     );
     if (!c) return res.status(404).json({ error: 'Not found' });
+    // F-062: paginate interactions to avoid unbounded result sets
+    const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
     const { rows } = await pool.query(
       `SELECT i.*, u.full_name AS logged_by_name
        FROM crm_interactions i
        LEFT JOIN users u ON u.id = i.logged_by
-       WHERE i.contact_id = $1 ORDER BY i.logged_at DESC`,
+       WHERE i.contact_id = $1 ORDER BY i.logged_at DESC
+       LIMIT $2 OFFSET $3`,
+      [req.params.id, limit, offset]
+    );
+    const { rows: [{ count }] } = await pool.query(
+      `SELECT COUNT(*) FROM crm_interactions WHERE contact_id = $1`,
       [req.params.id]
     );
-    res.json({ interactions: rows });
+    res.json({ interactions: rows, total: parseInt(count), limit, offset });
   } catch (err) { next(err); }
 });
 

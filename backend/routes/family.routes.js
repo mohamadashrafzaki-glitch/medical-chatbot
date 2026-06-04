@@ -101,7 +101,8 @@ router.post('/invite', authorize('patient'), validate(schemas.familyInvite), asy
       await query(
         `INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
          VALUES ($1, 'invitation', 'Family Care Invitation', $2, 'Users', 'text-blue-600', 'bg-blue-50')`,
-        [existing.rows[0].id, `${inviterName} invited you to join their family care group as ${relationship}. Token: ${token}`]
+        // F-059: do not include raw token in notification body
+        [existing.rows[0].id, `${inviterName} invited you to join their family care group as ${relationship}. Open the MediMe app to respond.`]
       );
     }
 
@@ -234,10 +235,14 @@ router.post('/decline-invitation', authorize('patient'), validate(schemas.family
   try {
     const { token } = req.body;
 
-    await query(
-      `UPDATE family_invitations SET status = 'declined' WHERE token = $1 AND status = 'pending'`,
-      [token]
+    // F-058: verify the invitee_contact matches the authenticated user's email
+    const result = await query(
+      `UPDATE family_invitations SET status = 'declined'
+       WHERE token = $1 AND status = 'pending'
+         AND LOWER(invitee_contact) = LOWER((SELECT email FROM users WHERE id = $2))`,
+      [token, req.user.id]
     );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Invitation not found or not addressed to you.' });
     res.json({ message: 'Invitation declined.' });
   } catch (err) { next(err); }
 });

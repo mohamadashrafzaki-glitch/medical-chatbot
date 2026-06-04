@@ -9,8 +9,10 @@ const axios = require('axios');
 router.use(authenticate);
 
 // GET /api/reports
-router.get('/', auditLog('view', 'reports'), async (req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
+    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+    const offset = parseInt(req.query.offset) || 0;
     let result;
     if (req.user.role === 'patient') {
       result = await query(
@@ -18,16 +20,16 @@ router.get('/', auditLog('view', 'reports'), async (req, res, next) => {
                 json_agg(DISTINCT jsonb_build_object('id', ra.id, 'name', ra.file_name, 'type', ra.file_type, 'url', ra.file_url)) FILTER (WHERE ra.id IS NOT NULL) as attachments
          FROM reports r LEFT JOIN report_medications rm ON rm.report_id = r.id
          LEFT JOIN report_attachments ra ON ra.report_id = r.id
-         WHERE r.patient_id = $1 GROUP BY r.id ORDER BY r.report_date DESC`,
-        [req.user.id]
+         WHERE r.patient_id = $1 GROUP BY r.id ORDER BY r.report_date DESC LIMIT $2 OFFSET $3`,
+        [req.user.id, limit, offset]
       );
     } else {
       const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
       if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
       result = await query(
         `SELECT r.*, pp.first_name, pp.last_name FROM reports r
-         JOIN user_profiles pp ON pp.user_id = r.patient_id WHERE r.doctor_id = $1 ORDER BY r.report_date DESC`,
-        [doc.rows[0].id]
+         JOIN user_profiles pp ON pp.user_id = r.patient_id WHERE r.doctor_id = $1 ORDER BY r.report_date DESC LIMIT $2 OFFSET $3`,
+        [doc.rows[0].id, limit, offset]
       );
     }
     res.json(result.rows);
@@ -38,7 +40,15 @@ router.get('/', auditLog('view', 'reports'), async (req, res, next) => {
 router.post('/upload', authorize('patient', 'doctor'), async (req, res, next) => {
   try {
     const { title, reportDate, symptoms, diagnosis, doctorName, location } = req.body;
-    const patientId = req.user.role === 'patient' ? req.user.id : req.body.patientId;
+    let patientId;
+    if (req.user.role === 'patient') {
+      patientId = req.user.id;
+    } else {
+      patientId = req.body.patientId;
+      if (!patientId) return res.status(400).json({ error: 'patientId is required' });
+      const pt = await query('SELECT id FROM users WHERE id = $1 AND role = $2', [patientId, 'patient']);
+      if (pt.rows.length === 0) return res.status(404).json({ error: 'Patient not found' });
+    }
 
     const result = await query(
       `INSERT INTO reports (patient_id, title, report_date, doctor_name, location, symptoms, diagnosis)
@@ -110,6 +120,8 @@ router.post('/prescriptions', authorize('doctor'), validate(schemas.prescription
 // GET /api/reports/prescriptions
 router.get('/prescriptions', async (req, res, next) => {
   try {
+    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+    const offset = parseInt(req.query.offset) || 0;
     let result;
     if (req.user.role === 'patient') {
       result = await query(
@@ -121,8 +133,8 @@ router.get('/prescriptions', async (req, res, next) => {
          LEFT JOIN prescription_items pi ON pi.prescription_id = pr.id
          WHERE pr.patient_id = $1
          GROUP BY pr.id, dp.first_name, dp.last_name, d.specialization
-         ORDER BY pr.prescribed_at DESC`,
-        [req.user.id]
+         ORDER BY pr.prescribed_at DESC LIMIT $2 OFFSET $3`,
+        [req.user.id, limit, offset]
       );
     } else if (req.user.role === 'doctor') {
       const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
@@ -135,8 +147,8 @@ router.get('/prescriptions', async (req, res, next) => {
          LEFT JOIN prescription_items pi ON pi.prescription_id = pr.id
          WHERE pr.doctor_id = $1
          GROUP BY pr.id, pp.first_name, pp.last_name
-         ORDER BY pr.prescribed_at DESC`,
-        [doc.rows[0].id]
+         ORDER BY pr.prescribed_at DESC LIMIT $2 OFFSET $3`,
+        [doc.rows[0].id, limit, offset]
       );
     } else {
       return res.status(403).json({ error: 'Access denied' });
@@ -146,7 +158,7 @@ router.get('/prescriptions', async (req, res, next) => {
 });
 
 // GET /api/reports/:id — must be after all named sub-routes (/prescriptions, /upload)
-router.get('/:id', auditLog('view', 'report_detail'), async (req, res, next) => {
+router.get('/:id', async (req, res, next) => {
   try {
     // Ownership check: patients see their own reports; doctors see reports they created.
     let ownerClause;

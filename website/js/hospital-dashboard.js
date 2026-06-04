@@ -22,7 +22,7 @@ async function loadHospitalInfo() {
     const depts = data.departments || [];
     document.getElementById('stat-depts').textContent = depts.length;
     document.getElementById('dept-list').innerHTML = depts.length
-      ? depts.map(d => `<p style="padding:8px 0;border-bottom:1px solid var(--border)">🏢 ${d.name}</p>`).join('')
+      ? depts.map(d => `<p style="padding:8px 0;border-bottom:1px solid var(--border)">🏢 ${htmlEscape(d.name)}</p>`).join('')
       : '<p style="color:var(--text-secondary)">No departments added.</p>';
     if (document.getElementById('prof-name')) {
       document.getElementById('prof-name').value = data.name || '';
@@ -59,11 +59,11 @@ async function loadHospitalAppointments() {
     const data = await api.get('/hospital/appointments');
     document.getElementById('stat-appts').textContent = data.length;
     document.getElementById('appts-tbody').innerHTML = data.map(a => `<tr>
-      <td>${a.patient_first || ''} ${a.patient_last || ''}</td>
-      <td>Dr. ${a.doctor_first || ''} ${a.doctor_last || ''}</td>
-      <td>${a.specialization || ''}</td>
+      <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
+      <td>Dr. ${htmlEscape(a.doctor_first) || ''} ${htmlEscape(a.doctor_last) || ''}</td>
+      <td>${htmlEscape(a.specialization) || ''}</td>
       <td>${formatDate(a.appointment_date)}</td>
-      <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}">${a.status}</span></td>
+      <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}">${htmlEscape(a.status)}</span></td>
     </tr>`).join('');
   } catch (e) { console.error(e); }
 }
@@ -87,7 +87,13 @@ async function loadHospitalPatients() {
 
 async function addDepartment() {
   const name = prompt('Department name:');
-  if (name) { await api.post('/hospital/departments', { name }); loadHospitalInfo(); showToast('Department added'); }
+  if (name) {
+    try {
+      await api.post('/hospital/departments', { name });
+      loadHospitalInfo();
+      showToast('Department added');
+    } catch (e) { showToast(e.message || 'Failed to add department', 'error'); }
+  }
 }
 
 loadHospitalInfo();

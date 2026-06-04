@@ -107,26 +107,9 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
           child: CircularProgressIndicator(),
         ))
       else if (state is PharmacyError)
-        Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 40),
-            child: Column(
-              children: [
-                Text(state.message,
-                    style: const TextStyle(
-                        color: AppColors.danger,
-                        fontSize: 14),
-                    textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                TextButton(
-                  onPressed: () => context
-                      .read<PharmacyBloc>()
-                      .add(LoadRefillableMedications()),
-                  child: const Text('Retry'),
-                ),
-              ],
-            ),
-          ),
+        AppErrorView(
+          message: state.message,
+          onRetry: () => context.read<PharmacyBloc>().add(LoadRefillableMedications()),
         )
       else if (state is PharmacyLoaded) ...[
         if (state.medications.isEmpty)

@@ -39,18 +39,9 @@ class _SummaryView extends StatelessWidget {
                 )
               else if (state is SummaryError)
                 SliverFillRemaining(
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('Failed to load summaries', style: TextStyle(color: AppColors.textLight3)),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () => context.read<SummaryBloc>().add(LoadSummaries()),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                  child: AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<SummaryBloc>().add(LoadSummaries()),
                   ),
                 )
               else if (state is SummaryLoaded && state.summaries.isEmpty)

@@ -20,11 +20,26 @@ function _deepStrip(obj) {
 const validate = (schema) => {
   return (req, res, next) => {
     req.body = _deepStrip(req.body);
+    req.query = _deepStrip(req.query);
+    req.params = _deepStrip(req.params);
     const { error } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
     if (error) {
       const errors = error.details.map(d => ({ field: d.path.join('.'), message: d.message }));
       return res.status(400).json({ error: 'Validation failed', details: errors });
     }
+    next();
+  };
+};
+
+const validateQuery = (schema) => {
+  return (req, res, next) => {
+    req.query = _deepStrip(req.query);
+    const { error, value } = schema.validate(req.query, { abortEarly: false, stripUnknown: true });
+    if (error) {
+      const errors = error.details.map(d => ({ field: d.path.join('.'), message: d.message }));
+      return res.status(400).json({ error: 'Validation failed', details: errors });
+    }
+    req.query = value;
     next();
   };
 };
@@ -414,6 +429,27 @@ const schemas = {
     status: Joi.string().valid('confirmed', 'completed', 'no_show').required()
   }),
 
+  // PUT /api/appointments/:id/complete-visit
+  completeVisit: Joi.object({
+    nextAction: Joi.string().valid('none', 'followup', 'lab', 'xray').default('none'),
+    diagnosis: Joi.string().max(1000),
+    labId: Joi.string().uuid(),
+    tests: Joi.array().items(Joi.string().max(255)),
+    xrayType: Joi.string().max(100),
+    referralNotes: Joi.string().max(1000),
+    followupDate: Joi.string().isoDate()
+  }),
+
+  // GET /api/appointments query params
+  listAppointments: Joi.object({
+    status: Joi.string().valid('pending', 'confirmed', 'completed', 'cancelled', 'no_show'),
+    from: Joi.string().isoDate(),
+    to: Joi.string().isoDate(),
+    limit: Joi.number().integer().min(1).max(100),
+    upcoming: Joi.string().valid('true', 'false'),
+    view: Joi.string().valid('patient')
+  }),
+
   // PUT /api/medications/:id
   medicationUpdate: Joi.object({
     stockDoses: Joi.number().integer().min(0).allow(null),
@@ -421,4 +457,4 @@ const schemas = {
   }).min(1)
 };
 
-module.exports = { validate, schemas };
+module.exports = { validate, validateQuery, schemas };

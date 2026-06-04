@@ -77,10 +77,16 @@ def test_tampered_ciphertext_rejected(tmp_path):
         f.write(bytes(data))
     down = client.post("/download", json={"file_key": file_key, "iv": up["iv"]})
     assert down.status_code == 422
-    assert "HMAC mismatch" in down.json()["detail"]
+    assert "integrity" in down.json()["detail"].lower()
 
 
-def test_missing_hmac_metadata_rejected(tmp_path):
+def test_missing_hmac_metadata_legacy_compat(tmp_path):
+    """Legacy objects without hmac-sha256 metadata are served with a warning (not rejected).
+
+    Legacy-compat behavior: objects uploaded before HMAC was introduced have no tag.
+    The download handler logs a warning and continues so old files remain accessible.
+    See F-148 comment in main.py download handler.
+    """
     up = _upload(tmp_path)
     file_key = up["file_key"]
     meta_path = os.path.join(str(tmp_path), file_key + ".meta")
@@ -90,5 +96,5 @@ def test_missing_hmac_metadata_rejected(tmp_path):
     with open(meta_path, "w") as f:
         json.dump(meta, f)
     down = client.post("/download", json={"file_key": file_key, "iv": up["iv"]})
-    assert down.status_code == 422
-    assert "Integrity metadata missing" in down.json()["detail"]
+    assert down.status_code == 200
+    assert base64.b64decode(down.json()["file_data"]) == SAMPLE_CONTENT

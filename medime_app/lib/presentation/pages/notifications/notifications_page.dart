@@ -45,9 +45,7 @@ class _NotificationsView extends StatelessWidget {
                 )
               else if (state is NotificationsError)
                 SliverFillRemaining(
-                  child: Center(
-                    child: Text(state.message, style: const TextStyle(color: AppColors.textLight3)),
-                  ),
+                  child: AppErrorView(message: state.message),
                 )
               else if (state is NotificationsLoaded && state.notifications.isEmpty)
                 const SliverFillRemaining(

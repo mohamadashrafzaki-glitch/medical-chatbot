@@ -38,8 +38,8 @@ async function loadInvoices(statusFilter = '') {
     if (!list.length) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text-tertiary)">No invoices found.</td></tr>'; return; }
     tbody.innerHTML = list.map(inv => `
       <tr>
-        <td style="font-variant-numeric:tabular-nums;font-weight:600">${inv.invoice_number || '—'}</td>
-        <td>${inv.patient_id || '—'}</td>
+        <td style="font-variant-numeric:tabular-nums;font-weight:600">${htmlEscape(inv.invoice_number) || '—'}</td>
+        <td>${htmlEscape(String(inv.patient_id || '')) || '—'}</td>
         <td style="font-variant-numeric:tabular-nums">$${(parseFloat(inv.total_amount)||0).toFixed(2)}</td>
         <td>${billingStatusBadge(inv.status)}</td>
         <td>${formatDate(inv.due_date)}</td>

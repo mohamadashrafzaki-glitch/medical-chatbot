@@ -9,7 +9,6 @@ import hmac
 import hashlib
 import json
 import logging
-import time
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, File, Form, HTTPException, Header, Request, UploadFile
@@ -125,6 +124,8 @@ BUCKET = os.getenv("R2_BUCKET_NAME", "medime-files")
 R2_PUBLIC_URL = os.getenv("R2_PUBLIC_URL", "")
 INTERNAL_SECRET = os.getenv("INTERNAL_SECRET", "")
 
+MAX_FILE_SIZE = 50 * 1024 * 1024  # 50 MB hard cap — prevents OOM on large uploads
+
 ALLOWED_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".gif", ".dcm", ".txt", ".csv"}
 
 # MIME type → allowed extensions mapping (byte-level detection fallback list)
@@ -187,7 +188,10 @@ class _LocalS3:
     def _path(self, key: str) -> str:
         if ".." in key.split("/") or key.startswith("/"):
             raise HTTPException(status_code=400, detail="Invalid file_key")
-        p = os.path.join(self.root, key)
+        p = os.path.realpath(os.path.join(self.root, key))
+        root_real = os.path.realpath(self.root)
+        if not p.startswith(root_real + os.sep) and p != root_real:
+            raise HTTPException(status_code=400, detail="Invalid file_key")
         os.makedirs(os.path.dirname(p), exist_ok=True)
         return p
 
@@ -241,12 +245,25 @@ else:
 # Alias used by some tests that monkeypatch `main.s3_client`.
 s3_client = _local_s3_instance
 
-# ── AES-256-CBC Encryption ──
+# ── Startup key validation (F-143) ──
+# Both keys are required. Zero-byte fallbacks are not allowed — they would encrypt
+# patient files with a known-public key, violating HIPAA at-rest requirements.
 
-MASTER_KEY = bytes.fromhex(os.getenv("AES_ENCRYPTION_KEY", "0" * 64))
+def _load_hex_key(env_var: str, required_hex_len: int = 64) -> bytes:
+    """Read a hex-encoded key from env; raise RuntimeError if absent or malformed."""
+    val = os.getenv(env_var, "")
+    if len(val) != required_hex_len or not all(c in "0123456789abcdefABCDEF" for c in val):
+        raise RuntimeError(
+            f"Environment variable {env_var} must be a {required_hex_len}-character hex string. "
+            "Set it with: openssl rand -hex 32"
+        )
+    return bytes.fromhex(val)
+
+
+MASTER_KEY = _load_hex_key("AES_ENCRYPTION_KEY")
 
 # Separate HMAC key — must differ from AES key in production.
-_HMAC_KEY = bytes.fromhex(os.getenv("HMAC_KEY", os.getenv("AES_ENCRYPTION_KEY", "0" * 64)))
+_HMAC_KEY = _load_hex_key("HMAC_KEY")
 
 # Key versioning: ACTIVE_KEY_ID is the key used for new uploads.
 # _key_registry maps key-id → raw bytes so downloads can decrypt any previously-uploaded object.
@@ -349,11 +366,15 @@ async def upload_file(
     _require_internal_secret(x_internal_secret)
     _upload_total.inc()
 
-    # Path-traversal guard — must run before any filesystem/storage operation.
+    # Path-traversal guard — split check plus realpath validation to catch encoded variants.
     if "/" in req.file_name or "\\" in req.file_name or ".." in req.file_name:
         raise HTTPException(status_code=400, detail="Invalid file_name")
     if "/" in req.user_id or "\\" in req.user_id or ".." in req.user_id:
         raise HTTPException(status_code=400, detail="Invalid user_id")
+    _candidate = os.path.realpath(os.path.join(LOCAL_STORE_DIR, req.user_id, req.file_name))
+    _store_real = os.path.realpath(LOCAL_STORE_DIR)
+    if not _candidate.startswith(_store_real + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid file_name")
 
     ext = os.path.splitext(req.file_name)[1].lower()
     if ext not in ALLOWED_EXTENSIONS:
@@ -364,6 +385,9 @@ async def upload_file(
     except Exception:
         raise HTTPException(status_code=400, detail="file_data is not valid base64")
 
+    if len(raw_data) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File exceeds maximum allowed size")
+
     # Byte-level MIME validation (no-op when python-magic is absent).
     _check_mime(raw_data, ext)
 
@@ -373,7 +397,7 @@ async def upload_file(
 
         file_key = f"{req.user_id}/{uuid.uuid4().hex}{ext}.enc"
 
-        _local_s3_instance.put_object(
+        s3_client.put_object(
             Bucket=BUCKET,
             Key=file_key,
             Body=encrypted_data,
@@ -424,7 +448,7 @@ async def upload_file(
 @app.post("/upload/stream")
 async def upload_file_stream(
     file: UploadFile,
-    user_id: str = "anonymous",
+    user_id: str = Form(...),
     x_internal_secret: str | None = Header(default=None),
 ):
     """Multipart form upload — same crypto as /upload, no base64 overhead."""
@@ -440,6 +464,9 @@ async def upload_file_stream(
 
     raw_data = await file.read()
 
+    if len(raw_data) > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File exceeds maximum allowed size")
+
     _check_mime(raw_data, ext)
 
     try:
@@ -448,7 +475,7 @@ async def upload_file_stream(
 
         file_key = f"{user_id}/{uuid.uuid4().hex}{ext}.enc"
 
-        _local_s3_instance.put_object(
+        s3_client.put_object(
             Bucket=BUCKET,
             Key=file_key,
             Body=encrypted_data,
@@ -506,7 +533,7 @@ async def download_file(
     _download_total.inc()
 
     try:
-        response = _local_s3_instance.get_object(Bucket=BUCKET, Key=req.file_key)
+        response = s3_client.get_object(Bucket=BUCKET, Key=req.file_key)
     except HTTPException:
         raise
     except Exception as exc:
@@ -531,7 +558,9 @@ async def download_file(
             )
             raise HTTPException(status_code=422, detail="File integrity check failed")
     else:
-        # Legacy object without HMAC tag — log warning, continue.
+        # Legacy-compat: objects uploaded before HMAC was introduced have no tag.
+        # We log a warning and continue rather than rejecting, so old files remain
+        # accessible. New uploads always include HMAC (see /upload and /upload/stream).
         log.warning(
             "hmac_missing",
             extra={"endpoint": "download", "file_key": req.file_key},
@@ -552,7 +581,12 @@ async def download_file(
     key_id = metadata.get("key-id", "master-v1")
     if key_id not in _key_registry:
         _decrypt_failures.inc()
-        raise HTTPException(status_code=422, detail=f"Unknown key ID '{key_id}' — key may have been retired")
+        # Log key_id server-side only — never expose naming scheme to callers.
+        log.warning(
+            "unknown_key_id",
+            extra={"endpoint": "download", "key_id": key_id},
+        )
+        raise HTTPException(status_code=422, detail="File cannot be decrypted: encryption key unavailable")
     dec_key = _key_registry[key_id]
 
     try:
@@ -595,7 +629,7 @@ async def delete_file(
         raise HTTPException(status_code=400, detail="Invalid file_key")
 
     try:
-        _local_s3_instance.delete_object(Bucket=BUCKET, Key=file_key)
+        s3_client.delete_object(Bucket=BUCKET, Key=file_key)
     except HTTPException:
         raise
     except Exception as exc:

@@ -236,13 +236,13 @@ async function loadOrders() {
 
     const tbody = document.getElementById('orders-tbody');
     tbody.innerHTML = data.map(o => {
-      const items = (o.items || []).map(i => `${i.name} (${i.dosage})`).join(', ');
+      const items = (o.items || []).map(i => `${htmlEscape(i.name)} (${htmlEscape(i.dosage)})`).join(', ');
       return `<tr>
-        <td><strong>${o.order_number}</strong></td>
-        <td>${o.first_name || ''} ${o.last_name || ''}</td>
+        <td><strong>${htmlEscape(o.order_number)}</strong></td>
+        <td>${htmlEscape(o.first_name) || ''} ${htmlEscape(o.last_name) || ''}</td>
         <td>${items}</td>
         <td>$${(parseFloat(o.total) || 0).toFixed(2)}</td>
-        <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${o.status}</span></td>
+        <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${htmlEscape(o.status)}</span></td>
         <td>
           ${o.status === 'pending' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','processing')">Process</button>` : ''}
           ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','shipped')">Ship</button>` : ''}
@@ -254,16 +254,18 @@ async function loadOrders() {
 }
 
 async function fulfillOrder(id, status) {
-  await api.put(`/pharmacy/orders/${id}/fulfill`, { status });
-  loadOrders();
-  showToast(`Order ${status}`);
+  try {
+    await api.put(`/pharmacy/orders/${id}/fulfill`, { status });
+    loadOrders();
+    showToast(`Order ${status}`);
+  } catch (e) { showToast(e.message || 'Failed to update order', 'error'); }
 }
 
 loadProfile();
 loadOrders();
 
 // Real-time order updates via Socket.IO
-const _socket = io({ auth: { token: api.token } });
+const _socket = io({ auth: { token: typeof api.getToken === 'function' ? api.getToken() : api.token } });
 window._pharmacySocket = _socket;
 
 _socket.on('notification', (data) => {

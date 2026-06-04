@@ -24,8 +24,8 @@ router.get('/directory', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /api/lab/doctor-referrals — doctor views lab orders they created via referral
-router.get('/doctor-referrals', authorize('doctor'), async (req, res, next) => {
+// GET /api/lab/doctor-referrals — doctors view referrals they created; labs view incoming referrals
+router.get('/doctor-referrals', authorize('doctor', 'lab', 'admin'), async (req, res, next) => {
   try {
     const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
@@ -248,7 +248,7 @@ router.get('/results', authorize('lab', 'admin'), async (req, res, next) => {
 
 // ─── Test Catalog ────────────────────────────────────────────────────────────
 
-// GET /api/lab/tests
+// GET /api/lab/tests — intentionally public for lab discovery (any authenticated user can browse tests)
 router.get('/tests', async (req, res, next) => {
   try {
     const { labId } = req.query;
@@ -311,6 +311,9 @@ router.put('/tests/:id', authorize('lab'), async (req, res, next) => {
 // GET /api/lab/my-results (any authenticated user — views their own results)
 router.get('/my-results', async (req, res, next) => {
   try {
+    const { page = 1, limit = 50 } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
     const result = await query(
       `SELECT lr.id, lr.result_date, lr.notes, lr.is_released, lr.released_at,
               lo.order_number, lo.source, l.name AS lab_name,
@@ -324,8 +327,9 @@ router.get('/my-results', async (req, res, next) => {
        LEFT JOIN lab_result_items lri ON lri.result_id = lr.id
        WHERE lr.patient_id = $1 AND lr.is_released = true
        GROUP BY lr.id, lo.order_number, lo.source, l.name
-       ORDER BY lr.result_date DESC`,
-      [req.user.id]
+       ORDER BY lr.result_date DESC
+       LIMIT $2 OFFSET $3`,
+      [req.user.id, parseInt(limit), offset]
     );
     res.json(result.rows);
   } catch (err) { next(err); }
@@ -375,6 +379,9 @@ router.post('/book', validate(schemas.labOrder), async (req, res, next) => {
 // GET /api/lab/my-orders (any authenticated user — list their own lab orders)
 router.get('/my-orders', async (req, res, next) => {
   try {
+    const { page = 1, limit = 50 } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
     const result = await query(
       `SELECT lo.*, l.name AS lab_name,
               json_agg(loi.*) FILTER (WHERE loi.id IS NOT NULL) AS items,
@@ -385,8 +392,9 @@ router.get('/my-orders', async (req, res, next) => {
        LEFT JOIN lab_results lr ON lr.order_id = lo.id
        WHERE lo.patient_id = $1
        GROUP BY lo.id, l.name, lr.id, lr.is_released
-       ORDER BY lo.created_at DESC`,
-      [req.user.id]
+       ORDER BY lo.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [req.user.id, parseInt(limit), offset]
     );
     res.json(result.rows);
   } catch (err) { next(err); }

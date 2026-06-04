@@ -1,4 +1,5 @@
 const { query } = require('../config/database');
+const logger = require('../utils/logger');
 
 // Log all access to sensitive resources for HIPAA-style audit trail
 const auditLog = (action, resourceType) => {
@@ -19,7 +20,7 @@ const auditLog = (action, resourceType) => {
           ]
         );
       } catch (err) {
-        console.error('Audit log error:', err.message);
+        logger.error({ err, action, resourceType, userId: req.user?.id || null, path: req.path }, 'Audit log write failed');
       }
     });
     next();
@@ -44,7 +45,12 @@ const autoAudit = (req, res, next) => {
     try {
       const urlPath = (req.originalUrl || req.path || '').split('?')[0];
       const segments = urlPath.replace(/^\/api\//, '').split('/').filter(Boolean);
-      const resourceType = segments[0] || 'unknown';
+      // Use first two meaningful (non-UUID, non-numeric) segments for richer context
+      const meaningfulSegments = segments.filter(seg =>
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg) &&
+        !/^\d+$/.test(seg)
+      );
+      const resourceType = meaningfulSegments.slice(0, 2).join('/') || segments[0] || 'unknown';
       // Extract first UUID-like or numeric segment after the resource name
       const resourceId = segments.slice(1).find(seg =>
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(seg) ||
@@ -64,7 +70,7 @@ const autoAudit = (req, res, next) => {
         ]
       );
     } catch (err) {
-      console.error('Audit log error:', err.message);
+      logger.error({ err, method: req.method, path: urlPath, userId: req.user?.id || null }, 'Audit log write failed');
     }
   });
   next();

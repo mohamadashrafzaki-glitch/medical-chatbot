@@ -229,6 +229,9 @@ router.get('/orders', async (req, res, next) => {
     const pharmacy = await getPharmacyId(req.user.id);
     if (!pharmacy) return res.status(403).json({ error: 'Not a pharmacy' });
 
+    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+    const offset = parseInt(req.query.offset) || 0;
+
     const result = await query(
       `SELECT ro.*, pp.first_name, pp.last_name, pp.phone,
               json_agg(jsonb_build_object('name', roi.medication_name, 'dosage', roi.dosage, 'qty', roi.quantity, 'price', roi.unit_price)) as items
@@ -236,41 +239,23 @@ router.get('/orders', async (req, res, next) => {
        JOIN user_profiles pp ON pp.user_id = ro.patient_id
        JOIN refill_order_items roi ON roi.order_id = ro.id
        WHERE ro.pharmacy_id = $1 GROUP BY ro.id, pp.first_name, pp.last_name, pp.phone
-       ORDER BY ro.created_at DESC`,
-      [pharmacy.id]
+       ORDER BY ro.created_at DESC LIMIT $2 OFFSET $3`,
+      [pharmacy.id, limit, offset]
     );
     res.json(result.rows);
   } catch (err) { next(err); }
 });
 
-// PUT /api/pharmacy/orders/:id/fulfill
+const ALLOWED_ORDER_STATUSES = ['pending', 'confirmed', 'processing', 'ready', 'delivered', 'cancelled'];
+
+// PUT /api/pharmacy/orders/:id/status
 router.put('/orders/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body;
-    await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
-    const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
-    if (order.rows.length > 0) {
-      await query(
-        `INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
-         VALUES ($1, 'update', 'Order Update', $2, 'Pill', 'text-blue-600', 'bg-blue-50')`,
-        [order.rows[0].patient_id, `Order #${order.rows[0].order_number} status: ${status}`]
-      );
-      emitToUser(req.app, order.rows[0].patient_id, 'refill_update', {
-        orderId: req.params.id,
-        orderNumber: order.rows[0].order_number,
-        status,
-      });
+    if (!ALLOWED_ORDER_STATUSES.includes(status)) {
+      return res.status(400).json({ error: `Invalid status. Allowed: ${ALLOWED_ORDER_STATUSES.join(', ')}` });
     }
-    res.json({ message: 'Order updated' });
-  } catch (err) { next(err); }
-});
-
-router.put('/orders/:id/fulfill', async (req, res, next) => {
-  try {
-    const { status } = req.body;
     await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
-
-    // Notify patient
     const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
     if (order.rows.length > 0) {
       await query(

@@ -9,6 +9,10 @@ router.use(authenticate);
 router.get('/', async (req, res, next) => {
   try {
     const { date } = req.query;
+    // F-061: validate date format before use
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ error: 'Invalid date format. Use YYYY-MM-DD.' });
+    }
     const targetDate = date || new Date().toISOString().split('T')[0];
 
     // Regular schedule items for the day

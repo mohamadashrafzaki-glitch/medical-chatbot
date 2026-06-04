@@ -24,4 +24,15 @@ function getRedisClient() {
   return _client;
 }
 
-module.exports = { getRedisClient };
+async function closeRedisClient() {
+  if (_client) {
+    try {
+      await _client.quit();
+    } catch (_) {
+      // ignore quit errors during shutdown
+    }
+    _client = null;
+  }
+}
+
+module.exports = { getRedisClient, closeRedisClient };

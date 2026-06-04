@@ -1,5 +1,8 @@
 const API_BASE = '/api';
 
+function htmlEscape(str){if(str==null)return'';return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');}
+window.htmlEscape=htmlEscape; window.esc=htmlEscape;
+
 function showNetworkErrorModal(message, retryFn) {
   document.getElementById('_net-err')?.remove();
   const el = document.createElement('div');

@@ -40,8 +40,13 @@ class ApiClient {
                 '$baseUrl/auth/refresh',
                 data: {'refreshToken': refreshToken},
               );
-              final newAccess = response.data['accessToken'];
-              final newRefresh = response.data['refreshToken'];
+              final newAccess = response.data['accessToken'] as String?;
+              final newRefresh = response.data['refreshToken'] as String?;
+              if (newAccess == null || newRefresh == null) {
+                await _storage.deleteAll();
+                onSessionExpired?.call();
+                return handler.next(error);
+              }
               await _storage.write(key: 'access_token', value: newAccess);
               await _storage.write(key: 'refresh_token', value: newRefresh);
 

@@ -26,19 +26,19 @@ router.get('/unread-count', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// PUT /api/notifications/:id/read
-router.put('/:id/read', async (req, res, next) => {
-  try {
-    await query('UPDATE notifications SET is_read = true WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
-    res.json({ message: 'Marked as read' });
-  } catch (err) { next(err); }
-});
-
 // PUT /api/notifications/mark-all-read
 router.put('/mark-all-read', async (req, res, next) => {
   try {
     await query('UPDATE notifications SET is_read = true WHERE user_id = $1', [req.user.id]);
     res.json({ message: 'All notifications marked as read' });
+  } catch (err) { next(err); }
+});
+
+// PUT /api/notifications/:id/read
+router.put('/:id/read', async (req, res, next) => {
+  try {
+    await query('UPDATE notifications SET is_read = true WHERE id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+    res.json({ message: 'Marked as read' });
   } catch (err) { next(err); }
 });
 

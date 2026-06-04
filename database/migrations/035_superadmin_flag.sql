@@ -1,0 +1,2 @@
+-- Migration 035: Add is_super_admin column
+ALTER TABLE users ADD COLUMN IF NOT EXISTS is_super_admin BOOLEAN NOT NULL DEFAULT false;

@@ -47,22 +47,9 @@ class _MedicalHistoryView extends StatelessWidget {
                 }
 
                 if (state is MedHistoryError) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          state.message,
-                          style: const TextStyle(fontSize: 14, color: AppColors.textLight2),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () => context.read<MedHistoryBloc>().add(LoadMedicalHistory()),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                  return AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<MedHistoryBloc>().add(LoadMedicalHistory()),
                   );
                 }
 

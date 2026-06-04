@@ -62,27 +62,9 @@ class _MedicationsView extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state is MedsError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            state.message,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.danger, fontSize: 14),
-                          ),
-                          const SizedBox(height: 16),
-                          GradientButton(
-                            label: 'Retry',
-                            onTap: () => context.read<MedicationsBloc>().add(LoadMedications()),
-                            margin: EdgeInsets.zero,
-                            height: 44,
-                          ),
-                        ],
-                      ),
-                    ),
+                  return AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<MedicationsBloc>().add(LoadMedications()),
                   );
                 }
                 if (state is MedsLoaded) {

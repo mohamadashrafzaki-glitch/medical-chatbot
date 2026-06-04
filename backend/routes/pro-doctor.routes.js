@@ -103,12 +103,19 @@ router.get('/telemedicine', async (req, res, next) => {
     const doctorId = await getDoctorId(req.user.id);
     if (!doctorId) return res.status(404).json({ error: 'Doctor profile not found' });
 
+    // F-067: paginate telemedicine sessions
+    const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
     const { rows } = await pool.query(
-      `SELECT * FROM telemedicine_sessions WHERE doctor_id = $1 ORDER BY scheduled_at DESC`,
+      `SELECT * FROM telemedicine_sessions WHERE doctor_id = $1 ORDER BY scheduled_at DESC LIMIT $2 OFFSET $3`,
+      [doctorId, limit, offset]
+    );
+    const { rows: [{ count }] } = await pool.query(
+      `SELECT COUNT(*) FROM telemedicine_sessions WHERE doctor_id = $1`,
       [doctorId]
     );
     const sessions = rows.map(r => ({ ...r, session_url: decrypt(r.session_url) }));
-    res.json({ sessions });
+    res.json({ sessions, total: parseInt(count), limit, offset });
   } catch (err) { next(err); }
 });
 
@@ -228,16 +235,24 @@ router.get('/insurance-claims', async (req, res, next) => {
     const doctorId = await getDoctorId(req.user.id);
     if (!doctorId) return res.status(404).json({ error: 'Doctor profile not found' });
 
+    // F-067: paginate insurance claims
+    const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 50, 1), 200);
+    const offset = Math.max(parseInt(req.query.offset) || 0, 0);
     const { rows } = await pool.query(
       `SELECT ic.*, u.full_name AS patient_name
        FROM insurance_claims ic
        LEFT JOIN users u ON u.id = ic.patient_id
        WHERE ic.doctor_id = $1
-       ORDER BY ic.created_at DESC`,
+       ORDER BY ic.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [doctorId, limit, offset]
+    );
+    const { rows: [{ count }] } = await pool.query(
+      `SELECT COUNT(*) FROM insurance_claims WHERE doctor_id = $1`,
       [doctorId]
     );
     const claims = rows.map(r => ({ ...r, claim_reference: decrypt(r.claim_reference) }));
-    res.json({ claims });
+    res.json({ claims, total: parseInt(count), limit, offset });
   } catch (err) { next(err); }
 });
 
@@ -287,6 +302,8 @@ router.put('/insurance-claims/:id/status', async (req, res, next) => {
 });
 
 // ─── ANALYTICS: REVENUE ───────────────────────────────────────────────────────
+// F-068: TODO — revenue aggregation logic is duplicated in billing.routes.js.
+//               Extract shared logic into a utils/revenueAnalytics.js helper.
 
 router.get('/analytics/revenue', async (req, res, next) => {
   try {

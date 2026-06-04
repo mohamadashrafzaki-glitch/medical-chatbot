@@ -37,27 +37,9 @@ class _LabResultsView extends StatelessWidget {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (state is LabError) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            state.message,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: AppColors.danger, fontSize: 14),
-                          ),
-                          const SizedBox(height: 16),
-                          GradientButton(
-                            label: 'Retry',
-                            onTap: () => context.read<LabResultsBloc>().add(LoadLabResults()),
-                            margin: EdgeInsets.zero,
-                            height: 44,
-                          ),
-                        ],
-                      ),
-                    ),
+                  return AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<LabResultsBloc>().add(LoadLabResults()),
                   );
                 }
                 if (state is LabLoaded) {

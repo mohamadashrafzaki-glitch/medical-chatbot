@@ -56,6 +56,10 @@ class ProfileError extends ProfileState {
   ProfileError(this.message);
 }
 
+class PasswordChanged extends ProfileState {}
+
+class EmailChangePending extends ProfileState {}
+
 // ── BLoC ──────────────────────────────────────────────────────────────────────
 class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   final UserRepository _userRepo;
@@ -91,11 +95,16 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   }
 
   Future<void> _onChangePassword(ChangePassword event, Emitter<ProfileState> emit) async {
-    final current = state is ProfileLoaded ? (state as ProfileLoaded).profile : null;
-    if (current != null) emit(ProfileUpdating(current));
+    if (state is ProfileLoaded) {
+      emit(ProfileUpdating((state as ProfileLoaded).profile));
+    }
     try {
       await _userRepo.changePassword(event.current, event.newPw);
-      if (current != null) emit(ProfileUpdated(current));
+      if (state is ProfileUpdating) {
+        emit(ProfileUpdated((state as ProfileUpdating).profile));
+      } else {
+        emit(PasswordChanged());
+      }
     } catch (e) {
       emit(ProfileError(parseApiError(e)));
     }
@@ -104,6 +113,7 @@ class ProfileBloc extends Bloc<ProfileEvent, ProfileState> {
   Future<void> _onRequestEmailChange(RequestEmailChange event, Emitter<ProfileState> emit) async {
     try {
       await _userRepo.requestEmailChange(event.newEmail);
+      emit(EmailChangePending());
     } catch (e) {
       emit(ProfileError(parseApiError(e)));
     }

@@ -8,12 +8,11 @@ const { validate, schemas } = require('../middleware/validation');
 const { auditLog } = require('../middleware/audit');
 const { hashPassword, comparePassword } = require('../utils/jwt');
 const { sendMail } = require('../utils/mailer');
-const { SUPER_ADMIN_EMAIL } = require('../utils/initAdmin');
 
 router.use(authenticate);
 
 // GET /api/users/profile
-router.get('/profile', auditLog('view', 'profile'), async (req, res, next) => {
+router.get('/profile', async (req, res, next) => {
   try {
     const base = await query(
       `SELECT u.id, u.email, u.role, u.is_email_verified, u.mfa_enabled, u.preferred_language, u.created_at,
@@ -175,8 +174,7 @@ router.patch('/email', async (req, res, next) => {
     // Determine target user
     let targetId = req.user.id;
     if (targetUserId && targetUserId !== req.user.id) {
-      const self = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
-      if (self.rows[0]?.email !== SUPER_ADMIN_EMAIL) {
+      if (!req.user.is_super_admin) {
         return res.status(403).json({ error: 'Only the super admin can update other users\' email.' });
       }
       targetId = targetUserId;
@@ -222,8 +220,7 @@ router.post('/verify-email-change', async (req, res, next) => {
 
     let targetId = req.user.id;
     if (targetUserId && targetUserId !== req.user.id) {
-      const self = await query('SELECT email FROM users WHERE id = $1', [req.user.id]);
-      if (self.rows[0]?.email !== SUPER_ADMIN_EMAIL) {
+      if (!req.user.is_super_admin) {
         return res.status(403).json({ error: 'Only the super admin can verify other users\' email change.' });
       }
       targetId = targetUserId;
@@ -253,7 +250,7 @@ router.post('/verify-email-change', async (req, res, next) => {
 // a 23503 FK violation for any patient with data, leaving the account intact and
 // re-authenticable. Soft-delete (is_active=false + token wipe) prevents all
 // re-authentication paths immediately and is safe regardless of data presence.
-router.delete('/me', auditLog('delete', 'account'), async (req, res, next) => {
+router.delete('/me', async (req, res, next) => {
   try {
     const result = await query(
       'UPDATE users SET is_active = false, refresh_token_hash = NULL, fcm_token = NULL WHERE id = $1',

@@ -132,27 +132,9 @@ class _ScheduleViewState extends State<_ScheduleView> {
                     }
                     if (state is ScheduleError) {
                       return SliverToBoxAdapter(
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  state.message,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(color: AppColors.danger, fontSize: 14),
-                                ),
-                                const SizedBox(height: 16),
-                                GradientButton(
-                                  label: 'Retry',
-                                  onTap: () => context.read<ScheduleBloc>().add(LoadSchedule()),
-                                  margin: EdgeInsets.zero,
-                                  height: 44,
-                                ),
-                              ],
-                            ),
-                          ),
+                        child: AppErrorView(
+                          message: state.message,
+                          onRetry: () => context.read<ScheduleBloc>().add(LoadSchedule()),
                         ),
                       );
                     }

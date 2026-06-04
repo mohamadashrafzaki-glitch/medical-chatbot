@@ -1,4 +1,5 @@
 const admin = require('firebase-admin');
+const logger = require('./logger');
 
 let firebaseApp = null;
 let initialized = false;
@@ -12,7 +13,7 @@ function initFirebase() {
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
 
   if (!projectId || !privateKey || !clientEmail) {
-    console.log('⚠️  Firebase credentials not configured — push notifications disabled.');
+    logger.warn({ msg: 'Firebase credentials not configured — push notifications disabled.' });
     return null;
   }
 
@@ -20,10 +21,10 @@ function initFirebase() {
     firebaseApp = admin.initializeApp({
       credential: admin.credential.cert({ projectId, privateKey, clientEmail })
     });
-    console.log('✅ Firebase Admin initialized');
+    logger.info({ msg: 'Firebase Admin initialized' });
     return firebaseApp;
   } catch (err) {
-    console.error('Firebase init error:', err.message);
+    logger.error({ msg: 'Firebase init error', error: err.message });
     return null;
   }
 }
@@ -50,7 +51,7 @@ async function sendPushNotification(fcmToken, title, body, data = {}) {
     if (err.code === 'messaging/registration-token-not-registered') {
       return 'invalid_token';
     }
-    console.error('FCM send error:', err.message);
+    logger.error({ msg: 'FCM send error', error: err.message });
     return false;
   }
 }
@@ -71,7 +72,7 @@ async function sendPushToUser(userId, title, body, data = {}) {
     }
     return outcome === true;
   } catch (err) {
-    console.error('sendPushToUser error:', err.message);
+    logger.error({ msg: 'sendPushToUser error', error: err.message });
     return false;
   }
 }

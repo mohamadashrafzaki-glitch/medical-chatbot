@@ -135,11 +135,18 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       if (e.response?.statusCode == 401) {
         await _storage.deleteAll();
         emit(Unauthenticated());
-      } else {
+      } else if (e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout ||
+          e.type == DioExceptionType.sendTimeout ||
+          e.type == DioExceptionType.connectionError) {
+        // Genuine offline/timeout — use stub so app still opens
         emit(Authenticated(const UserProfileDto(firstName: 'User')));
+      } else {
+        emit(Unauthenticated());
       }
     } catch (_) {
-      emit(Authenticated(const UserProfileDto(firstName: 'User')));
+      // Non-Dio exceptions (e.g. parse errors) are not offline conditions
+      emit(Unauthenticated());
     }
   }
 
@@ -223,7 +230,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       ResendVerificationRequested event, Emitter<AuthState> emit) async {
     try {
       await _repo.sendVerification(event.email);
-    } catch (_) {}
+    } catch (e) {
+      emit(AuthError(parseApiError(e)));
+    }
   }
 
   Future<void> _onMfaVerifyRequested(
@@ -295,6 +304,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       await _repo.deleteAccount();
       await _storage.deleteAll();
       emit(AccountDeleted());
+      emit(Unauthenticated());
     } catch (e) {
       emit(AuthError(parseApiError(e)));
     }

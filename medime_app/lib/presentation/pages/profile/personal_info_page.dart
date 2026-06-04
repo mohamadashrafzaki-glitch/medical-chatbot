@@ -181,10 +181,7 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                     child: Center(child: CircularProgressIndicator()))
               else if (state is ProfileError && user == null)
                 Expanded(
-                  child: Center(
-                    child: Text(state.message,
-                        style: const TextStyle(color: AppColors.textLight3)),
-                  ),
+                  child: AppErrorView(message: state.message),
                 )
               else
                 Expanded(

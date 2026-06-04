@@ -61,6 +61,7 @@ class AppointmentsBloc extends Bloc<AppointmentsEvent, AppointmentsState> {
   }
 
   Future<void> _onCancel(CancelAppointment event, Emitter<AppointmentsState> emit) async {
+    emit(AppointmentsLoading());
     try {
       await _repo.cancelAppointment(event.appointmentId);
       add(LoadAppointments());

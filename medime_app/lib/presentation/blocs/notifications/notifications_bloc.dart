@@ -53,13 +53,17 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     try {
       await _repo.markAsRead(e.id);
       add(LoadNotifications());
-    } catch (_) {}
+    } catch (e) {
+      emit(NotificationsError(parseApiError(e)));
+    }
   }
 
   Future<void> _onMarkAllRead(MarkAllNotificationsRead e, Emitter<NotificationsState> emit) async {
     try {
       await _repo.markAllRead();
       add(LoadNotifications());
-    } catch (_) {}
+    } catch (e) {
+      emit(NotificationsError(parseApiError(e)));
+    }
   }
 }

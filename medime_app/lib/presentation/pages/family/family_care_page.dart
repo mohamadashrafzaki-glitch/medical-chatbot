@@ -153,25 +153,9 @@ class _FamilyCareView extends StatelessWidget {
                     )
                   else if (state is FamilyError)
                     SliverFillRemaining(
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(state.message,
-                                style: const TextStyle(
-                                    color: AppColors.danger,
-                                    fontSize: 14),
-                                textAlign: TextAlign.center),
-                            const SizedBox(height: 12),
-                            TextButton(
-                              onPressed: () =>
-                                  context
-                                      .read<FamilyBloc>()
-                                      .add(LoadFamily()),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
+                      child: AppErrorView(
+                        message: state.message,
+                        onRetry: () => context.read<FamilyBloc>().add(LoadFamily()),
                       ),
                     )
                   else if (state is FamilyLoaded)

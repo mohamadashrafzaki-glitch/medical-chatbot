@@ -518,7 +518,7 @@ router.post('/logout', authenticate, async (req, res, next) => {
 // POST /api/auth/forgot-password
 router.post('/forgot-password', authRateLimiter, async (req, res, next) => {
   try {
-    const { email, portalUrl } = req.body;
+    const { email } = req.body;
     if (!email) return res.status(400).json({ error: 'Email required' });
 
     // Always use the patient-facing origin; never expose admin portal in reset links

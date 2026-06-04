@@ -9,6 +9,12 @@ const { requirePremium } = require('../middleware/premium');
 
 router.use(authenticate, authorize('lab'), requirePremium);
 
+// Helper: resolve labs.id from user_id
+const getLabId = async (userId) => {
+  const { rows } = await pool.query('SELECT id FROM labs WHERE user_id = $1', [userId]);
+  return rows[0] ? rows[0].id : null;
+};
+
 // ─── REPORT TEMPLATES ─────────────────────────────────────────────────────────
 
 const reportTemplateSchema = Joi.object({
@@ -194,9 +200,15 @@ const qcSchema = Joi.object({
 
 router.get('/qc-records', async (req, res, next) => {
   try {
+    const labId = await getLabId(req.user.id);
+    if (!labId) return res.status(404).json({ error: 'Lab not found' });
+
+    const { page = 1, limit = 50 } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
     const { rows } = await pool.query(
-      `SELECT * FROM qc_records WHERE lab_id = $1 ORDER BY performed_at DESC`,
-      [req.user.id]
+      `SELECT * FROM qc_records WHERE lab_id = $1 ORDER BY performed_at DESC LIMIT $2 OFFSET $3`,
+      [labId, parseInt(limit), offset]
     );
     res.json({ qc_records: rows });
   } catch (err) { next(err); }
@@ -204,6 +216,9 @@ router.get('/qc-records', async (req, res, next) => {
 
 router.post('/qc-records', async (req, res, next) => {
   try {
+    const labId = await getLabId(req.user.id);
+    if (!labId) return res.status(404).json({ error: 'Lab not found' });
+
     const { error, value } = qcSchema.validate(req.body, { abortEarly: false, stripUnknown: true });
     if (error) return res.status(400).json({ error: 'Validation failed', details: error.details.map(d => d.message) });
     const pass = value.actual_value >= value.acceptable_min && value.actual_value <= value.acceptable_max;
@@ -211,7 +226,7 @@ router.post('/qc-records', async (req, res, next) => {
       `INSERT INTO qc_records
          (lab_id, test_name, control_lot, target_value, actual_value, acceptable_min, acceptable_max, pass, performed_at, notes)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *`,
-      [req.user.id, value.test_name, value.control_lot || null, value.target_value,
+      [labId, value.test_name, value.control_lot || null, value.target_value,
        value.actual_value, value.acceptable_min, value.acceptable_max, pass, value.performed_at, value.notes || null]
     );
     res.status(201).json({ qc_record: record });
@@ -222,13 +237,20 @@ router.post('/qc-records', async (req, res, next) => {
 
 router.get('/sample-batches', async (req, res, next) => {
   try {
+    const labId = await getLabId(req.user.id);
+    if (!labId) return res.status(404).json({ error: 'Lab not found' });
+
+    const { page = 1, limit = 50 } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
     const { rows } = await pool.query(
       `SELECT sb.*,
               (SELECT COUNT(*) FROM batch_samples bs WHERE bs.batch_id = sb.id) AS sample_count
        FROM sample_batches sb
        WHERE sb.lab_id = $1
-       ORDER BY sb.created_at DESC`,
-      [req.user.id]
+       ORDER BY sb.created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [labId, parseInt(limit), offset]
     );
     res.json({ sample_batches: rows });
   } catch (err) { next(err); }
@@ -236,11 +258,14 @@ router.get('/sample-batches', async (req, res, next) => {
 
 router.post('/sample-batches', async (req, res, next) => {
   try {
+    const labId = await getLabId(req.user.id);
+    if (!labId) return res.status(404).json({ error: 'Lab not found' });
+
     const { batch_code } = req.body;
     if (!batch_code) return res.status(400).json({ error: 'batch_code required' });
     const { rows: [batch] } = await pool.query(
       `INSERT INTO sample_batches (lab_id, batch_code, status) VALUES ($1, $2, 'open') RETURNING *`,
-      [req.user.id, batch_code]
+      [labId, batch_code]
     );
     res.status(201).json({ sample_batch: batch });
   } catch (err) { next(err); }
@@ -248,6 +273,9 @@ router.post('/sample-batches', async (req, res, next) => {
 
 router.put('/sample-batches/:id', async (req, res, next) => {
   try {
+    const labId = await getLabId(req.user.id);
+    if (!labId) return res.status(404).json({ error: 'Lab not found' });
+
     const { status } = req.body;
     const VALID = ['open', 'processing', 'complete'];
     if (!status || !VALID.includes(status)) {
@@ -258,7 +286,7 @@ router.put('/sample-batches/:id', async (req, res, next) => {
        SET status       = $3,
            completed_at = CASE WHEN $3 = 'complete' THEN NOW() ELSE completed_at END
        WHERE id = $1 AND lab_id = $2 RETURNING *`,
-      [req.params.id, req.user.id, status]
+      [req.params.id, labId, status]
     );
     if (!batch) return res.status(404).json({ error: 'Batch not found' });
     res.json({ sample_batch: batch });
@@ -267,12 +295,15 @@ router.put('/sample-batches/:id', async (req, res, next) => {
 
 router.post('/sample-batches/:id/add-sample', async (req, res, next) => {
   try {
+    const labId = await getLabId(req.user.id);
+    if (!labId) return res.status(404).json({ error: 'Lab not found' });
+
     const { referral_id, sample_code, collected_at, notes } = req.body;
     if (!sample_code) return res.status(400).json({ error: 'sample_code required' });
 
     const { rows: [batch] } = await pool.query(
       `SELECT id FROM sample_batches WHERE id = $1 AND lab_id = $2`,
-      [req.params.id, req.user.id]
+      [req.params.id, labId]
     );
     if (!batch) return res.status(404).json({ error: 'Batch not found' });
 

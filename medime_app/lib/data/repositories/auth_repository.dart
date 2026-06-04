@@ -37,7 +37,6 @@ class AuthRepository {
   Future<void> forgotPassword(String email) async {
     await _api.post('/auth/forgot-password', data: {
       'email': email,
-      'portalUrl': 'https://admin.medime.dev',
     });
   }
 
@@ -103,6 +102,7 @@ class UserRepository {
     return InsurancePolicyDto.fromJson(r.data as Map<String, dynamic>);
   }
 
+  // TODO: wire to feature
   Future<List<PaymentMethodDto>> getPaymentMethods() async {
     final r = await _api.get('/users/payment-methods');
     return (r.data as List)
@@ -122,26 +122,30 @@ class UserRepository {
     });
   }
 
-  Future<void> verifyEmailChange(String code, {String? targetUserId}) async {
-    await _api.post('/users/verify-email-change', data: {
+  Future<String> verifyEmailChange(String code, {String? targetUserId}) async {
+    final r = await _api.post('/users/verify-email-change', data: {
       'code': code,
       if (targetUserId != null) 'targetUserId': targetUserId,
     });
+    return (r.data as Map<String, dynamic>)['email'] as String;
   }
 
-  Future<List<AppointmentDto>> getAppointments({String? status}) async {
+  Future<List<AppointmentDto>> getAppointments({
+    String? status,
+    String? from,
+    String? to,
+    bool? upcoming,
+    int? limit,
+  }) async {
     final r = await _api.get('/appointments', queryParams: {
       if (status != null) 'status': status,
+      if (from != null) 'from': from,
+      if (to != null) 'to': to,
+      if (upcoming != null) 'upcoming': upcoming.toString(),
+      if (limit != null) 'limit': limit.toString(),
     });
     return (r.data as List)
         .map((e) => AppointmentDto.fromJson(e as Map<String, dynamic>))
-        .toList();
-  }
-
-  Future<List<ReportDto>> getReports() async {
-    final r = await _api.get('/reports');
-    return (r.data as List)
-        .map((e) => ReportDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
@@ -150,18 +154,23 @@ class UserRepository {
     required String appointmentDate,
     required String startTime,
     String? notes,
+    String? appointmentType,
+    String? locationId,
   }) async {
     final r = await _api.post('/appointments/book', data: {
       'doctorId': doctorId,
       'appointmentDate': appointmentDate,
       'startTime': startTime,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
+      if (appointmentType != null) 'appointmentType': appointmentType,
+      if (locationId != null) 'locationId': locationId,
     });
     return AppointmentDto.fromJson(r.data as Map<String, dynamic>);
   }
 
+  // F-173: patient cancel endpoint — distinct from doctor status change
   Future<void> cancelAppointment(String id) async {
-    await _api.put('/appointments/$id/status', data: {'status': 'cancelled'});
+    await _api.put('/appointments/$id/cancel');
   }
 
   Future<List<Map<String, dynamic>>> getMedicalHistory() async {
@@ -221,6 +230,7 @@ class MedicationRepository {
     await _api.put('/medications/$id/toggle-taken');
   }
 
+  // TODO: wire to feature
   Future<void> updateMedicationDoses(String id, int stockDoses, int totalDoses) async {
     await _api.put('/medications/$id', data: {'stockDoses': stockDoses, 'totalDoses': totalDoses});
   }
@@ -265,6 +275,7 @@ class ChatRepository {
         .toList();
   }
 
+  // TODO: wire to feature
   Future<List<ChatMessageDto>> getMessages(String sessionId) async {
     final r = await _api.get('/chat/sessions/$sessionId/messages');
     return (r.data as List)
@@ -291,6 +302,7 @@ class FamilyRepository {
         .toList();
   }
 
+  // TODO: wire to feature
   Future<void> addMember(Map<String, dynamic> data) async {
     await _api.post('/family/members', data: data);
   }
@@ -314,6 +326,7 @@ class FamilyRepository {
     await _api.post('/family/decline-invitation', data: {'token': token});
   }
 
+  // TODO: wire to feature
   Future<List<FamilyInvitationDto>> getSentInvitations() async {
     final r = await _api.get('/family/invitations/sent');
     return (r.data as List)
@@ -321,6 +334,7 @@ class FamilyRepository {
         .toList();
   }
 
+  // TODO: wire to feature
   Future<void> cancelInvitation(String id) async {
     await _api.delete('/family/invitations/$id/cancel');
   }
@@ -337,6 +351,7 @@ class ReportRepository {
         .toList();
   }
 
+  // TODO: wire to feature
   Future<ReportDto> getReportDetail(String id) async {
     final r = await _api.get('/reports/$id');
     return ReportDto.fromJson(r.data as Map<String, dynamic>);

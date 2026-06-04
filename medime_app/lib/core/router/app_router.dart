@@ -26,6 +26,9 @@ import '../../presentation/pages/family/family_member_detail_page.dart';
 import '../../presentation/pages/booking/booking_page.dart';
 import '../../presentation/pages/booking/booking_result_page.dart';
 import '../../presentation/pages/booking/doctor_detail_page.dart';
+import '../../presentation/pages/booking/select_time_slot_page.dart';
+import '../../presentation/pages/profile/insurance_page.dart';
+import '../../presentation/pages/profile/emergency_contacts_page.dart';
 import '../../presentation/pages/medical_history/medical_history_page.dart';
 import '../../presentation/pages/reports/reports_page.dart';
 import '../../presentation/pages/chatbot/chatbot_page.dart';
@@ -41,6 +44,9 @@ import '../../presentation/pages/shell/app_shell.dart';
 /// Adapts an Auth BLoC stream into a [Listenable] for [GoRouter.refreshListenable].
 /// go_router 13.x removed the built-in GoRouterRefreshStream; this is the
 /// standard replacement.
+// TODO(F-086): _RefreshStream is never disposed because AppRouter uses a static
+// GoRouter. To fix, make AppRouter non-static, hold the _RefreshStream instance,
+// and dispose it in AppRouter.dispose().
 class _RefreshStream extends ChangeNotifier {
   late final StreamSubscription<dynamic> _sub;
   _RefreshStream(Stream<dynamic> stream) {
@@ -122,13 +128,16 @@ class AppRouter {
       ),
       GoRoute(
         path: '/verify-email',
-        builder: (_, state) => EmailVerificationPage(email: state.extra as String),
+        builder: (_, state) => EmailVerificationPage(email: (state.extra as String?) ?? ''),
       ),
       GoRoute(
         path: '/mfa-verify',
         builder: (_, state) {
-          final extra = state.extra as Map<String, String>;
-          return MfaVerificationPage(mfaToken: extra['mfaToken']!, mfaPreference: extra['mfaPreference']!);
+          final extra = (state.extra as Map<String, dynamic>?) ?? {};
+          return MfaVerificationPage(
+            mfaToken: (extra['mfaToken'] as String?) ?? '',
+            mfaPreference: (extra['mfaPreference'] as String?) ?? '',
+          );
         },
       ),
       ShellRoute(
@@ -142,10 +151,10 @@ class AppRouter {
           GoRoute(
             path: '/family-member',
             builder: (_, state) {
-              final extra = state.extra as Map<String, dynamic>;
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
               return FamilyMemberDetailPage(
-                isSelf: extra['isSelf'] as bool,
-                data: extra['data'] as Map<String, dynamic>,
+                isSelf: (extra['isSelf'] as bool?) ?? false,
+                data: (extra['data'] as Map<String, dynamic>?) ?? {},
               );
             },
           ),
@@ -170,6 +179,19 @@ class AppRouter {
           GoRoute(path: '/mfa-setup', builder: (_, __) => const MfaSetupPage()),
           GoRoute(path: '/settings', builder: (_, __) => const SettingsPage()),
           GoRoute(path: '/medical-history', builder: (_, __) => const MedicalHistoryPage()),
+          GoRoute(path: '/profile/insurance', builder: (_, __) => const InsurancePage()),
+          GoRoute(path: '/profile/emergency-contacts', builder: (_, __) => const EmergencyContactsPage()),
+          GoRoute(
+            path: '/book/slot',
+            builder: (_, state) {
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
+              return SelectTimeSlotPage(
+                doctorId: (extra['doctorId'] as String?) ?? '',
+                doctorName: (extra['doctorName'] as String?) ?? '',
+                specialty: (extra['specialty'] as String?) ?? '',
+              );
+            },
+          ),
           GoRoute(
             path: '/medication-refill/:id',
             builder: (_, state) {

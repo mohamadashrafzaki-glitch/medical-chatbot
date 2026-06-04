@@ -149,6 +149,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
 
   void _onSelectDoctor(SelectDoctor event, Emitter<BookingState> emit) {
     _selectedDoctor = event.doctor;
+    // TODO: DoctorSelected state is emitted but no page currently handles it;
+    // wire up a booking page transition or merge into AvailabilityLoaded flow.
     emit(DoctorSelected(event.doctor));
   }
 

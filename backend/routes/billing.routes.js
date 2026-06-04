@@ -168,6 +168,8 @@ router.delete('/invoices/:id', async (req, res, next) => {
 });
 
 // ─── ANALYTICS: REVENUE ───────────────────────────────────────────────────────
+// F-068: TODO — revenue aggregation logic is duplicated in pro-doctor.routes.js.
+//               Extract shared logic into a utils/revenueAnalytics.js helper.
 
 router.get('/analytics/revenue', async (req, res, next) => {
   try {

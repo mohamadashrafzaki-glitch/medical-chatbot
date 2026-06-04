@@ -114,7 +114,7 @@ async function loadAppointments(status = '') {
       ? '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-secondary)">No patients yet.</td></tr>'
       : Object.values(patientMap).map(p => {
           const latest = p.dates.sort().reverse()[0];
-          return `<tr><td><strong>${p.name}</strong></td><td>${latest ? formatDate(latest) : '—'}</td><td>${p.count}</td></tr>`;
+          return `<tr><td><strong>${htmlEscape(p.name)}</strong></td><td>${latest ? formatDate(latest) : '—'}</td><td>${p.count}</td></tr>`;
         }).join('');
 
     const tbody = document.getElementById('appts-tbody');
@@ -130,18 +130,18 @@ async function loadAppointments(status = '') {
         actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button>`);
       }
       return `<tr>
-        <td>${a.patient_first || ''} ${a.patient_last || ''}</td>
+        <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
         <td>${formatDate(a.appointment_date)}</td>
         <td>${formatTime(a.start_time)}</td>
-        <td>${a.appointment_type || 'Consultation'}</td>
+        <td>${htmlEscape(a.appointment_type) || 'Consultation'}</td>
         <td>${a.consultation_fee ? '$' + parseFloat(a.consultation_fee).toFixed(2) : '—'}</td>
-        <td><span class="status-badge badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : a.status === 'completed' ? 'info' : 'error'}">${a.status}</span></td>
+        <td><span class="status-badge badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : a.status === 'completed' ? 'info' : 'error'}">${htmlEscape(a.status)}</span></td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</td>
       </tr>`;
     }).join('');
 
     document.getElementById('today-schedule').innerHTML = todayAppts.length
-      ? todayAppts.map(a => `<p style="padding:8px 0;border-bottom:1px solid var(--border)"><strong>${formatTime(a.start_time)}</strong> — ${a.patient_first || ''} ${a.patient_last || ''} (${a.appointment_type || 'Consultation'}) <span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}" style="font-size:10px">${a.status}</span></p>`).join('')
+      ? todayAppts.map(a => `<p style="padding:8px 0;border-bottom:1px solid var(--border)"><strong>${formatTime(a.start_time)}</strong> — ${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''} (${htmlEscape(a.appointment_type) || 'Consultation'}) <span class="badge badge-${a.status === 'confirmed' ? 'success' : 'warning'}" style="font-size:10px">${htmlEscape(a.status)}</span></p>`).join('')
       : '<p style="color:var(--text-secondary)">No appointments today.</p>';
   } catch (e) { console.error(e); }
 }
@@ -170,9 +170,11 @@ async function updateApptStatus(btn, id, status) {
 }
 
 async function cancelAppt(id) {
-  await api.put(`/appointments/${id}/cancel`);
-  loadAppointments();
-  showToast('Appointment cancelled');
+  try {
+    await api.put(`/appointments/${id}/cancel`);
+    loadAppointments();
+    showToast('Appointment cancelled');
+  } catch (e) { showToast(e.message || 'Failed to cancel appointment', 'error'); }
 }
 
 async function loadPrescriptions() {
@@ -184,13 +186,13 @@ async function loadPrescriptions() {
       : data.map(rx => `<div style="border-bottom:1px solid var(--border);padding:16px">
           <div style="display:flex;justify-content:space-between;align-items:start">
             <div>
-              <strong>${rx.first_name || ''} ${rx.last_name || ''}</strong>
+              <strong>${htmlEscape(rx.first_name) || ''} ${htmlEscape(rx.last_name) || ''}</strong>
               <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">${new Date(rx.created_at).toLocaleDateString()}</span>
             </div>
-            <span class="badge badge-${rx.status === 'active' ? 'success' : 'info'}">${rx.status || 'active'}</span>
+            <span class="badge badge-${rx.status === 'active' ? 'success' : 'info'}">${htmlEscape(rx.status) || 'active'}</span>
           </div>
-          <p style="margin:6px 0;font-size:13px;color:var(--text-secondary)"><em>${rx.diagnosis || ''}</em></p>
-          ${rx.items ? `<p style="font-size:12px;color:var(--text-secondary)">${rx.items.filter(Boolean).map(i => i.medication_name).join(' · ')}</p>` : ''}
+          <p style="margin:6px 0;font-size:13px;color:var(--text-secondary)"><em>${htmlEscape(rx.diagnosis) || ''}</em></p>
+          ${rx.items ? `<p style="font-size:12px;color:var(--text-secondary)">${rx.items.filter(Boolean).map(i => htmlEscape(i.medication_name)).join(' · ')}</p>` : ''}
         </div>`).join('');
   } catch (e) { console.error(e); }
 }

@@ -38,17 +38,21 @@ function encryptField(plaintext) {
 /**
  * Decrypt a ciphertext produced by encryptField.
  * @param {string} stored `<iv_hex>:<ciphertext_hex>`
- * @returns {string} plaintext
+ * @returns {string|null} plaintext, or null on malformed input to match crypto.js semantics.
  */
 function decryptField(stored) {
   if (!stored) return null;
-  const [ivHex, ctHex] = stored.split(':');
-  if (!ivHex || !ctHex) throw new Error('Invalid encrypted field format');
-  const key = getKey();
-  const iv  = Buffer.from(ivHex, 'hex');
-  const ct  = Buffer.from(ctHex, 'hex');
-  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
-  return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
+  try {
+    const [ivHex, ctHex] = stored.split(':');
+    if (!ivHex || !ctHex) return null;
+    const key = getKey();
+    const iv  = Buffer.from(ivHex, 'hex');
+    const ct  = Buffer.from(ctHex, 'hex');
+    const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
+    return Buffer.concat([decipher.update(ct), decipher.final()]).toString('utf8');
+  } catch {
+    return null;
+  }
 }
 
 module.exports = { encryptField, decryptField };

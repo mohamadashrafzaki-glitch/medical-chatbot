@@ -40,18 +40,9 @@ class _ReportsView extends StatelessWidget {
                 )
               else if (state is ReportsError)
                 SliverFillRemaining(
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('Failed to load reports', style: TextStyle(color: AppColors.textLight3)),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () => context.read<ReportsBloc>().add(LoadReports()),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                  child: AppErrorView(
+                    message: state.message,
+                    onRetry: () => context.read<ReportsBloc>().add(LoadReports()),
                   ),
                 )
               else if (state is ReportsLoaded && state.reports.isEmpty)

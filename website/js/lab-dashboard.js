@@ -174,11 +174,11 @@ async function loadOrders(status = '') {
             actions.push(`<button class="btn btn-sm btn-primary" onclick="showUploadResultsModal('${o.id}')">Upload Results</button>`);
           }
           return `<tr>
-            <td><strong>${o.order_number}</strong><br><span style="font-size:11px;color:var(--text-secondary)">${(o.source || '').replace(/_/g,' ')}</span></td>
-            <td>${o.patient_first || ''} ${o.patient_last || ''}</td>
-            <td style="font-size:12px">${doctor}</td>
-            <td style="font-size:12px;max-width:180px">${tests}</td>
-            <td><span class="badge badge-${o.status === 'pending' ? 'warning' : ['results_ready','delivered'].includes(o.status) ? 'success' : 'info'}">${o.status.replace(/_/g,' ')}</span></td>
+            <td><strong>${htmlEscape(o.order_number)}</strong><br><span style="font-size:11px;color:var(--text-secondary)">${htmlEscape((o.source || '').replace(/_/g,' '))}</span></td>
+            <td>${htmlEscape(o.patient_first) || ''} ${htmlEscape(o.patient_last) || ''}</td>
+            <td style="font-size:12px">${htmlEscape(doctor)}</td>
+            <td style="font-size:12px;max-width:180px">${htmlEscape(tests)}</td>
+            <td><span class="badge badge-${o.status === 'pending' ? 'warning' : ['results_ready','delivered'].includes(o.status) ? 'success' : 'info'}">${htmlEscape(o.status.replace(/_/g,' '))}</span></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</td>
           </tr>`;
         }).join('');
@@ -268,10 +268,10 @@ async function loadResults() {
           const tests = (r.items || []).filter(Boolean).map(i => i.test_name).join(', ') || '—';
           const releasedDate = r.released_at ? new Date(r.released_at).toLocaleDateString() : '';
           return `<tr>
-            <td><strong>${r.order_number}</strong></td>
-            <td>${r.first_name || ''} ${r.last_name || ''}</td>
+            <td><strong>${htmlEscape(r.order_number)}</strong></td>
+            <td>${htmlEscape(r.first_name) || ''} ${htmlEscape(r.last_name) || ''}</td>
             <td>${new Date(r.result_date || r.created_at).toLocaleDateString()}</td>
-            <td style="font-size:12px;max-width:200px">${tests}</td>
+            <td style="font-size:12px;max-width:200px">${htmlEscape(tests)}</td>
             <td><span class="badge badge-${r.is_released ? 'success' : 'warning'}">${r.is_released ? 'Released' : 'Pending'}</span></td>
             <td>${!r.is_released
               ? `<button class="btn btn-sm btn-primary" onclick="releaseResult('${r.id}')">Release to Patient</button>`
@@ -320,6 +320,7 @@ async function saveServices() {
 
 // ── Doctor Referrals ─────────────────────────────────────────────────────
 
+const _refMap = new Map();
 let _refUploadFile = null;
 
 async function loadDoctorReferrals() {
@@ -334,20 +335,21 @@ async function loadDoctorReferrals() {
     tbody.innerHTML = data.length === 0
       ? '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-secondary)">No doctor referrals yet.</td></tr>'
       : data.map(r => {
+          _refMap.set(String(r.id), r);
           const isPending = r.status !== 'uploaded' && r.status !== 'results_ready';
           const bCls = isPending ? 'badge-warning' : 'badge-success';
           const tests = Array.isArray(r.tests) ? r.tests.join(', ') : (r.tests || '—');
           const docName = `Dr. ${r.doctor_first || ''} ${r.doctor_last || ''}`.trim();
           return `<tr>
-            <td><strong>#${(r.order_number || r.id || '').toString().slice(-6).toUpperCase()}</strong></td>
-            <td>${r.patient_first || ''} ${r.patient_last || ''}</td>
-            <td>${docName}</td>
-            <td><span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--primary)">${r.type || 'lab'}</span></td>
-            <td style="font-size:12px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${tests}">${tests}</td>
+            <td><strong>#${htmlEscape((r.order_number || r.id || '').toString().slice(-6).toUpperCase())}</strong></td>
+            <td>${htmlEscape(r.patient_first) || ''} ${htmlEscape(r.patient_last) || ''}</td>
+            <td>${htmlEscape(docName)}</td>
+            <td><span style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--primary)">${htmlEscape(r.type) || 'lab'}</span></td>
+            <td style="font-size:12px;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${htmlEscape(tests)}">${htmlEscape(tests)}</td>
             <td style="font-size:12px;color:var(--text-secondary)">${r.created_at ? formatDate(r.created_at) : '—'}</td>
-            <td><span class="badge ${bCls}">${r.status || 'pending'}</span></td>
+            <td><span class="badge ${bCls}">${htmlEscape(r.status) || 'pending'}</span></td>
             <td>${isPending
-              ? `<button class="btn btn-sm btn-primary" onclick="openReferralUpload('${r.id}','${(r.patient_first||'').replace(/'/g,"\\'")} ${(r.patient_last||'').replace(/'/g,"\\'")}','${tests.replace(/'/g,"\\'")}')">Upload</button>`
+              ? `<button class="btn btn-sm btn-primary" onclick="openReferralUploadById('${htmlEscape(String(r.id))}')">Upload</button>`
               : `<span style="font-size:12px;color:var(--text-secondary)">Done</span>`
             }</td>
           </tr>`;
@@ -355,6 +357,14 @@ async function loadDoctorReferrals() {
   } catch (e) {
     tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">Failed to load referrals.</td></tr>`;
   }
+}
+
+function openReferralUploadById(id) {
+  const r = _refMap.get(String(id));
+  if (!r) return;
+  const patientName = `${r.patient_first || ''} ${r.patient_last || ''}`.trim();
+  const tests = Array.isArray(r.tests) ? r.tests.join(', ') : (r.tests || '—');
+  openReferralUpload(r.id, patientName, tests);
 }
 
 function openReferralUpload(refId, patientName, tests) {

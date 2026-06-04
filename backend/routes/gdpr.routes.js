@@ -58,8 +58,9 @@ router.get('/export', async (req, res, next) => {
         'SELECT title, report_date, doctor_name, symptoms, diagnosis, created_at FROM reports WHERE patient_id = $1',
         [req.user.id]
       ),
+      // F-060: cap notifications to prevent unbounded export payload
       query(
-        'SELECT type, title, message, is_read, created_at FROM notifications WHERE user_id = $1',
+        'SELECT type, title, message, is_read, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1000',
         [req.user.id]
       ),
       query(

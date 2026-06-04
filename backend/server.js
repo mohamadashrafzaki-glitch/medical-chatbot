@@ -9,6 +9,7 @@ const http = require('http');
 const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
 const { pool, testConnection } = require('./config/database');
+const { closeRedisClient } = require('./config/redis');
 const { initAdmin } = require('./utils/initAdmin');
 const { initFirebase } = require('./utils/fcm');
 const { initMailer } = require('./utils/mailer');
@@ -123,6 +124,7 @@ app.use('/api/pro-pharmacy', require('./routes/pro-pharmacy.routes'));
 app.use('/api/pro-lab',      require('./routes/pro-lab.routes'));
 app.use('/api/pro-staff',    require('./routes/pro-staff.routes'));
 app.use('/api/billing',      require('./routes/billing.routes'));
+app.use('/api/patient-registration', require('./routes/patient-registration.routes'));
 
 // ── API Docs ──
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
@@ -152,7 +154,7 @@ ${token ? `<h2>Set New Password</h2><p>Choose a strong password (min 8 character
 </div>
 <div id="ok" class="card" style="display:none;text-align:center"><h2>Password Reset!</h2><p>Your password has been updated. You can now sign in to MediMe.</p></div>
 <script>
-const token='${token.replace(/'/g,"\\'")}';
+const token='${encodeURIComponent(token).replace(/'/g,"\\'")}';
 document.addEventListener('keydown',e=>{if(e.key==='Enter')doReset();});
 async function doReset(){
   const pw=document.getElementById('pw')?.value||'';
@@ -199,7 +201,7 @@ io.use((socket, next) => {
 io.on('connection', (socket) => {
   socket.join(`user:${socket.userId}`);
 
-  socket.on('disconnect', () => {});
+
 });
 
 // ── Start Server ──
@@ -246,6 +248,7 @@ async function startServer() {
 process.on('SIGTERM', async () => {
   logger.info('SIGTERM received. Shutting down gracefully...');
   server.close(async () => {
+    await closeRedisClient();
     await pool.end();
     process.exit(0);
   });

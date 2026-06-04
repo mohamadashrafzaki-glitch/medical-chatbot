@@ -36,7 +36,8 @@ function buildAllowedOrigins(envValue = process.env.CORS_ORIGIN, nodeEnv = proce
   }
 
   if (nodeEnv === 'production') {
-    console.warn('⚠️  CORS_ORIGIN not set in production — falling back to hardcoded allowlist. Set CORS_ORIGIN to restrict access.');
+    const logger = require('./logger');
+    logger.warn('CORS_ORIGIN not set in production — falling back to hardcoded allowlist. Set CORS_ORIGIN to restrict access.');
   }
 
   return [...DEFAULT_ORIGINS];

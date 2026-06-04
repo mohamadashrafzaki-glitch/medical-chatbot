@@ -1,7 +1,8 @@
 const router = require('express').Router();
+const crypto = require('crypto');
 const { pool, query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
-const { validate, schemas } = require('../middleware/validation');
+const { validate, validateQuery, schemas } = require('../middleware/validation');
 const { v4: uuidv4 } = require('uuid');
 const { sendPushToUser } = require('../utils/fcm');
 const { emitToUser } = require('../utils/realtime');
@@ -34,7 +35,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     const coverage = insurance.rows.length > 0
       ? (fee + serviceCharge + tax) * (insurance.rows[0].coverage_percentage / 100) : 0;
     const totalDue = fee + serviceCharge + tax - coverage;
-    const confirmationId = 'MED-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    const confirmationId = 'MED-' + crypto.randomBytes(4).toString('hex').toUpperCase();
 
     await client.query('BEGIN');
 
@@ -90,7 +91,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 });
 
 // GET /api/appointments
-router.get('/', async (req, res, next) => {
+router.get('/', validateQuery(schemas.listAppointments), async (req, res, next) => {
   try {
     const { status, from, to } = req.query;
     let sql, params;
@@ -133,6 +134,93 @@ router.get('/', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// PUT /api/appointments/referrals/:id/upload — lab/radiology uploads result
+router.put('/referrals/:id/upload', authorize('lab', 'hospital'), validate(schemas.referralUpload), async (req, res, next) => {
+  try {
+    const { resultsPayloadUrl } = req.body;
+
+    const ref = await query(
+      `UPDATE referrals SET results_payload_url = $1, results_uploaded_at = NOW(), status = 'uploaded'
+       WHERE id = $2 RETURNING patient_id, type`,
+      [resultsPayloadUrl, req.params.id]
+    );
+    if (ref.rows.length === 0) return res.status(404).json({ error: 'Referral not found' });
+
+    const { patient_id, type } = ref.rows[0];
+
+    await query(
+      `INSERT INTO notifications (user_id, type, title, message)
+       VALUES ($1, 'update', 'Test Results Ready', $2)`,
+      [patient_id, `Your ${type === 'xray' ? 'radiology' : 'lab'} results are now available. Please review with your doctor.`]
+    );
+
+    await query(
+      `INSERT INTO medical_histories (patient_id, event_type, event_date, referral_id, notes, document_url)
+       VALUES ($1, 'lab_result', CURRENT_DATE, $2, 'Results uploaded', $3)`,
+      [patient_id, req.params.id, resultsPayloadUrl]
+    );
+
+    emitToUser(req.app, patient_id, 'referral_result_ready', { referralId: req.params.id });
+    sendPushToUser(patient_id, 'Test Results Ready', 'Your results are available. Schedule a follow-up to review them.').catch(() => {});
+
+    res.json({ message: 'Results uploaded', referralId: req.params.id });
+  } catch (err) { next(err); }
+});
+
+// POST /api/appointments/refer-lab (doctor refers patient to a lab)
+router.post('/refer-lab', authorize('doctor'), validate(schemas.labReferral), async (req, res, next) => {
+  try {
+    const { patientId, labId, tests, reason, urgency } = req.body;
+
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+
+    const labExists = await query('SELECT id FROM labs WHERE id = $1', [labId]);
+    if (labExists.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
+
+    // Create referral record
+    const referralRow = await query(
+      `INSERT INTO referrals (from_doctor_id, to_lab_id, patient_id, reason, urgency)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [doc.rows[0].id, labId, patientId, reason, urgency || 'normal']
+    );
+
+    // Create lab order
+    const orderNum = 'LAB-' + Date.now().toString(36).toUpperCase();
+    const orderRow = await query(
+      `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
+       VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
+      [patientId, labId, doc.rows[0].id, orderNum, reason]
+    );
+    const orderId = orderRow.rows[0].id;
+
+    for (const testName of tests) {
+      await query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [orderId, testName]);
+    }
+
+    // Notify patient
+    await query(
+      `INSERT INTO notifications (user_id, type, title, message)
+       VALUES ($1, 'update', 'Lab Referral', $2)`,
+      [patientId, `Your doctor has referred you to a lab. Order #${orderNum}`]
+    );
+    sendPushToUser(patientId, 'Lab Referral', `Your doctor referred you to a lab. Order #${orderNum}`).catch(() => {});
+
+    // Notify lab
+    const labUser = await query('SELECT user_id FROM labs WHERE id = $1', [labId]);
+    if (labUser.rows.length > 0) {
+      sendPushToUser(labUser.rows[0].user_id, 'New Referral Order', `Doctor referral order #${orderNum} received`).catch(() => {});
+    }
+
+    res.status(201).json({
+      referralId: referralRow.rows[0].id,
+      orderId,
+      orderNumber: orderNum,
+      message: 'Lab referral created'
+    });
+  } catch (err) { next(err); }
+});
+
 // PUT /api/appointments/:id/status (doctor: confirm or complete)
 router.put('/:id/status', authorize('doctor'), validate(schemas.appointmentStatus), async (req, res, next) => {
   try {
@@ -149,11 +237,11 @@ router.put('/:id/status', authorize('doctor'), validate(schemas.appointmentStatu
 });
 
 // PUT /api/appointments/:id/complete-visit — post-visit dispatcher
-// Body: { nextAction: 'none'|'followup'|'lab'|'xray', diagnosis?, labId?, tests?[], xrayType?, referralNotes? }
-router.put('/:id/complete-visit', authorize('doctor'), async (req, res, next) => {
+// Body: { nextAction: 'none'|'followup'|'lab'|'xray', diagnosis?, labId?, tests?[], xrayType?, referralNotes?, followupDate? }
+router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.completeVisit), async (req, res, next) => {
   const client = await pool.connect();
   try {
-    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes } = req.body;
+    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes, followupDate } = req.body;
 
     const doc = await client.query('SELECT id, user_id FROM doctors WHERE user_id = $1', [req.user.id]);
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
@@ -221,7 +309,7 @@ router.put('/:id/complete-visit', authorize('doctor'), async (req, res, next) =>
       );
 
     } else if (nextAction === 'followup') {
-      const fireAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      const fireAt = followupDate ? new Date(followupDate) : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
       await client.query(
         `INSERT INTO followup_reminders (patient_id, appointment_id, fire_at)
          VALUES ($1, $2, $3)`,
@@ -254,41 +342,8 @@ router.put('/:id/complete-visit', authorize('doctor'), async (req, res, next) =>
   }
 });
 
-// PUT /api/appointments/referrals/:id/upload — lab/radiology uploads result
-router.put('/referrals/:id/upload', authorize('lab', 'hospital'), validate(schemas.referralUpload), async (req, res, next) => {
-  try {
-    const { resultsPayloadUrl } = req.body;
-
-    const ref = await query(
-      `UPDATE referrals SET results_payload_url = $1, results_uploaded_at = NOW(), status = 'uploaded'
-       WHERE id = $2 RETURNING patient_id, type`,
-      [resultsPayloadUrl, req.params.id]
-    );
-    if (ref.rows.length === 0) return res.status(404).json({ error: 'Referral not found' });
-
-    const { patient_id, type } = ref.rows[0];
-
-    await query(
-      `INSERT INTO notifications (user_id, type, title, message)
-       VALUES ($1, 'update', 'Test Results Ready', $2)`,
-      [patient_id, `Your ${type === 'xray' ? 'radiology' : 'lab'} results are now available. Please review with your doctor.`]
-    );
-
-    await query(
-      `INSERT INTO medical_histories (patient_id, event_type, event_date, referral_id, notes, document_url)
-       VALUES ($1, 'lab_result', CURRENT_DATE, $2, 'Results uploaded', $3)`,
-      [patient_id, req.params.id, resultsPayloadUrl]
-    );
-
-    emitToUser(req.app, patient_id, 'referral_result_ready', { referralId: req.params.id });
-    sendPushToUser(patient_id, 'Test Results Ready', 'Your results are available. Schedule a follow-up to review them.').catch(() => {});
-
-    res.json({ message: 'Results uploaded', referralId: req.params.id });
-  } catch (err) { next(err); }
-});
-
 // PUT /api/appointments/:id/cancel
-router.put('/:id/cancel', async (req, res, next) => {
+router.put('/:id/cancel', authorize('patient', 'doctor'), async (req, res, next) => {
   try {
     const appt = await query(
       `SELECT patient_id FROM appointments WHERE id = $1 AND (patient_id = $2 OR doctor_id IN (SELECT id FROM doctors WHERE user_id = $2))`,
@@ -305,58 +360,47 @@ router.put('/:id/cancel', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// POST /api/appointments/refer-lab (doctor refers patient to a lab)
-router.post('/refer-lab', authorize('doctor'), validate(schemas.labReferral), async (req, res, next) => {
+// POST /api/appointments/:id/review — patient submits rating for a completed appointment
+router.post('/:id/review', authorize('patient'), async (req, res, next) => {
   try {
-    const { patientId, labId, tests, reason, urgency } = req.body;
-
-    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
-    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
-
-    const labExists = await query('SELECT id FROM labs WHERE id = $1', [labId]);
-    if (labExists.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
-
-    // Create referral record
-    const referralRow = await query(
-      `INSERT INTO referrals (from_doctor_id, to_lab_id, patient_id, reason, urgency)
-       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-      [doc.rows[0].id, labId, patientId, reason, urgency || 'normal']
-    );
-
-    // Create lab order
-    const orderNum = 'LAB-' + Date.now().toString(36).toUpperCase();
-    const orderRow = await query(
-      `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
-       VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
-      [patientId, labId, doc.rows[0].id, orderNum, reason]
-    );
-    const orderId = orderRow.rows[0].id;
-
-    for (const testName of tests) {
-      await query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [orderId, testName]);
+    const { rating, comment } = req.body;
+    const parsedRating = parseInt(rating, 10);
+    if (!Number.isInteger(parsedRating) || parsedRating < 1 || parsedRating > 5) {
+      return res.status(400).json({ error: 'rating must be an integer between 1 and 5' });
+    }
+    if (comment && comment.length > 500) {
+      return res.status(400).json({ error: 'comment must not exceed 500 characters' });
     }
 
-    // Notify patient
+    const apt = await query(
+      `SELECT patient_id, doctor_id, status FROM appointments WHERE id = $1`,
+      [req.params.id]
+    );
+    if (apt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+    if (apt.rows[0].patient_id !== req.user.id) return res.status(403).json({ error: 'Forbidden' });
+    if (apt.rows[0].status !== 'completed') return res.status(400).json({ error: 'Can only review completed appointments' });
+
+    const doctorId = apt.rows[0].doctor_id;
+
+    const review = await query(
+      `INSERT INTO doctor_reviews (appointment_id, patient_id, doctor_id, rating, comment)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [req.params.id, req.user.id, doctorId, parsedRating, comment || null]
+    );
+
     await query(
-      `INSERT INTO notifications (user_id, type, title, message)
-       VALUES ($1, 'update', 'Lab Referral', $2)`,
-      [patientId, `Your doctor has referred you to a lab. Order #${orderNum}`]
+      `UPDATE doctors
+       SET rating = (SELECT ROUND(AVG(rating)::numeric, 2) FROM doctor_reviews WHERE doctor_id = $1 AND is_visible = true),
+           review_count = (SELECT COUNT(*) FROM doctor_reviews WHERE doctor_id = $1 AND is_visible = true)
+       WHERE id = $1`,
+      [doctorId]
     );
-    sendPushToUser(patientId, 'Lab Referral', `Your doctor referred you to a lab. Order #${orderNum}`).catch(() => {});
 
-    // Notify lab
-    const labUser = await query('SELECT user_id FROM labs WHERE id = $1', [labId]);
-    if (labUser.rows.length > 0) {
-      sendPushToUser(labUser.rows[0].user_id, 'New Referral Order', `Doctor referral order #${orderNum} received`).catch(() => {});
-    }
-
-    res.status(201).json({
-      referralId: referralRow.rows[0].id,
-      orderId,
-      orderNumber: orderNum,
-      message: 'Lab referral created'
-    });
-  } catch (err) { next(err); }
+    res.status(201).json(review.rows[0]);
+  } catch (err) {
+    if (err.code === '23505') return res.status(409).json({ error: 'Review already submitted for this appointment' });
+    next(err);
+  }
 });
 
 module.exports = router;

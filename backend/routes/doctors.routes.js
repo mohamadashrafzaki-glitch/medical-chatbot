@@ -24,6 +24,7 @@ router.get('/', async (req, res, next) => {
     if (specialty) { sql += ` AND LOWER(d.specialization) = LOWER($${idx++})`; params.push(specialty); }
     if (city) { sql += ` AND LOWER(dl.city) = LOWER($${idx++})`; params.push(city); }
     if (country) { sql += ` AND LOWER(dl.country) = LOWER($${idx++})`; params.push(country); }
+    if (area) { sql += ` AND LOWER(dl.area) ILIKE LOWER($${idx++})`; params.push(`%${area}%`); }
     if (search) { sql += ` AND (LOWER(p.first_name || ' ' || p.last_name) LIKE $${idx++})`; params.push(`%${search.toLowerCase()}%`); }
 
     sql += ' ORDER BY d.rating DESC';
@@ -98,6 +99,47 @@ router.get('/:id', async (req, res, next) => {
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Doctor not found' });
     res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// GET /api/doctors/:id/reviews — paginated public reviews with histogram
+router.get('/:id/reviews', async (req, res, next) => {
+  try {
+    const { limit = 20, offset = 0 } = req.query;
+
+    const [reviews, aggregate] = await Promise.all([
+      query(
+        `SELECT dr.id, dr.rating, dr.comment, dr.created_at,
+                p.first_name, p.last_name
+         FROM doctor_reviews dr
+         JOIN user_profiles p ON p.user_id = dr.patient_id
+         WHERE dr.doctor_id = $1 AND dr.is_visible = true
+         ORDER BY dr.created_at DESC
+         LIMIT $2 OFFSET $3`,
+        [req.params.id, parseInt(limit), parseInt(offset)]
+      ),
+      query(
+        `SELECT
+           ROUND(AVG(rating)::numeric, 2) AS average_rating,
+           COUNT(*) AS total_count,
+           COUNT(*) FILTER (WHERE rating = 1) AS r1,
+           COUNT(*) FILTER (WHERE rating = 2) AS r2,
+           COUNT(*) FILTER (WHERE rating = 3) AS r3,
+           COUNT(*) FILTER (WHERE rating = 4) AS r4,
+           COUNT(*) FILTER (WHERE rating = 5) AS r5
+         FROM doctor_reviews
+         WHERE doctor_id = $1 AND is_visible = true`,
+        [req.params.id]
+      ),
+    ]);
+
+    const agg = aggregate.rows[0];
+    res.json({
+      reviews: reviews.rows,
+      averageRating: parseFloat(agg.average_rating) || 0,
+      totalCount: parseInt(agg.total_count),
+      histogram: { 1: parseInt(agg.r1), 2: parseInt(agg.r2), 3: parseInt(agg.r3), 4: parseInt(agg.r4), 5: parseInt(agg.r5) },
+    });
   } catch (err) { next(err); }
 });
 

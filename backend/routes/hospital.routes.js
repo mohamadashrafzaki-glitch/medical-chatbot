@@ -59,6 +59,9 @@ router.get('/patients', async (req, res, next) => {
     const hospital = await getHospitalId(req.user.id);
     if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
 
+    const { page = 1, limit = 50 } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
     const result = await query(
       `SELECT DISTINCT ON (pp.user_id) pp.user_id, pp.first_name, pp.last_name, pp.phone,
               a.appointment_date, a.start_time, a.status, a.appointment_type
@@ -66,8 +69,9 @@ router.get('/patients', async (req, res, next) => {
        JOIN doctor_locations dl ON dl.id = a.location_id
        JOIN user_profiles pp ON pp.user_id = a.patient_id
        WHERE dl.facility_name = (SELECT name FROM hospitals WHERE id = $1)
-       ORDER BY pp.user_id, a.appointment_date DESC`,
-      [hospital.id]
+       ORDER BY pp.user_id, a.appointment_date DESC
+       LIMIT $2 OFFSET $3`,
+      [hospital.id, parseInt(limit), offset]
     );
     res.json(result.rows);
   } catch (err) { next(err); }
@@ -79,6 +83,16 @@ router.get('/appointments', async (req, res, next) => {
     const hospital = await getHospitalId(req.user.id);
     if (!hospital) return res.status(403).json({ error: 'Not a hospital' });
 
+    const { page = 1, limit = 50, from, to } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
+    const params = [hospital.id];
+    let idx = 2;
+    let dateClause = '';
+    if (from) { dateClause += ` AND a.appointment_date >= $${idx++}`; params.push(from); }
+    if (to)   { dateClause += ` AND a.appointment_date <= $${idx++}`; params.push(to); }
+    params.push(parseInt(limit), offset);
+
     const result = await query(
       `SELECT a.*, pp.first_name as patient_first, pp.last_name as patient_last,
               dp.first_name as doctor_first, dp.last_name as doctor_last, d.specialization
@@ -88,8 +102,10 @@ router.get('/appointments', async (req, res, next) => {
        JOIN doctors d ON d.id = a.doctor_id
        JOIN user_profiles dp ON dp.user_id = d.user_id
        WHERE dl.facility_name = (SELECT name FROM hospitals WHERE id = $1)
-       ORDER BY a.appointment_date DESC`,
-      [hospital.id]
+       ${dateClause}
+       ORDER BY a.appointment_date DESC
+       LIMIT $${idx++} OFFSET $${idx}`,
+      params
     );
     res.json(result.rows);
   } catch (err) { next(err); }
@@ -226,10 +242,11 @@ router.put('/staff/toggle/:assignmentType/:id', async (req, res, next) => {
     const table = tableMap[assignmentType];
     if (!table) return res.status(400).json({ error: 'Invalid assignment type' });
 
-    await query(
+    const r = await query(
       `UPDATE ${table} SET is_active = NOT is_active WHERE id = $1 AND hospital_id = $2`,
       [id, hospital.id]
     );
+    if (r.rowCount === 0) return res.status(404).json({ error: 'Assignment not found' });
     res.json({ message: 'Staff assignment toggled' });
   } catch (err) { next(err); }
 });

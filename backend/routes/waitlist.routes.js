@@ -2,6 +2,8 @@ const router = require('express').Router();
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const { query } = require('../config/database');
+const { authenticate } = require('../middleware/auth');
+const { requireRole } = require('../middleware/rbac');
 
 const waitlistLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -43,12 +45,8 @@ router.post('/', waitlistLimiter, async (req, res, next) => {
 });
 
 // GET /api/waitlist — admin only export
-router.get('/', async (req, res, next) => {
+router.get('/', authenticate, requireRole('admin'), async (req, res, next) => {
   try {
-    const adminKey = req.headers['x-admin-key'];
-    if (!adminKey || adminKey !== process.env.ADMIN_PASSWORD) {
-      return res.status(403).json({ error: 'Forbidden.' });
-    }
     const { rows } = await query(
       `SELECT email, subscribed_at, notified FROM waitlist ORDER BY subscribed_at DESC`
     );

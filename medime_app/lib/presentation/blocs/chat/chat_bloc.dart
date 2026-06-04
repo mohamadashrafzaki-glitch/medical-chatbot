@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 
 abstract class ChatEvent {}
@@ -54,7 +55,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       final botMsg = ChatMessage(role: 'bot', text: response.response ?? '...');
       emit(ChatReady(messages: [...withUser, botMsg]));
     } catch (e) {
-      final errMsg = ChatMessage(role: 'bot', text: 'Sorry, I\'m having trouble connecting. Please try again.');
+      final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
       emit(ChatReady(messages: [...withUser, errMsg]));
     }
   }

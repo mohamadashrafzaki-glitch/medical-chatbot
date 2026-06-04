@@ -54,10 +54,11 @@ router.get('/orders', async (req, res, next) => {
       if (ph.rows.length === 0) return res.status(403).json({ error: 'Not a pharmacy' });
       result = await query(`SELECT ro.*, pp.first_name, pp.last_name FROM refill_orders ro
         JOIN user_profiles pp ON pp.user_id = ro.patient_id WHERE ro.pharmacy_id = $1 ORDER BY ro.created_at DESC`, [ph.rows[0].id]);
-    } else {
-      // patient, doctor, admin, hospital, lab — see their own orders as a patient
+    } else if (req.user.role === 'patient') {
       result = await query(`SELECT ro.*, ph.name as pharmacy_name FROM refill_orders ro
         JOIN pharmacies ph ON ph.id = ro.pharmacy_id WHERE ro.patient_id = $1 ORDER BY ro.created_at DESC`, [req.user.id]);
+    } else {
+      return res.status(403).json({ error: 'Access denied' });
     }
     res.json(result.rows);
   } catch (err) { next(err); }
@@ -67,7 +68,17 @@ router.get('/orders', async (req, res, next) => {
 router.put('/orders/:id/status', authorize('pharmacy', 'admin'), validate(schemas.refillOrderStatus), async (req, res, next) => {
   try {
     const { status } = req.body;
-    await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    let updateResult;
+    if (req.user.role === 'pharmacy') {
+      updateResult = await query(
+        `UPDATE refill_orders SET status = $1
+         WHERE id = $2 AND pharmacy_id = (SELECT id FROM pharmacies WHERE user_id = $3)`,
+        [status, req.params.id, req.user.id]
+      );
+      if (updateResult.rowCount === 0) return res.status(404).json({ error: 'Order not found' });
+    } else {
+      await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
+    }
     const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
     if (order.rows.length > 0) {
       emitToUser(req.app, order.rows[0].patient_id, 'refill_update', {
