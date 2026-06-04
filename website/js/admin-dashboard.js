@@ -710,3 +710,5 @@ window.setPermission = setPermission;
 window.confirmGdprDelete = confirmGdprDelete;
 window.closeGdprDeleteModal = closeGdprDeleteModal;
 window.executeGdprDelete = executeGdprDelete;
+
+switchTab('overview');
