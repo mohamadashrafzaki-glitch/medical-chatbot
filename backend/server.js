@@ -124,7 +124,8 @@ app.use('/api/pro-pharmacy', require('./routes/pro-pharmacy.routes'));
 app.use('/api/pro-lab',      require('./routes/pro-lab.routes'));
 app.use('/api/pro-staff',    require('./routes/pro-staff.routes'));
 app.use('/api/billing',      require('./routes/billing.routes'));
-app.use('/api/patient-registration', require('./routes/patient-registration.routes'));
+// TODO(F-002): patient-registration.routes.js has a bug at line 144 (undefined.step1) — fix before mounting
+// app.use('/api/patient-registration', require('./routes/patient-registration.routes'));
 
 // ── API Docs ──
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
