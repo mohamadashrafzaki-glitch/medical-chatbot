@@ -64,14 +64,14 @@ class MediMeApp extends StatelessWidget {
       ],
       child: BlocBuilder<LocaleBloc, LocaleState>(
         builder: (context, localeState) {
-          return BlocBuilder<ThemeCubit, ThemeMode>(
-            builder: (context, themeMode) {
+          return BlocBuilder<ThemeCubit, ThemeState>(
+            builder: (context, themeState) {
               return MaterialApp.router(
                 title: 'MediMe',
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.lightTheme,
                 darkTheme: AppTheme.darkTheme,
-                themeMode: themeMode,
+                themeMode: themeState.mode,
                 locale: localeState.locale,
                 supportedLocales: const [Locale('en'), Locale('ar')],
                 localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -109,25 +110,25 @@ class _HomeViewState extends State<_HomeView> {
                               const SizedBox(width: 12),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-                                children: const [
+                                children: [
                                   Text(
-                                    'DoctorBot',
-                                    style: TextStyle(
+                                    AppLocalizations.of(context).t('doctorBot'),
+                                    style: const TextStyle(
                                       fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white,
                                     ),
                                   ),
                                   Text(
-                                    'AI Health Assistant',
-                                    style: TextStyle(fontSize: 12, color: Colors.white70),
+                                    AppLocalizations.of(context).t('aiHealthAssistant'),
+                                    style: const TextStyle(fontSize: 12, color: Colors.white70),
                                   ),
                                 ],
                               ),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          const Text(
-                            'Get instant answers to your health questions, check symptoms, and receive personalized wellness tips — 24/7.',
-                            style: TextStyle(fontSize: 14, color: Color(0xE6FFFFFF), height: 1.5),
+                          Text(
+                            AppLocalizations.of(context).t('doctorBotHomeDesc'),
+                            style: const TextStyle(fontSize: 14, color: Color(0xE6FFFFFF), height: 1.5),
                           ),
                           const SizedBox(height: 12),
                           GestureDetector(
@@ -138,9 +139,9 @@ class _HomeViewState extends State<_HomeView> {
                                 color: Colors.white24,
                                 borderRadius: BorderRadius.circular(20),
                               ),
-                              child: const Text(
-                                'Ask DoctorBot →',
-                                style: TextStyle(
+                              child: Text(
+                                '${AppLocalizations.of(context).t('askDoctorBotBtn')} →',
+                                style: const TextStyle(
                                   fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white,
                                 ),
                               ),
@@ -151,44 +152,47 @@ class _HomeViewState extends State<_HomeView> {
                     ),
 
                     // 2x2 action grid
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: GridView.count(
-                        crossAxisCount: 2,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisSpacing: 12,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 1.2,
-                        children: [
-                          _ActionGridCard(
-                            emoji: '📅',
-                            label: 'Book Appointment',
-                            onTap: () => context.go('/booking'),
-                          ),
-                          _ActionGridCard(
-                            emoji: '📋',
-                            label: 'My Appointments',
-                            onTap: () => context.go('/appointments'),
-                          ),
-                          _ActionGridCard(
-                            emoji: '🕐',
-                            label: 'Medical History',
-                            onTap: () => context.go('/medical-history'),
-                          ),
-                          _ActionGridCard(
-                            emoji: '💊',
-                            label: 'My Medications',
-                            onTap: () => context.go('/medications'),
-                          ),
-                          _ActionGridCard(
-                            emoji: '👨‍👩‍👧',
-                            label: 'Family Care',
-                            onTap: () => context.go('/family'),
-                          ),
-                        ],
-                      ),
-                    ),
+                    Builder(builder: (context) {
+                      final l10n = AppLocalizations.of(context);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 1.2,
+                          children: [
+                            _ActionGridCard(
+                              emoji: '📅',
+                              label: l10n.t('bookAppointment'),
+                              onTap: () => context.go('/booking'),
+                            ),
+                            _ActionGridCard(
+                              emoji: '📋',
+                              label: l10n.t('myAppointments'),
+                              onTap: () => context.go('/appointments'),
+                            ),
+                            _ActionGridCard(
+                              emoji: '🕐',
+                              label: l10n.t('medicalHistoryFull'),
+                              onTap: () => context.go('/medical-history'),
+                            ),
+                            _ActionGridCard(
+                              emoji: '💊',
+                              label: l10n.t('myMedications'),
+                              onTap: () => context.go('/medications'),
+                            ),
+                            _ActionGridCard(
+                              emoji: '👨‍👩‍👧',
+                              label: l10n.t('familyCare'),
+                              onTap: () => context.go('/family'),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
                     const SizedBox(height: 12),
 
                     // Next appointment card
@@ -251,9 +255,9 @@ class _HomeViewState extends State<_HomeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Medication Reminder',
-                  style: TextStyle(
+                Text(
+                  AppLocalizations.of(context).t('medicationReminder'),
+                  style: const TextStyle(
                     fontSize: 16, fontWeight: FontWeight.w700,
                     color: Color(0xFF78350F),
                   ),
@@ -275,9 +279,9 @@ class _HomeViewState extends State<_HomeView> {
                 color: const Color(0xFFF59E0B),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
-                'Take',
-                style: TextStyle(
+              child: Text(
+                AppLocalizations.of(context).t('take'),
+                style: const TextStyle(
                   fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
                 ),
               ),
@@ -324,9 +328,9 @@ class _HomeViewState extends State<_HomeView> {
                 color: const Color(0x33FFFFFF),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'NEXT APPOINTMENT',
-                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
+              child: Text(
+                AppLocalizations.of(context).t('nextAppointment').toUpperCase(),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
               ),
             ),
             const SizedBox(height: 10),
@@ -353,9 +357,9 @@ class _HomeViewState extends State<_HomeView> {
                   color: Colors.white24,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'View Details',
-                  style: TextStyle(
+                child: Text(
+                  AppLocalizations.of(context).t('viewDetails'),
+                  style: const TextStyle(
                     fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white,
                   ),
                 ),
@@ -380,20 +384,20 @@ class _HomeViewState extends State<_HomeView> {
               color: const Color(0x33FFFFFF),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Text(
-              'NEXT APPOINTMENT',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
+            child: Text(
+              AppLocalizations.of(context).t('nextAppointment').toUpperCase(),
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xCCFFFFFF)),
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'No upcoming appointments',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
+          Text(
+            AppLocalizations.of(context).t('noUpcomingAppointments'),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Book one to get started',
-            style: TextStyle(fontSize: 13, color: Colors.white70),
+          Text(
+            AppLocalizations.of(context).t('bookOneToGetStarted'),
+            style: const TextStyle(fontSize: 13, color: Colors.white70),
           ),
           const SizedBox(height: 14),
           GestureDetector(
@@ -404,9 +408,9 @@ class _HomeViewState extends State<_HomeView> {
                 color: Colors.white24,
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Text(
-                'Book Now',
-                style: TextStyle(
+              child: Text(
+                AppLocalizations.of(context).t('bookNow'),
+                style: const TextStyle(
                   fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white,
                 ),
               ),
@@ -465,9 +469,9 @@ class _HomeHeader extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Good morning,',
-                  style: TextStyle(fontSize: 14, color: Colors.white70),
+                Text(
+                  AppLocalizations.of(context).t('goodMorning'),
+                  style: const TextStyle(fontSize: 14, color: Colors.white70),
                 ),
                 const SizedBox(height: 2),
                 Text(

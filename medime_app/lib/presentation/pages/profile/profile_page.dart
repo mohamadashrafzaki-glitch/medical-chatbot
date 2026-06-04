@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/user_profile_dto.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -11,22 +12,23 @@ class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
 
   void _showLogoutDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Log Out',
-            style: TextStyle(fontWeight: FontWeight.w800)),
-        content: const Text(
-          'Are you sure you want to log out of MediMe?',
-          style: TextStyle(
+        title: Text(l10n.t('logOut'),
+            style: const TextStyle(fontWeight: FontWeight.w800)),
+        content: Text(
+          l10n.t('logOutConfirm'),
+          style: const TextStyle(
               fontSize: 14, color: AppColors.textLight2, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppColors.textLight3)),
+            child: Text(l10n.t('cancel'),
+                style: const TextStyle(color: AppColors.textLight3)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -38,8 +40,8 @@ class ProfilePage extends StatelessWidget {
               Navigator.of(ctx).pop();
               GetIt.I<AuthBloc>().add(LogoutRequested());
             },
-            child: const Text('Log Out',
-                style: TextStyle(
+            child: Text(l10n.t('logOut'),
+                style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
@@ -57,6 +59,7 @@ class ProfilePage extends StatelessWidget {
       child: BlocBuilder<AuthBloc, AuthState>(
         bloc: GetIt.I<AuthBloc>(),
         builder: (context, authState) {
+          final l10n = AppLocalizations.of(context);
           final user =
               authState is Authenticated ? authState.user : null;
           return Scaffold(
@@ -69,7 +72,7 @@ class ProfilePage extends StatelessWidget {
                     padding:
                         const EdgeInsets.fromLTRB(16, 20, 16, 40),
                     children: [
-                      _SectionLabel('Account'),
+                      _SectionLabel(l10n.t('account')),
                       AppCard(
                         margin: const EdgeInsets.only(bottom: 20),
                         padding: EdgeInsets.zero,
@@ -77,20 +80,20 @@ class ProfilePage extends StatelessWidget {
                           children: [
                             _ProfileListTile(
                               emoji: '👤',
-                              title: 'Personal Information',
+                              title: l10n.t('personalInformation'),
                               onTap: () => context.push('/personal-info'),
                               showDivider: true,
                             ),
                             _ProfileListTileWithTrailing(
                               emoji: '🛡️',
-                              title: 'Two-Factor Auth',
-                              trailing: user?.mfaEnabled == true ? 'Active' : 'Off',
+                              title: l10n.t('twoFactorAuth'),
+                              trailing: user?.mfaEnabled == true ? l10n.t('active') : l10n.t('off'),
                               onTap: () => context.push('/mfa-setup'),
                               showDivider: true,
                             ),
                             _ProfileListTile(
                               emoji: '🔒',
-                              title: 'Change Password',
+                              title: l10n.t('changePassword'),
                               onTap: () =>
                                   context.go('/security-settings'),
                               showDivider: false,
@@ -98,7 +101,7 @@ class ProfilePage extends StatelessWidget {
                           ],
                         ),
                       ),
-                      _SectionLabel('App'),
+                      _SectionLabel(l10n.t('app')),
                       AppCard(
                         margin: const EdgeInsets.only(bottom: 20),
                         padding: EdgeInsets.zero,
@@ -106,14 +109,14 @@ class ProfilePage extends StatelessWidget {
                           children: [
                             _ProfileListTile(
                               emoji: '🔔',
-                              title: 'Notifications',
+                              title: l10n.t('notifications'),
                               onTap: () =>
                                   context.go('/notifications'),
                               showDivider: true,
                             ),
                             _ProfileListTile(
                               emoji: '⚙️',
-                              title: 'App Settings',
+                              title: l10n.t('appSettings'),
                               onTap: () => context.go('/settings'),
                               showDivider: false,
                             ),
@@ -126,10 +129,10 @@ class ProfilePage extends StatelessWidget {
                         padding:
                             const EdgeInsets.symmetric(vertical: 16),
                         onTap: () => _showLogoutDialog(context),
-                        child: const Center(
+                        child: Center(
                           child: Text(
-                            'Log Out',
-                            style: TextStyle(
+                            l10n.t('logOut'),
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: AppColors.danger,

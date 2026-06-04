@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/user_profile_dto.dart';
 import '../../../data/repositories/user_repository.dart';
@@ -107,7 +108,7 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
         if (state is ProfileUpdated) {
           setState(() => _editing = false);
           ScaffoldMessenger.of(ctx).showSnackBar(
-            const SnackBar(content: Text('Profile updated')),
+            SnackBar(content: Text(AppLocalizations.of(ctx).t('profileUpdated'))),
           );
           // Refresh auth user so header shows new name
           GetIt.I<AuthBloc>().add(CheckAuthStatus());
@@ -136,17 +137,17 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
           body: Column(
             children: [
               GradientHeader(
-                title: 'Personal Information',
+                title: AppLocalizations.of(context).t('personalInformation'),
                 leading: GestureDetector(
                   onTap: () => context.pop(),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.arrow_back_ios_new_rounded,
+                      const Icon(Icons.arrow_back_ios_new_rounded,
                           color: Colors.white, size: 18),
-                      SizedBox(width: 4),
-                      Text('Back',
-                          style: TextStyle(
+                      const SizedBox(width: 4),
+                      Text(AppLocalizations.of(context).t('back'),
+                          style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,
                               fontWeight: FontWeight.w500)),
@@ -168,7 +169,9 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                           }
                         },
                         child: Text(
-                          _editing ? 'Save' : 'Edit',
+                          _editing
+                              ? AppLocalizations.of(context).t('save')
+                              : AppLocalizations.of(context).t('edit'),
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -189,83 +192,83 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                     padding: const EdgeInsets.fromLTRB(0, 16, 0, 32),
                     children: [
                       _SectionCard(
-                        title: 'BASIC DETAILS',
+                        title: AppLocalizations.of(context).t('basicDetails'),
                         rows: _editing
                             ? [
-                                _EditRow(label: 'First Name', ctrl: _firstNameCtrl),
-                                _EditRow(label: 'Last Name',  ctrl: _lastNameCtrl),
-                                _EditRow(label: 'Phone',      ctrl: _phoneCtrl,
+                                _EditRow(label: AppLocalizations.of(context).t('firstName'), ctrl: _firstNameCtrl),
+                                _EditRow(label: AppLocalizations.of(context).t('lastName'),  ctrl: _lastNameCtrl),
+                                _EditRow(label: AppLocalizations.of(context).t('phone'),     ctrl: _phoneCtrl,
                                     keyboard: TextInputType.phone),
-                                _EditRow(label: 'Date of Birth', ctrl: _dobCtrl,
+                                _EditRow(label: AppLocalizations.of(context).t('dateOfBirth'), ctrl: _dobCtrl,
                                     hint: 'YYYY-MM-DD'),
                               ]
                             : [
-                                _InfoRow(label: 'Full Name',
+                                _InfoRow(label: AppLocalizations.of(context).t('fullName'),
                                     value: _joinName(user)),
-                                _InfoRow(label: 'Email', value: user?.email,
+                                _InfoRow(label: AppLocalizations.of(context).t('email'), value: user?.email,
                                     trailing: user?.isEmailVerified == true
                                         ? _VerifiedBadge()
                                         : null),
-                                _InfoRow(label: 'Phone',       value: user?.phone),
-                                _InfoRow(label: 'Date of Birth', value: user?.dateOfBirth),
+                                _InfoRow(label: AppLocalizations.of(context).t('phone'),       value: user?.phone),
+                                _InfoRow(label: AppLocalizations.of(context).t('dateOfBirth'), value: user?.dateOfBirth),
                               ],
                       ),
                       const SizedBox(height: 4),
                       _SectionCard(
-                        title: 'DEMOGRAPHICS',
+                        title: AppLocalizations.of(context).t('demographics'),
                         rows: _editing
                             ? [
-                                _EditRow(label: 'Gender',       ctrl: _genderCtrl,
+                                _EditRow(label: AppLocalizations.of(context).t('gender'),       ctrl: _genderCtrl,
                                     hint: 'male / female / other'),
-                                _EditRow(label: 'Blood Type',   ctrl: _bloodCtrl,
+                                _EditRow(label: AppLocalizations.of(context).t('bloodType'),    ctrl: _bloodCtrl,
                                     hint: 'e.g. A+'),
-                                _EditRow(label: 'City',         ctrl: _cityCtrl),
-                                _EditRow(label: 'Country',      ctrl: _countryCtrl),
-                                _EditRow(label: 'Marital Status', ctrl: _maritalCtrl,
+                                _EditRow(label: AppLocalizations.of(context).t('city'),         ctrl: _cityCtrl),
+                                _EditRow(label: AppLocalizations.of(context).t('country'),      ctrl: _countryCtrl),
+                                _EditRow(label: AppLocalizations.of(context).t('maritalStatus'), ctrl: _maritalCtrl,
                                     hint: 'single / married / divorced'),
                               ]
                             : [
-                                _InfoRow(label: 'Gender',
+                                _InfoRow(label: AppLocalizations.of(context).t('gender'),
                                     value: _cap(user?.gender)),
-                                _InfoRow(label: 'Blood Type',   value: user?.bloodType),
-                                _InfoRow(label: 'City',         value: user?.city),
-                                _InfoRow(label: 'Country',      value: user?.country),
-                                _InfoRow(label: 'Marital Status',
+                                _InfoRow(label: AppLocalizations.of(context).t('bloodType'),   value: user?.bloodType),
+                                _InfoRow(label: AppLocalizations.of(context).t('city'),        value: user?.city),
+                                _InfoRow(label: AppLocalizations.of(context).t('country'),     value: user?.country),
+                                _InfoRow(label: AppLocalizations.of(context).t('maritalStatus'),
                                     value: _cap(user?.maritalStatus)),
                               ],
                       ),
                       const SizedBox(height: 4),
                       _SectionCard(
-                        title: 'EMERGENCY CONTACT',
+                        title: AppLocalizations.of(context).t('emergencyContact'),
                         rows: _editing
                             ? [
-                                _EditRow(label: 'Name',         ctrl: _ecNameCtrl,  hint: 'Contact name'),
-                                _EditRow(label: 'Relationship', ctrl: _ecRelCtrl,   hint: 'e.g. Spouse, Parent'),
-                                _EditRow(label: 'Phone',        ctrl: _ecPhoneCtrl, hint: '+1 555 000 0000',
+                                _EditRow(label: AppLocalizations.of(context).t('fullName'),      ctrl: _ecNameCtrl,  hint: 'Contact name'),
+                                _EditRow(label: AppLocalizations.of(context).t('relationship'),  ctrl: _ecRelCtrl,   hint: 'e.g. Spouse, Parent'),
+                                _EditRow(label: AppLocalizations.of(context).t('phone'),         ctrl: _ecPhoneCtrl, hint: '+1 555 000 0000',
                                     keyboard: TextInputType.phone),
                               ]
                             : [
-                                _InfoRow(label: 'Name',         value: user?.emergencyContactName),
-                                _InfoRow(label: 'Relationship', value: user?.emergencyContactRelationship),
-                                _InfoRow(label: 'Phone',        value: user?.emergencyContactPhone),
+                                _InfoRow(label: AppLocalizations.of(context).t('fullName'),        value: user?.emergencyContactName),
+                                _InfoRow(label: AppLocalizations.of(context).t('relationship'),    value: user?.emergencyContactRelationship),
+                                _InfoRow(label: AppLocalizations.of(context).t('phone'),           value: user?.emergencyContactPhone),
                               ],
                       ),
                       const SizedBox(height: 4),
                       _SectionCard(
-                        title: 'MEDICAL ALERTS',
+                        title: AppLocalizations.of(context).t('medicalAlerts'),
                         rows: _editing
                             ? [
-                                _EditRow(label: 'Chronic Diseases',    ctrl: _chronicCtrl, hint: 'Comma-separated'),
-                                _EditRow(label: 'Previous Operations', ctrl: _opsCtrl),
-                                _EditRow(label: 'Transplants',         ctrl: _transCtrl),
+                                _EditRow(label: AppLocalizations.of(context).t('chronicDiseases'),    ctrl: _chronicCtrl, hint: 'Comma-separated'),
+                                _EditRow(label: AppLocalizations.of(context).t('previousOperations'), ctrl: _opsCtrl),
+                                _EditRow(label: AppLocalizations.of(context).t('transplants'),        ctrl: _transCtrl),
                                 _OrganDonorRow(value: _organDonor, onChanged: (v) => setState(() => _organDonor = v)),
                               ]
                             : [
-                                _InfoRow(label: 'Chronic Diseases',    value: user?.chronicDiseases),
-                                _InfoRow(label: 'Previous Operations', value: user?.previousOperations),
-                                _InfoRow(label: 'Transplants',         value: user?.transplants),
+                                _InfoRow(label: AppLocalizations.of(context).t('chronicDiseases'),    value: user?.chronicDiseases),
+                                _InfoRow(label: AppLocalizations.of(context).t('previousOperations'), value: user?.previousOperations),
+                                _InfoRow(label: AppLocalizations.of(context).t('transplants'),        value: user?.transplants),
                                 _InfoRow(
-                                  label: 'Organ Donor',
+                                  label: AppLocalizations.of(context).t('organDonor'),
                                   value: user?.organDonor == null ? null : (user!.organDonor! ? 'Yes' : 'No'),
                                 ),
                               ],
@@ -273,15 +276,17 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                       if (_editing) ...[
                         const SizedBox(height: 20),
                         GradientButton(
-                          label: isLoading ? 'Saving…' : 'Save Changes',
+                          label: isLoading
+                              ? AppLocalizations.of(context).t('saving')
+                              : AppLocalizations.of(context).t('saveChanges'),
                           onTap: isLoading ? null : () => _save(context),
                         ),
                         const SizedBox(height: 10),
                         GestureDetector(
                           onTap: () => setState(() => _editing = false),
-                          child: const Center(
-                            child: Text('Cancel',
-                                style: TextStyle(
+                          child: Center(
+                            child: Text(AppLocalizations.of(context).t('cancel'),
+                                style: const TextStyle(
                                     fontSize: 14, color: AppColors.textLight3)),
                           ),
                         ),
@@ -368,7 +373,7 @@ class _InfoRow extends StatelessWidget {
             flex: 3,
             child: Row(children: [
               Expanded(
-                child: Text(value ?? 'Not set',
+                child: Text(value ?? AppLocalizations.of(context).t('notSet'),
                     style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -455,9 +460,9 @@ class _OrganDonorRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(children: [
-        const Expanded(
-          child: Text('Organ Donor',
-              style: TextStyle(fontSize: 14, color: AppColors.textLight3, fontWeight: FontWeight.w500)),
+        Expanded(
+          child: Text(AppLocalizations.of(context).t('organDonor'),
+              style: const TextStyle(fontSize: 14, color: AppColors.textLight3, fontWeight: FontWeight.w500)),
         ),
         Switch(
           value: value,
@@ -481,8 +486,8 @@ class _VerifiedBadge extends StatelessWidget {
         color: AppColors.success.withOpacity(0.12),
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Text('Verified',
-          style: TextStyle(
+      child: Text(AppLocalizations.of(context).t('verified'),
+          style: const TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: AppColors.success)),
