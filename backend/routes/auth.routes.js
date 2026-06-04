@@ -272,7 +272,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const roles = [user.role];
     res.json({
-      user: { id: user.id, email: user.email, role: user.role, roles, first_name: user.first_name, last_name: user.last_name },
+      user: { id: user.id, email: user.email, role: user.role, roles, first_name: user.first_name, last_name: user.last_name, mfa_enabled: user.mfa_enabled },
       accessToken,
       refreshToken
     });
@@ -461,6 +461,7 @@ router.post('/mfa/verify', async (req, res, next) => {
         first_name: user.first_name,
         last_name: user.last_name,
         is_email_verified: true,
+        mfa_enabled: true,
       },
       accessToken,
       refreshToken,

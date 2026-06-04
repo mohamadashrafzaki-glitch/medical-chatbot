@@ -4,7 +4,7 @@ const _parseInt = (envVal, defaultVal) => (v => Number.isFinite(v) ? v : default
 
 const globalRateLimiter = rateLimit({
   windowMs: _parseInt(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
-  max: _parseInt(process.env.RATE_LIMIT_MAX, 200),
+  max: _parseInt(process.env.RATE_LIMIT_MAX, 500),
   message: { error: 'Too many requests. Please try again later.' },
   standardHeaders: true,
   legacyHeaders: false
