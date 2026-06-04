@@ -1,5 +1,8 @@
 # Backend API — Open Items
 
+- [x] [BUG-MFA-STATUS-001] auth.routes.js login + mfa/verify responses missing mfa_enabled — added mfa_enabled: user.mfa_enabled to login response (line 275) and mfa_enabled: true to mfa/verify response. Committed eb31c1ee, deployed.
+- [x] [BUG-429-001] globalRateLimiter default max raised 200→500 in rateLimiter.js. Committed eb31c1ee, deployed.
+
 - [x] [BUG-ADMIN-002] 429 Too Many Requests on admin portal — `backend/server.js`: add `app.set('trust proxy', 1);` immediately before `app.use(globalRateLimiter);` (line 86). Without this, nginx makes all requests appear as req.ip=127.0.0.1; all users share one 200-req/15min bucket. Fix restores per-real-IP rate limiting via X-Forwarded-For. SCP server.js to server + run deploy.sh.
 
 - [x] [BUG-APP-001] 2FA backend fix — (1) In POST /login success response change `firstName: user.first_name` → `first_name: user.first_name` and `lastName: user.last_name` → `last_name: user.last_name` to match Flutter UserProfileDto @JsonKey contract; (2) add `await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id])` before res.json() in POST /mfa/verify success path; (3) update auth.test.js login success assertion from res.body.user.firstName to res.body.user.first_name; (4) run npm test → confirm green; (5) deploy backend.

@@ -1,5 +1,9 @@
 # Mobile App — Open Items
 
+- [x] [BUG-L10N-PAGES-001] Arabic locale: replaced hardcoded strings in profile_page.dart, home_page.dart, personal_info_page.dart with AppLocalizations.of(context).t(key). Added 45 new EN+AR keys to app_localizations.dart. Fixed ThemeCubit ThemeState type mismatch in main.dart (required for APK build). APK rebuilt → releases/MediMe.apk. Committed 4aea435c.
+
+- [x] [BUG-APP-016] All blocs use parseApiError. Created shared `AppErrorView` widget (icon + title + message + retry button) replacing all 12 inline error displays across appointments, booking, lab, medical_history, medications, pharmacy, family, notifications, reports, schedule, summary, personal_info pages. APK rebuilt + deployed.
+
 - [x] [BUG-MFA-001] 2FA enable redirects to login: `app_router.dart` L61 — change `final loggedIn = auth is Authenticated` to `final loggedIn = auth is Authenticated || auth is MfaEnabled || auth is MfaSetupReady || auth is MfaDisabled`. Must be done before BUG-PROFILE-001.
 
 - [x] [BUG-PROFILE-001] Missing routes: add 4 GoRoute entries to `app_router.dart` ShellRoute block + imports for `personal_info_page.dart`, `mfa_setup_page.dart`, `insurance_page.dart`, `emergency_contacts_page.dart` at paths `/personal-info`, `/mfa-setup`, `/insurance`, `/emergency-contacts`. DEPENDS_ON: BUG-MFA-001 (same file, same edit session).

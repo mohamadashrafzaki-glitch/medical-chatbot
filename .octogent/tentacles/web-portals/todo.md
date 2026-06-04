@@ -1,5 +1,7 @@
 # Web Portals — Open Items
 
+- [x] [BUG-ADMIN-LOAD-001] Admin portal overview data never auto-loaded — added `switchTab('overview');` at end of `website/js/admin-dashboard.js` (module deferred = DOM ready at exec time). Committed bba26043, SCPd to /opt/medime/website/js/.
+
 - [x] [BUG-ADMIN-001] 2FA badge visibility — `website/js/admin-dashboard.js` loadUsers() lines 81-83: change `mfaBadge` to return `''` when off (currently emits gray 'slate 2FA Off' for every user, drowning out green 'teal 2FA On'). Fix: `const mfaBadge = on => on ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700">2FA On</span>' : '';`. Deploy website via SCP.
 
 - [x] [FEAT-ADMIN-GDPR] Admin portal — GDPR account deletion: add "Delete (GDPR)" button per non-admin user row in Users tab; confirmation modal shows user email + irreversible warning; calls DELETE /api/admin/users/:id via apiClient.request(); on 200 shows toast + removes row; button hidden for role==='admin' rows; deploy website.
