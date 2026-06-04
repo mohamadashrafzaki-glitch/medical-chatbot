@@ -50,9 +50,9 @@ class _AppShellState extends State<AppShell> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Your visit is complete — summary ready.'),
+        content: Text(AppLocalizations.of(context).t('visitComplete')),
         action: SnackBarAction(
-          label: 'View',
+          label: AppLocalizations.of(context).t('viewAction'),
           onPressed: () => context.push('/appointments'),
         ),
         duration: const Duration(seconds: 6),
@@ -64,9 +64,9 @@ class _AppShellState extends State<AppShell> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Lab results are available.'),
+        content: Text(AppLocalizations.of(context).t('labResultsAvailable')),
         action: SnackBarAction(
-          label: 'View',
+          label: AppLocalizations.of(context).t('viewAction'),
           onPressed: () => context.push('/lab-results'),
         ),
         duration: const Duration(seconds: 6),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 
@@ -38,13 +39,13 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
     return score;
   }
 
-  String _strengthHint(int s) {
+  String _strengthHint(int s, AppLocalizations l10n) {
     switch (s) {
-      case 0: return 'Use 8+ characters with uppercase, numbers and symbols';
-      case 1: return 'Weak — add uppercase letters or numbers';
-      case 2: return 'Fair — add a symbol for stronger security';
-      case 3: return 'Good — add a symbol for maximum strength';
-      case 4: return 'Strong password!';
+      case 0: return l10n.t('passwordVeryWeak');
+      case 1: return l10n.t('passwordWeak');
+      case 2: return l10n.t('passwordFair');
+      case 3: return l10n.t('passwordGood');
+      case 4: return l10n.t('passwordStrong');
       default: return '';
     }
   }
@@ -92,6 +93,7 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
     final strengthColor = _strengthColor(_passwordStrength);
 
@@ -112,39 +114,39 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                   children: [
                     GestureDetector(
                       onTap: () => context.go('/login'),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.arrow_back_rounded, color: Colors.white70, size: 16),
                           SizedBox(width: 4),
                           Text(
-                            'Back to Sign In',
+                            l10n.t('backToSignIn'),
                             style: TextStyle(fontSize: 13, color: Colors.white70, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Create Account',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                    Text(
+                      l10n.t('createAccountTitle'),
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Free · Takes 3 minutes',
+                    Text(
+                      l10n.t('freeTagline'),
                       style: TextStyle(fontSize: 15, color: Colors.white70),
                     ),
                     const SizedBox(height: 16),
                     Row(
                       children: [
-                        const Text(
-                          'Step 1 of 4',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                        Text(
+                          l10n.t('step1of4'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          '· Account Setup',
-                          style: TextStyle(fontSize: 13, color: Colors.white70),
+                        Text(
+                          '· ${l10n.t('accountSetup')}',
+                          style: const TextStyle(fontSize: 13, color: Colors.white70),
                         ),
                       ],
                     ),
@@ -153,7 +155,7 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                       children: List.generate(4, (i) => Expanded(
                         child: Container(
                           height: 4,
-                          margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                          margin: EdgeInsetsDirectional.only(end: i < 3 ? 4 : 0),
                           decoration: BoxDecoration(
                             color: i == 0 ? Colors.white : Colors.white.withOpacity(0.35),
                             borderRadius: BorderRadius.circular(2),
@@ -177,26 +179,26 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                     children: [
                       const SizedBox(height: 28),
                       FieldBox(
-                        label: 'First Name',
+                        label: l10n.t('firstName'),
                         placeholder: 'John',
                         controller: _firstNameController,
                         validator: (v) => _validateRequired(v, 'First name'),
                       ),
                       FieldBox(
-                        label: 'Last Name',
+                        label: l10n.t('lastName'),
                         placeholder: 'Doe',
                         controller: _lastNameController,
                         validator: (v) => _validateRequired(v, 'Last name'),
                       ),
                       FieldBox(
-                        label: 'Email Address',
+                        label: l10n.t('email'),
                         placeholder: 'your@email.com',
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
                         validator: _validateEmail,
                       ),
                       FieldBox(
-                        label: 'Password',
+                        label: l10n.t('password'),
                         placeholder: '••••••••',
                         obscure: true,
                         controller: _passwordController,
@@ -212,7 +214,7 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                             return Expanded(
                               child: Container(
                                 height: 5,
-                                margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                                margin: EdgeInsetsDirectional.only(end: i < 3 ? 4 : 0),
                                 decoration: BoxDecoration(
                                   color: filled ? strengthColor : AppColors.borderLight,
                                   borderRadius: BorderRadius.circular(3),
@@ -226,14 +228,14 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                           child: Text(
-                            _strengthHint(_passwordStrength),
+                            _strengthHint(_passwordStrength, l10n),
                             style: TextStyle(fontSize: 12, color: strengthColor, fontWeight: FontWeight.w500),
                           ),
                         )
                       else
                         const SizedBox(height: 8),
                       FieldBox(
-                        label: 'Confirm Password',
+                        label: l10n.t('confirmPassword'),
                         placeholder: '••••••••',
                         obscure: true,
                         controller: _confirmController,
@@ -247,18 +249,18 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
-                          label: 'Continue →',
+                          label: l10n.t('continueBtn'),
                           onTap: _continue,
                           margin: EdgeInsets.zero,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Text(
-                          'By continuing you agree to our Terms & Privacy Policy',
+                          l10n.t('termsPrivacy'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 12, color: AppColors.textLight3),
+                          style: const TextStyle(fontSize: 12, color: AppColors.textLight3),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -267,15 +269,15 @@ class _RegisterAccountPageState extends State<RegisterAccountPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Text(
-                              'Already have an account? ',
-                              style: TextStyle(fontSize: 14, color: AppColors.textLight3),
+                            Text(
+                              '${l10n.t('alreadyHaveAccount')} ',
+                              style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
                             ),
                             GestureDetector(
                               onTap: () => context.go('/login'),
-                              child: const Text(
-                                'Sign In',
-                                style: TextStyle(
+                              child: Text(
+                                l10n.t('signIn'),
+                                style: const TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                   color: AppColors.primary,

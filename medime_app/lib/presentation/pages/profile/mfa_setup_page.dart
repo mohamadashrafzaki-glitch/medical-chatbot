@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../widgets/widgets.dart';
@@ -39,12 +40,12 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
       listener: (ctx, state) {
         if (state is MfaEnabled) {
           ScaffoldMessenger.of(ctx).showSnackBar(
-            const SnackBar(content: Text('Two-factor authentication enabled')),
+            SnackBar(content: Text(AppLocalizations.of(ctx).t('twoFactorAuth'))),
           );
           ctx.pop();
         } else if (state is MfaDisabled) {
           ScaffoldMessenger.of(ctx).showSnackBar(
-            const SnackBar(content: Text('Two-factor authentication disabled')),
+            SnackBar(content: Text(AppLocalizations.of(ctx).t('twoFactorAuth'))),
           );
           ctx.pop();
         } else if (state is AuthError) {
@@ -54,6 +55,7 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
         }
       },
       builder: (context, state) {
+        final l10n = AppLocalizations.of(context);
         final isLoading = state is AuthLoading;
         final setupReady = state is MfaSetupReady ? state : null;
 
@@ -75,19 +77,18 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
                     children: [
                       GestureDetector(
                         onTap: () => context.pop(),
-                        child: const Row(children: [
-                          Icon(Icons.arrow_back_ios,
+                        child: Row(children: [
+                          const Icon(Icons.arrow_back_ios,
                               color: Colors.white, size: 18),
-                          SizedBox(width: 4),
-                          Text('Back',
-                              style:
-                                  TextStyle(color: Colors.white, fontSize: 14)),
+                          const SizedBox(width: 4),
+                          Text(l10n.t('back'),
+                              style: const TextStyle(color: Colors.white, fontSize: 14)),
                         ]),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Two-Factor Auth',
-                        style: TextStyle(
+                      Text(
+                        l10n.t('twoFactorAuth'),
+                        style: const TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                             color: Colors.white),
@@ -117,11 +118,11 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.success.withOpacity(0.3)),
                         ),
-                        child: const Row(children: [
+                        child: Row(children: [
                           Icon(Icons.verified_user_rounded, color: AppColors.success, size: 20),
                           SizedBox(width: 10),
                           Expanded(child: Text(
-                            'Two-factor authentication is enabled on your account.',
+                            l10n.t('twoFactorAuth'),
                             style: TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.4),
                           )),
                         ]),
@@ -137,7 +138,7 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           onPressed: () => GetIt.I<AuthBloc>().add(DisableMfaRequested()),
-                          child: const Text('Disable Two-Factor Auth',
+                          child: Text(l10n.t('twoFactorAuth'),
                               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                         ),
                       ),
@@ -174,7 +175,7 @@ class _MfaSetupPageState extends State<MfaSetupPage> {
                       ),
                       const SizedBox(height: 24),
                       GradientButton(
-                        label: isLoading ? 'Verifying…' : 'Enable Two-Factor Auth',
+                        label: isLoading ? 'Verifying…' : l10n.t('twoFactorAuth'),
                         margin: EdgeInsets.zero,
                         height: 56,
                         fontSize: 16,

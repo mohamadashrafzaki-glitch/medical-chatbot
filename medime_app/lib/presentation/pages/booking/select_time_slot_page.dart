@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/booking/booking_bloc.dart';
@@ -97,6 +98,7 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Stack(
@@ -104,14 +106,14 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
           Column(
             children: [
               GradientHeader(
-                title: 'Select Time Slot',
+                title: l10n.t('bookAppointment'),
                 leading: GestureDetector(
                   onTap: () => context.canPop()
                       ? context.pop()
                       : context.go('/booking'),
-                  child: const Text(
-                    '← Back',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
+                  child: Text(
+                    l10n.t('back'),
+                    style: const TextStyle(color: Colors.white70, fontSize: 14),
                   ),
                 ),
               ),
@@ -165,11 +167,11 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
                       ),
                     ),
                     // Select Date
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
                       child: Text(
                         'Select Date',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textLight1,
@@ -193,11 +195,11 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
                     ),
                     const SizedBox(height: 20),
                     // Available Times
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                       child: Text(
                         'Available Times',
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           color: AppColors.textLight1,
@@ -353,11 +355,12 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
               child: BlocBuilder<BookingBloc, BookingState>(
                 builder: (context, state) {
+                  final l10n = AppLocalizations.of(context);
                   final hasSlot = state is AvailabilityLoaded &&
                       state.selectedSlot != null;
                   final isSubmitting = state is BookingSubmitting;
                   return GradientButton(
-                    label: isSubmitting ? 'Booking...' : 'Confirm Booking',
+                    label: isSubmitting ? l10n.t('bookNow') : l10n.t('confirm'),
                     onTap: hasSlot && !isSubmitting
                         ? () => context.read<BookingBloc>().add(
                               SubmitBooking(notes: _notesController.text),

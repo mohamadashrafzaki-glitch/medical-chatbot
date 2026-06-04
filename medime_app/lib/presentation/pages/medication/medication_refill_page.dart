@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 
@@ -62,6 +63,7 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final count = _selectedPharmacies.length;
 
     return Scaffold(
@@ -70,13 +72,13 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
         slivers: [
           SliverToBoxAdapter(
             child: GradientHeader(
-              title: 'Request Refill',
+              title: l10n.t('requestRefill'),
               leading: GestureDetector(
                 onTap: () => context.pop(),
-                child: const Row(children: [
-                  Icon(Icons.arrow_back_ios, color: Colors.white, size: 18),
-                  SizedBox(width: 4),
-                  Text('Back', style: TextStyle(color: Colors.white, fontSize: 14)),
+                child: Row(children: [
+                  const Icon(Icons.arrow_back_ios, color: Colors.white, size: 18),
+                  const SizedBox(width: 4),
+                  Text(l10n.t('back'), style: const TextStyle(color: Colors.white, fontSize: 14)),
                 ]),
               ),
               bottomPadding: 20,
@@ -266,7 +268,7 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                 const SizedBox(height: 24),
 
                 GradientButton(
-                  label: 'Submit Refill Request',
+                  label: l10n.t('submitRefillRequest'),
                   onTap: count > 0 ? _submit : null,
                   margin: EdgeInsets.zero,
                   height: 56,

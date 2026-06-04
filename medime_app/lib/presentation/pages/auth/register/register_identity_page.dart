@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 
@@ -169,6 +170,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -199,21 +201,21 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Your Identity',
-                      style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                    Text(
+                      l10n.t('yourIdentity'),
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Secure · Encrypted at rest',
+                    Text(
+                      l10n.t('secureEncrypted'),
                       style: TextStyle(fontSize: 14, color: Colors.white70),
                     ),
                     const SizedBox(height: 16),
-                    const Row(children: [
-                      Text('Step 2 of 4',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-                      SizedBox(width: 8),
-                      Text('· Identity', style: TextStyle(fontSize: 13, color: Colors.white70)),
+                    Row(children: [
+                      Text(l10n.t('step2of4'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                      const SizedBox(width: 8),
+                      Text('· ${l10n.t('identity')}', style: const TextStyle(fontSize: 13, color: Colors.white70)),
                     ]),
                     const SizedBox(height: 10),
                     Row(
@@ -222,7 +224,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                         (i) => Expanded(
                           child: Container(
                             height: 4,
-                            margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                            margin: EdgeInsetsDirectional.only(end: i < 3 ? 4 : 0),
                             decoration: BoxDecoration(
                               color: i <= 1 ? Colors.white : Colors.white.withOpacity(0.35),
                               borderRadius: BorderRadius.circular(2),
@@ -253,7 +255,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Country',
+                            Text(l10n.t('country'),
                                 style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -289,7 +291,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Date of Birth',
+                            Text(l10n.t('dateOfBirth'),
                                 style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -353,7 +355,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('Biological Sex',
+                            Text(l10n.t('biologicalSex'),
                                 style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -361,11 +363,11 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                             const SizedBox(height: 8),
                             Row(
                               children: [
-                                _sexButton(_BiologicalSex.male, 'Male'),
+                                _sexButton(_BiologicalSex.male, l10n.t('male')),
                                 const SizedBox(width: 8),
-                                _sexButton(_BiologicalSex.female, 'Female'),
+                                _sexButton(_BiologicalSex.female, l10n.t('female')),
                                 const SizedBox(width: 8),
-                                _sexButton(_BiologicalSex.other, 'Other'),
+                                _sexButton(_BiologicalSex.other, l10n.t('other')),
                               ],
                             ),
                             if (_sexError != null) ...[
@@ -409,7 +411,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('ID Type',
+                            Text(l10n.t('idType'),
                                 style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
@@ -448,7 +450,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
-                          label: 'Continue →',
+                          label: l10n.t('continueBtn'),
                           onTap: _continue,
                         ),
                       ),

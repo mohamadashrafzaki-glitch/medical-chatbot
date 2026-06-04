@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -45,6 +46,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
   }
 
   void _showCancelDialog(BuildContext context, AppointmentDto apt) {
+    final l10n = AppLocalizations.of(context);
     final doctorName = apt.doctorFirst != null
         ? 'Dr. ${apt.doctorFirst} ${apt.doctorLast ?? ''}'.trim()
         : 'Doctor';
@@ -52,7 +54,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Cancel Appointment', style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(l10n.t('cancelAppointment'), style: const TextStyle(fontWeight: FontWeight.w800)),
         content: Text(
           'Cancel your appointment with $doctorName?',
           style: const TextStyle(fontSize: 14, color: AppColors.textLight2, height: 1.5),
@@ -60,7 +62,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Keep', style: TextStyle(color: AppColors.textLight3)),
+            child: Text(l10n.t('keep'), style: const TextStyle(color: AppColors.textLight3)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -73,7 +75,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                 context.read<AppointmentsBloc>().add(CancelAppointment(apt.id!));
               }
             },
-            child: const Text('Cancel', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            child: Text(l10n.t('cancel'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -82,16 +84,17 @@ class _AppointmentsViewState extends State<_AppointmentsView>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Column(
         children: [
           GradientHeader(
-            title: 'My Appointments',
-            subtitle: 'Manage your upcoming visits',
+            title: l10n.t('myAppointments'),
+            subtitle: l10n.t('manageUpcomingVisits'),
             extraContent: [
               const SizedBox(height: 12),
-              _buildTabBar(),
+              _buildTabBar(l10n),
             ],
           ),
           Expanded(
@@ -124,7 +127,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     );
   }
 
-  Widget _buildTabBar() {
+  Widget _buildTabBar(AppLocalizations l10n) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white24,
@@ -143,9 +146,9 @@ class _AppointmentsViewState extends State<_AppointmentsView>
         unselectedLabelColor: Colors.white,
         labelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         unselectedLabelStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-        tabs: const [
-          Tab(text: 'Upcoming'),
-          Tab(text: 'Past'),
+        tabs: [
+          Tab(text: l10n.t('upcoming')),
+          Tab(text: l10n.t('past')),
         ],
       ),
     );
@@ -153,20 +156,20 @@ class _AppointmentsViewState extends State<_AppointmentsView>
 
   Widget _buildList(BuildContext context, List<AppointmentDto> items) {
     if (items.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('📋', style: TextStyle(fontSize: 48)),
-            SizedBox(height: 16),
+            const Text('📋', style: TextStyle(fontSize: 48)),
+            const SizedBox(height: 16),
             Text(
-              'No appointments yet',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+              AppLocalizations.of(context).t('noAppointmentsYet'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
             ),
-            SizedBox(height: 4),
+            const SizedBox(height: 4),
             Text(
-              'Your records will appear here',
-              style: TextStyle(fontSize: 14, color: AppColors.textLight3),
+              AppLocalizations.of(context).t('recordsWillAppear'),
+              style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
             ),
           ],
         ),
@@ -218,6 +221,10 @@ class _AppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final statusSide = BorderSide(color: _borderForStatus(apt.status), width: 4);
+
     final doctorName = apt.doctorFirst != null
         ? 'Dr. ${apt.doctorFirst} ${apt.doctorLast ?? ''}'.trim()
         : 'Doctor';
@@ -234,7 +241,10 @@ class _AppointmentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
         borderRadius: BorderRadius.circular(16),
-        border: Border(left: BorderSide(color: _borderForStatus(apt.status), width: 4)),
+        border: Border(
+          left: isRtl ? BorderSide.none : statusSide,
+          right: isRtl ? statusSide : BorderSide.none,
+        ),
         boxShadow: [
           BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 6, offset: const Offset(0, 2)),
         ],
@@ -274,7 +284,7 @@ class _AppointmentCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _ActionBtn(
-                    label: 'Join Now',
+                    label: l10n.t('joinNow'),
                     bg: AppColors.gradientPrimary,
                     fg: Colors.white,
                     onTap: onJoin,
@@ -283,7 +293,7 @@ class _AppointmentCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _ActionBtn(
-                    label: 'Reschedule',
+                    label: l10n.t('reschedule'),
                     bg: null,
                     fg: AppColors.textLight2,
                     borderColor: AppColors.borderLight,
@@ -293,7 +303,7 @@ class _AppointmentCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _ActionBtn(
-                    label: 'Cancel',
+                    label: l10n.t('cancel'),
                     bg: null,
                     fg: AppColors.danger,
                     borderColor: AppColors.danger,

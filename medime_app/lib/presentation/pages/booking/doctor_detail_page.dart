@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -26,6 +27,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: FutureBuilder<DoctorDto>(
@@ -34,7 +36,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
           if (snap.connectionState == ConnectionState.waiting) {
             return Column(
               children: [
-                const GradientHeader(title: 'Doctor Details'),
+                GradientHeader(title: l10n.t('bookAppointment')),
                 const Expanded(
                   child: Center(
                     child:
@@ -47,7 +49,7 @@ class _DoctorDetailPageState extends State<DoctorDetailPage> {
           if (snap.hasError || !snap.hasData) {
             return Column(
               children: [
-                const GradientHeader(title: 'Doctor Details'),
+                GradientHeader(title: l10n.t('bookAppointment')),
                 Expanded(
                   child: Center(
                     child: Text(
@@ -75,6 +77,7 @@ class _DoctorDetailBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         GradientHeader(title: doctor.fullName),
@@ -271,7 +274,7 @@ class _DoctorDetailBody extends StatelessWidget {
                 ),
               // Book button
               GradientButton(
-                label: 'Book Appointment',
+                label: l10n.t('bookAppointment'),
                 onTap: () => context.go('/book/slot', extra: {
                   'doctorId': doctor.id!,
                   'doctorName': doctor.fullName,

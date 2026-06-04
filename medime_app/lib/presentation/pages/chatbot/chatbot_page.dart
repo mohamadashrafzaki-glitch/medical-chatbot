@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/chat/chat_bloc.dart';
@@ -28,11 +29,11 @@ class _ChatViewState extends State<_ChatView> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
-  static const List<String> _quickReplies = [
-    'What are my medications?',
-    'Explain my lab results',
-    'I have a headache',
-    'Blood pressure advice',
+  List<String> _buildQuickReplies(AppLocalizations l10n) => [
+    l10n.t('quickReplyMedications'),
+    l10n.t('quickReplyLabResults'),
+    l10n.t('quickReplyHeadache'),
+    l10n.t('quickReplyBloodPressure'),
   ];
 
   @override
@@ -65,6 +66,8 @@ class _ChatViewState extends State<_ChatView> {
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
+    final l10n = AppLocalizations.of(context);
+    final quickReplies = _buildQuickReplies(l10n);
 
     return Scaffold(
       backgroundColor: AppColors.bgLight,
@@ -81,15 +84,15 @@ class _ChatViewState extends State<_ChatView> {
               Container(
                 color: const Color(0xFFFFFBEB),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('⚠️', style: TextStyle(fontSize: 14)),
-                    SizedBox(width: 8),
+                    const Text('⚠️', style: TextStyle(fontSize: 14)),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'DoctorBot provides health information only. Always consult your doctor for medical decisions.',
-                        style: TextStyle(
+                        l10n.t('doctorBotDisclaimer'),
+                        style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w500,
                           color: Color(0xFF92400E), height: 1.4,
                         ),
@@ -103,10 +106,10 @@ class _ChatViewState extends State<_ChatView> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  itemCount: _quickReplies.length,
+                  itemCount: quickReplies.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 8),
                   itemBuilder: (_, i) => GestureDetector(
-                    onTap: () => _send(_quickReplies[i]),
+                    onTap: () => _send(quickReplies[i]),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
@@ -115,7 +118,7 @@ class _ChatViewState extends State<_ChatView> {
                         border: Border.all(color: AppColors.borderLight),
                       ),
                       child: Text(
-                        _quickReplies[i],
+                        quickReplies[i],
                         style: const TextStyle(
                           fontSize: 12, fontWeight: FontWeight.w600,
                           color: AppColors.primary,
@@ -160,8 +163,8 @@ class _ChatViewState extends State<_ChatView> {
                           maxLines: 4,
                           textCapitalization: TextCapitalization.sentences,
                           style: const TextStyle(fontSize: 14, color: AppColors.textLight1),
-                          decoration: const InputDecoration(
-                            hintText: 'Ask DoctorBot anything…',
+                          decoration: InputDecoration(
+                            hintText: l10n.t('askDoctorBotHint'),
                             hintStyle: TextStyle(color: AppColors.textLight3, fontSize: 14),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -214,13 +217,18 @@ class _ChatHeader extends StatelessWidget {
             child: const Center(child: Text('🤖', style: TextStyle(fontSize: 22))),
           ),
           const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('DoctorBot', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
-                Text('Powered by MediMe Core · Always available', style: TextStyle(fontSize: 13, color: Colors.white70)),
-              ],
+          Expanded(
+            child: Builder(
+              builder: (context) {
+                final l10n = AppLocalizations.of(context);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.t('doctorBot'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white)),
+                    Text(l10n.t('doctorBotSubtitle'), style: const TextStyle(fontSize: 13, color: Colors.white70)),
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -235,6 +243,7 @@ class _BotBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -249,13 +258,14 @@ class _BotBubble extends StatelessWidget {
           Flexible(
             child: Container(
               padding: const EdgeInsets.all(14),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.surfaceLight,
                 borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(16), topRight: Radius.circular(16),
-                  bottomLeft: Radius.circular(4), bottomRight: Radius.circular(16),
+                  topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+                  bottomLeft: isRtl ? const Radius.circular(16) : const Radius.circular(4),
+                  bottomRight: isRtl ? const Radius.circular(4) : const Radius.circular(16),
                 ),
-                boxShadow: [BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1))],
+                boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1))],
               ),
               child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.5)),
             ),
@@ -273,6 +283,7 @@ class _UserBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -282,11 +293,12 @@ class _UserBubble extends StatelessWidget {
           Flexible(
             child: Container(
               padding: const EdgeInsets.all(14),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: AppColors.gradientPrimary,
                 borderRadius: BorderRadius.only(
-                  topLeft: Radius.circular(16), topRight: Radius.circular(16),
-                  bottomLeft: Radius.circular(16), bottomRight: Radius.circular(4),
+                  topLeft: const Radius.circular(16), topRight: const Radius.circular(16),
+                  bottomLeft: isRtl ? const Radius.circular(4) : const Radius.circular(16),
+                  bottomRight: isRtl ? const Radius.circular(16) : const Radius.circular(4),
                 ),
               ),
               child: Text(text, style: const TextStyle(fontSize: 14, color: Colors.white, height: 1.5)),
@@ -348,7 +360,7 @@ class _TypingIndicatorState extends State<_TypingIndicator> with SingleTickerPro
                   final offset = (i * 0.3).clamp(0.0, 1.0);
                   final opacity = (_controller.value - offset).clamp(0.0, 1.0);
                   return Padding(
-                    padding: EdgeInsets.only(left: i > 0 ? 4.0 : 0),
+                    padding: EdgeInsetsDirectional.only(start: i > 0 ? 4.0 : 0),
                     child: Container(
                       width: 8, height: 8,
                       decoration: BoxDecoration(

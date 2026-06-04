@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../blocs/auth/auth_bloc.dart';
 import '../../../widgets/widgets.dart';
@@ -114,6 +115,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
       child: BlocBuilder<AuthBloc, AuthState>(
         bloc: GetIt.I<AuthBloc>(),
         builder: (context, state) {
+          final l10n = AppLocalizations.of(context);
           final loading = state is AuthLoading;
           return Scaffold(
             backgroundColor: AppColors.bgLight,
@@ -141,27 +143,27 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Verify Your Email',
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                        Text(
+                          l10n.t('verifyYourEmail'),
+                          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Code sent to ${widget.email}',
+                          '${l10n.t('codeSentTo')} ${widget.email}',
                           style: const TextStyle(fontSize: 14, color: Colors.white70),
                         ),
                         const SizedBox(height: 16),
                         Row(children: [
-                          const Text('Step 1 of 4', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                          Text(l10n.t('step1of4'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
                           const SizedBox(width: 8),
-                          const Text('· Verify Email', style: TextStyle(fontSize: 13, color: Colors.white70)),
+                          Text('· ${l10n.t('verifyEmail')}', style: const TextStyle(fontSize: 13, color: Colors.white70)),
                         ]),
                         const SizedBox(height: 10),
                         Row(
                           children: List.generate(4, (i) => Expanded(
                             child: Container(
                               height: 4,
-                              margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                              margin: EdgeInsetsDirectional.only(end: i < 3 ? 4 : 0),
                               decoration: BoxDecoration(
                                 color: i == 0 ? Colors.white : Colors.white.withOpacity(0.35),
                                 borderRadius: BorderRadius.circular(2),
@@ -184,11 +186,11 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const SizedBox(height: 28),
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                             child: Text(
-                              'Enter the 6-digit code we sent to your email address to verify your account.',
-                              style: TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
+                              l10n.t('enterOtpPrompt'),
+                              style: const TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
                             ),
                           ),
                           Padding(
@@ -219,7 +221,7 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                                     ),
                                   )
                                 : GradientButton(
-                                    label: 'Verify Code',
+                                    label: l10n.t('verifyCode'),
                                     onTap: _otp.length == 6 ? () => _verify(_otp) : null,
                                     margin: EdgeInsets.zero,
                                   ),
@@ -228,13 +230,13 @@ class _VerifyEmailPageState extends State<VerifyEmailPage> {
                           Center(
                             child: _resendSeconds > 0
                                 ? Text(
-                                    "Didn't receive? Resend in ${_fmt(_resendSeconds)}",
+                                    '${l10n.t('didntReceiveResendIn')} ${_fmt(_resendSeconds)}',
                                     style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
                                   )
                                 : GestureDetector(
                                     onTap: _resend,
-                                    child: const Text(
-                                      "Didn't receive the code? Resend",
+                                    child: Text(
+                                      l10n.t('didntReceiveResend'),
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -28,13 +29,14 @@ class _BookAppointmentView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Column(
         children: [
-          const GradientHeader(
-            title: 'Book Appointment',
-            subtitle: 'Choose a specialty',
+          GradientHeader(
+            title: l10n.t('bookAppointment'),
+            subtitle: l10n.t('scheduleDoctor'),
           ),
           BlocBuilder<BookingBloc, BookingState>(
             builder: (context, state) {
@@ -74,11 +76,11 @@ class _BookAppointmentView extends StatelessWidget {
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.only(top: 20, bottom: 32),
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 0, 20, 14),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
                         child: Text(
-                          'Available Doctors',
-                          style: TextStyle(
+                          l10n.t('findDoctors'),
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textLight1,
@@ -86,12 +88,12 @@ class _BookAppointmentView extends StatelessWidget {
                         ),
                       ),
                       if (state.doctors.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
                           child: Center(
                             child: Text(
                               'No doctors found for this specialty.',
-                              style: TextStyle(color: AppColors.textLight3),
+                              style: const TextStyle(color: AppColors.textLight3),
                             ),
                           ),
                         )
@@ -171,6 +173,7 @@ class _DoctorCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final price = doctor.consultationPrice != null
         ? '\$${doctor.consultationPrice}'
         : '';
@@ -245,9 +248,9 @@ class _DoctorCard extends StatelessWidget {
                 gradient: AppColors.gradientPrimary,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text(
-                'Book',
-                style: TextStyle(
+              child: Text(
+                l10n.t('bookNow'),
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: Colors.white,

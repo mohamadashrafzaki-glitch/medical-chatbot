@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../widgets/widgets.dart';
@@ -43,8 +44,8 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Change Password',
-                style: TextStyle(
+            Text(AppLocalizations.of(ctx).t('changePassword'),
+                style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
                     color: AppColors.textLight1)),
@@ -94,6 +95,7 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
+    final l10n = AppLocalizations.of(context);
 
     return BlocListener<AuthBloc, AuthState>(
       bloc: GetIt.I<AuthBloc>(),
@@ -143,20 +145,20 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                       children: [
                         GestureDetector(
                           onTap: () => context.pop(),
-                          child: const Row(children: [
+                          child: Row(children: [
                             Icon(Icons.arrow_back_ios,
                                 color: Colors.white, size: 18),
                             SizedBox(width: 4),
-                            Text('Back',
-                                style: TextStyle(
+                            Text(l10n.t('back'),
+                                style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 14)),
                           ]),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Security Settings',
-                          style: TextStyle(
+                        Text(
+                          l10n.t('securitySettings'),
+                          style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               color: Colors.white),
@@ -210,9 +212,9 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
                                       size: 22),
                                 ),
                                 const SizedBox(width: 14),
-                                const Expanded(
-                                  child: Text('Change Password',
-                                      style: TextStyle(
+                                Expanded(
+                                  child: Text(l10n.t('changePassword'),
+                                      style: const TextStyle(
                                           fontSize: 16,
                                           fontWeight:
                                               FontWeight.w700,

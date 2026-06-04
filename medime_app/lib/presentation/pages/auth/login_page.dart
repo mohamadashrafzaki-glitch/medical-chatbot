@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
@@ -88,6 +89,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: AppColors.bgLight,
@@ -111,14 +113,14 @@ class _LoginPageState extends State<LoginPage> {
                     )),
                   ]),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Welcome back',
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
+                  Text(
+                    l10n.t('welcomeBack'),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Sign in to your account',
-                    style: TextStyle(fontSize: 15, color: Colors.white70),
+                  Text(
+                    l10n.t('signInToAccount'),
+                    style: const TextStyle(fontSize: 15, color: Colors.white70),
                   ),
                 ],
               ),
@@ -135,13 +137,13 @@ class _LoginPageState extends State<LoginPage> {
                   children: [
                     const SizedBox(height: 28),
                     FieldBox(
-                      label: 'Email address',
+                      label: l10n.t('email'),
                       placeholder: 'your@email.com',
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                     ),
                     FieldBox(
-                      label: 'Password',
+                      label: l10n.t('password'),
                       placeholder: '••••••••',
                       obscure: true,
                       controller: _passwordController,
@@ -149,11 +151,11 @@ class _LoginPageState extends State<LoginPage> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: GestureDetector(
                           onTap: () => context.go('/forgot-password'),
-                          child: const Text(
-                            'Forgot password?',
+                          child: Text(
+                            l10n.t('forgotPassword'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -177,7 +179,7 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             )
                           : GradientButton(
-                              label: 'Sign In',
+                              label: l10n.t('signIn'),
                               onTap: _submit,
                               margin: EdgeInsets.zero,
                             ),
@@ -189,7 +191,7 @@ class _LoginPageState extends State<LoginPage> {
                         const Expanded(child: Divider(color: AppColors.borderLight)),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('or', style: TextStyle(fontSize: 14, color: AppColors.textLight3)),
+                          child: Text(l10n.t('or'), style: TextStyle(fontSize: 14, color: AppColors.textLight3)),
                         ),
                         const Expanded(child: Divider(color: AppColors.borderLight)),
                       ]),
@@ -200,15 +202,15 @@ class _LoginPageState extends State<LoginPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Text(
-                            "Don't have an account? ",
-                            style: TextStyle(fontSize: 15, color: AppColors.textLight3),
+                          Text(
+                            '${l10n.t('dontHaveAccount')} ',
+                            style: const TextStyle(fontSize: 15, color: AppColors.textLight3),
                           ),
                           GestureDetector(
                             onTap: () => context.go('/register'),
-                            child: const Text(
-                              'Create Account →',
-                              style: TextStyle(
+                            child: Text(
+                              '${l10n.t('createAccountTitle')} ${Directionality.of(context) == TextDirection.rtl ? '←' : '→'}',
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
 
@@ -134,6 +135,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -165,23 +167,23 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Location & Emergency',
-                      style: TextStyle(
+                    Text(
+                      l10n.t('locationEmergency'),
+                      style: const TextStyle(
                           fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Used for care coordination only',
+                    Text(
+                      l10n.t('careCoordination'),
                       style: TextStyle(fontSize: 14, color: Colors.white70),
                     ),
                     const SizedBox(height: 16),
-                    const Row(children: [
-                      Text('Step 3 of 4',
-                          style: TextStyle(
+                    Row(children: [
+                      Text(l10n.t('step3of4'),
+                          style: const TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-                      SizedBox(width: 8),
-                      Text('· Location', style: TextStyle(fontSize: 13, color: Colors.white70)),
+                      const SizedBox(width: 8),
+                      Text('· ${l10n.t('location')}', style: const TextStyle(fontSize: 13, color: Colors.white70)),
                     ]),
                     const SizedBox(height: 10),
                     Row(
@@ -190,7 +192,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                         (i) => Expanded(
                           child: Container(
                             height: 4,
-                            margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                            margin: EdgeInsetsDirectional.only(end: i < 3 ? 4 : 0),
                             decoration: BoxDecoration(
                               color: i <= 2 ? Colors.white : Colors.white.withOpacity(0.35),
                               borderRadius: BorderRadius.circular(2),
@@ -214,9 +216,9 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 20),
-                      _sectionLabel('YOUR ADDRESS'),
+                      _sectionLabel(l10n.t('yourAddress')),
                       _rawField(
-                        label: 'Street Address',
+                        label: l10n.t('streetAddress'),
                         placeholder: '123 Main Street, Apt 4B',
                         controller: _streetController,
                         validator: (v) => _validateRequired(v, 'Street address'),
@@ -231,8 +233,8 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('City',
-                                      style: TextStyle(
+                                  Text(l10n.t('city'),
+                                      style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.textLight2)),
@@ -252,8 +254,8 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('State / Governorate',
-                                      style: TextStyle(
+                                  Text(l10n.t('stateGovernorate'),
+                                      style: const TextStyle(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w600,
                                           color: AppColors.textLight2)),
@@ -280,8 +282,8 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                           onPressed: () => setState(() => _showEmergency = !_showEmergency),
                           icon: Icon(_showEmergency ? Icons.remove : Icons.add, size: 16),
                           label: Text(_showEmergency
-                              ? 'Remove Emergency Contact'
-                              : 'Add Emergency Contact'),
+                              ? l10n.t('removeEmergencyContact')
+                              : l10n.t('addEmergencyContact')),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primary,
                             side: const BorderSide(color: AppColors.primary),
@@ -293,12 +295,12 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                       if (_showEmergency) ...[
                         const SizedBox(height: 14),
                         _rawField(
-                          label: 'Contact Name',
+                          label: l10n.t('contactName'),
                           placeholder: 'Jane Doe',
                           controller: _emergencyNameController,
                         ),
                         _rawField(
-                          label: 'Relationship',
+                          label: l10n.t('relationship'),
                           placeholder: 'Spouse, Parent, Sibling…',
                           controller: _emergencyRelController,
                         ),
@@ -307,7 +309,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Phone Number',
+                              Text(l10n.t('phone'),
                                   style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
@@ -345,8 +347,8 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                         child: TextButton(
                           onPressed: () => context.go('/register/clinical',
                               extra: widget.registrationData),
-                          child: const Text(
-                            'Skip this step →',
+                          child: Text(
+                            l10n.t('skipStep'),
                             style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
@@ -359,7 +361,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: GradientButton(
-                          label: 'Continue →',
+                          label: l10n.t('continueBtn'),
                           onTap: _continue,
                         ),
                       ),

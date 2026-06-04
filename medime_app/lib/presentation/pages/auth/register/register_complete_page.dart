@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class RegisterCompletePage extends StatefulWidget {
@@ -34,6 +35,7 @@ class _RegisterCompletePageState extends State<RegisterCompletePage>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
     final bottomPad = MediaQuery.of(context).padding.bottom;
     return Scaffold(
@@ -67,7 +69,7 @@ class _RegisterCompletePageState extends State<RegisterCompletePage>
             FadeTransition(
               opacity: _fadeAnim,
               child: Text(
-                'Welcome,\n${widget.firstName}!',
+                '${l10n.t('welcome')}\n${widget.firstName}!',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: 30,
@@ -80,8 +82,8 @@ class _RegisterCompletePageState extends State<RegisterCompletePage>
             const SizedBox(height: 16),
             FadeTransition(
               opacity: _fadeAnim,
-              child: const Text(
-                'Your account is ready. You now have secure access to your complete healthcare profile, appointments, and medical history.',
+              child: Text(
+                l10n.t('accountReadyDesc'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 16,
@@ -98,10 +100,10 @@ class _RegisterCompletePageState extends State<RegisterCompletePage>
                 alignment: WrapAlignment.center,
                 spacing: 8,
                 runSpacing: 8,
-                children: const [
-                  _SummaryChip(icon: '✅', label: 'Email verified'),
-                  _SummaryChip(icon: '🔒', label: 'Identity secured'),
-                  _SummaryChip(icon: '🏥', label: 'Health profile saved'),
+                children: [
+                  _SummaryChip(icon: '✅', label: l10n.t('emailVerified')),
+                  _SummaryChip(icon: '🔒', label: l10n.t('identitySecured')),
+                  _SummaryChip(icon: '🏥', label: l10n.t('healthProfileSaved')),
                 ],
               ),
             ),
@@ -120,8 +122,8 @@ class _RegisterCompletePageState extends State<RegisterCompletePage>
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text(
-                    'Go to Home →',
+                  child: Text(
+                    l10n.t('goToHome'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -133,12 +135,12 @@ class _RegisterCompletePageState extends State<RegisterCompletePage>
               child: GestureDetector(
                 onTap: () => context.go('/booking'),
                 child: RichText(
-                  text: const TextSpan(
-                    text: 'Want to book your first appointment? ',
-                    style: TextStyle(fontSize: 14, color: Color(0xBFFFFFFF)),
+                  text: TextSpan(
+                    text: '${l10n.t('wantToBookFirst')} ',
+                    style: const TextStyle(fontSize: 14, color: Color(0xBFFFFFFF)),
                     children: [
                       TextSpan(
-                        text: 'Book Now',
+                        text: l10n.t('bookNow'),
                         style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
                       ),
                     ],

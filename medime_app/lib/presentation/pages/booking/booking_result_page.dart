@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 
@@ -30,6 +31,7 @@ class BookingResultPage extends StatefulWidget {
 class _BookingResultPageState extends State<BookingResultPage> {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Column(
@@ -66,9 +68,9 @@ class _BookingResultPageState extends State<BookingResultPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Booking Confirmed!',
-                  style: TextStyle(
+                Text(
+                  l10n.t('appointmentConfirmed'),
+                  style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
@@ -158,7 +160,7 @@ class _BookingResultPageState extends State<BookingResultPage> {
                   ),
                 ),
                 GradientButton(
-                  label: 'View My Appointments',
+                  label: l10n.t('viewDetails'),
                   onTap: () => context.go('/appointments'),
                   height: 54,
                   margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -166,7 +168,7 @@ class _BookingResultPageState extends State<BookingResultPage> {
                 ),
                 const SizedBox(height: 10),
                 OutlineButtonWidget(
-                  label: 'Go to Home',
+                  label: l10n.t('back'),
                   onTap: () => context.go('/'),
                   height: 50,
                   margin: const EdgeInsets.symmetric(horizontal: 20),

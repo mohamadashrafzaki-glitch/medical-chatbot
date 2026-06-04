@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/schedule_item_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -30,12 +31,15 @@ class _ScheduleView extends StatefulWidget {
 class _ScheduleViewState extends State<_ScheduleView> {
   int _selectedDay = 1;
 
-  List<_DayData> _buildDays() {
+  List<_DayData> _buildDays(AppLocalizations l10n) {
     final now = DateTime.now();
     // Show 6 days starting from Sunday of this week
     final weekday = now.weekday % 7; // 0=Sun
     final sunday = now.subtract(Duration(days: weekday));
-    const labels = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
+    final labels = [
+      l10n.t('daySun'), l10n.t('dayMon'), l10n.t('dayTue'),
+      l10n.t('dayWed'), l10n.t('dayThu'), l10n.t('dayFri'),
+    ];
     return List.generate(6, (i) {
       final day = sunday.add(Duration(days: i));
       return _DayData(label: labels[i], number: '${day.day}');
@@ -44,7 +48,8 @@ class _ScheduleViewState extends State<_ScheduleView> {
 
   @override
   Widget build(BuildContext context) {
-    final days = _buildDays();
+    final l10n = AppLocalizations.of(context);
+    final days = _buildDays(l10n);
 
     return Scaffold(
       backgroundColor: AppColors.bgLight,
@@ -53,11 +58,11 @@ class _ScheduleViewState extends State<_ScheduleView> {
           CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: GradientHeader(title: 'My Schedule', bottomPadding: 20),
+                child: GradientHeader(title: l10n.t('mySchedule'), bottomPadding: 20),
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 0, 0),
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
                   child: SizedBox(
                     height: 68,
                     child: ListView.separated(
@@ -140,12 +145,12 @@ class _ScheduleViewState extends State<_ScheduleView> {
                     }
                     if (state is ScheduleLoaded) {
                       if (state.items.isEmpty) {
-                        return const SliverToBoxAdapter(
+                        return SliverToBoxAdapter(
                           child: Center(
                             child: Padding(
-                              padding: EdgeInsets.all(32),
+                              padding: const EdgeInsets.all(32),
                               child: Text(
-                                'No items scheduled for this day.',
+                                l10n.t('noItemsScheduled'),
                                 style: TextStyle(fontSize: 15, color: AppColors.textLight2),
                               ),
                             ),
@@ -168,9 +173,9 @@ class _ScheduleViewState extends State<_ScheduleView> {
               ),
             ],
           ),
-          Positioned(
+          PositionedDirectional(
             bottom: 28,
-            right: 22,
+            end: 22,
             child: GestureDetector(
               onTap: () => context.go('/booking'),
               child: Container(

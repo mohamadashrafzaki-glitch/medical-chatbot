@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -25,6 +26,7 @@ class _MedicationsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       floatingActionButton: FloatingActionButton(
@@ -35,7 +37,7 @@ class _MedicationsView extends StatelessWidget {
       body: Column(
         children: [
           GradientHeader(
-            title: 'My Medications',
+            title: l10n.t('myMedications'),
             trailing: GestureDetector(
               onTap: () => context.go('/pharmacy-order'),
               child: Container(
@@ -44,12 +46,12 @@ class _MedicationsView extends StatelessWidget {
                   color: Colors.white24,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('💊', style: TextStyle(fontSize: 14)),
-                    SizedBox(width: 4),
-                    Text('Order', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                    const Text('💊', style: TextStyle(fontSize: 14)),
+                    const SizedBox(width: 4),
+                    Text(l10n.t('order'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
                   ],
                 ),
               ),
@@ -70,13 +72,13 @@ class _MedicationsView extends StatelessWidget {
                 if (state is MedsLoaded) {
                   final meds = state.meds;
                   if (meds.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Padding(
-                        padding: EdgeInsets.all(32),
+                        padding: const EdgeInsets.all(32),
                         child: Text(
-                          'No medications. Add one using the + button.',
+                          l10n.t('noMedications'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 15, color: AppColors.textLight2),
+                          style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
                         ),
                       ),
                     );
@@ -102,9 +104,9 @@ class _MedicationsView extends StatelessWidget {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
-                                      'Refill Needed Soon',
-                                      style: TextStyle(
+                                    Text(
+                                      l10n.t('refillNeededSoon'),
+                                      style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                         color: Color(0xFF78350F),
@@ -112,7 +114,7 @@ class _MedicationsView extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '${lowStockMeds.first.name ?? 'Medication'} — ${lowStockMeds.first.stockDoses ?? 0} doses remaining',
+                                      '${lowStockMeds.first.name ?? 'Medication'} — ${lowStockMeds.first.stockDoses ?? 0} ${l10n.t('dosesRemaining')}',
                                       style: const TextStyle(
                                         fontSize: 13,
                                         color: Color(0xFF92400E),
@@ -137,9 +139,9 @@ class _MedicationsView extends StatelessWidget {
                                     color: const Color(0xFFF59E0B),
                                     borderRadius: BorderRadius.circular(8),
                                   ),
-                                  child: const Text(
-                                    'Refill',
-                                    style: TextStyle(
+                                  child: Text(
+                                    l10n.t('refill'),
+                                    style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
                                       color: Colors.white,
@@ -150,11 +152,11 @@ class _MedicationsView extends StatelessWidget {
                             ],
                           ),
                         ),
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                         child: Text(
-                          'Active Prescriptions',
-                          style: TextStyle(
+                          l10n.t('activePrescriptions'),
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textLight1,
@@ -194,17 +196,17 @@ void _showAddMedicationSheet(BuildContext context) {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Add Medication',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textLight1)),
+          Text(AppLocalizations.of(ctx).t('addMedication'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textLight1)),
           const SizedBox(height: 16),
-          _MedField(controller: nameCtrl, label: 'Medication Name'),
+          _MedField(controller: nameCtrl, label: AppLocalizations.of(ctx).t('medicationName')),
           const SizedBox(height: 12),
           _MedField(controller: dosageCtrl, label: 'Dosage (e.g. 500mg)'),
           const SizedBox(height: 12),
           _MedField(controller: freqCtrl, label: 'Frequency (e.g. Twice daily)'),
           const SizedBox(height: 20),
           GradientButton(
-            label: 'Add Medication',
+            label: AppLocalizations.of(ctx).t('addMedication'),
             margin: EdgeInsets.zero,
             height: 52,
             fontSize: 15,
@@ -263,6 +265,7 @@ class _MedicationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final stock = med.stockDoses ?? 0;
     final daysColor = stock <= 7 ? AppColors.danger : AppColors.textLight2;
     final isTaken = med.isTaken ?? false;
@@ -333,7 +336,7 @@ class _MedicationCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Doses remaining: $stock',
+                  '${l10n.t('dosesRemaining')}: $stock',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

@@ -35,22 +35,23 @@ class _HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<_HomeView> {
   void _showEmergencyDialog() {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          '🆘 Emergency SOS',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.danger),
+        title: Text(
+          l10n.t('emergencySOSTitle'),
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.danger),
         ),
-        content: const Text(
-          'This will alert emergency services and your emergency contacts. Continue?',
-          style: TextStyle(fontSize: 14, color: AppColors.textLight2, height: 1.5),
+        content: Text(
+          l10n.t('emergencySOSContent'),
+          style: const TextStyle(fontSize: 14, color: AppColors.textLight2, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel', style: TextStyle(color: AppColors.textLight3)),
+            child: Text(l10n.t('cancel'), style: const TextStyle(color: AppColors.textLight3)),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -64,7 +65,7 @@ class _HomeViewState extends State<_HomeView> {
                 await launchUrl(uri);
               }
             },
-            child: const Text('Call 911', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+            child: Text(l10n.t('call911'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -140,7 +141,7 @@ class _HomeViewState extends State<_HomeView> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                '${AppLocalizations.of(context).t('askDoctorBotBtn')} →',
+                                '${AppLocalizations.of(context).t('askDoctorBotBtn')} ${Directionality.of(context) == TextDirection.rtl ? '←' : '→'}',
                                 style: const TextStyle(
                                   fontSize: 14, fontWeight: FontWeight.w700, color: Colors.white,
                                 ),
@@ -202,7 +203,7 @@ class _HomeViewState extends State<_HomeView> {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
                       child: DangerButton(
-                        label: '🆘  Emergency SOS',
+                        label: AppLocalizations.of(context).t('emergencySOSBtn'),
                         onTap: _showEmergencyDialog,
                       ),
                     ),
@@ -240,7 +241,8 @@ class _HomeViewState extends State<_HomeView> {
     }
     if (med == null) return const SizedBox.shrink();
 
-    final label = '${med.name ?? 'Medication'}${med.dosage != null ? ' ${med.dosage}' : ''} — Take now';
+    final l10n = AppLocalizations.of(context);
+    final label = '${med.name ?? 'Medication'}${med.dosage != null ? ' ${med.dosage}' : ''} — ${l10n.t('take')}';
 
     return AppCard(
       variant: AppCardVariant.warn,

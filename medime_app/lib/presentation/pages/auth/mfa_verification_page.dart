@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../widgets/widgets.dart';
@@ -54,9 +55,9 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
     return '$m:${s.toString().padLeft(2, '0')}';
   }
 
-  String get _instructionText => widget.mfaPreference == 'totp'
-      ? 'Enter your authenticator app code'
-      : 'Enter the code sent to your phone';
+  String _instructionText(AppLocalizations l10n) => widget.mfaPreference == 'totp'
+      ? l10n.t('enterAuthCode')
+      : l10n.t('enterSmsCode');
 
   void _submit(String code) {
     if (code.length < 6) return;
@@ -68,7 +69,7 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
     _timer?.cancel();
     _startTimer();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('A new code has been sent.'),
+      content: Text(AppLocalizations.of(context).t('newCodeSent')),
       backgroundColor: AppColors.primary,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -78,6 +79,8 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
   @override
   Widget build(BuildContext context) {
     final topPad = MediaQuery.of(context).padding.top;
+    final l10n = AppLocalizations.of(context);
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
 
     return BlocListener<AuthBloc, AuthState>(
       bloc: GetIt.I<AuthBloc>(),
@@ -123,14 +126,14 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Two-Factor Authentication',
+                        Text(
+                          l10n.t('twoFactorAuthTitle'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          _instructionText,
+                          _instructionText(l10n),
                           textAlign: TextAlign.center,
                           style: const TextStyle(fontSize: 15, color: Color(0xD9FFFFFF)),
                         ),
@@ -171,7 +174,7 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
                                   const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 18),
                                   const SizedBox(width: 8),
                                   Text(
-                                    'Code expires in $_countdownLabel',
+                                    '${l10n.t('codeExpiresIn')} $_countdownLabel',
                                     style: const TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
@@ -183,8 +186,8 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
                               const SizedBox(height: 8),
                               Text(
                                 widget.mfaPreference == 'totp'
-                                    ? 'Open Google Authenticator or your preferred authenticator app and enter the 6-digit code shown.'
-                                    : 'Check your phone for the SMS code we sent.',
+                                    ? l10n.t('openAuthApp')
+                                    : l10n.t('checkPhoneSms'),
                                 style: const TextStyle(fontSize: 13, color: AppColors.textLight3, height: 1.55),
                               ),
                             ],
@@ -203,7 +206,7 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
                                 ),
                               )
                             : GradientButton(
-                                label: 'Verify Code',
+                                label: l10n.t('verifyCode'),
                                 onTap: _otpValue.length == 6 ? () => _submit(_otpValue) : null,
                                 margin: EdgeInsets.zero,
                               ),
@@ -211,13 +214,13 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
                         Center(
                           child: _secondsLeft > 0
                               ? Text(
-                                  "Didn't receive a code? Wait $_countdownLabel",
+                                  '${l10n.t('didntReceiveCode')} $_countdownLabel',
                                   style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
                                 )
                               : GestureDetector(
                                   onTap: _resend,
-                                  child: const Text(
-                                    "Didn't receive a code? Resend",
+                                  child: Text(
+                                    '${l10n.t('didntReceiveCode')} ${l10n.t('resend')}',
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w600,
@@ -230,9 +233,9 @@ class _MfaVerificationPageState extends State<MfaVerificationPage> {
                         Center(
                           child: GestureDetector(
                             onTap: () => context.go('/login'),
-                            child: const Text(
-                              '← Back to Sign In',
-                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary),
+                            child: Text(
+                              '${isRtl ? '→' : '←'} ${l10n.t('backToSignIn')}',
+                              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.primary),
                             ),
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../blocs/auth/auth_bloc.dart';
 import '../../../widgets/widgets.dart';
@@ -235,6 +236,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
 
     return BlocListener<AuthBloc, AuthState>(
@@ -290,26 +292,26 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
-                          'Health Profile',
-                          style: TextStyle(
+                        Text(
+                          l10n.t('healthProfile'),
+                          style: const TextStyle(
                               fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Optional — helps your doctors',
-                          style: TextStyle(fontSize: 14, color: Colors.white70),
+                        Text(
+                          l10n.t('optionalHelpsYourDoctors'),
+                          style: const TextStyle(fontSize: 14, color: Colors.white70),
                         ),
                         const SizedBox(height: 16),
-                        const Row(children: [
-                          Text('Step 4 of 4',
-                              style: TextStyle(
+                        Row(children: [
+                          Text(l10n.t('step4of4'),
+                              style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.white)),
-                          SizedBox(width: 8),
-                          Text('· Health Profile',
-                              style: TextStyle(fontSize: 13, color: Colors.white70)),
+                          const SizedBox(width: 8),
+                          Text('· ${l10n.t('healthProfile')}',
+                              style: const TextStyle(fontSize: 13, color: Colors.white70)),
                         ]),
                         const SizedBox(height: 10),
                         Row(
@@ -318,7 +320,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                             (i) => Expanded(
                               child: Container(
                                 height: 4,
-                                margin: EdgeInsets.only(right: i < 3 ? 4 : 0),
+                                margin: EdgeInsetsDirectional.only(end: i < 3 ? 4 : 0),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(2),
@@ -376,7 +378,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Blood Type',
+                                Text(l10n.t('bloodType'),
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -396,7 +398,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Height',
+                                Text(l10n.t('height'),
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -453,7 +455,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Weight',
+                                Text(l10n.t('weight'),
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -514,7 +516,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Chronic Conditions',
+                                Text(l10n.t('chronicConditions'),
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -565,7 +567,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Known Allergies',
+                                Text(l10n.t('knownAllergies'),
                                     style: TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w700,
@@ -610,7 +612,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                               color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
                           const SizedBox(height: 16),
                           FieldBox(
-                            label: 'Occupation',
+                            label: l10n.t('occupation'),
                             placeholder: 'e.g. Engineer, Teacher, Student',
                             controller: _occupationController,
                           ),
@@ -698,7 +700,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                     ),
                                   )
                                 : GradientButton(
-                                    label: 'Complete Registration →',
+                                    label: l10n.t('completeRegistration'),
                                     onTap: _complete,
                                   ),
                           ),
@@ -711,8 +713,8 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                                 context.go('/register/complete',
                                     extra: {'firstName': firstName});
                               },
-                              child: const Text(
-                                'Skip for now →',
+                              child: Text(
+                                l10n.t('skipForNow'),
                                 style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,

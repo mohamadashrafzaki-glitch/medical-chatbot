@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
 import '../../widgets/widgets.dart';
+import '../../../core/l10n/app_localizations.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -21,26 +22,27 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     final localeLang =
         context.watch<LocaleBloc>().state.locale.languageCode;
     return Scaffold(
       backgroundColor: cs.surfaceContainerHighest,
       body: ListView(
         children: [
-          GradientHeader(title: 'Settings', bottomPadding: 20),
+          GradientHeader(title: l10n.t('settings'), bottomPadding: 20),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 40),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ── NOTIFICATIONS ─────────────────────────────────────────
-                _SectionLabel(label: 'NOTIFICATIONS', cs: cs),
+                _SectionLabel(label: l10n.t('notificationsSection'), cs: cs),
                 const SizedBox(height: 10),
                 _SettingsCard(
                   cs: cs,
                   children: [
                     _ToggleRow(
-                      label: 'Push Notifications',
+                      label: l10n.t('pushNotifications'),
                       value: _pushEnabled,
                       onChanged: (v) => setState(() => _pushEnabled = v),
                       cs: cs,
@@ -50,7 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 24),
 
                 // ── LANGUAGE ──────────────────────────────────────────────
-                _SectionLabel(label: 'LANGUAGE', cs: cs),
+                _SectionLabel(label: l10n.t('languageSettings'), cs: cs),
                 const SizedBox(height: 10),
                 _SettingsCard(
                   cs: cs,
@@ -75,19 +77,19 @@ class _SettingsPageState extends State<SettingsPage> {
                 const SizedBox(height: 24),
 
                 // ── ACCOUNT ───────────────────────────────────────────────
-                _SectionLabel(label: 'ACCOUNT', cs: cs),
+                _SectionLabel(label: l10n.t('accountSection'), cs: cs),
                 const SizedBox(height: 10),
                 _SettingsCard(
                   cs: cs,
                   children: [
                     _NavRow(
-                      label: 'My Profile',
+                      label: l10n.t('myProfile'),
                       onTap: () => context.go('/profile'),
                       cs: cs,
                     ),
                     _Divider(cs: cs),
                     _NavRow(
-                      label: 'Security Settings',
+                      label: l10n.t('securitySettings'),
                       onTap: () => context.go('/security-settings'),
                       cs: cs,
                     ),
@@ -107,9 +109,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       border: Border.all(
                           color: AppColors.danger.withOpacity(0.25)),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'Log Out',
+                        l10n.t('logOut'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -133,9 +135,9 @@ class _SettingsPageState extends State<SettingsPage> {
                       border: Border.all(
                           color: AppColors.danger.withOpacity(0.3)),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'Delete Account',
+                        l10n.t('deleteAccount'),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -173,27 +175,27 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   void _showDeleteAccountDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Delete Account',
-          style: TextStyle(
+        title: Text(
+          l10n.t('deleteAccount'),
+          style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: AppColors.danger),
         ),
-        content: const Text(
-          'This will permanently delete your account and all associated '
-          'health data. This action cannot be undone.',
-          style: TextStyle(fontSize: 14, height: 1.5),
+        content: Text(
+          l10n.t('deleteAccountConfirm'),
+          style: const TextStyle(fontSize: 14, height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.t('cancel')),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
@@ -205,8 +207,8 @@ class _SettingsPageState extends State<SettingsPage> {
               Navigator.of(ctx).pop();
               GetIt.I<AuthBloc>().add(DeleteAccountRequested());
             },
-            child: const Text('Delete',
-                style: TextStyle(
+            child: Text(l10n.t('deleteBtn'),
+                style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
