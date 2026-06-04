@@ -457,4 +457,36 @@ const schemas = {
   }).min(1)
 };
 
-module.exports = { validate, validateQuery, schemas };
+const registrationSchemas = {
+  step1: Joi.object({
+    first_name: Joi.string().trim().min(1).max(100).required(),
+    last_name:  Joi.string().trim().min(1).max(100).required(),
+    email:      Joi.string().email().max(254).required(),
+    password:   Joi.string().min(8).max(128).required(),
+  }),
+  verifyOtp: Joi.object({
+    otp: Joi.string().length(6).pattern(/^\d+$/).required(),
+  }),
+  step2: Joi.object({
+    date_of_birth:    Joi.string().isoDate().required(),
+    biological_sex:   Joi.string().valid('male','female','other','prefer_not_to_say').required(),
+    phone_number:     Joi.string().trim().max(30).required(),
+    national_id_number: Joi.string().trim().max(50).required(),
+  }),
+  step3: Joi.object({
+    street_address:                 Joi.string().trim().max(255).required(),
+    city:                           Joi.string().trim().max(100).required(),
+    governorate_or_state:           Joi.string().trim().max(100).required(),
+    emergency_contact_name:         Joi.string().trim().max(100).required(),
+    emergency_contact_relationship: Joi.string().trim().max(100).required(),
+    emergency_contact_phone:        Joi.string().trim().max(30).required(),
+  }),
+  step4: Joi.object({
+    chronic_conditions:  Joi.array().items(Joi.string()).default([]),
+    known_allergies:     Joi.array().items(Joi.string()).default([]),
+    current_medications: Joi.array().items(Joi.string()).default([]),
+    blood_type:          Joi.string().valid('A+','A-','B+','B-','AB+','AB-','O+','O-','unknown').allow(null,'').default(null),
+  }),
+};
+
+module.exports = { validate, validateQuery, schemas, registrationSchemas };
