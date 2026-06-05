@@ -306,6 +306,15 @@ class AppLocalizations {
     'expiryDate': 'Expiry Date',
     'emergencyContactsUpdated': 'Emergency contacts updated',
     'provider': 'Provider',
+    // Missing — added M5
+    'healthTimeline': 'Your complete health timeline',
+    'emergencyMedical': 'Emergency & Medical',
+    'primaryContact': 'PRIMARY CONTACT',
+    'dosageHint': 'Dosage (e.g. 500mg)',
+    'frequencyHint': 'Frequency (e.g. Twice daily)',
+    'scanWithAuthApp': 'Scan with authenticator app',
+    'enterSixDigitCode': 'Enter the 6-digit code',
+    'pharmacistNotesHint': 'Add notes for the pharmacist (optional)...',
   };
 
   static const _ar = {
@@ -597,6 +606,15 @@ class AppLocalizations {
     'expiryDate': 'تاريخ الانتهاء',
     'emergencyContactsUpdated': 'تم تحديث جهات الاتصال للطوارئ',
     'provider': 'مزود التأمين',
+    // Missing — added M5
+    'healthTimeline': 'الجدول الزمني الصحي الكامل',
+    'emergencyMedical': 'الطوارئ والطب',
+    'primaryContact': 'جهة الاتصال الرئيسية',
+    'dosageHint': 'الجرعة (مثل 500 ملغ)',
+    'frequencyHint': 'التكرار (مثل مرتين يومياً)',
+    'scanWithAuthApp': 'امسح مع تطبيق المصادقة',
+    'enterSixDigitCode': 'أدخل الرمز المكوّن من 6 أرقام',
+    'pharmacistNotesHint': 'أضف ملاحظات للصيدلاني (اختياري)...',
   };
 
   String t(String key) {
