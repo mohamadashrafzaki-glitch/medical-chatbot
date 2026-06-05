@@ -198,6 +198,7 @@
     <section id="tab-availability" style="display:none">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
         <h2 style="margin:0">Weekly Availability</h2>
+        <button class="btn btn-primary" onclick="saveAllAvailability()" id="avail-save-btn">Save Schedule</button>
       </div>
       <div class="card" style="padding:0;overflow:hidden">
         <table style="width:100%;border-collapse:collapse;font-size:14px">
@@ -208,7 +209,7 @@
               <th style="padding:12px 8px;text-align:left;font-weight:600;color:var(--text-secondary)">Start</th>
               <th style="padding:12px 8px;text-align:left;font-weight:600;color:var(--text-secondary)">End</th>
               <th style="padding:12px 8px;text-align:left;font-weight:600;color:var(--text-secondary)">Slot</th>
-              <th style="padding:12px 16px;text-align:right;font-weight:600;color:var(--text-secondary)">Actions</th>
+              <th style="padding:12px 16px;text-align:right;font-weight:600;color:var(--text-secondary)">Remove</th>
             </tr>
           </thead>
           <tbody id="avail-tbody"></tbody>

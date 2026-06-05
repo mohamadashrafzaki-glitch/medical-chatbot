@@ -420,36 +420,41 @@ function renderAvailability() {
         </select>
       </td>
       <td style="padding:12px 16px;text-align:right">
-        <button class="btn btn-sm btn-primary" onclick="saveAvailDay(${dow})" style="margin-right:6px">Save</button>
         ${rowId ? `<button class="btn btn-sm btn-outline" onclick="removeAvailDay(${dow},'${rowId}')">Remove</button>` : ''}
       </td>
     </tr>`;
   }).join('');
 }
 
-async function saveAvailDay(dow) {
-  const startTime = document.getElementById(`avail-start-${dow}`).value;
-  const endTime = document.getElementById(`avail-end-${dow}`).value;
-  const slotDurationMinutes = parseInt(document.getElementById(`avail-dur-${dow}`).value) || 30;
-  const isActive = document.getElementById(`avail-active-${dow}`).checked;
-
-  if (!startTime || !endTime) { showToast('Set start and end time', 'error'); return; }
-  if (startTime >= endTime) { showToast('End time must be after start time', 'error'); return; }
-
-  const existing = _availMap[dow];
-  try {
-    let result;
-    if (existing) {
-      result = await api.put(`/doctors/availability/${existing.id}`, { startTime, endTime, slotDurationMinutes, isActive });
-    } else {
-      result = await api.post('/doctors/availability', { dayOfWeek: dow, startTime, endTime, slotDurationMinutes });
+async function saveAllAvailability() {
+  const btn = document.getElementById('avail-save-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  let saved = 0, errors = 0;
+  for (let dow = 0; dow < 7; dow++) {
+    const startTime = document.getElementById(`avail-start-${dow}`)?.value || '';
+    const endTime = document.getElementById(`avail-end-${dow}`)?.value || '';
+    const slotDurationMinutes = parseInt(document.getElementById(`avail-dur-${dow}`)?.value) || 30;
+    const isActive = document.getElementById(`avail-active-${dow}`)?.checked ?? false;
+    if (!startTime || !endTime) continue;
+    if (startTime >= endTime) { showToast(`${DAY_NAMES[dow]}: end time must be after start`, 'error'); errors++; continue; }
+    try {
+      const existing = _availMap[dow];
+      let result;
+      if (existing) {
+        result = await api.put(`/doctors/availability/${existing.id}`, { startTime, endTime, slotDurationMinutes, isActive });
+      } else {
+        result = await api.post('/doctors/availability', { dayOfWeek: dow, startTime, endTime, slotDurationMinutes });
+      }
+      _availMap[dow] = result;
+      saved++;
+    } catch (e) {
+      showToast(`${DAY_NAMES[dow]}: ${e.message || 'save failed'}`, 'error');
+      errors++;
     }
-    _availMap[dow] = result;
-    renderAvailability();
-    showToast('Availability saved');
-  } catch (e) {
-    showToast(e.message || 'Failed to save availability', 'error');
   }
+  if (btn) { btn.disabled = false; btn.textContent = 'Save Schedule'; }
+  if (saved > 0) { renderAvailability(); showToast(`Schedule saved (${saved} day${saved > 1 ? 's' : ''})`); }
+  else if (errors === 0) { showToast('Set start and end time for at least one day', 'error'); }
 }
 
 async function removeAvailDay(dow, availId) {
@@ -477,5 +482,5 @@ window.saveProfile = saveProfile;
 window.updateApptStatus = updateApptStatus;
 window.openCompleteVisitModal = openCompleteVisitModal;
 window.cancelAppt = cancelAppt;
-window.saveAvailDay = saveAvailDay;
+window.saveAllAvailability = saveAllAvailability;
 window.removeAvailDay = removeAvailDay;
