@@ -206,16 +206,32 @@
               <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Email</label>
               <input id="cp-email" type="email" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
             </div>
-            <div>
-              <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Temporary Password</label>
-              <input id="cp-password" type="text" autocomplete="off" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
-            </div>
+            <p class="text-xs px-3 py-2 rounded-lg" style="background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4">A secure temporary password is auto-generated and emailed to the provider.</p>
 
             <!-- Doctor-only fields -->
             <div id="cp-fields-doctor" class="space-y-4">
               <div>
                 <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Specialization</label>
-                <input id="cp-specialization" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <select id="cp-specialization" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                  <option value="">Select specialization…</option>
+                  <option value="General Practitioner">General Practitioner</option>
+                  <option value="Cardiology">Cardiology</option>
+                  <option value="Dermatology">Dermatology</option>
+                  <option value="Endocrinology">Endocrinology</option>
+                  <option value="Gastroenterology">Gastroenterology</option>
+                  <option value="Neurology">Neurology</option>
+                  <option value="Obstetrics & Gynecology">Obstetrics &amp; Gynecology</option>
+                  <option value="Oncology">Oncology</option>
+                  <option value="Ophthalmology">Ophthalmology</option>
+                  <option value="Orthopedics">Orthopedics</option>
+                  <option value="Pediatrics">Pediatrics</option>
+                  <option value="Psychiatry">Psychiatry</option>
+                  <option value="Pulmonology">Pulmonology</option>
+                  <option value="Radiology">Radiology</option>
+                  <option value="Urology">Urology</option>
+                  <option value="Dentistry">Dentistry</option>
+                  <option value="ENT (Otolaryngology)">ENT (Otolaryngology)</option>
+                </select>
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -538,7 +554,7 @@ function cpUpdateRoleFields() {
 
 function openCreateProviderModal() {
   cpClearError();
-  const ids = ['cp-firstName', 'cp-lastName', 'cp-email', 'cp-password',
+  const ids = ['cp-firstName', 'cp-lastName', 'cp-email',
     'cp-specialization', 'cp-doctor-license', 'cp-consultationPrice',
     'cp-entityName', 'cp-entity-license', 'cp-address'];
   ids.forEach((id) => { document.getElementById(id).value = ''; });
@@ -558,7 +574,6 @@ function cpBuildPayload() {
   const base = {
     role,
     email: cpVal('cp-email'),
-    password: document.getElementById('cp-password').value,
     firstName: cpVal('cp-firstName'),
     lastName: cpVal('cp-lastName'),
   };
@@ -582,8 +597,8 @@ function cpBuildPayload() {
 async function submitCreateProvider() {
   cpClearError();
   const payload = cpBuildPayload();
-  if (!payload.email || !payload.password || !payload.firstName || !payload.lastName) {
-    cpShowError('Email, password, first name and last name are required.');
+  if (!payload.email || !payload.firstName || !payload.lastName) {
+    cpShowError('Email, first name and last name are required.');
     return;
   }
   const btn = document.getElementById('cp-submit');
