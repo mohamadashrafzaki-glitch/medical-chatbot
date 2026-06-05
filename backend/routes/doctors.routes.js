@@ -18,7 +18,7 @@ router.get('/', async (req, res, next) => {
                JOIN users u ON u.id = d.user_id
                JOIN user_profiles p ON p.user_id = u.id
                LEFT JOIN doctor_locations dl ON dl.doctor_id = d.id AND dl.is_primary = true
-               WHERE u.is_active = true AND d.license_verified = 'verified'`;
+               WHERE u.is_active = true AND d.license_verified = 'verified' AND EXISTS (SELECT 1 FROM doctor_availability da WHERE da.doctor_id = d.id AND da.is_active = true)`;
     const params = [];
     let idx = 1;
 
@@ -37,7 +37,7 @@ router.get('/', async (req, res, next) => {
 // GET /api/doctors/specialties
 router.get('/specialties', async (req, res, next) => {
   try {
-    const result = await query(`SELECT DISTINCT d.specialization FROM doctors d JOIN users u ON u.id = d.user_id WHERE u.is_active = true AND d.license_verified = 'verified' AND d.specialization IS NOT NULL ORDER BY d.specialization`);
+    const result = await query(`SELECT DISTINCT d.specialization FROM doctors d JOIN users u ON u.id = d.user_id WHERE u.is_active = true AND d.license_verified = 'verified' AND d.specialization IS NOT NULL AND EXISTS (SELECT 1 FROM doctor_availability da WHERE da.doctor_id = d.id AND da.is_active = true) ORDER BY d.specialization`);
     res.json(result.rows.map(r => r.specialization));
   } catch (err) { next(err); }
 });
