@@ -26,6 +26,14 @@
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
         My Profile
       </a>
+      <a href="#" data-tab="tasks" title="Entity tasks">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Tasks
+      </a>
+      <a href="#" data-tab="patients" title="Entity patients">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        Patients
+      </a>
       <a href="#" data-pro-tab="tasks" data-pro="true" title="Task board">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         Tasks<span style="font-size:10px;background:rgba(13,148,136,.3);color:#2dd4bf;padding:1px 6px;border-radius:4px;margin-left:auto">PRO</span>
@@ -107,6 +115,22 @@
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>Patient</th><th>Date</th><th>Time</th><th>Type</th><th>Status</th></tr></thead>
         <tbody id="appts-tbody"></tbody>
+      </table></div></div>
+    </section>
+
+    <section id="tab-tasks" style="display:none">
+      <h2 style="margin-bottom:20px">Tasks</h2>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Task</th><th>Contact</th><th>Priority</th><th>Due</th><th>Status</th></tr></thead>
+        <tbody id="tasks-tbody"></tbody>
+      </table></div></div>
+    </section>
+
+    <section id="tab-patients" style="display:none">
+      <h2 style="margin-bottom:20px">Patients</h2>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Email</th><th>Last Visit</th></tr></thead>
+        <tbody id="patients-tbody"></tbody>
       </table></div></div>
     </section>
 

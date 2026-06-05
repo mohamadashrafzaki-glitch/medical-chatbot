@@ -146,4 +146,56 @@ router.delete('/team/:staffId', authorize(...PROVIDER_ROLES), async (req, res, n
   } catch (err) { next(err); }
 });
 
+// GET /api/staff/me/tasks — entity's CRM tasks visible to this staff member
+router.get('/me/tasks', authorize('staff'), async (req, res, next) => {
+  try {
+    const entityResult = await query(
+      `SELECT entity_user_id FROM entity_staff WHERE staff_user_id = $1 AND is_active = true LIMIT 1`,
+      [req.user.id]
+    );
+    if (!entityResult.rows.length) return res.status(404).json({ error: 'Staff record not found' });
+    const entityUserId = entityResult.rows[0].entity_user_id;
+    const { rows } = await query(
+      `SELECT t.id, t.title, t.priority, t.done, t.due_at, t.auto_created, t.created_at,
+              c.full_name AS contact_name
+       FROM crm_tasks t
+       JOIN crm_contacts c ON c.id = t.contact_id
+       WHERE t.owner_id = $1
+       ORDER BY t.done ASC, t.due_at NULLS LAST, t.created_at DESC`,
+      [entityUserId]
+    );
+    res.json({ tasks: rows });
+  } catch (err) { next(err); }
+});
+
+// GET /api/staff/me/patients — distinct patients from entity's appointments
+router.get('/me/patients', authorize('staff'), async (req, res, next) => {
+  try {
+    const entityResult = await query(
+      `SELECT entity_user_id FROM entity_staff WHERE staff_user_id = $1 AND is_active = true LIMIT 1`,
+      [req.user.id]
+    );
+    if (!entityResult.rows.length) return res.status(404).json({ error: 'Staff record not found' });
+    const entityUserId = entityResult.rows[0].entity_user_id;
+    const docResult = await query(
+      `SELECT id FROM doctors WHERE user_id = $1`,
+      [entityUserId]
+    );
+    if (!docResult.rows.length) return res.json({ patients: [] });
+    const doctorId = docResult.rows[0].id;
+    const { rows } = await query(
+      `SELECT DISTINCT ON (a.patient_id)
+              a.patient_id, pp.first_name, pp.last_name, u.email,
+              a.appointment_date AS last_visit
+       FROM appointments a
+       JOIN user_profiles pp ON pp.user_id = a.patient_id
+       JOIN users u ON u.id = a.patient_id
+       WHERE a.doctor_id = $1
+       ORDER BY a.patient_id, a.appointment_date DESC`,
+      [doctorId]
+    );
+    res.json({ patients: rows });
+  } catch (err) { next(err); }
+});
+
 module.exports = router;
