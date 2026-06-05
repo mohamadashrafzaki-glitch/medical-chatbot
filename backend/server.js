@@ -1,4 +1,5 @@
 require('dotenv').config();
+const Sentry = require('@sentry/node');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -29,6 +30,8 @@ const logger = require('./utils/logger');
 
 // Validate and build CORS allowlist at startup — throws if any origin is malformed.
 const _allowedOrigins = buildAllowedOrigins();
+
+Sentry.init({ dsn: process.env.SENTRY_DSN || '' });
 
 const app = express();
 app.set('trust proxy', 1);
@@ -96,6 +99,9 @@ app.use((req, res, next) => {
   res.setHeader('X-Correlation-ID', req.correlationId);
   next();
 });
+
+// ── Sentry Request Handler ──
+app.use(Sentry.Handlers.requestHandler());
 
 // ── Routes ──
 app.use('/api/auth', require('./routes/auth.routes'));
@@ -178,6 +184,9 @@ function toast(msg){const t=document.createElement('div');t.className='toast';t.
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
+
+// ── Sentry Error Handler ──
+app.use(Sentry.Handlers.errorHandler());
 
 // ── Error Handler ──
 app.use(errorHandler);
