@@ -34,3 +34,5 @@
     - "Delete GDPR" in modal: calls existing `confirmGdprDelete(id, email)` then closes modal
     - deploy website
   - **DEPENDS_ON: backend-api FEAT-ADMIN-USER-MGMT endpoints deployed**
+
+- [x] [APPT-AVAIL-002] Add "Availability" tab to `website/dashboard/doctor.html` + `website/js/doctor-dashboard.js`: 7-day weekly grid, each row has start_time/end_time inputs + slot_duration dropdown (15/20/30/45/60 min) + Save (POST if new, PUT if existing) + Delete + active toggle. Fetches GET /api/doctors/availability on load. Deploy website. DEPENDS_ON: APPT-AVAIL-001

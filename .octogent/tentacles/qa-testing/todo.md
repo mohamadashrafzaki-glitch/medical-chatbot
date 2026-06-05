@@ -1,5 +1,7 @@
 # QA & Testing — Open Items
 
+- [x] [APT-REMIND-005] New tests/playwright/reminders/appointment-reminders.spec.ts: (1) book → verify 3 appointment_reminders rows at correct remind_at timestamps via DB query; (2) cancel → verify is_cancelled=true on all unsent rows; (3) reschedule → verify old rows deleted + 3 new rows with recalculated times. Use loginViaApi fixture + TEST_DOCTOR_EMAIL. DEPENDS_ON: APT-REMIND-002 through APT-REMIND-004 deployed
+
 - [x] Hospital dashboard bed/department views — loads check only; no tab content verified
 - [x] Add Playwright spec: pharmacy fulfills order → verify `refill_update` Socket.IO event updates pharmacy dashboard UI in real time (event shape documented in notifications tentacle CONTEXT)
 - [x] Resolve spec overlap: verified `tests/playwright/rbac/patient-web-block.spec.ts` was redundant (less robust: strict 403-only, no account seeding, no 429 tolerance); removed it. `tests/playwright/auth/patient-web-block.spec.ts` is canonical.

@@ -32,4 +32,12 @@
 
 - [x] [BUG-APP-012] Add `u.mfa_enabled` to `GET /api/users/profile` SELECT — `backend/routes/users.routes.js` line 19: add `u.mfa_enabled,` after `u.is_email_verified,`. SCP users.routes.js to server + run deploy.sh. PREREQUISITE for mobile-app BUG-APP-012.
 
+- [x] [APT-REMIND-002] appointments.routes.js book handler: after COMMIT, INSERT 3 rows into appointment_reminders at (appt_datetime - '24 hours'), (- '2 hours'), (- '30 minutes'); use TIMESTAMPTZ = appointment_date + start_time cast. DEPENDS_ON: APT-REMIND-001
+
+- [x] [APT-REMIND-003] New backend/workers/appointmentReminderWorker.js: node-cron '*/5 * * * *'; SELECT ar.*, u.first_name, d.first_name as doc_name FROM appointment_reminders ar JOIN appointments a ON a.id=ar.appointment_id JOIN users u ON u.id=ar.patient_id JOIN doctors doc ON doc.id=a.doctor_id WHERE ar.remind_at <= NOW() AND ar.sent_at IS NULL AND ar.is_cancelled=false; for each: sendFCM(u.id, 'Appointment Reminder', 'Your appointment with Dr. {doc_name} is coming up'); UPDATE sent_at=NOW(); register in server.js startup. DEPENDS_ON: APT-REMIND-001
+
+- [x] [APT-REMIND-004] appointments.routes.js cancel handler: add UPDATE appointment_reminders SET is_cancelled=true WHERE appointment_id=$1 AND sent_at IS NULL. Add POST /api/appointments/:id/reschedule: authenticate+authorize('patient'); validate newDate+newTime; UPDATE appointment; DELETE FROM appointment_reminders WHERE appointment_id=$1 AND sent_at IS NULL; INSERT 3 new reminder rows; FCM 'Appointment rescheduled' to patient. DEPENDS_ON: APT-REMIND-001
+
 - [x] [BUG-PROFILE-500] Add 8 missing columns to `user_profiles` — created migration `database/migrations/032_user_profiles_extended.sql` (chronic_diseases, marital_status, previous_operations, transplants, organ_donor, emergency_contact_name, emergency_contact_relationship, emergency_contact_phone). Updated `database/schema.sql` user_profiles block. Replaced `emergency_contact_encrypted TEXT` with individual columns.
+
+- [x] [APPT-AVAIL-001] Add doctor availability management endpoints to `backend/routes/doctors.routes.js` (before /:id routes): GET/POST /api/doctors/availability + PUT/DELETE /api/doctors/availability/:availId. All: authenticate+authorize('doctor'). Add schemas.doctorAvailability + schemas.updateDoctorAvailability to middleware/validation.js. DB ownership guard on writes. Deploy backend.
