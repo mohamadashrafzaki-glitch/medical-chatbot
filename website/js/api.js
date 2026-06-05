@@ -135,6 +135,12 @@ class ApiClient {
     return data;
   }
 
+  // Admin-only: provision a provider account. Backend fully provisions the user.
+  // Resolves with { message, userId, email, role } on 201; rejects on 409/400 etc.
+  adminCreateUser(payload) {
+    return this.post('/admin/create-user', payload);
+  }
+
   async register(formData) {
     const data = await this.post('/auth/register', formData);
     if (data.requiresEmailVerification) {

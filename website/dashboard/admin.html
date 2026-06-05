@@ -110,8 +110,12 @@
       <section id="tab-users" class="hidden">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
           <h2 class="text-lg font-semibold">User Management</h2>
-          <input type="text" id="user-search" placeholder="Search users…" oninput="loadUsers()"
-            class="px-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition w-64">
+          <div class="flex items-center gap-2">
+            <input type="text" id="user-search" placeholder="Search users…" oninput="loadUsers()"
+              class="px-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition w-64">
+            <button id="btn-add-provider" onclick="openCreateProviderModal()"
+              class="px-4 py-2 text-sm font-medium rounded-lg text-white cursor-pointer transition-colors duration-150" style="background:#0d9488" onmouseover="this.style.background='#0f766e'" onmouseout="this.style.background='#0d9488'">+ Add Provider</button>
+          </div>
         </div>
         <div class="flex gap-2 mb-4">
           <button id="pill-patient" onclick="switchUserType('patient')"
@@ -166,6 +170,84 @@
               <button onclick="document.getElementById('udm-reset-panel').classList.add('hidden')"
                 class="text-xs px-3 py-1.5 rounded-lg border font-medium cursor-pointer" style="color:var(--text-secondary);border-color:var(--border)">Cancel</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Create Provider Modal ── -->
+      <div id="create-provider-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center" style="background:rgba(0,0,0,0.5)">
+        <div class="rounded-2xl shadow-2xl w-full max-w-lg mx-4 p-6 max-h-[90vh] overflow-y-auto" style="background:var(--surface,#fff)">
+          <div class="flex items-start justify-between mb-5">
+            <h3 class="text-base font-semibold" style="color:var(--text,#111827)">Add Provider</h3>
+            <button onclick="closeCreateProviderModal()" class="text-xl font-bold leading-none cursor-pointer" style="color:var(--text-tertiary,#6b7280)">×</button>
+          </div>
+          <p id="cp-error" class="hidden text-sm mb-4 px-3 py-2 rounded-lg" style="background:#fef2f2;color:#b91c1c;border:1px solid #fecaca"></p>
+          <div class="space-y-4">
+            <div>
+              <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Role</label>
+              <select id="cp-role" onchange="cpUpdateRoleFields()" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="doctor">Doctor</option>
+                <option value="hospital">Hospital</option>
+                <option value="pharmacy">Pharmacy</option>
+                <option value="lab">Lab</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">First Name</label>
+                <input id="cp-firstName" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Last Name</label>
+                <input id="cp-lastName" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Email</label>
+              <input id="cp-email" type="email" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div>
+              <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Temporary Password</label>
+              <input id="cp-password" type="text" autocomplete="off" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+
+            <!-- Doctor-only fields -->
+            <div id="cp-fields-doctor" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Specialization</label>
+                <input id="cp-specialization" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">License Number</label>
+                  <input id="cp-doctor-license" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Consultation Price</label>
+                  <input id="cp-consultationPrice" type="number" min="0" step="0.01" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+                </div>
+              </div>
+            </div>
+
+            <!-- Entity (hospital/pharmacy/lab) fields -->
+            <div id="cp-fields-entity" class="hidden space-y-4">
+              <div>
+                <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Entity Name</label>
+                <input id="cp-entityName" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">License Number</label>
+                <input id="cp-entity-license" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+              <div>
+                <label class="block text-xs font-medium mb-1" style="color:var(--text-secondary,#374151)">Address</label>
+                <input id="cp-address" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+              </div>
+            </div>
+          </div>
+          <div class="flex gap-3 mt-6">
+            <button id="cp-submit" onclick="submitCreateProvider()" class="flex-1 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer">Create Provider</button>
+            <button onclick="closeCreateProviderModal()" class="flex-1 px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer">Cancel</button>
           </div>
         </div>
       </div>
@@ -429,5 +511,104 @@
 <script src="../js/theme.js?v=8073df7"></script>
 <script src="../js/api.js?v=8073df7"></script>
 <script type="module" src="../js/admin-dashboard.js?v=20260603b"></script>
+<script>
+// ── Create Provider modal wiring ──
+const CP_ENTITY_ROLES = ['hospital', 'pharmacy', 'lab'];
+
+function cpModal() { return document.getElementById('create-provider-modal'); }
+
+function cpClearError() {
+  const e = document.getElementById('cp-error');
+  e.classList.add('hidden');
+  e.textContent = '';
+}
+
+function cpShowError(msg) {
+  const e = document.getElementById('cp-error');
+  e.textContent = msg;
+  e.classList.remove('hidden');
+}
+
+function cpUpdateRoleFields() {
+  const role = document.getElementById('cp-role').value;
+  const isEntity = CP_ENTITY_ROLES.includes(role);
+  document.getElementById('cp-fields-doctor').classList.toggle('hidden', isEntity);
+  document.getElementById('cp-fields-entity').classList.toggle('hidden', !isEntity);
+}
+
+function openCreateProviderModal() {
+  cpClearError();
+  const ids = ['cp-firstName', 'cp-lastName', 'cp-email', 'cp-password',
+    'cp-specialization', 'cp-doctor-license', 'cp-consultationPrice',
+    'cp-entityName', 'cp-entity-license', 'cp-address'];
+  ids.forEach((id) => { document.getElementById(id).value = ''; });
+  document.getElementById('cp-role').value = 'doctor';
+  cpUpdateRoleFields();
+  cpModal().classList.remove('hidden');
+}
+
+function closeCreateProviderModal() {
+  cpModal().classList.add('hidden');
+}
+
+function cpVal(id) { return document.getElementById(id).value.trim(); }
+
+function cpBuildPayload() {
+  const role = document.getElementById('cp-role').value;
+  const base = {
+    role,
+    email: cpVal('cp-email'),
+    password: document.getElementById('cp-password').value,
+    firstName: cpVal('cp-firstName'),
+    lastName: cpVal('cp-lastName'),
+  };
+  if (role === 'doctor') {
+    const price = cpVal('cp-consultationPrice');
+    return {
+      ...base,
+      specialization: cpVal('cp-specialization'),
+      licenseNumber: cpVal('cp-doctor-license'),
+      ...(price ? { consultationPrice: Number(price) } : {}),
+    };
+  }
+  return {
+    ...base,
+    entityName: cpVal('cp-entityName'),
+    licenseNumber: cpVal('cp-entity-license'),
+    address: cpVal('cp-address'),
+  };
+}
+
+async function submitCreateProvider() {
+  cpClearError();
+  const payload = cpBuildPayload();
+  if (!payload.email || !payload.password || !payload.firstName || !payload.lastName) {
+    cpShowError('Email, password, first name and last name are required.');
+    return;
+  }
+  const btn = document.getElementById('cp-submit');
+  btn.disabled = true;
+  const prevLabel = btn.textContent;
+  btn.textContent = 'Creating…';
+  try {
+    await api.adminCreateUser(payload);
+    closeCreateProviderModal();
+    if (typeof showToast === 'function') showToast('Provider account created');
+    switchUserType('provider');
+    loadUsers();
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : 'Could not create provider.';
+    cpShowError(/already registered/i.test(msg) ? 'Email already registered' : msg);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevLabel;
+  }
+}
+
+window.openCreateProviderModal = openCreateProviderModal;
+window.closeCreateProviderModal = closeCreateProviderModal;
+window.cpUpdateRoleFields = cpUpdateRoleFields;
+window.submitCreateProvider = submitCreateProvider;
+</script>
 </body>
 </html>
