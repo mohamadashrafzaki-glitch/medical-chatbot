@@ -454,7 +454,7 @@ async function saveAvailDay(dow) {
 
 async function removeAvailDay(dow, availId) {
   try {
-    await api.delete(`/doctors/availability/${availId}`);
+    await api.del(`/doctors/availability/${availId}`);
     delete _availMap[dow];
     renderAvailability();
     showToast('Availability removed');
