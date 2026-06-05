@@ -73,6 +73,16 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
       [req.user.id, `Appointment confirmed for ${appointmentDate} at ${startTime}`]
     );
 
+    // Insert 3 appointment reminders
+    const newApptId = result.rows[0].id;
+    await client.query(
+      `INSERT INTO appointment_reminders (appointment_id, patient_id, remind_at, stage) VALUES
+       ($1, $2, ($3::date + $4::time) - INTERVAL '24 hours', '24h'),
+       ($1, $2, ($3::date + $4::time) - INTERVAL '2 hours',  '2h'),
+       ($1, $2, ($3::date + $4::time) - INTERVAL '30 minutes', '30min')`,
+      [newApptId, req.user.id, appointmentDate, startTime]
+    );
+
     await client.query('COMMIT');
 
     emitToUser(req.app, req.user.id, 'notification', { type: 'appointment', message: 'Appointment confirmed' });
@@ -353,10 +363,50 @@ router.put('/:id/cancel', authorize('patient', 'doctor'), async (req, res, next)
 
     await query(`UPDATE appointments SET status = 'cancelled' WHERE id = $1`, [req.params.id]);
 
+    await query(
+      `UPDATE appointment_reminders SET is_cancelled = true WHERE appointment_id = $1 AND sent_at IS NULL`,
+      [req.params.id]
+    );
+
     const patientId = appt.rows[0].patient_id;
     sendPushToUser(patientId, 'Appointment Cancelled', 'Your appointment has been cancelled.').catch(() => {});
 
     res.json({ message: 'Appointment cancelled' });
+  } catch (err) { next(err); }
+});
+
+// POST /api/appointments/:id/reschedule
+router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
+  try {
+    const { newDate, newTime } = req.body;
+    if (!newDate || !newTime) return res.status(400).json({ error: 'newDate and newTime required' });
+
+    const appt = await query(
+      `SELECT * FROM appointments WHERE id = $1 AND patient_id = $2 AND status NOT IN ('cancelled','completed')`,
+      [req.params.id, req.user.id]
+    );
+    if (appt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+
+    await query(
+      `UPDATE appointments SET appointment_date = $1, start_time = $2 WHERE id = $3`,
+      [newDate, newTime, req.params.id]
+    );
+
+    // Cancel old unsent reminders and insert new ones
+    await query(
+      `DELETE FROM appointment_reminders WHERE appointment_id = $1 AND sent_at IS NULL`,
+      [req.params.id]
+    );
+    await query(
+      `INSERT INTO appointment_reminders (appointment_id, patient_id, remind_at, stage) VALUES
+       ($1, $2, ($3::date + $4::time) - INTERVAL '24 hours', '24h'),
+       ($1, $2, ($3::date + $4::time) - INTERVAL '2 hours',  '2h'),
+       ($1, $2, ($3::date + $4::time) - INTERVAL '30 minutes', '30min')`,
+      [req.params.id, req.user.id, newDate, newTime]
+    );
+
+    sendPushToUser(req.user.id, 'Appointment Rescheduled', `Your appointment has been moved to ${newDate} at ${newTime}.`).catch(() => {});
+    res.json({ message: 'Appointment rescheduled', newDate, newTime });
   } catch (err) { next(err); }
 });
 
