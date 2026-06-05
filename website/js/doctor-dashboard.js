@@ -410,7 +410,7 @@ function renderAvailability() {
     return `<tr style="border-bottom:1px solid var(--border)" id="avail-row-${dow}">
       <td style="padding:12px 16px;font-weight:500">${name}</td>
       <td style="padding:12px 8px;text-align:center">
-        <input type="checkbox" id="avail-active-${dow}" ${isActive ? 'checked' : ''} onchange="saveAvailDay(${dow})" style="accent-color:var(--primary);width:16px;height:16px;cursor:pointer">
+        <input type="checkbox" id="avail-active-${dow}" ${isActive ? 'checked' : ''} style="accent-color:var(--primary);width:16px;height:16px;cursor:pointer">
       </td>
       <td style="padding:12px 8px"><input type="time" id="avail-start-${dow}" class="input" value="${htmlEscape(start)}" style="padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums;min-width:110px"></td>
       <td style="padding:12px 8px"><input type="time" id="avail-end-${dow}" class="input" value="${htmlEscape(end)}" style="padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums;min-width:110px"></td>
