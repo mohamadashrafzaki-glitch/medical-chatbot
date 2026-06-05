@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'firebase_options.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/di/service_locator.dart';
@@ -34,6 +35,7 @@ void main() async {
 
   try {
     await setupServiceLocator();
+    getIt.registerSingleton<GoRouter>(AppRouter.router);
   } catch (e) {
     log.e('Service locator init error', error: e);
   }

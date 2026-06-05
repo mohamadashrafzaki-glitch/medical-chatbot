@@ -2,8 +2,9 @@ import 'dart:io';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:go_router/go_router.dart';
+import '../di/service_locator.dart';
 import '../network/api_client.dart';
-import '../router/app_router.dart';
 import '../utils/app_logger.dart';
 
 @pragma('vm:entry-point')
@@ -98,7 +99,7 @@ class FcmService {
       'followup'     => '/appointments',
       _              => '/notifications',
     };
-    AppRouter.router.go(route);
+    getIt<GoRouter>().go(route);
   }
 
   static Future<void> _registerToken(ApiClient apiClient) async {
