@@ -255,7 +255,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const target = btn.dataset.proTab;
       document.querySelectorAll('[data-pro-tab]').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      document.querySelectorAll('.pro-pane').forEach(p => p.style.display = 'none');
+      document.querySelectorAll('.sidebar nav a').forEach(l => l.classList.remove('active'));
+      document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
       const pane = document.getElementById(`pro-pane-${target}`);
       if (pane) pane.style.display = '';
       if (target === 'suppliers') loadSuppliers();
