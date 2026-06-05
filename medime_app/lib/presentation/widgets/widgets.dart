@@ -10,3 +10,4 @@ export 'status_badge.dart';
 export 'timeline_item.dart';
 export 'otp_input_row.dart';
 export 'app_error_view.dart';
+export 'error_state.dart';

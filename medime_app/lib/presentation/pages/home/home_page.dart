@@ -82,6 +82,12 @@ class _HomeViewState extends State<_HomeView> {
           Expanded(
             child: BlocBuilder<HomeBloc, HomeState>(
               builder: (context, state) {
+                if (state is HomeError) {
+                  return ErrorState(
+                    message: state.message,
+                    onRetry: () => context.read<HomeBloc>().add(LoadHome()),
+                  );
+                }
                 return ListView(
                   padding: const EdgeInsets.only(top: 8, bottom: 32),
                   children: [
