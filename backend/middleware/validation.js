@@ -454,7 +454,23 @@ const schemas = {
   medicationUpdate: Joi.object({
     stockDoses: Joi.number().integer().min(0).allow(null),
     totalDoses: Joi.number().integer().min(0).allow(null)
-  }).min(1)
+  }).min(1),
+
+  // POST /api/doctors/availability
+  doctorAvailability: Joi.object({
+    dayOfWeek: Joi.number().integer().min(0).max(6).required(),
+    startTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/).required(),
+    endTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/).required(),
+    slotDurationMinutes: Joi.number().integer().valid(15, 20, 30, 45, 60).default(30),
+  }),
+
+  // PUT /api/doctors/availability/:availId
+  updateDoctorAvailability: Joi.object({
+    startTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/),
+    endTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/),
+    slotDurationMinutes: Joi.number().integer().valid(15, 20, 30, 45, 60),
+    isActive: Joi.boolean(),
+  }).min(1),
 };
 
 const registrationSchemas = {

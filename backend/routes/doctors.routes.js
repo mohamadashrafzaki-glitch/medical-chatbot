@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 
 router.use(authenticate);
 
@@ -81,6 +82,70 @@ router.put('/me', authorize('doctor'), async (req, res, next) => {
       );
     }
     res.json({ message: 'Profile updated' });
+  } catch (err) { next(err); }
+});
+
+// GET /api/doctors/availability — doctor reads own availability rows
+router.get('/availability', authorize('doctor'), async (req, res, next) => {
+  try {
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const result = await query(
+      'SELECT * FROM doctor_availability WHERE doctor_id = $1 ORDER BY day_of_week ASC',
+      [doc.rows[0].id]
+    );
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
+// POST /api/doctors/availability — doctor adds availability for a day
+router.post('/availability', authorize('doctor'), validate(schemas.doctorAvailability), async (req, res, next) => {
+  try {
+    const { dayOfWeek, startTime, endTime, slotDurationMinutes = 30 } = req.body;
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const result = await query(
+      `INSERT INTO doctor_availability (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [doc.rows[0].id, dayOfWeek, startTime, endTime, slotDurationMinutes]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// PUT /api/doctors/availability/:availId — doctor updates an availability row
+router.put('/availability/:availId', authorize('doctor'), validate(schemas.updateDoctorAvailability), async (req, res, next) => {
+  try {
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const { startTime, endTime, slotDurationMinutes, isActive } = req.body;
+    const result = await query(
+      `UPDATE doctor_availability
+       SET start_time = COALESCE($1, start_time),
+           end_time = COALESCE($2, end_time),
+           slot_duration_minutes = COALESCE($3, slot_duration_minutes),
+           is_active = COALESCE($4, is_active)
+       WHERE id = $5 AND doctor_id = $6
+       RETURNING *`,
+      [startTime ?? null, endTime ?? null, slotDurationMinutes ?? null, isActive ?? null,
+       req.params.availId, doc.rows[0].id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Availability row not found' });
+    res.json(result.rows[0]);
+  } catch (err) { next(err); }
+});
+
+// DELETE /api/doctors/availability/:availId — doctor removes an availability row
+router.delete('/availability/:availId', authorize('doctor'), async (req, res, next) => {
+  try {
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const result = await query(
+      'DELETE FROM doctor_availability WHERE id = $1 AND doctor_id = $2 RETURNING id',
+      [req.params.availId, doc.rows[0].id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Availability row not found' });
+    res.json({ message: 'Availability removed' });
   } catch (err) { next(err); }
 });
 
