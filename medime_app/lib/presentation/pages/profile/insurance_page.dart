@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/error_handler.dart';
 import '../../../data/models/insurance_dto.dart';
@@ -53,14 +54,14 @@ class _InsurancePageState extends State<InsurancePage> {
             title: 'Insurance Details',
             leading: GestureDetector(
               onTap: () => context.pop(),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.arrow_back_ios_new_rounded,
+                  const Icon(Icons.arrow_back_ios_new_rounded,
                       color: Colors.white, size: 18),
-                  SizedBox(width: 4),
-                  Text('Back',
-                      style: TextStyle(
+                  const SizedBox(width: 4),
+                  Text(AppLocalizations.of(context).t('back'),
+                      style: const TextStyle(
                           color: Colors.white,
                           fontSize: 14,
                           fontWeight: FontWeight.w500)),
@@ -133,7 +134,7 @@ class _InsurancePageState extends State<InsurancePage> {
                     ),
                     const SizedBox(height: 8),
                     GradientButton(
-                      label: 'Add Insurance',
+                      label: AppLocalizations.of(context).t('addInsurance'),
                       onTap: () =>
                           ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
@@ -203,18 +204,21 @@ class _InsuranceCard extends StatelessWidget {
           ),
           // Card body rows
           _CardRow(
-            label: 'Member ID',
+            label: AppLocalizations.of(context).t('memberId'),
             value: policy.policyNumber,
           ),
           const Divider(height: 1, indent: 16, color: AppColors.borderLight),
           _CardRow(
-            label: 'Coverage',
+            label: AppLocalizations.of(context).t('coverage'),
             value: policy.coveragePercentage != null
                 ? '${policy.coveragePercentage}%'
                 : null,
           ),
           const Divider(height: 1, indent: 16, color: AppColors.borderLight),
-          _CardRow(label: 'Expiry Date', value: policy.expiryDate),
+          _CardRow(
+            label: AppLocalizations.of(context).t('expiryDate'),
+            value: policy.expiryDate,
+          ),
         ],
       ),
     );
@@ -391,13 +395,13 @@ class _InsuranceEditSheetState extends State<_InsuranceEditSheet> {
           ),
           const SizedBox(height: 20),
           _SheetField(
-            label: 'Provider',
+            label: AppLocalizations.of(context).t('provider'),
             controller: _providerCtrl,
             hint: 'e.g. BlueCross',
           ),
           const SizedBox(height: 12),
           _SheetField(
-            label: 'Member ID',
+            label: AppLocalizations.of(context).t('memberId'),
             controller: _memberIdCtrl,
             hint: 'e.g. BC-99882',
           ),
@@ -420,7 +424,9 @@ class _InsuranceEditSheetState extends State<_InsuranceEditSheet> {
           ],
           const SizedBox(height: 20),
           GradientButton(
-            label: _saving ? 'Saving…' : 'Save Changes',
+            label: _saving
+                ? AppLocalizations.of(context).t('saving')
+                : AppLocalizations.of(context).t('saveChanges'),
             onTap: _saving ? null : _save,
           ),
         ],
@@ -535,7 +541,7 @@ class _EmptyState extends StatelessWidget {
         ),
         const SizedBox(height: 28),
         GradientButton(
-          label: 'Add Insurance',
+          label: AppLocalizations.of(context).t('addInsurance'),
           onTap: onAdd,
           margin: const EdgeInsets.symmetric(horizontal: 40),
         ),

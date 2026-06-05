@@ -52,17 +52,18 @@ class _SecuritySettingsPageState extends State<SecuritySettingsPage> {
             const SizedBox(height: 16),
             _PwField(
                 controller: _currentPwCtrl,
-                label: 'Current Password'),
+                label: AppLocalizations.of(ctx).t('currentPassword')),
             const SizedBox(height: 12),
             _PwField(
-                controller: _newPwCtrl, label: 'New Password'),
+                controller: _newPwCtrl,
+                label: AppLocalizations.of(ctx).t('newPassword')),
             const SizedBox(height: 12),
             _PwField(
                 controller: _confirmPwCtrl,
-                label: 'Confirm New Password'),
+                label: AppLocalizations.of(ctx).t('confirmNewPassword')),
             const SizedBox(height: 20),
             GradientButton(
-              label: 'Update Password',
+              label: AppLocalizations.of(ctx).t('updatePassword'),
               margin: EdgeInsets.zero,
               height: 52,
               fontSize: 15,
@@ -491,7 +492,7 @@ class _MfaSetupCard extends StatelessWidget {
         OtpInputRow(length: 6, onCompleted: onOtpCompleted),
         const SizedBox(height: 24),
         GradientButton(
-          label: 'Enable MFA',
+          label: AppLocalizations.of(context).t('enableMfa'),
           onTap: otpValue.length == 6
               ? () =>
                   GetIt.I<AuthBloc>().add(EnableMfaRequested(otpValue))

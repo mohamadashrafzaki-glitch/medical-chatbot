@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/user_profile_dto.dart';
 import '../../../data/repositories/user_repository.dart';
@@ -85,7 +86,7 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
         if (state is ProfileUpdated) {
           setState(() => _editing = false);
           ScaffoldMessenger.of(ctx).showSnackBar(
-            const SnackBar(content: Text('Emergency contacts updated')),
+            SnackBar(content: Text(AppLocalizations.of(ctx).t('emergencyContactsUpdated'))),
           );
           GetIt.I<AuthBloc>().add(CheckAuthStatus());
         } else if (state is ProfileError) {
@@ -105,6 +106,7 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
         }
 
         final isLoading = state is ProfileLoading || state is ProfileUpdating;
+        final l10n = AppLocalizations.of(context);
 
         return Scaffold(
           backgroundColor: AppColors.bgLight,
@@ -114,14 +116,14 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                 title: 'Emergency & Medical',
                 leading: GestureDetector(
                   onTap: () => context.pop(),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.arrow_back_ios_new_rounded,
+                      const Icon(Icons.arrow_back_ios_new_rounded,
                           color: Colors.white, size: 18),
-                      SizedBox(width: 4),
-                      Text('Back',
-                          style: TextStyle(
+                      const SizedBox(width: 4),
+                      Text(l10n.t('back'),
+                          style: const TextStyle(
                               color: Colors.white,
                               fontSize: 14,
                               fontWeight: FontWeight.w500)),
@@ -143,7 +145,7 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                           }
                         },
                         child: Text(
-                          _editing ? 'Save' : 'Edit',
+                          _editing ? l10n.t('save') : l10n.t('edit'),
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
@@ -166,27 +168,27 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                         rows: _editing
                             ? [
                                 _EditRow(
-                                    label: 'Name',
+                                    label: l10n.t('fullName'),
                                     ctrl: _ecNameCtrl,
                                     hint: 'Contact name'),
                                 _EditRow(
-                                    label: 'Relationship',
+                                    label: l10n.t('relationship'),
                                     ctrl: _ecRelCtrl,
                                     hint: 'e.g. Spouse, Parent'),
                                 _EditRow(
-                                    label: 'Phone',
+                                    label: l10n.t('phone'),
                                     ctrl: _ecPhoneCtrl,
                                     hint: '+1 555 000 0000'),
                               ]
                             : [
                                 _ReadRow(
-                                    label: 'Name',
+                                    label: l10n.t('fullName'),
                                     value: user?.emergencyContactName),
                                 _ReadRow(
-                                    label: 'Relationship',
+                                    label: l10n.t('relationship'),
                                     value: user?.emergencyContactRelationship),
                                 _ReadRow(
-                                    label: 'Phone',
+                                    label: l10n.t('phone'),
                                     value: user?.emergencyContactPhone),
                               ],
                       ),
@@ -199,18 +201,18 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                         rows: _editing
                             ? [
                                 _EditRow(
-                                    label: 'Blood Type',
+                                    label: l10n.t('bloodType'),
                                     ctrl: _bloodCtrl,
                                     hint: 'e.g. A+'),
                                 _EditRow(
-                                    label: 'Chronic Diseases',
+                                    label: l10n.t('chronicDiseases'),
                                     ctrl: _chronicCtrl,
                                     hint: 'Comma-separated'),
                                 _EditRow(
-                                    label: 'Previous Operations',
+                                    label: l10n.t('previousOperations'),
                                     ctrl: _opsCtrl),
                                 _EditRow(
-                                    label: 'Transplants',
+                                    label: l10n.t('transplants'),
                                     ctrl: _transCtrl),
                                 _OrganDonorRow(
                                   value: _organDonor,
@@ -220,19 +222,19 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                               ]
                             : [
                                 _ReadRow(
-                                    label: 'Blood Type',
+                                    label: l10n.t('bloodType'),
                                     value: user?.bloodType),
                                 _ReadRow(
-                                    label: 'Chronic Diseases',
+                                    label: l10n.t('chronicDiseases'),
                                     value: user?.chronicDiseases),
                                 _ReadRow(
-                                    label: 'Previous Operations',
+                                    label: l10n.t('previousOperations'),
                                     value: user?.previousOperations),
                                 _ReadRow(
-                                    label: 'Transplants',
+                                    label: l10n.t('transplants'),
                                     value: user?.transplants),
                                 _ReadRow(
-                                    label: 'Organ Donor',
+                                    label: l10n.t('organDonor'),
                                     value: user?.organDonor == null
                                         ? null
                                         : (user!.organDonor! ? 'Yes' : 'No')),
@@ -242,14 +244,14 @@ class _EmergencyContactsViewState extends State<_EmergencyContactsView> {
                       if (_editing) ...[
                         const SizedBox(height: 20),
                         GradientButton(
-                          label: isLoading ? 'Saving…' : 'Save Changes',
+                          label: isLoading ? l10n.t('saving') : l10n.t('saveChanges'),
                           onTap: isLoading ? null : () => _save(context),
                         ),
                         const SizedBox(height: 10),
                         GestureDetector(
                           onTap: () => setState(() => _editing = false),
-                          child: const Center(
-                            child: Text('Cancel',
+                          child: Center(
+                            child: Text(l10n.t('cancel'),
                                 style: TextStyle(
                                     fontSize: 14,
                                     color: AppColors.textLight3)),
@@ -328,7 +330,7 @@ class _ReadRow extends StatelessWidget {
           ),
           Expanded(
             flex: 3,
-            child: Text(value ?? 'Not set',
+            child: Text(value ?? AppLocalizations.of(context).t('notSet'),
                 style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -403,9 +405,9 @@ class _OrganDonorRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Row(children: [
-        const Expanded(
-          child: Text('Organ Donor',
-              style: TextStyle(
+        Expanded(
+          child: Text(AppLocalizations.of(context).t('organDonor'),
+              style: const TextStyle(
                   fontSize: 14,
                   color: AppColors.textLight3,
                   fontWeight: FontWeight.w500)),

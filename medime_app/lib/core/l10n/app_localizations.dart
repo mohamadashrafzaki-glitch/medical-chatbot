@@ -294,6 +294,18 @@ class AppLocalizations {
     'noRefillsNeeded': 'No refills needed right now.',
     'runningLowRefill': 'running low — refill soon',
     'requestingRefillFor': 'Requesting refill for',
+    // Security & Insurance
+    'currentPassword': 'Current Password',
+    'newPassword': 'New Password',
+    'confirmNewPassword': 'Confirm New Password',
+    'updatePassword': 'Update Password',
+    'enableMfa': 'Enable MFA',
+    'addInsurance': 'Add Insurance',
+    'memberId': 'Member ID',
+    'coverage': 'Coverage',
+    'expiryDate': 'Expiry Date',
+    'emergencyContactsUpdated': 'Emergency contacts updated',
+    'provider': 'Provider',
   };
 
   static const _ar = {
@@ -573,6 +585,18 @@ class AppLocalizations {
     'noRefillsNeeded': 'لا حاجة لإعادة التعبئة الآن.',
     'runningLowRefill': 'منخفضة — أعد التعبئة قريباً',
     'requestingRefillFor': 'طلب إعادة تعبئة',
+    // Security & Insurance
+    'currentPassword': 'كلمة المرور الحالية',
+    'newPassword': 'كلمة المرور الجديدة',
+    'confirmNewPassword': 'تأكيد كلمة المرور الجديدة',
+    'updatePassword': 'تحديث كلمة المرور',
+    'enableMfa': 'تفعيل المصادقة الثنائية',
+    'addInsurance': 'إضافة تأمين',
+    'memberId': 'رقم العضوية',
+    'coverage': 'التغطية',
+    'expiryDate': 'تاريخ الانتهاء',
+    'emergencyContactsUpdated': 'تم تحديث جهات الاتصال للطوارئ',
+    'provider': 'مزود التأمين',
   };
 
   String t(String key) {
