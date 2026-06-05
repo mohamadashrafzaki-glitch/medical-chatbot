@@ -18,6 +18,7 @@ const { startExpiryAlertsWorker } = require('./workers/expiry-alerts');
 const { startReorderAlertsWorker } = require('./workers/reorder-alerts');
 const { startGdprPurgeWorker } = require('./workers/gdprPurge');
 const { startAuditRetentionWorker, getMetrics: getAuditRetentionMetrics } = require('./workers/auditRetention');
+const { startAppointmentReminderWorker } = require('./workers/appointmentReminderWorker');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
@@ -235,6 +236,7 @@ async function startServer() {
     startReorderAlertsWorker();
     startGdprPurgeWorker();
     startAuditRetentionWorker();
+    startAppointmentReminderWorker();
     server.listen(PORT, () => {
       logger.info({ port: PORT, env: process.env.NODE_ENV || 'development' }, 'MediMe API running');
     });
