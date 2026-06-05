@@ -3,6 +3,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import '../network/api_client.dart';
+import '../router/app_router.dart';
 import '../utils/app_logger.dart';
 
 @pragma('vm:entry-point')
@@ -72,12 +73,32 @@ class FcmService {
         );
       });
 
+      // Route on tap — app in background
+      FirebaseMessaging.onMessageOpenedApp.listen(_handleMessageTap);
+
+      // Route on tap — app was terminated
+      final initial = await _messaging.getInitialMessage();
+      if (initial != null) _handleMessageTap(initial);
+
       await _registerToken(apiClient);
       _messaging.onTokenRefresh.listen((_) => _registerToken(apiClient));
     } catch (e) {
       // Graceful degradation if Firebase is not yet configured
       log.w('FCM init skipped', error: e);
     }
+  }
+
+  static void _handleMessageTap(RemoteMessage message) {
+    final type = message.data['type'] as String? ?? '';
+    final route = switch (type) {
+      'appointments' => '/appointments',
+      'lab_result'   => '/lab-results',
+      'referral'     => '/lab-results',
+      'prescription' => '/medications',
+      'followup'     => '/appointments',
+      _              => '/notifications',
+    };
+    AppRouter.router.go(route);
   }
 
   static Future<void> _registerToken(ApiClient apiClient) async {
