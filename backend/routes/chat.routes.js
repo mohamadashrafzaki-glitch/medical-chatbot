@@ -5,8 +5,13 @@ const { authenticate, authorize } = require('../middleware/auth');
 const { chatRateLimiter } = require('../middleware/rateLimiter');
 const { validate, schemas } = require('../middleware/validation');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const axios = require('axios');
 
 router.use(authenticate);
+
+// On-prem LangGraph triage engine (Ollama-backed), reached over ngrok tunnel.
+const TRIAGE_URL = (process.env.TRIAGE_URL || '').replace(/\/$/, '');
+const TRIAGE_SHARED_KEY = process.env.TRIAGE_SHARED_KEY || '';
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
@@ -164,6 +169,62 @@ ${messages.rows.map(m => `${m.role}: ${m.content}`).join('\n')}`;
 
     res.json(summary);
   } catch (err) { next(err); }
+});
+
+// POST /api/chat/triage — patient-only structured triage via on-prem engine.
+// Flutter never calls the engine directly; this proxy holds the shared key and
+// enforces JWT + patient role. The engine thread is keyed per chat session.
+router.post('/triage', authorize('patient'), chatRateLimiter, validate(schemas.chatMessage), async (req, res, next) => {
+  try {
+    if (!TRIAGE_URL) {
+      return res.status(503).json({ error: 'Triage engine not configured.' });
+    }
+
+    const { sessionId, message } = req.body;
+    let currentSessionId = sessionId;
+
+    if (!currentSessionId) {
+      const session = await query(
+        `INSERT INTO chat_sessions (patient_id, title) VALUES ($1, $2) RETURNING id`,
+        [req.user.id, message.substring(0, 100)]
+      );
+      currentSessionId = session.rows[0].id;
+    }
+
+    await query(
+      'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
+      [currentSessionId, 'user', message]
+    );
+
+    const { data } = await axios.post(
+      `${TRIAGE_URL}/triage`,
+      { session_id: `triage-${currentSessionId}`, message },
+      { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 90000 }
+    );
+
+    await query(
+      'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
+      [currentSessionId, 'assistant', data.response_text || '']
+    );
+
+    res.json({ sessionId: currentSessionId, ...data });
+  } catch (err) {
+    // Graceful fallback: never leak 500 to the patient chat UI. Any failure to
+    // reach or parse the triage engine returns a calm, safe message + 200, so
+    // the Flutter ChatBloc renders guidance instead of an error bubble.
+    logger.error({ err: { message: err.message, code: err.code, status: err.response?.status, data: err.response?.data } }, 'Triage proxy error');
+
+    const fallback =
+      'I am unable to run a structured triage right now. For urgent symptoms — chest pain, '
+      + 'difficulty breathing, severe bleeding, or stroke signs — call your local emergency number '
+      + 'immediately. Otherwise, please try again shortly or book a doctor through the app.';
+
+    return res.json({
+      sessionId: req.body.sessionId,
+      status: 'error',
+      response_text: fallback,
+    });
+  }
 });
 
 // GET /api/chat/summaries
