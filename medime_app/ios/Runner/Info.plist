@@ -39,6 +39,8 @@
 		<string>MediMe uses the camera to capture lab referrals, prescriptions, and medical documents for upload.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>MediMe accesses your photo library to attach images to lab results, prescriptions, and medical reports.</string>
+		<key>NSPhotoLibraryAddUsageDescription</key>
+		<string>MediMe saves medical documents to your photo library.</string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>

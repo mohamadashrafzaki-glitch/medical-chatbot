@@ -40,24 +40,27 @@ void main() async {
     log.e('Service locator init error', error: e);
   }
 
-  // Register FCM token + wire foreground notifications.
-  // Silently no-ops if Firebase is not yet configured.
+  runApp(const MediMeApp());
+
+  // FCM init is deferred until AFTER the first frame so it never blocks
+  // first paint (cold-start perf). Fire-and-forget with its own try/catch
+  // fence + a 4s timeout. Silently no-ops if Firebase is not configured.
   // Integration tests pass --dart-define=SKIP_FCM=true to avoid the
   // POST_NOTIFICATIONS runtime permission dialog blocking the test.
   const skipFcm = bool.fromEnvironment('SKIP_FCM', defaultValue: false);
   if (!skipFcm) {
-    try {
-      final apiClient = getIt<ApiClient>();
-      await FcmService.initialize(apiClient).timeout(
-        const Duration(seconds: 10),
-        onTimeout: () => log.w('FCM init timed out — continuing'),
-      );
-    } catch (e) {
-      log.w('FCM init skipped', error: e);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final apiClient = getIt<ApiClient>();
+        await FcmService.initialize(apiClient).timeout(
+          const Duration(seconds: 4),
+          onTimeout: () => log.w('FCM init timed out — continuing'),
+        );
+      } catch (e) {
+        log.w('FCM init skipped', error: e);
+      }
+    });
   }
-
-  runApp(const MediMeApp());
 }
 
 class MediMeApp extends StatelessWidget {
