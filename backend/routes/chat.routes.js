@@ -4,96 +4,74 @@ const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { chatRateLimiter } = require('../middleware/rateLimiter');
 const { validate, schemas } = require('../middleware/validation');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
 const axios = require('axios');
 
 router.use(authenticate);
 
-// On-prem LangGraph triage engine (Ollama-backed), reached over ngrok tunnel.
+// On-prem LangGraph triage engine (Ollama-backed), reached over a tunnel.
+// All conversational chat now routes through this engine. Gemini removed.
 const TRIAGE_URL = (process.env.TRIAGE_URL || '').replace(/\/$/, '');
 const TRIAGE_SHARED_KEY = process.env.TRIAGE_SHARED_KEY || '';
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+// Calm, safe fallback shown when the triage engine cannot be reached.
+const SAFE_FALLBACK =
+  'I am unable to run a structured triage right now. For urgent symptoms — chest pain, '
+  + 'difficulty breathing, severe bleeding, or stroke signs — call your local emergency number '
+  + 'immediately. Otherwise, please try again shortly or book a doctor through the app.';
 
-const SYSTEM_PROMPT = `You are DoctorBot, an AI-powered medical assistant embedded in the MediMe health app.
+// Shared triage call: ensures a session, persists the user message, calls the
+// engine, persists the assistant reply, and returns the engine payload.
+async function runTriage({ sessionId, message, userId }) {
+  if (!TRIAGE_URL) {
+    const err = new Error('Triage engine not configured.');
+    err.code = 'TRIAGE_UNCONFIGURED';
+    throw err;
+  }
 
-CRITICAL RULES:
-1. You are NOT a licensed physician. Always remind users to consult a real doctor for serious concerns.
-2. In ANY emergency situation (chest pain, difficulty breathing, severe bleeding, stroke symptoms, suicidal thoughts), IMMEDIATELY recommend calling 911/emergency services.
-3. You can provide general health education, symptom information, and wellness tips.
-4. Never diagnose conditions definitively. Use phrases like "this could be", "you may want to ask your doctor about".
-5. Never prescribe medications. You can mention common OTC remedies with the caveat to check with a pharmacist.
-6. Be empathetic, clear, and concise.
-7. If the user's language is Arabic, respond in Arabic.
-8. Suggest booking a doctor through the app when appropriate.
-9. For medication questions, suggest checking the "My Medication" section.
-10. Keep responses focused and under 300 words unless the user asks for detailed information.
+  let currentSessionId = sessionId;
+  if (!currentSessionId) {
+    const session = await query(
+      `INSERT INTO chat_sessions (patient_id, title) VALUES ($1, $2) RETURNING id`,
+      [userId, message.substring(0, 100)]
+    );
+    currentSessionId = session.rows[0].id;
+  }
 
-You are a trusted, caring health companion. Be warm but professional.`;
+  await query(
+    'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
+    [currentSessionId, 'user', message]
+  );
 
-// POST /api/chat/message
-router.post('/message', chatRateLimiter, validate(schemas.chatMessage), async (req, res, next) => {
+  const { data } = await axios.post(
+    `${TRIAGE_URL}/triage`,
+    { session_id: `triage-${currentSessionId}`, message },
+    { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 90000 }
+  );
+
+  await query(
+    'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
+    [currentSessionId, 'assistant', data.response_text || '']
+  );
+
+  if (!sessionId) {
+    await query('UPDATE chat_sessions SET title = $1 WHERE id = $2', [message.substring(0, 100), currentSessionId]);
+  }
+
+  return { currentSessionId, data };
+}
+
+// POST /api/chat/message — conversational chat. Proxies the triage engine.
+// Returns both `response` (legacy clients) and `response_text` + structured
+// fields (current clients) so any app version renders correctly.
+router.post('/message', chatRateLimiter, validate(schemas.chatMessage), async (req, res) => {
+  const { sessionId, message } = req.body;
   try {
-    const { sessionId, message } = req.body;
-    let currentSessionId = sessionId;
-
-    // Create session if none
-    if (!currentSessionId) {
-      const session = await query(
-        `INSERT INTO chat_sessions (patient_id, title) VALUES ($1, $2) RETURNING id`,
-        [req.user.id, message.substring(0, 100)]
-      );
-      currentSessionId = session.rows[0].id;
-    }
-
-    // Save user message
-    await query(
-      'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
-      [currentSessionId, 'user', message]
-    );
-
-    // Get chat history for context
-    const history = await query(
-      'SELECT role, content FROM chat_messages WHERE session_id = $1 ORDER BY created_at ASC LIMIT 20',
-      [currentSessionId]
-    );
-
-    // Build Gemini chat
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
-    const chat = model.startChat({
-      history: [
-        { role: 'user', parts: [{ text: SYSTEM_PROMPT }] },
-        { role: 'model', parts: [{ text: 'I understand. I am DoctorBot, ready to help with health questions while always recommending professional medical consultation for serious matters.' }] },
-        ...history.rows.slice(0, -1).map(m => ({
-          role: m.role === 'user' ? 'user' : 'model',
-          parts: [{ text: m.content }]
-        }))
-      ]
-    });
-
-    const result = await chat.sendMessage(message);
-    const aiResponse = result.response.text();
-
-    // Save AI response
-    await query(
-      'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
-      [currentSessionId, 'assistant', aiResponse]
-    );
-
-    // Update session title if first message
-    if (!sessionId) {
-      await query('UPDATE chat_sessions SET title = $1 WHERE id = $2', [message.substring(0, 100), currentSessionId]);
-    }
-
-    res.json({ sessionId: currentSessionId, response: aiResponse });
+    const { currentSessionId, data } = await runTriage({ sessionId, message, userId: req.user.id });
+    const text = data.response_text || '';
+    res.json({ sessionId: currentSessionId, response: text, response_text: text, ...data });
   } catch (err) {
-    logger.error({ err }, 'Chat error');
-
-    const isQuota = err.message?.includes('429') || err.message?.includes('quota') || err.message?.includes('RESOURCE_EXHAUSTED');
-    const response = isQuota
-      ? 'DoctorBot is temporarily unavailable due to high usage (AI quota limit reached). Please try again later. For urgent medical concerns, contact your doctor or call emergency services.'
-      : 'I apologize, but I am experiencing a temporary issue. Please try again in a moment, or if this is urgent, please call emergency services or visit your nearest hospital.';
-    res.json({ sessionId: req.body.sessionId, response });
+    logger.error({ err: { message: err.message, code: err.code, status: err.response?.status } }, 'Chat error');
+    res.json({ sessionId, response: SAFE_FALLBACK, response_text: SAFE_FALLBACK, status: 'error' });
   }
 });
 
@@ -124,7 +102,7 @@ router.get('/sessions/:id/messages', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// POST /api/chat/sessions/:id/summarize
+// POST /api/chat/sessions/:id/summarize — heuristic summary, no external AI.
 router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) => {
   try {
     const session = await query(
@@ -138,28 +116,16 @@ router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) =
       [req.params.id]
     );
 
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' });
-    const summaryPrompt = `Summarize this medical chat conversation. Extract:
-1. A short title (max 10 words)
-2. Key symptoms mentioned
-3. Main recommendations given
-4. Any alert/warning items
+    const userMsgs = messages.rows.filter(m => m.role === 'user').map(m => m.content);
+    const botMsgs = messages.rows.filter(m => m.role !== 'user').map(m => m.content);
 
-Format as JSON: {"title":"...","symptoms":"...","recommendations":"...","alert":"..."}
-
-Conversation:
-${messages.rows.map(m => `${m.role}: ${m.content}`).join('\n')}`;
-
-    const result = await model.generateContent(summaryPrompt);
-    const summaryText = result.response.text();
-
-    let summary;
-    try {
-      const jsonMatch = summaryText.match(/\{[\s\S]*\}/);
-      summary = JSON.parse(jsonMatch ? jsonMatch[0] : summaryText);
-    } catch {
-      summary = { title: 'Chat Summary', symptoms: summaryText, recommendations: '', alert: '' };
-    }
+    const firstUser = userMsgs[0] || 'Chat Summary';
+    const summary = {
+      title: firstUser.split(/\s+/).slice(0, 10).join(' '),
+      symptoms: userMsgs.join(' | ').substring(0, 1000),
+      recommendations: (botMsgs[botMsgs.length - 1] || '').substring(0, 1000),
+      alert: '',
+    };
 
     await query(
       `INSERT INTO chat_summaries (session_id, patient_id, title, symptoms, recommendations, alert_message)
@@ -174,56 +140,17 @@ ${messages.rows.map(m => `${m.role}: ${m.content}`).join('\n')}`;
 // POST /api/chat/triage — patient-only structured triage via on-prem engine.
 // Flutter never calls the engine directly; this proxy holds the shared key and
 // enforces JWT + patient role. The engine thread is keyed per chat session.
-router.post('/triage', authorize('patient'), chatRateLimiter, validate(schemas.chatMessage), async (req, res, next) => {
+router.post('/triage', authorize('patient'), chatRateLimiter, validate(schemas.chatMessage), async (req, res) => {
+  const { sessionId, message } = req.body;
   try {
-    if (!TRIAGE_URL) {
-      return res.status(503).json({ error: 'Triage engine not configured.' });
-    }
-
-    const { sessionId, message } = req.body;
-    let currentSessionId = sessionId;
-
-    if (!currentSessionId) {
-      const session = await query(
-        `INSERT INTO chat_sessions (patient_id, title) VALUES ($1, $2) RETURNING id`,
-        [req.user.id, message.substring(0, 100)]
-      );
-      currentSessionId = session.rows[0].id;
-    }
-
-    await query(
-      'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
-      [currentSessionId, 'user', message]
-    );
-
-    const { data } = await axios.post(
-      `${TRIAGE_URL}/triage`,
-      { session_id: `triage-${currentSessionId}`, message },
-      { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 90000 }
-    );
-
-    await query(
-      'INSERT INTO chat_messages (session_id, role, content) VALUES ($1, $2, $3)',
-      [currentSessionId, 'assistant', data.response_text || '']
-    );
-
+    const { currentSessionId, data } = await runTriage({ sessionId, message, userId: req.user.id });
     res.json({ sessionId: currentSessionId, ...data });
   } catch (err) {
     // Graceful fallback: never leak 500 to the patient chat UI. Any failure to
     // reach or parse the triage engine returns a calm, safe message + 200, so
     // the Flutter ChatBloc renders guidance instead of an error bubble.
     logger.error({ err: { message: err.message, code: err.code, status: err.response?.status, data: err.response?.data } }, 'Triage proxy error');
-
-    const fallback =
-      'I am unable to run a structured triage right now. For urgent symptoms — chest pain, '
-      + 'difficulty breathing, severe bleeding, or stroke signs — call your local emergency number '
-      + 'immediately. Otherwise, please try again shortly or book a doctor through the app.';
-
-    return res.json({
-      sessionId: req.body.sessionId,
-      status: 'error',
-      response_text: fallback,
-    });
+    res.json({ sessionId, status: 'error', response_text: SAFE_FALLBACK });
   }
 });
 
