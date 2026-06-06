@@ -33,7 +33,7 @@ dependencies:
   # Firebase
   firebase_core: ^4.8.0
   firebase_messaging: ^16.2.1
-  firebase_crashlytics: ^3.0.0
+  firebase_crashlytics: ^5.2.1
 
   # UI Components
   flutter_svg: ^2.0.10+1
