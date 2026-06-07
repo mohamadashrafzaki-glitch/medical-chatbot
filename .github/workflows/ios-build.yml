@@ -28,8 +28,11 @@ jobs:
         env:
           GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
         run: |
-          echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode \
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" | tr -d '[:space:]' | base64 --decode \
             > medime_app/ios/Runner/GoogleService-Info.plist
+          if [ ! -s medime_app/ios/Runner/GoogleService-Info.plist ]; then
+            echo "::error::Decoded plist is empty — GOOGLE_SERVICE_INFO_PLIST secret is bad"; exit 1
+          fi
 
       - name: Flutter pub get
         working-directory: medime_app
