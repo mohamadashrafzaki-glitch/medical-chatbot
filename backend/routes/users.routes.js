@@ -5,9 +5,14 @@ const { query } = require('../config/database');
 const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
-const { auditLog } = require('../middleware/audit');
 const { hashPassword, comparePassword } = require('../utils/jwt');
 const { sendMail } = require('../utils/mailer');
+const { otpRateLimiter } = require('../middleware/rateLimiter');
+
+// Brute-force guard for email-change OTP verification — mirrors the
+// registration OTP pattern. After MAX_OTP_ATTEMPTS bad codes the pending
+// change is invalidated and the user must request a fresh code.
+const MAX_OTP_ATTEMPTS = 5;
 
 router.use(authenticate);
 
@@ -40,6 +45,15 @@ router.get('/profile', async (req, res, next) => {
     if (tierTableMap[profile.role]) {
       const ext = await query(tierTableMap[profile.role], [req.user.id]);
       if (ext.rows.length > 0) Object.assign(profile, ext.rows[0]);
+    } else if (profile.role === 'staff') {
+      // Staff have no role-specific entity table. Premium gating in
+      // middleware/premium.js reads the subscriptions table by the staff
+      // member's own user_id, so resolve subscription_tier the same way.
+      const sub = await query(
+        'SELECT tier FROM subscriptions WHERE user_id = $1 AND is_active = true LIMIT 1',
+        [req.user.id]
+      );
+      profile.subscription_tier = sub.rows.length > 0 ? sub.rows[0].tier : 'free';
     }
 
     res.json(profile);
@@ -166,7 +180,7 @@ router.put('/change-password', validate(schemas.changePassword), async (req, res
 
 // PATCH /api/users/email — request email change (self) or super-admin changes any user
 // Body: { newEmail, targetUserId? }
-router.patch('/email', async (req, res, next) => {
+router.patch('/email', otpRateLimiter, async (req, res, next) => {
   try {
     const { newEmail, targetUserId } = req.body;
     if (!newEmail || !newEmail.includes('@')) return res.status(400).json({ error: 'Valid newEmail required' });
@@ -191,7 +205,7 @@ router.patch('/email', async (req, res, next) => {
     const code = Math.floor(100000 + Math.random() * 900000).toString();
     const expires = new Date(Date.now() + 15 * 60 * 1000);
     await query(
-      'UPDATE users SET pending_email=$1, pending_email_code=$2, pending_email_expires_at=$3 WHERE id=$4',
+      'UPDATE users SET pending_email=$1, pending_email_code=$2, pending_email_expires_at=$3, pending_email_attempts=0 WHERE id=$4',
       [newEmail.trim(), code, expires, targetId]
     );
 
@@ -213,7 +227,7 @@ router.patch('/email', async (req, res, next) => {
 
 // POST /api/users/verify-email-change — finalize email change with OTP
 // Body: { code, targetUserId? }
-router.post('/verify-email-change', async (req, res, next) => {
+router.post('/verify-email-change', otpRateLimiter, async (req, res, next) => {
   try {
     const { code, targetUserId } = req.body;
     if (!code) return res.status(400).json({ error: 'code required' });
@@ -227,16 +241,29 @@ router.post('/verify-email-change', async (req, res, next) => {
     }
 
     const result = await query(
-      'SELECT pending_email, pending_email_code, pending_email_expires_at FROM users WHERE id = $1',
+      'SELECT pending_email, pending_email_code, pending_email_expires_at, pending_email_attempts FROM users WHERE id = $1',
       [targetId]
     );
     const u = result.rows[0];
     if (!u?.pending_email) return res.status(400).json({ error: 'No pending email change found.' });
-    if (u.pending_email_code !== code) return res.status(400).json({ error: 'Invalid verification code.' });
+
+    // Brute-force lockout — too many bad codes invalidates the pending change.
+    if ((u.pending_email_attempts || 0) >= MAX_OTP_ATTEMPTS) {
+      await query(
+        'UPDATE users SET pending_email=NULL, pending_email_code=NULL, pending_email_expires_at=NULL, pending_email_attempts=0 WHERE id=$1',
+        [targetId]
+      );
+      return res.status(429).json({ error: 'Too many invalid attempts. Please request a new verification code.' });
+    }
+
     if (new Date() > new Date(u.pending_email_expires_at)) return res.status(400).json({ error: 'Code expired. Please request a new one.' });
+    if (u.pending_email_code !== code) {
+      await query('UPDATE users SET pending_email_attempts = pending_email_attempts + 1 WHERE id = $1', [targetId]);
+      return res.status(400).json({ error: 'Invalid verification code.' });
+    }
 
     await query(
-      'UPDATE users SET email=$1, is_email_verified=true, pending_email=NULL, pending_email_code=NULL, pending_email_expires_at=NULL WHERE id=$2',
+      'UPDATE users SET email=$1, is_email_verified=true, pending_email=NULL, pending_email_code=NULL, pending_email_expires_at=NULL, pending_email_attempts=0 WHERE id=$2',
       [u.pending_email, targetId]
     );
 

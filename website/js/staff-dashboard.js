@@ -50,16 +50,16 @@ async function loadTasks() {
     `<tr class="sk-row">${Array.from({ length: 5 }, () => `<td><span class="sk sk-text" style="width:80px"></span></td>`).join('')}</tr>`
   ).join('');
   try {
-    const { tasks } = await api.get('/staff/me/tasks');
+    const { tasks = [] } = (await api.get('/staff/me/tasks')) || {};
     tb.innerHTML = tasks.length === 0
       ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-secondary)">No tasks.</td></tr>'
       : tasks.map(t => {
           const priorityColor = t.priority === 'high' ? 'danger' : t.priority === 'medium' ? 'warning' : 'info';
           const due = t.due_at ? formatDate(t.due_at.slice(0, 10)) : '—';
           return `<tr>
-            <td>${t.title}</td>
-            <td>${t.contact_name || '—'}</td>
-            <td><span class="badge badge-${priorityColor}">${t.priority}</span></td>
+            <td>${htmlEscape(t.title)}</td>
+            <td>${htmlEscape(t.contact_name) || '—'}</td>
+            <td><span class="badge badge-${priorityColor}">${htmlEscape(t.priority)}</span></td>
             <td>${due}</td>
             <td><span class="badge ${t.done ? 'badge-success' : 'badge-warning'}">${t.done ? 'Done' : 'Open'}</span></td>
           </tr>`;
@@ -75,12 +75,12 @@ async function loadPatients() {
     `<tr class="sk-row">${Array.from({ length: 3 }, () => `<td><span class="sk sk-text" style="width:100px"></span></td>`).join('')}</tr>`
   ).join('');
   try {
-    const { patients } = await api.get('/staff/me/patients');
+    const { patients = [] } = (await api.get('/staff/me/patients')) || {};
     tb.innerHTML = patients.length === 0
       ? '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-secondary)">No patients found.</td></tr>'
       : patients.map(p => `<tr>
-          <td>${p.first_name || ''} ${p.last_name || ''}</td>
-          <td>${p.email || '—'}</td>
+          <td>${htmlEscape(p.first_name) || ''} ${htmlEscape(p.last_name) || ''}</td>
+          <td>${htmlEscape(p.email) || '—'}</td>
           <td>${p.last_visit ? formatDate(p.last_visit.slice(0, 10)) : '—'}</td>
         </tr>`).join('');
   } catch (e) {

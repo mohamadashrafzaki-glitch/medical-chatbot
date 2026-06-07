@@ -125,7 +125,8 @@ async function loadAppointments(status = '') {
         actions.push(`<button class="btn btn-sm btn-primary" onclick="updateApptStatus(this,'${a.id}','confirmed')">Confirm</button>`);
       }
       if (a.status === 'confirmed') {
-        actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${a.id}','${(a.patient_first||'').replace(/'/g,"\\'")} ${(a.patient_last||'').replace(/'/g,"\\'")}')">Complete</button>`);
+        // TODO: move to addEventListener — render is a map().join('') HTML string build
+        actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${a.id}','${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}')">Complete</button>`);
       }
       if (a.status !== 'cancelled' && a.status !== 'completed') {
         actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button>`);
@@ -385,7 +386,7 @@ let _availMap = {}; // dayOfWeek → row from API
 async function loadAvailability() {
   const tbody = document.getElementById('avail-tbody');
   if (!tbody) return;
-  tbody.innerHTML = DAY_NAMES.map((_, i) => `<tr><td colspan="6" style="padding:12px 16px"><span class="sk sk-text" style="width:${80+i*10}px"></span></td></tr>`).join('');
+  tbody.innerHTML = DAY_NAMES.map((_, i) => `<tr><td colspan="5" style="padding:12px 16px"><span class="sk sk-text" style="width:${80+i*10}px"></span></td></tr>`).join('');
   try {
     const data = await api.get('/doctors/availability');
     const list = data || [];
@@ -419,9 +420,6 @@ function renderAvailability() {
           ${[15,20,30,45,60].map(m => `<option value="${m}" ${dur===m?'selected':''}>${m} min/slot</option>`).join('')}
         </select>
       </td>
-      <td style="padding:12px 16px;text-align:right">
-        ${rowId ? `<button class="btn btn-sm btn-outline" onclick="removeAvailDay(${dow},'${rowId}')">Remove</button>` : ''}
-      </td>
     </tr>`;
   }).join('');
 }
@@ -453,7 +451,7 @@ async function saveAllAvailability() {
     }
   }
   if (btn) { btn.disabled = false; btn.textContent = 'Save Schedule'; }
-  if (saved > 0) { renderAvailability(); showToast(`Schedule saved (${saved} day${saved > 1 ? 's' : ''})`); }
+  if (saved > 0) { showToast(`Schedule saved (${saved} day${saved > 1 ? 's' : ''})`); await loadAvailability(); }
   else if (errors === 0) { showToast('Set start and end time for at least one day', 'error'); }
 }
 

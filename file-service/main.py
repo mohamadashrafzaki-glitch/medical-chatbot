@@ -112,8 +112,8 @@ app = FastAPI(title="MediMe File Service", version="2.0.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ORIGINS", "http://backend:3000").split(","),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Internal-Secret"],
 )
 
 # ── Config ──
@@ -151,7 +151,7 @@ ALLOWED_MIME_TYPES = {
     # Standard DICOM Part 10 (preamble + "DICM" magic at offset 128)
     "application/dicom": {".dcm"},
     "text/plain": {".txt", ".csv"},
-    "text/csv": {".csv"},
+    "text/csv": {".txt", ".csv"},
     # Legacy ACR-NEMA DICOM files (no preamble) fall back to octet-stream detection
     "application/octet-stream": {".dcm"},
 }
@@ -286,11 +286,14 @@ def encrypt_file(data: bytes) -> tuple[bytes, bytes]:
 def decrypt_file(encrypted_data: bytes, iv: bytes, key: bytes | None = None) -> bytes:
     """Decrypt AES-256-CBC ciphertext. Uses provided key or falls back to MASTER_KEY."""
     k = key if key is not None else MASTER_KEY
-    cipher = Cipher(algorithms.AES(k), modes.CBC(iv), backend=default_backend())
-    decryptor = cipher.decryptor()
-    padded = decryptor.update(encrypted_data) + decryptor.finalize()
-    unpadder = padding.PKCS7(128).unpadder()
-    return unpadder.update(padded) + unpadder.finalize()
+    try:
+        cipher = Cipher(algorithms.AES(k), modes.CBC(iv), backend=default_backend())
+        decryptor = cipher.decryptor()
+        padded = decryptor.update(encrypted_data) + decryptor.finalize()
+        unpadder = padding.PKCS7(128).unpadder()
+        return unpadder.update(padded) + unpadder.finalize()
+    except Exception as exc:
+        raise ValueError("decryption failed: wrong key or corrupt data") from exc
 
 
 def _compute_hmac(data: bytes) -> str:
@@ -333,7 +336,7 @@ class DownloadRequest(BaseModel):
     file_key: str
     # IV is now read from object metadata; this field is kept for backward
     # compatibility but is ignored — the stored IV is always authoritative.
-    iv: str | None = None
+    iv: str | None = None  # deprecated: ignored, stored-metadata IV is authoritative
 
 
 # ── Endpoints ──
@@ -352,7 +355,6 @@ def metrics():
     """Prometheus metrics scrape endpoint."""
     if not _PROMETHEUS:
         raise HTTPException(status_code=501, detail="prometheus-client not installed")
-    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST  # noqa: F811
     from fastapi.responses import Response
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
@@ -451,7 +453,11 @@ async def upload_file_stream(
     user_id: str = Form(...),
     x_internal_secret: str | None = Header(default=None),
 ):
-    """Multipart form upload — same crypto as /upload, no base64 overhead."""
+    """Multipart form upload — same crypto as /upload, no base64 overhead.
+
+    INTERNAL/ADMIN-ONLY: guarded by X-Internal-Secret. No production backend
+    caller invokes this endpoint directly; reserved for internal/admin tooling.
+    """
     _require_internal_secret(x_internal_secret)
     _upload_total.inc()
 
@@ -528,9 +534,17 @@ async def download_file(
     req: DownloadRequest,
     x_internal_secret: str | None = Header(default=None),
 ):
-    """Fetch from R2, verify HMAC, decrypt and return plaintext."""
+    """Fetch from R2, verify HMAC, decrypt and return plaintext.
+
+    INTERNAL/ADMIN-ONLY: guarded by X-Internal-Secret. No production backend
+    caller invokes this endpoint directly; reserved for internal/admin tooling.
+    """
     _require_internal_secret(x_internal_secret)
     _download_total.inc()
+
+    # Path-traversal guard (matches delete_file).
+    if ".." in req.file_key.split("/") or req.file_key.startswith("/"):
+        raise HTTPException(status_code=400, detail="Invalid file_key")
 
     try:
         response = s3_client.get_object(Bucket=BUCKET, Key=req.file_key)
@@ -620,7 +634,11 @@ async def delete_file(
     file_key: str,
     x_internal_secret: str | None = Header(default=None),
 ):
-    """Delete file from R2."""
+    """Delete file from R2.
+
+    INTERNAL/ADMIN-ONLY: guarded by X-Internal-Secret. No production backend
+    caller invokes this endpoint directly; reserved for internal/admin tooling.
+    """
     _require_internal_secret(x_internal_secret)
     _delete_total.inc()
 

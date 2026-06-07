@@ -2,7 +2,6 @@ const router = require('express').Router();
 const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
-const { auditLog } = require('../middleware/audit');
 const { sendPushToUser } = require('../utils/fcm');
 const axios = require('axios');
 
@@ -84,6 +83,9 @@ router.post('/prescriptions', authorize('doctor'), validate(schemas.prescription
 
     const doctorName = `Dr. ${doc.rows[0].first_name || ''} ${doc.rows[0].last_name || ''}`.trim();
 
+    // TODO batch insert — left as per-row: each iteration does a conditional
+    // dedup SELECT/INSERT into medications, so a flat multi-row insert would
+    // change semantics. Bounded by Joi .max() on medications.
     for (const med of medications) {
       await query(
         `INSERT INTO prescription_items (prescription_id, medication_name, dosage, frequency, duration, instructions)
@@ -202,11 +204,29 @@ router.post('/:id/attachments', authorize('patient', 'doctor'), async (req, res,
       return res.status(400).json({ error: 'File type not allowed' });
     }
 
+    // Ownership check (IDOR guard): the report must belong to the caller —
+    // either the patient who owns it, or the doctor who created it.
+    let ownerClause;
+    let ownerParams;
+    if (req.user.role === 'patient') {
+      ownerClause = 'AND patient_id = $2';
+      ownerParams = [req.params.id, req.user.id];
+    } else {
+      const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+      if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+      ownerClause = 'AND doctor_id = $2';
+      ownerParams = [req.params.id, doc.rows[0].id];
+    }
+    const owns = await query(`SELECT id FROM reports WHERE id = $1 ${ownerClause}`, ownerParams);
+    if (owns.rows.length === 0) return res.status(404).json({ error: 'Report not found' });
+
     const fileServiceUrl = process.env.FILE_SERVICE_URL || 'http://file-service:8000';
     const response = await axios.post(`${fileServiceUrl}/upload`, {
       file_name: fileName,
       file_data: fileData,
       user_id: req.user.id
+    }, {
+      headers: { 'X-Internal-Secret': process.env.INTERNAL_SECRET }
     });
 
     const { file_url, encryption_key_id } = response.data;

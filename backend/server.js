@@ -100,8 +100,7 @@ app.use((req, res, next) => {
   next();
 });
 
-// ── Sentry Request Handler ──
-app.use(Sentry.Handlers.requestHandler());
+// ── Sentry (v8): request instrumentation is automatic; no requestHandler. ──
 
 // ── Routes ──
 app.use('/api/auth', require('./routes/auth.routes'));
@@ -185,8 +184,8 @@ app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// ── Sentry Error Handler ──
-app.use(Sentry.Handlers.errorHandler());
+// ── Sentry (v8) error handler — must be before any other error middleware. ──
+Sentry.setupExpressErrorHandler(app);
 
 // ── Error Handler ──
 app.use(errorHandler);

@@ -99,7 +99,12 @@ class FcmService {
       'followup'     => '/appointments',
       _              => '/notifications',
     };
-    getIt<GoRouter>().go(route);
+    try {
+      getIt<GoRouter>().go(route);
+    } catch (e) {
+      // Notification tap must never crash the app (e.g. DI not yet ready).
+      debugPrint('FCM tap navigation skipped: $e');
+    }
   }
 
   static Future<void> _registerToken(ApiClient apiClient) async {

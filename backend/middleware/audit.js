@@ -41,9 +41,9 @@ const autoAudit = (req, res, next) => {
   const action = METHOD_TO_ACTION[req.method];
   if (!action) return next();
 
+  let urlPath = (req.originalUrl || req.path || '').split('?')[0];
   res.on('finish', async () => {
     try {
-      const urlPath = (req.originalUrl || req.path || '').split('?')[0];
       const segments = urlPath.replace(/^\/api\//, '').split('/').filter(Boolean);
       // Use first two meaningful (non-UUID, non-numeric) segments for richer context
       const meaningfulSegments = segments.filter(seg =>

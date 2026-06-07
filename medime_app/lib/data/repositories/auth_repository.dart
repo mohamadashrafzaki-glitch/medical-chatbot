@@ -102,7 +102,7 @@ class UserRepository {
     return InsurancePolicyDto.fromJson(r.data as Map<String, dynamic>);
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<List<PaymentMethodDto>> getPaymentMethods() async {
     final r = await _api.get('/users/payment-methods');
     return (r.data as List)
@@ -230,7 +230,7 @@ class MedicationRepository {
     await _api.put('/medications/$id/toggle-taken');
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<void> updateMedicationDoses(String id, int stockDoses, int totalDoses) async {
     await _api.put('/medications/$id', data: {'stockDoses': stockDoses, 'totalDoses': totalDoses});
   }
@@ -268,6 +268,14 @@ class ChatRepository {
     return ChatResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 
+  Future<TriageResponseDto> sendTriage(String message, {String? sessionId}) async {
+    final r = await _api.post('/chat/triage', data: {
+      'message': message,
+      if (sessionId != null) 'sessionId': sessionId,
+    });
+    return TriageResponseDto.fromJson(r.data as Map<String, dynamic>);
+  }
+
   Future<List<ChatSessionDto>> getSessions() async {
     final r = await _api.get('/chat/sessions');
     return (r.data as List)
@@ -275,7 +283,7 @@ class ChatRepository {
         .toList();
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<List<ChatMessageDto>> getMessages(String sessionId) async {
     final r = await _api.get('/chat/sessions/$sessionId/messages');
     return (r.data as List)
@@ -302,7 +310,7 @@ class FamilyRepository {
         .toList();
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<void> addMember(Map<String, dynamic> data) async {
     await _api.post('/family/members', data: data);
   }
@@ -326,7 +334,7 @@ class FamilyRepository {
     await _api.post('/family/decline-invitation', data: {'token': token});
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<List<FamilyInvitationDto>> getSentInvitations() async {
     final r = await _api.get('/family/invitations/sent');
     return (r.data as List)
@@ -334,7 +342,7 @@ class FamilyRepository {
         .toList();
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<void> cancelInvitation(String id) async {
     await _api.delete('/family/invitations/$id/cancel');
   }
@@ -351,7 +359,7 @@ class ReportRepository {
         .toList();
   }
 
-  // TODO: wire to feature
+  // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<ReportDto> getReportDetail(String id) async {
     final r = await _api.get('/reports/$id');
     return ReportDto.fromJson(r.data as Map<String, dynamic>);

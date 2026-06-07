@@ -2,7 +2,7 @@
 
 async function checkProAccess() {
   try {
-    const data = await api.get('/auth/me');
+    const data = await api.get('/users/profile');
     const isPro = data.subscription_tier === 'premium';
     const banner = document.getElementById('upgradeBanner');
     if (banner) banner.style.display = isPro ? 'none' : 'flex';

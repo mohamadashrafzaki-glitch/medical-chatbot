@@ -614,4 +614,293 @@ Each proposal scored on two axes (1–5):
 
 ---
 
+## Round 2 (2026-06-07)
+
+**Re-task post-audit refresh.** Round 1 (above) is preserved verbatim. This section refreshes the capability inventory to `HEAD` (`ebe9ca52`), diffs Round-1 proposals against shipped code, proposes 8 NEW features, and re-ranks the combined backlog.
+
+---
+
+### FEAT-STRAT-006 — Refreshed Capability Inventory (current `HEAD`)
+
+**Backend route modules: 28** (was 27) — `upload.routes.js` now present alongside the 27 from Round 1. Full set: admin, appointments, auth, billing, chat, crm, doctors, family, gdpr, hospital, lab, medical-history, medications, notifications, patient-registration, pharmacy, pro-doctor, pro-hospital, pro-lab, pro-pharmacy, pro-staff, refills, reports, schedule, staff, upload, users, waitlist.
+
+**Background workers: 6** (NEW infra surfaced since Round 1) — `backend/workers/`:
+| Worker | Function |
+|---|---|
+| `appointmentReminderWorker.js` | 5-min scan; fires 24h/2h/30min FCM reminders from `appointment_reminders` |
+| `followup.js` | post-visit follow-up reminder dispatcher |
+| `expiry-alerts.js` | pharmacy inventory expiry alerts |
+| `reorder-alerts.js` | pharmacy low-stock reorder alerts |
+| `auditRetention.js` | audit_logs retention purge |
+| `gdprPurge.js` | scheduled GDPR erasure wipe |
+
+**Migrations: 002 → 038** (Round 1 baselined ~009). Notable additions: `034_doctor_reviews.sql` (doctor_reviews table + `doctors.review_count`), `011_appointment_reminders.sql` (multi-stage reminder rows), `017_cookie_consents.sql`, `019/024 gdpr_erasure`, `026–031 pro_*` portals, `032_user_profiles_extended.sql`, `035_superadmin_flag.sql`, `036/037 fk_cascade_fixes`, `038_pending_email_attempts.sql`.
+
+**Triage / DoctorBot — fully rearchitected.** Gemini is REMOVED from chat. `chat.routes.js` now proxies an on-prem LangGraph triage engine (`triage-engine/triage_graph.py`) over a tunnel (`TRIAGE_URL` + `X-Triage-Key`). Engine is 100% local:
+- NLP intake = `ChatOllama` (llama3.1, JSON-mode, structured-output to `SymptomPayload`), bilingual EN/AR, with a deterministic offline keyword stub fallback for CI.
+- Inference = deterministic rule engine over a **hardcoded `LOCAL_KNOWLEDGE_BASE` Python dict** (~15 symptom keys → differentials/specialty/urgency). The prior SQLite Bayesian KB was deleted.
+- Deterministic red-flag emergency gate (EN word-boundary + AR substring triggers), MAX_LOOPS=5, max 3 differentials, breadth-before-depth questioning.
+- `chat.routes.js` graceful fallback: any engine failure returns `SAFE_FALLBACK` + HTTP 200 (never leaks 500 to patient UI). `summarize` is heuristic string-slicing (no AI).
+
+**File-service hardened.** `file-service/main.py` now: `X-Internal-Secret` auth on all mutating endpoints; double path-traversal guards (split + realpath) on upload/download/delete; 50 MB cap; extension + byte-level MIME allowlist (incl. DICOM); HMAC-SHA256 integrity tag in object metadata; AES key-versioning registry (`key-id`); Prometheus metrics. **`/download` and `/delete` are explicitly documented as INTERNAL/ADMIN-ONLY — "No production backend caller invokes this endpoint directly."**
+
+**Appointments hardened.** Reschedule double-book guard + `SELECT … FOR UPDATE` partial-unique-index booking. **Email-OTP rate-limiting** added (`038_pending_email_attempts.sql` + `pending_email` flow). **Web XSS escaping** fixed across dashboards.
+
+---
+
+### FEAT-STRAT-007 — Delta Gap Analysis (Round-1 proposals vs. current code)
+
+| Round-1 Proposal | Status @ HEAD | Evidence |
+|---|---|---|
+| PROP-04 Doctor Rating & Review | **SHIPPED** | `034_doctor_reviews.sql`; `/review` routes in appointments + doctors + admin (moderation) |
+| PROP-06 Symptom Checker / Triage | **SHIPPED (different shape)** | on-prem LangGraph engine replaces the Gemini-prompt design; structured urgency + specialty routing live; bilingual |
+| PROP-08 Smart Appointment Reminders | **SHIPPED** | `appointment_reminders` table + `appointmentReminderWorker.js` fires 24h/2h/30min stages |
+| PROP-02 Medication Adherence Engine | **NOT shipped** | no `medication_reminder_jobs`, no `/medications/adherence`, no med reminder worker |
+| PROP-12 Referral Tracking Dashboard | **NOT shipped** (data exists) | no `/referrals/my-referrals` GET; lab_orders pipeline present |
+| PROP-09 Secure Doctor↔Patient Messaging | **NOT shipped** | no `message_threads`/`messages` tables, no `/api/messages` |
+| PROP-05 E-Rx Transfer to Pharmacy | **NOT shipped** | no `pharmacy_prescription_requests`; refill_orders has no prescription_id |
+| PROP-03 In-App Payments (Stripe) | **NOT shipped** | zero stripe/payment_intent refs anywhere in backend |
+| PROP-01 Telemedicine Video | **NOT shipped** | no video room/token endpoints |
+| PROP-07 Wearables / Vitals | **NOT shipped** | no `vital_signs` table, no `/api/vitals` |
+| PROP-10 Chronic Disease Dashboard | **NOT shipped** (depends PROP-07) | — |
+| PROP-11 Waiting Room Queue | **NOT shipped** | no `queue_entries` |
+
+**NEW gaps surfaced by the audit (basis for Round-2 proposals):**
+1. **Triage KB is hardcoded** in `triage_graph.py` (`LOCAL_KNOWLEDGE_BASE` dict, ~15 keys). No data-driven KB, no clinician authoring, no per-deployment customization, no versioning, no analytics on triage outcomes. → R2-01, R2-08.
+2. **File-service `/download` + `/delete` have no backend proxy caller.** Patients/providers cannot retrieve or delete their own encrypted attachments through the app — uploads work, but the secure retrieval/erasure loop is open. → R2-02.
+3. **Staff role has no subscription-tier API endpoint.** Pro portals gate premium features by subscription, but `staff` (entity_staff) has no endpoint to read the parent entity's tier, so staff UIs can't correctly show/hide premium modules. → R2-03.
+4. **DoctorBot summaries are heuristic string-slices**, and the rich triage result (differentials/specialty/urgency) is not persisted as a structured, doctor-visible artifact attached to a booking. → R2-04.
+5. **No clinician feedback loop on triage** — engine routes a specialty but never learns whether the eventual diagnosis matched. → R2-08.
+6. **No insurance eligibility / coverage estimate** despite `insurance_info` existing and booking computing insurance-adjusted totals blind. → R2-06.
+
+---
+
+### FEAT-STRAT-008 — Round-2 Feature Proposals (8 NEW)
+
+---
+
+#### R2-01: Data-Driven Clinical Knowledge Base (Triage KB-as-Data)
+
+**Problem solved:** The triage brain (`LOCAL_KNOWLEDGE_BASE`) is a hardcoded Python dict. Adding a symptom, tuning urgency, or localizing differentials requires a code deploy. No clinician can author it, no per-region tuning, no audit of changes.
+
+**User story:** As a medical director, I want to add/edit symptom→differential→specialty→urgency rules through an admin screen so the triage engine improves without an engineering release.
+
+**API changes:**
+- New tables: `triage_kb_entries (id, symptom_key, differentials JSONB, specialty, urgency, lang_overrides JSONB, version INT, is_active, updated_by, updated_at)`; `triage_kb_discriminators (id, differential, lang, question_text)`; `triage_red_flags (id, lang, trigger_phrase, match_mode)`.
+- `GET /api/admin/triage-kb` / `POST` / `PUT /:id` / `DELETE /:id` (admin-only, audit-logged).
+- `GET /api/triage-kb/export` — engine pulls a signed snapshot on boot + on cache-bust.
+- triage-engine: replace the dict with a loader that hydrates from this snapshot (falls back to the embedded dict if the snapshot is unreachable — preserves the existing CI-safe degradation pattern).
+
+**UI surface:** Admin portal "Clinical Triage Rules" tab — CRUD grid for symptoms, differentials, red-flags, discriminator questions (EN/AR), with a "publish version" button.
+
+**Effort:** L (engine refactor + new admin surface + snapshot signing).
+
+**Revenue model:** Enterprise — hospital partners pay to maintain a custom institutional triage protocol; multi-tenant KB versions = enterprise SKU.
+
+---
+
+#### R2-02: Secure Attachment Retrieval & Erasure Proxy
+
+**Problem solved:** File-service `/download` and `/delete` are internal-only with no backend proxy caller. Encrypted reports, lab results, and referral files can be uploaded but never securely retrieved or deleted by the app — the patient-facing half of the storage loop is missing, and GDPR erasure can't physically wipe R2 objects.
+
+**User story:** As a patient, I want to open and download my encrypted lab report PDF in the app, and have it physically deleted from storage when I exercise my right to erasure.
+
+**API changes:**
+- `GET /api/files/:fileKey` — authenticate; verify the requester owns the referencing record (report/lab_result/referral attachment); call file-service `/download` with `X-Internal-Secret`; stream decrypted bytes back (or a short-lived signed URL).
+- `DELETE /api/files/:fileKey` — ownership + RBAC check; call file-service `/delete`; cascade-null the attachment row.
+- Wire `gdprPurge.js` to call `DELETE` for every attachment owned by an erased user (closes the GDPR physical-deletion gap).
+
+**UI surface:** Reports/Lab Results pages — "Download" + "View" on each attachment; profile → data-deletion confirmation now reports "N files erased".
+
+**Effort:** M (one proxy module + ownership checks + GDPR worker wiring; no new external dep).
+
+**Revenue model:** Free (compliance + table-stakes). Underpins HIPAA/GDPR enterprise claims.
+
+---
+
+#### R2-03: Staff Subscription-Tier & Capability Endpoint
+
+**Problem solved:** `staff` (entity_staff) has no endpoint to read its parent entity's subscription tier, so staff dashboards cannot correctly gate premium modules (inventory, CRM, analytics) — they either over-expose or hide everything.
+
+**User story:** As a pharmacy staff member, I want my dashboard to show exactly the premium modules my employer has paid for, without seeing locked teasers for features I'll never have.
+
+**API changes:**
+- `GET /api/staff/capabilities` — authenticate+authorize('staff'); resolve `entity_staff.entity_id` → parent subscription tier + `admin_permissions`-style per-staff grants; return `{ tier, features: {...}, permissions: {...} }`.
+- Reuse the existing `subscriptions.features` JSONB; no new table.
+
+**UI surface:** All pro-staff dashboards call this on load and render modules from the returned capability map (single source of truth).
+
+**Effort:** S (one read endpoint + a join; UI gating reuses existing premium-check pattern).
+
+**Revenue model:** Premium-enabling (ensures staff seats correctly inherit the entity's paid tier — directly protects subscription revenue).
+
+---
+
+#### R2-04: Triage Result → Booking Pre-Fill & Doctor Briefing
+
+**Problem solved:** The on-prem engine produces a rich result (differentials, routed specialty, urgency, full symptom payload) but it's only rendered as chat text. It is not persisted as a structured artifact or carried into booking — the patient re-explains everything, and the doctor walks in cold.
+
+**User story:** As a patient who just finished triage, I want a "Book the recommended specialist" button that pre-fills specialty + urgency and attaches my triage summary to the appointment so my doctor sees it before the visit.
+
+**API changes:**
+- New table: `triage_results (id, session_id, patient_id, differentials JSONB, specialty, urgency, symptom_payload JSONB, created_at)`. Persist on every `triage` terminal node.
+- `GET /api/chat/sessions/:id/triage-result` — structured result for the booking deep-link.
+- `POST /api/appointments/book` — accept optional `triage_result_id`; store FK on the appointment; surface a read-only triage brief to the assigned doctor.
+
+**UI surface (mobile):** Triage result card → "Book {specialty} (Urgency: {x})" CTA pre-filling the booking flow. **(web — doctor):** appointment detail shows a "Patient triage brief" panel.
+
+**Effort:** M (persist + one FK + deep-link; reuses booking + chat surfaces).
+
+**Revenue model:** Free — primary triage→booking conversion funnel (revenue driver via appointments). Doctor-facing brief analytics = premium.
+
+---
+
+#### R2-05: Provider No-Show & Operations Analytics
+
+**Problem solved:** Reminders now fire (PROP-08 shipped) but no one measures the payoff. Providers have a revenue dashboard but no no-show rate, reminder effectiveness, lead-time, or cancellation analytics.
+
+**User story:** As a clinic manager, I want to see my no-show rate, how reminders changed it, and my busiest slots so I can optimize scheduling and reduce lost revenue.
+
+**API changes:**
+- `GET /api/analytics/operations` (provider/hospital) — no_show_rate, cancellation_rate, reminder→attendance correlation, avg lead-time, slot heatmap, completion rate. Computed from `appointments` + `appointment_reminders`.
+- Optional `appointment_status_log` for transition timing.
+
+**UI surface (web — provider/hospital):** "Operations" analytics tab — KPI cards + heatmap + reminder-effectiveness chart; CSV export (reuse `exportAnalyticsCSV()`).
+
+**Effort:** M (aggregation queries + one analytics tab).
+
+**Revenue model:** Premium provider feature; population-level ops benchmarking = enterprise.
+
+---
+
+#### R2-06: Insurance Eligibility & Coverage Estimate
+
+**Problem solved:** `insurance_info` exists and booking computes insurance-adjusted totals, but there's no eligibility check or pre-visit coverage estimate. Patients are surprised by costs; providers chase denied claims.
+
+**User story:** As a patient, before I confirm a booking I want to see my estimated out-of-pocket cost after insurance so there are no surprises.
+
+**API changes:**
+- `POST /api/insurance/estimate` — body `{ doctorId, serviceType }`; returns `{ baseFee, coveredAmount, copay, estimatedOutOfPocket, coverageStatus }` from `insurance_info` + provider fee + a coverage-rules table.
+- New table: `insurance_coverage_rules (id, payer, service_type, coverage_pct, copay, requires_preauth)` (admin-maintained; can be stubbed before a payer-clearinghouse integration).
+- Booking flow calls estimate and stores the snapshot on the appointment.
+
+**UI surface (mobile):** Cost-estimate card on the booking confirmation step. **(web — provider):** coverage status badge on appointment rows.
+
+**Effort:** M now (rules table) / L later (real clearinghouse integration).
+
+**Revenue model:** Premium patient peace-of-mind; clearinghouse integration tier = enterprise (per-provider).
+
+---
+
+#### R2-07: Family Caregiver Delegated Access & Proxy Booking
+
+**Problem solved:** Family Care has bidirectional invites but no delegated *clinical* access — a parent cannot book/view medications/see results for a child or elderly dependent. Each family member is siloed.
+
+**User story:** As a caregiver, I want to manage my elderly mother's appointments, medications, and lab results from my own account (with her consent) so she doesn't have to navigate the app herself.
+
+**API changes:**
+- New table: `care_delegations (id, grantor_id, delegate_id, scope JSONB {appointments, medications, results, messaging}, status, granted_at, revoked_at)`.
+- `POST /api/family/:memberId/delegate` (grantor consents to scopes) + `DELETE` (revoke).
+- Read/write endpoints accept an optional `onBehalfOf` patient id; middleware verifies an active delegation with the required scope; every proxied action is audit-logged with both actor and subject ids.
+
+**UI surface (mobile):** Family member detail → "Manage their care" with a scoped account-switcher; a clear "Acting for {name}" banner while in proxy mode.
+
+**Effort:** L (consent model + scoped authorization middleware across many endpoints + audit).
+
+**Revenue model:** Premium "Family Plan" (multiple managed dependents per paying account) — strong retention + upsell.
+
+---
+
+#### R2-08: Triage Outcome Feedback Loop & Quality Dashboard
+
+**Problem solved:** The engine routes a specialty/urgency but never learns whether the eventual clinical diagnosis matched. No way to measure triage accuracy or improve the (now data-driven, via R2-01) KB.
+
+**User story:** As the medical director, I want to see how often triage routed to the right specialty and urgency versus the doctor's final diagnosis, so I can tune the rules with evidence.
+
+**API changes:**
+- On `complete-visit`, if the appointment links a `triage_result_id` (R2-04), capture `final_diagnosis` + `final_specialty` into `triage_outcomes (id, triage_result_id, routed_specialty, final_specialty, routed_urgency, was_emergency_correct, created_at)`.
+- `GET /api/admin/triage-analytics` — specialty-match rate, urgency calibration, top mis-routes, red-flag precision/recall.
+
+**UI surface (web — admin):** "Triage Quality" dashboard — accuracy KPIs + mis-route table feeding directly into the R2-01 KB editor.
+
+**Effort:** M (one capture hook + one analytics endpoint; depends on R2-04).
+
+**Revenue model:** Enterprise — clinical-governance reporting for hospital compliance teams.
+
+---
+
+### FEAT-STRAT-009 — Re-Ranked Combined Backlog + Top-5 Dispatch
+
+**Scoring:** Value (patient + provider + revenue, 1–5) × Feasibility (5=S, 3=M, 1=L). Shipped items excluded. Carries Round-1 not-yet-shipped items into the combined ranking.
+
+| # | Feature | Value | Feasibility | Score | Effort |
+|---|---|---|---|---|---|
+| R2-03 | Staff Subscription/Capability endpoint | 4 | 5 | **20** | S |
+| R2-02 | Secure Attachment Retrieval/Erasure proxy | 5 | 3 | **15** | M |
+| R2-04 | Triage Result → Booking pre-fill + brief | 5 | 3 | **15** | M |
+| PROP-02 | Medication Adherence Engine | 5 | 3 | **15** | M |
+| PROP-12 | Referral Tracking Dashboard | 4 | 4 | **16** | S |
+| R2-05 | Provider No-Show / Ops Analytics | 4 | 3 | **12** | M |
+| PROP-09 | Secure Doctor↔Patient Messaging | 5 | 3 | **15** | M |
+| R2-06 | Insurance Eligibility / Estimate | 4 | 3 | **12** | M |
+| R2-08 | Triage Outcome Feedback Loop | 3 | 3 | **9** | M (dep R2-04) |
+| R2-01 | Data-Driven Clinical KB | 5 | 1 | **5** | L |
+| PROP-05 | E-Rx Transfer to Pharmacy | 4 | 3 | **12** | M |
+| R2-07 | Caregiver Delegated Access | 4 | 1 | **4** | L |
+| PROP-03 | In-App Payments (Stripe) | 5 | 2 | **10** | L |
+| PROP-07 | Wearables / Vitals | 4 | 1 | **4** | L |
+| PROP-01 | Telemedicine Video | 5 | 1 | **5** | L |
+| PROP-10 | Chronic Disease Dashboard | 4 | 1 | **4** | L |
+
+**Top-5 Next-Sprint Shortlist** (highest score × low integration risk × closes an audit gap):
+
+1. **R2-03 — Staff Subscription/Capability Endpoint** (20, S) — smallest item, directly fixes a confirmed audit gap, protects subscription revenue.
+2. **PROP-12 — Referral Tracking Dashboard** (16, S) — all data exists; pure GET + Flutter UI; very high perceived value per dev-hour.
+3. **R2-02 — Secure Attachment Retrieval/Erasure Proxy** (15, M) — closes the open storage loop + the GDPR physical-deletion gap; compliance-critical.
+4. **R2-04 — Triage Result → Booking Pre-Fill & Doctor Briefing** (15, M) — converts the newly-shipped triage engine into appointment revenue; leverages existing investment.
+5. **PROP-02 — Medication Adherence Engine** (15, M) — worker + FCM patterns already proven by `appointmentReminderWorker.js`; top daily-active-use retention driver.
+
+---
+
+#### Dispatch Plans (proposals only — Triage confirms before injecting into any tentacle todo.md)
+
+**DISPATCH-R2-A: Staff Capability Endpoint (R2-03)**
+- Owning: backend-api (primary), web-portals (secondary), qa-testing.
+- Dependency chain: backend endpoint → web-portal gating reads it → tests.
+- Atomic entries:
+  - `[ ] [STAFF-CAP-001] backend-api: GET /api/staff/capabilities — authenticate+authorize('staff'); JOIN entity_staff→parent entity→subscriptions; return {tier, features JSONB, permissions}; reuse existing premium-check helper`
+  - `[ ] [STAFF-CAP-002] web-portals: pro-staff dashboards call /api/staff/capabilities on load; render premium modules from returned map; remove hardcoded gating`
+  - `[ ] [STAFF-CAP-003] qa-testing: staff with premium parent sees premium modules; staff with free parent does not; Playwright`
+
+**DISPATCH-R2-B: Referral Tracking Dashboard (PROP-12, carried)**
+- Owning: backend-api, mobile-app, qa-testing. (Atomic entries as in DISPATCH-04 above — still valid, unshipped.)
+
+**DISPATCH-R2-C: Secure Attachment Proxy (R2-02)**
+- Owning: backend-api (primary), mobile-app, security-reviewer, qa-testing.
+- Dependency chain: backend proxy + ownership checks → GDPR worker wiring → mobile download UI → security review.
+- Atomic entries:
+  - `[ ] [FILE-PROXY-001] backend-api: GET /api/files/:fileKey — authenticate; verify requester owns the referencing report/lab_result/referral attachment; call file-service /download with X-Internal-Secret; stream decrypted bytes`
+  - `[ ] [FILE-PROXY-002] backend-api: DELETE /api/files/:fileKey — ownership+RBAC; call file-service /delete; null the attachment row; audit-log`
+  - `[ ] [FILE-PROXY-003] backend-api: wire gdprPurge.js to DELETE every attachment owned by an erased user; report count`
+  - `[ ] [FILE-PROXY-004] mobile-app: Reports/Lab Results — Download+View buttons per attachment via /api/files/:fileKey`
+  - `[ ] [FILE-PROXY-005] security-reviewer: verify IDOR protection (cannot fetch another patient's fileKey); qa: roundtrip + GDPR wipe test`
+
+**DISPATCH-R2-D: Triage Result → Booking (R2-04)**
+- Owning: database, triage-engine, backend-api, mobile-app, web-portals, qa-testing.
+- Dependency chain: migration `039_triage_results.sql` → engine persists terminal result → chat exposes result → booking accepts triage_result_id → doctor brief panel.
+- Atomic entries:
+  - `[ ] [TRIAGE-BOOK-001] database: CREATE TABLE triage_results (id, session_id, patient_id, differentials JSONB, specialty, urgency, symptom_payload JSONB, created_at); migration 039`
+  - `[ ] [TRIAGE-BOOK-002] backend-api: persist triage_results row on engine terminal payload in runTriage(); GET /api/chat/sessions/:id/triage-result`
+  - `[ ] [TRIAGE-BOOK-003] backend-api: POST /api/appointments/book accepts optional triage_result_id → store FK; expose read-only brief to assigned doctor`
+  - `[ ] [TRIAGE-BOOK-004] mobile-app: triage result card → "Book {specialty}" CTA pre-filling specialty+urgency`
+  - `[ ] [TRIAGE-BOOK-005] web-portals: appointment detail → "Patient triage brief" panel`
+  - `[ ] [TRIAGE-BOOK-006] qa-testing: triage→book deep-link; doctor sees brief; access control`
+
+**DISPATCH-R2-E: Medication Adherence Engine (PROP-02, carried)**
+- Owning: database, backend-api, mobile-app, notifications, qa-testing. (Atomic entries as in DISPATCH-01 above — still valid; note `appointmentReminderWorker.js` is now a proven template to copy for the med reminder worker.)
+
+---
+
+*End of Round 2 — Feature Strategy Report*
+
 *End of Feature Strategy Report*

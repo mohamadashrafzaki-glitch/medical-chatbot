@@ -204,6 +204,7 @@ router.post('/refer-lab', authorize('doctor'), validate(schemas.labReferral), as
     );
     const orderId = orderRow.rows[0].id;
 
+    // TODO batch insert — bounded by Joi .max() on tests; safe to leave
     for (const testName of tests) {
       await query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [orderId, testName]);
     }
@@ -305,6 +306,7 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
            VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
           [apt.patient_id, labId, doctorId, orderNum, referralNotes || null]
         );
+        // TODO batch insert — bounded by Joi .max() on tests; safe to leave
         for (const t of tests) {
           await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
         }
@@ -377,27 +379,43 @@ router.put('/:id/cancel', authorize('patient', 'doctor'), async (req, res, next)
 
 // POST /api/appointments/:id/reschedule
 router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
+  const client = await pool.connect();
   try {
     const { newDate, newTime } = req.body;
     if (!newDate || !newTime) return res.status(400).json({ error: 'newDate and newTime required' });
 
-    const appt = await query(
+    const appt = await client.query(
       `SELECT * FROM appointments WHERE id = $1 AND patient_id = $2 AND status NOT IN ('cancelled','completed')`,
       [req.params.id, req.user.id]
     );
     if (appt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
 
-    await query(
+    await client.query('BEGIN');
+
+    // Pessimistic lock — same double-booking guard used in POST /book.
+    const conflict = await client.query(
+      `SELECT id FROM appointments
+       WHERE doctor_id = $1 AND appointment_date = $2 AND start_time = $3
+       AND status NOT IN ('cancelled', 'no_show') AND id != $4
+       FOR UPDATE`,
+      [appt.rows[0].doctor_id, newDate, newTime, req.params.id]
+    );
+    if (conflict.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This time slot is already booked. Please choose another time.' });
+    }
+
+    await client.query(
       `UPDATE appointments SET appointment_date = $1, start_time = $2 WHERE id = $3`,
       [newDate, newTime, req.params.id]
     );
 
     // Cancel old unsent reminders and insert new ones
-    await query(
+    await client.query(
       `DELETE FROM appointment_reminders WHERE appointment_id = $1 AND sent_at IS NULL`,
       [req.params.id]
     );
-    await query(
+    await client.query(
       `INSERT INTO appointment_reminders (appointment_id, patient_id, remind_at, stage) VALUES
        ($1, $2, ($3::date + $4::time) - INTERVAL '24 hours', '24h'),
        ($1, $2, ($3::date + $4::time) - INTERVAL '2 hours',  '2h'),
@@ -405,9 +423,19 @@ router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
       [req.params.id, req.user.id, newDate, newTime]
     );
 
+    await client.query('COMMIT');
+
     sendPushToUser(req.user.id, 'Appointment Rescheduled', `Your appointment has been moved to ${newDate} at ${newTime}.`).catch(() => {});
     res.json({ message: 'Appointment rescheduled', newDate, newTime });
-  } catch (err) { next(err); }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'This time slot is already booked' });
+    }
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 // POST /api/appointments/:id/review — patient submits rating for a completed appointment

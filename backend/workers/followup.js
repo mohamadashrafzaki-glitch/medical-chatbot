@@ -32,12 +32,21 @@ const logger = {
 
 async function fireReminder(row) {
   try {
+    // Atomic claim — only the replica that flips fired false→true sends the push.
+    // Prevents duplicate sends across multiple worker replicas.
+    const claim = await query(
+      'UPDATE followup_reminders SET fired = true WHERE id = $1 AND fired = false RETURNING id',
+      [row.id]
+    );
+    if (claim.rows.length === 0) {
+      logger.info('followup already claimed', { reminderId: row.id });
+      return;
+    }
     await sendPushToUser(
       row.patient_id,
       'Follow-up Reminder',
       'Your doctor scheduled a follow-up visit. Tap to book your appointment.'
     );
-    await query('UPDATE followup_reminders SET fired = true WHERE id = $1', [row.id]);
     metrics.firedCount += 1;
     logger.info('followup fired', { reminderId: row.id, patientId: row.patient_id });
   } catch (err) {

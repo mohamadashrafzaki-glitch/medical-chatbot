@@ -75,7 +75,12 @@ class _LocalS3:
         os.makedirs(self.root, exist_ok=True)
 
     def _path(self, key: str) -> str:
-        p = os.path.join(self.root, key)
+        if ".." in key.split("/") or key.startswith("/"):
+            raise ValueError("Invalid file_key")
+        p = os.path.realpath(os.path.join(self.root, key))
+        root_real = os.path.realpath(self.root)
+        if not p.startswith(root_real + os.sep) and p != root_real:
+            raise ValueError("Invalid file_key")
         os.makedirs(os.path.dirname(p), exist_ok=True)
         return p
 

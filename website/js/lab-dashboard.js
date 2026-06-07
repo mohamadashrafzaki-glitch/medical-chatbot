@@ -413,7 +413,12 @@ async function submitReferralUpload() {
   try {
     const fd = new FormData();
     fd.append('file', _refUploadFile);
-    const uploadRes = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${api.getToken()}` }, body: fd });
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 12000);
+    let uploadRes;
+    try {
+      uploadRes = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${api.getToken()}` }, body: fd, signal: ctrl.signal });
+    } finally { clearTimeout(tid); }
     if (uploadRes.ok) {
       const uploadData = await uploadRes.json();
       results_payload_url = uploadData.url || uploadData.key || '';

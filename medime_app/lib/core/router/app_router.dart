@@ -195,21 +195,22 @@ class AppRouter {
           GoRoute(
             path: '/medication-refill/:id',
             builder: (_, state) {
-              final extra = state.extra as Map<String, dynamic>;
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
               return MedicationRefillPage(
                 medicationId: state.pathParameters['id']!,
-                medicationName: extra['medicationName'] as String,
-                dosage: extra['dosage'] as String,
-                daysRemaining: extra['daysRemaining'] as int,
+                medicationName: (extra['medicationName'] as String?) ?? '',
+                dosage: (extra['dosage'] as String?) ?? '',
+                daysRemaining: (extra['daysRemaining'] as int?) ?? 0,
               );
             },
           ),
           GoRoute(
             path: '/booking-result',
             builder: (_, state) {
-              final extra = state.extra as Map<String, dynamic>;
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
               return BookingResultPage(
-                result: extra['result'] as BookingResultType,
+                result: (extra['result'] as BookingResultType?) ??
+                    BookingResultType.error,
                 confirmationId: extra['confirmationId'] as String?,
                 doctorName: extra['doctorName'] as String?,
                 date: extra['date'] as String?,
