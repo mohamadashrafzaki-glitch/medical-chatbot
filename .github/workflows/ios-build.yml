@@ -42,6 +42,14 @@ jobs:
         working-directory: medime_app/ios
         run: pod install --repo-update
 
+      - name: Disable automatic signing for unsigned CI build
+        working-directory: medime_app/ios
+        run: |
+          # CI-only: Automatic style demands a Development Team even with --no-codesign
+          # on newer Xcode. Switch to Manual on the runner; repo stays Automatic for local dev.
+          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' \
+            Runner.xcodeproj/project.pbxproj
+
       - name: Build xcarchive (no codesign)
         working-directory: medime_app
         run: |
