@@ -8,7 +8,10 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-latest
+    # Pinned: macos-latest moved to Xcode 16, which hard-requires a Development
+    # Team for device archives even with --no-codesign. macos-14 (Xcode 15) is the
+    # last image where unsigned CI archives build. Restores known-good env.
+    runs-on: macos-14
     timeout-minutes: 60
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -41,14 +44,6 @@ jobs:
       - name: CocoaPods install
         working-directory: medime_app/ios
         run: pod install --repo-update
-
-      - name: Disable automatic signing for unsigned CI build
-        working-directory: medime_app/ios
-        run: |
-          # CI-only: Automatic style demands a Development Team even with --no-codesign
-          # on newer Xcode. Switch to Manual on the runner; repo stays Automatic for local dev.
-          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' \
-            Runner.xcodeproj/project.pbxproj
 
       - name: Build xcarchive (no codesign)
         working-directory: medime_app
