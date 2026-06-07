@@ -1,4 +1,6 @@
-# INACTIVE — deploy via direct SSH (GitHub Actions billing inactive)
+# iOS build runs ONLY here — Windows/Linux cannot compile iOS (needs macOS + Xcode).
+# Manual trigger: Actions tab -> "iOS Build" -> Run workflow (or: gh workflow run ios-build.yml).
+# Requires repo secret GOOGLE_SERVICE_INFO_PLIST (base64 of ios/Runner/GoogleService-Info.plist).
 name: iOS Build
 
 on:
