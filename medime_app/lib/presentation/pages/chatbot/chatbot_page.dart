@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -137,7 +138,10 @@ class _ChatViewState extends State<_ChatView> {
                     if (isTyping && i == messages.length) return _TypingIndicator();
                     final msg = messages[i];
                     return msg.role == 'bot'
-                        ? _BotBubble(text: msg.text)
+                        ? _BotBubble(
+                            text: msg.text,
+                            bookSpecialty: msg.bookSpecialty,
+                          )
                         : _UserBubble(text: msg.text);
                   },
                 ),
@@ -239,11 +243,19 @@ class _ChatHeader extends StatelessWidget {
 
 class _BotBubble extends StatelessWidget {
   final String text;
-  const _BotBubble({required this.text});
+
+  /// Non-null only on completed-triage replies that offer booking
+  /// (book == true && book_specialty != null). Assistant/looping replies
+  /// pass null so no booking CTA is rendered.
+  final String? bookSpecialty;
+
+  const _BotBubble({required this.text, this.bookSpecialty});
 
   @override
   Widget build(BuildContext context) {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
+    final l10n = AppLocalizations.of(context);
+    final showBooking = bookSpecialty != null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -267,7 +279,39 @@ class _BotBubble extends StatelessWidget {
                 ),
                 boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 4, offset: Offset(0, 1))],
               ),
-              child: Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.5)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.5)),
+                  if (showBooking) ...[
+                    const SizedBox(height: 12),
+                    GestureDetector(
+                      onTap: () => context.go('/booking'),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: const BoxDecoration(
+                          gradient: AppColors.gradientPrimary,
+                          borderRadius: BorderRadius.all(Radius.circular(20)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.calendar_month_rounded, color: Colors.white, size: 16),
+                            const SizedBox(width: 6),
+                            Text(
+                              l10n.t('bookAppointment'),
+                              style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w700, color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
           const SizedBox(width: 40),

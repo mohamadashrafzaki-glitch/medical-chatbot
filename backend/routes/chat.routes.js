@@ -42,9 +42,34 @@ async function runTriage({ sessionId, message, userId }) {
     [currentSessionId, 'user', message]
   );
 
+  // Enrich the engine call with the patient's clinical context so it can answer
+  // "explain my lab results" / "what about my medications". PHI travels only over
+  // the keyed tunnel below — never logged. Context fetch must never break chat.
+  let meds = { rows: [] };
+  let labs = { rows: [] };
+  try {
+    [meds, labs] = await Promise.all([
+      query(
+        'SELECT name, dosage, frequency, schedule_times FROM medications WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 50',
+        [userId]
+      ),
+      query(
+        'SELECT result_date, notes FROM lab_results WHERE patient_id = $1 AND is_released = true ORDER BY result_date DESC LIMIT 10',
+        [userId]
+      ),
+    ]);
+  } catch (ctxErr) {
+    logger.error(
+      { err: { message: ctxErr.message, code: ctxErr.code }, medsCount: meds.rows.length, labsCount: labs.rows.length },
+      'Triage context fetch failed — proceeding with empty context'
+    );
+  }
+
+  const context = { medications: meds.rows, lab_results: labs.rows };
+
   const { data } = await axios.post(
     `${TRIAGE_URL}/triage`,
-    { session_id: `triage-${currentSessionId}`, message },
+    { session_id: `triage-${currentSessionId}`, message, context },
     { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 90000 }
   );
 

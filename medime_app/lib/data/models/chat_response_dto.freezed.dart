@@ -22,6 +22,12 @@ ChatResponseDto _$ChatResponseDtoFromJson(Map<String, dynamic> json) {
 mixin _$ChatResponseDto {
   String? get sessionId => throw _privateConstructorUsedError;
   String? get response => throw _privateConstructorUsedError;
+  String? get status => throw _privateConstructorUsedError;
+  bool get book => throw _privateConstructorUsedError;
+  @JsonKey(name: 'book_specialty')
+  String? get bookSpecialty => throw _privateConstructorUsedError;
+  @JsonKey(name: 'response_text')
+  String? get responseText => throw _privateConstructorUsedError;
 
   /// Serializes this ChatResponseDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -39,7 +45,13 @@ abstract class $ChatResponseDtoCopyWith<$Res> {
           ChatResponseDto value, $Res Function(ChatResponseDto) then) =
       _$ChatResponseDtoCopyWithImpl<$Res, ChatResponseDto>;
   @useResult
-  $Res call({String? sessionId, String? response});
+  $Res call(
+      {String? sessionId,
+      String? response,
+      String? status,
+      bool book,
+      @JsonKey(name: 'book_specialty') String? bookSpecialty,
+      @JsonKey(name: 'response_text') String? responseText});
 }
 
 /// @nodoc
@@ -59,6 +71,10 @@ class _$ChatResponseDtoCopyWithImpl<$Res, $Val extends ChatResponseDto>
   $Res call({
     Object? sessionId = freezed,
     Object? response = freezed,
+    Object? status = freezed,
+    Object? book = null,
+    Object? bookSpecialty = freezed,
+    Object? responseText = freezed,
   }) {
     return _then(_value.copyWith(
       sessionId: freezed == sessionId
@@ -68,6 +84,22 @@ class _$ChatResponseDtoCopyWithImpl<$Res, $Val extends ChatResponseDto>
       response: freezed == response
           ? _value.response
           : response // ignore: cast_nullable_to_non_nullable
+              as String?,
+      status: freezed == status
+          ? _value.status
+          : status // ignore: cast_nullable_to_non_nullable
+              as String?,
+      book: null == book
+          ? _value.book
+          : book // ignore: cast_nullable_to_non_nullable
+              as bool,
+      bookSpecialty: freezed == bookSpecialty
+          ? _value.bookSpecialty
+          : bookSpecialty // ignore: cast_nullable_to_non_nullable
+              as String?,
+      responseText: freezed == responseText
+          ? _value.responseText
+          : responseText // ignore: cast_nullable_to_non_nullable
               as String?,
     ) as $Val);
   }
@@ -81,7 +113,13 @@ abstract class _$$ChatResponseDtoImplCopyWith<$Res>
       __$$ChatResponseDtoImplCopyWithImpl<$Res>;
   @override
   @useResult
-  $Res call({String? sessionId, String? response});
+  $Res call(
+      {String? sessionId,
+      String? response,
+      String? status,
+      bool book,
+      @JsonKey(name: 'book_specialty') String? bookSpecialty,
+      @JsonKey(name: 'response_text') String? responseText});
 }
 
 /// @nodoc
@@ -99,6 +137,10 @@ class __$$ChatResponseDtoImplCopyWithImpl<$Res>
   $Res call({
     Object? sessionId = freezed,
     Object? response = freezed,
+    Object? status = freezed,
+    Object? book = null,
+    Object? bookSpecialty = freezed,
+    Object? responseText = freezed,
   }) {
     return _then(_$ChatResponseDtoImpl(
       sessionId: freezed == sessionId
@@ -109,6 +151,22 @@ class __$$ChatResponseDtoImplCopyWithImpl<$Res>
           ? _value.response
           : response // ignore: cast_nullable_to_non_nullable
               as String?,
+      status: freezed == status
+          ? _value.status
+          : status // ignore: cast_nullable_to_non_nullable
+              as String?,
+      book: null == book
+          ? _value.book
+          : book // ignore: cast_nullable_to_non_nullable
+              as bool,
+      bookSpecialty: freezed == bookSpecialty
+          ? _value.bookSpecialty
+          : bookSpecialty // ignore: cast_nullable_to_non_nullable
+              as String?,
+      responseText: freezed == responseText
+          ? _value.responseText
+          : responseText // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -116,7 +174,13 @@ class __$$ChatResponseDtoImplCopyWithImpl<$Res>
 /// @nodoc
 @JsonSerializable()
 class _$ChatResponseDtoImpl implements _ChatResponseDto {
-  const _$ChatResponseDtoImpl({this.sessionId, this.response});
+  const _$ChatResponseDtoImpl(
+      {this.sessionId,
+      this.response,
+      this.status,
+      this.book = false,
+      @JsonKey(name: 'book_specialty') this.bookSpecialty,
+      @JsonKey(name: 'response_text') this.responseText});
 
   factory _$ChatResponseDtoImpl.fromJson(Map<String, dynamic> json) =>
       _$$ChatResponseDtoImplFromJson(json);
@@ -125,10 +189,21 @@ class _$ChatResponseDtoImpl implements _ChatResponseDto {
   final String? sessionId;
   @override
   final String? response;
+  @override
+  final String? status;
+  @override
+  @JsonKey()
+  final bool book;
+  @override
+  @JsonKey(name: 'book_specialty')
+  final String? bookSpecialty;
+  @override
+  @JsonKey(name: 'response_text')
+  final String? responseText;
 
   @override
   String toString() {
-    return 'ChatResponseDto(sessionId: $sessionId, response: $response)';
+    return 'ChatResponseDto(sessionId: $sessionId, response: $response, status: $status, book: $book, bookSpecialty: $bookSpecialty, responseText: $responseText)';
   }
 
   @override
@@ -139,12 +214,19 @@ class _$ChatResponseDtoImpl implements _ChatResponseDto {
             (identical(other.sessionId, sessionId) ||
                 other.sessionId == sessionId) &&
             (identical(other.response, response) ||
-                other.response == response));
+                other.response == response) &&
+            (identical(other.status, status) || other.status == status) &&
+            (identical(other.book, book) || other.book == book) &&
+            (identical(other.bookSpecialty, bookSpecialty) ||
+                other.bookSpecialty == bookSpecialty) &&
+            (identical(other.responseText, responseText) ||
+                other.responseText == responseText));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, sessionId, response);
+  int get hashCode => Object.hash(runtimeType, sessionId, response, status,
+      book, bookSpecialty, responseText);
 
   /// Create a copy of ChatResponseDto
   /// with the given fields replaced by the non-null parameter values.
@@ -165,8 +247,13 @@ class _$ChatResponseDtoImpl implements _ChatResponseDto {
 
 abstract class _ChatResponseDto implements ChatResponseDto {
   const factory _ChatResponseDto(
-      {final String? sessionId,
-      final String? response}) = _$ChatResponseDtoImpl;
+          {final String? sessionId,
+          final String? response,
+          final String? status,
+          final bool book,
+          @JsonKey(name: 'book_specialty') final String? bookSpecialty,
+          @JsonKey(name: 'response_text') final String? responseText}) =
+      _$ChatResponseDtoImpl;
 
   factory _ChatResponseDto.fromJson(Map<String, dynamic> json) =
       _$ChatResponseDtoImpl.fromJson;
@@ -175,6 +262,16 @@ abstract class _ChatResponseDto implements ChatResponseDto {
   String? get sessionId;
   @override
   String? get response;
+  @override
+  String? get status;
+  @override
+  bool get book;
+  @override
+  @JsonKey(name: 'book_specialty')
+  String? get bookSpecialty;
+  @override
+  @JsonKey(name: 'response_text')
+  String? get responseText;
 
   /// Create a copy of ChatResponseDto
   /// with the given fields replaced by the non-null parameter values.

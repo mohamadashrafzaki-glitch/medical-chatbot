@@ -27,7 +27,15 @@ class ChatError extends ChatState {
 class ChatMessage {
   final String role;
   final String text;
-  const ChatMessage({required this.role, required this.text});
+
+  /// Set only on a completed-triage bot reply that offers booking
+  /// (book == true && book_specialty != null). Null for assistant/looping
+  /// replies so the page shows no booking CTA.
+  final String? bookSpecialty;
+
+  const ChatMessage({required this.role, required this.text, this.bookSpecialty});
+
+  bool get hasBookingCta => role == 'bot' && bookSpecialty != null;
 }
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
@@ -53,7 +61,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     try {
       final r = await _repo.sendTriage(event.message, sessionId: _sessionId);
       _sessionId = r.sessionId;
-      final botMsg = ChatMessage(role: 'bot', text: _renderTriage(r));
+      final botMsg = ChatMessage(
+        role: 'bot',
+        text: _renderTriage(r),
+        bookSpecialty: r.shouldOfferBooking ? r.bookSpecialty : null,
+      );
       emit(ChatReady(messages: [...withUser, botMsg]));
     } catch (e) {
       final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
@@ -76,6 +88,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       buf.write('\n\nThis is not a diagnosis. Please confirm with a doctor.');
       return buf.toString();
     }
-    return r.responseText; // looping — next question
+    // assistant (lab/medication/general) and looping both render plainly.
+    return r.responseText;
   }
 }
