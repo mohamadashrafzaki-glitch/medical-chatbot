@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/models/chat_response_dto.dart';
 
 abstract class ChatEvent {}
 class SendChatMessage extends ChatEvent {
@@ -50,13 +51,31 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     emit(ChatReady(messages: withUser, isTyping: true));
     try {
-      final response = await _repo.sendMessage(event.message, sessionId: _sessionId);
-      _sessionId = response.sessionId;
-      final botMsg = ChatMessage(role: 'bot', text: response.response ?? '...');
+      final r = await _repo.sendTriage(event.message, sessionId: _sessionId);
+      _sessionId = r.sessionId;
+      final botMsg = ChatMessage(role: 'bot', text: _renderTriage(r));
       emit(ChatReady(messages: [...withUser, botMsg]));
     } catch (e) {
       final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
       emit(ChatReady(messages: [...withUser, errMsg]));
     }
+  }
+
+  String _renderTriage(TriageResponseDto r) {
+    if (r.isEmergency) {
+      return '🚨 ${r.responseText}\n\nThis may be an emergency. Call your local emergency number now.';
+    }
+    if (r.isComplete) {
+      final buf = StringBuffer(r.responseText);
+      if (r.specialty != null) buf.write('\n\nSuggested specialty: ${r.specialty}');
+      if (r.urgency != null) buf.write('\nUrgency: ${r.urgency}');
+      if (r.differentials.isNotEmpty) {
+        buf.write('\n\nPossible considerations:\n');
+        buf.write(r.differentials.map((d) => '• $d').join('\n'));
+      }
+      buf.write('\n\nThis is not a diagnosis. Please confirm with a doctor.');
+      return buf.toString();
+    }
+    return r.responseText; // looping — next question
   }
 }

@@ -50,6 +50,12 @@ class _FieldBoxState extends State<FieldBox> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final labelColor = isDark ? AppColors.textDark2 : AppColors.textLight2;
+    final textColor = isDark ? AppColors.textDark1 : AppColors.textLight1;
+    final hintColor = isDark ? AppColors.textDark3 : AppColors.textLight3;
+    final fillColor = isDark ? AppColors.navyDark : AppColors.surfaceLight;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
       child: Column(
@@ -59,10 +65,10 @@ class _FieldBoxState extends State<FieldBox> {
             children: [
               Text(
                 widget.label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: AppColors.textLight2,
+                  color: labelColor,
                 ),
               ),
               if (widget.encrypted) ...[
@@ -95,30 +101,30 @@ class _FieldBoxState extends State<FieldBox> {
             onChanged: widget.onChanged,
             enabled: widget.enabled,
             validator: widget.validator,
-            style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+            style: TextStyle(fontSize: 16, color: textColor),
             decoration: InputDecoration(
               hintText: widget.placeholder,
-              hintStyle: const TextStyle(fontSize: 16, color: AppColors.textLight3),
+              hintStyle: TextStyle(fontSize: 16, color: hintColor),
               errorText: widget.errorText,
               suffixIcon: widget.obscure
                   ? IconButton(
                       icon: Icon(
                         _obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                        color: AppColors.textLight3,
+                        color: hintColor,
                       ),
                       onPressed: () => setState(() => _obscure = !_obscure),
                     )
                   : widget.suffix,
               prefixIcon: widget.prefix,
               filled: true,
-              fillColor: AppColors.surfaceLight,
+              fillColor: fillColor,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                borderSide: BorderSide(color: borderColor, width: 1.5),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                borderSide: BorderSide(color: borderColor, width: 1.5),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -136,11 +142,11 @@ class _FieldBoxState extends State<FieldBox> {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(Icons.lock_outline_rounded, size: 12, color: AppColors.textLight3),
+                Icon(Icons.lock_outline_rounded, size: 12, color: hintColor),
                 const SizedBox(width: 4),
                 Text(
                   widget.helperText!,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textLight3),
+                  style: TextStyle(fontSize: 11, color: hintColor),
                 ),
               ],
             ),

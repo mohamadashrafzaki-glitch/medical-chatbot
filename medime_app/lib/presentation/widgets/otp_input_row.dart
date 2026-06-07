@@ -59,6 +59,10 @@ class _OtpInputRowState extends State<OtpInputRow> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? AppColors.textDark1 : AppColors.textLight1;
+    final fillColor = isDark ? AppColors.surfaceDark : AppColors.bgLight;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: List.generate(widget.length, (i) {
@@ -76,13 +80,13 @@ class _OtpInputRowState extends State<OtpInputRow> {
               maxLength: 1,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onChanged: (v) => _onChanged(i, v),
-              style: const TextStyle(
-                fontSize: 28, fontWeight: FontWeight.w800, color: AppColors.textLight1,
+              style: TextStyle(
+                fontSize: 28, fontWeight: FontWeight.w800, color: textColor,
               ),
               decoration: InputDecoration(
                 counterText: '',
                 filled: true,
-                fillColor: AppColors.bgLight,
+                fillColor: fillColor,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: const BorderSide(color: AppColors.primary, width: 2),
@@ -90,7 +94,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
                   borderSide: BorderSide(
-                    color: _controllers[i].text.isEmpty ? AppColors.borderLight : AppColors.primary,
+                    color: _controllers[i].text.isEmpty ? borderColor : AppColors.primary,
                     width: _controllers[i].text.isEmpty ? 1.5 : 2,
                   ),
                 ),
