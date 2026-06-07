@@ -29,6 +29,14 @@ class _ChatView extends StatefulWidget {
 class _ChatViewState extends State<_ChatView> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  ChatBloc? _chatBloc;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Capture the bloc reference so dispose() never touches a closing Provider.
+    _chatBloc = context.read<ChatBloc>();
+  }
 
   List<String> _buildQuickReplies(AppLocalizations l10n) => [
     l10n.t('quickReplyMedications'),
@@ -39,9 +47,27 @@ class _ChatViewState extends State<_ChatView> {
 
   @override
   void dispose() {
+    _fireSummaryOnExit();
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Fire-and-forget: when the patient leaves the chat, generate a session
+  /// summary IF there has been at least one real exchange (a sessionId exists
+  /// and the user sent at least one message). Calls the repository directly via
+  /// GetIt for reliability — the owning bloc may already be closing on dispose.
+  void _fireSummaryOnExit() {
+    final bloc = _chatBloc;
+    if (bloc == null) return;
+    final sessionId = bloc.sessionId;
+    if (sessionId == null) return; // no completed exchange yet
+    final state = bloc.state;
+    final hasUserMessage =
+        state is ChatReady && state.messages.any((m) => m.role == 'user');
+    if (!hasUserMessage) return;
+    // Best-effort background call; errors are swallowed inside the repo.
+    GetIt.I<ChatRepository>().summarizeSession(sessionId);
   }
 
   void _scrollToBottom() {
@@ -211,7 +237,7 @@ class _ChatHeader extends StatelessWidget {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => Navigator.of(context).maybePop(),
+            onTap: () => context.canPop() ? context.pop() : context.go('/'),
             child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 24),
           ),
           const SizedBox(width: 12),

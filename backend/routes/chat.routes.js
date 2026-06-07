@@ -127,7 +127,8 @@ router.get('/sessions/:id/messages', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// POST /api/chat/sessions/:id/summarize — heuristic summary, no external AI.
+// POST /api/chat/sessions/:id/summarize — AI summary via on-prem triage engine,
+// with a graceful heuristic fallback. One current summary per session.
 router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) => {
   try {
     const session = await query(
@@ -140,25 +141,80 @@ router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) =
       'SELECT role, content FROM chat_messages WHERE session_id = $1 ORDER BY created_at ASC',
       [req.params.id]
     );
+    const transcript = messages.rows.map(m => ({ role: m.role, content: m.content }));
 
-    const userMsgs = messages.rows.filter(m => m.role === 'user').map(m => m.content);
-    const botMsgs = messages.rows.filter(m => m.role !== 'user').map(m => m.content);
+    // Build the summary either from the engine or the heuristic fallback.
+    let summary;
+    try {
+      if (!TRIAGE_URL) {
+        const err = new Error('Triage engine not configured.');
+        err.code = 'TRIAGE_UNCONFIGURED';
+        throw err;
+      }
 
-    const firstUser = userMsgs[0] || 'Chat Summary';
-    const summary = {
-      title: firstUser.split(/\s+/).slice(0, 10).join(' '),
-      symptoms: userMsgs.join(' | ').substring(0, 1000),
-      recommendations: (botMsgs[botMsgs.length - 1] || '').substring(0, 1000),
-      alert: '',
-    };
+      // OPTIONAL clinical context — same shape as runTriage. PHI travels only
+      // over the keyed tunnel; never logged. Context fetch must never break.
+      let meds = { rows: [] };
+      let labs = { rows: [] };
+      let context;
+      try {
+        [meds, labs] = await Promise.all([
+          query(
+            'SELECT name, dosage, frequency, schedule_times FROM medications WHERE patient_id = $1 ORDER BY created_at DESC LIMIT 50',
+            [req.user.id]
+          ),
+          query(
+            'SELECT result_date, notes FROM lab_results WHERE patient_id = $1 AND is_released = true ORDER BY result_date DESC LIMIT 10',
+            [req.user.id]
+          ),
+        ]);
+        context = { medications: meds.rows, lab_results: labs.rows };
+      } catch (ctxErr) {
+        logger.error(
+          { err: { message: ctxErr.message, code: ctxErr.code }, medsCount: meds.rows.length, labsCount: labs.rows.length },
+          'Summarize context fetch failed — proceeding with empty context'
+        );
+        context = undefined;
+      }
 
-    await query(
+      const { data } = await axios.post(
+        `${TRIAGE_URL}/summarize`,
+        { session_id: `triage-${req.params.id}`, transcript, context },
+        { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 90000 }
+      );
+
+      summary = {
+        title: data.title || 'Chat Summary',
+        symptoms: data.key_topics || '',
+        recommendations: data.advice_given || '',
+        alert: data.red_flags || '',
+      };
+    } catch (engineErr) {
+      // Graceful fallback: never hard-fail summarize. Mirror /triage + /message.
+      logger.error(
+        { err: { message: engineErr.message, code: engineErr.code, status: engineErr.response?.status }, msgCount: transcript.length },
+        'Summarize engine error — falling back to heuristic summary'
+      );
+      const userMsgs = messages.rows.filter(m => m.role === 'user').map(m => m.content);
+      const botMsgs = messages.rows.filter(m => m.role !== 'user').map(m => m.content);
+      const firstUser = userMsgs[0] || 'Chat Summary';
+      summary = {
+        title: firstUser.split(/\s+/).slice(0, 10).join(' '),
+        symptoms: userMsgs.join(' | ').substring(0, 1000),
+        recommendations: (botMsgs[botMsgs.length - 1] || '').substring(0, 1000),
+        alert: '',
+      };
+    }
+
+    // Replace-per-session: only one current summary per session.
+    await query('DELETE FROM chat_summaries WHERE session_id = $1', [req.params.id]);
+    const inserted = await query(
       `INSERT INTO chat_summaries (session_id, patient_id, title, symptoms, recommendations, alert_message)
        VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
       [req.params.id, req.user.id, summary.title, summary.symptoms, summary.recommendations, summary.alert]
     );
 
-    res.json(summary);
+    res.json(inserted.rows[0]);
   } catch (err) { next(err); }
 });
 

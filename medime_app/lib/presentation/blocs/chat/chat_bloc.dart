@@ -8,6 +8,8 @@ class SendChatMessage extends ChatEvent {
   final String message;
   SendChatMessage(this.message);
 }
+// Fire-and-forget: trigger background summary for the current session.
+class SummarizeSessionRequested extends ChatEvent {}
 
 abstract class ChatState {}
 class ChatInitial extends ChatState {}
@@ -42,6 +44,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ChatRepository _repo;
   String? _sessionId;
 
+  /// Current chat session id, or null before the first exchange.
+  String? get sessionId => _sessionId;
+
   static const _welcome = ChatMessage(
     role: 'bot',
     text: 'Hello! I\'m DoctorBot, your AI health assistant powered by MediMe Core Technologies. '
@@ -50,6 +55,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
   ChatBloc(this._repo) : super(ChatReady(messages: const [_welcome])) {
     on<SendChatMessage>(_onSend);
+    on<SummarizeSessionRequested>(_onSummarize);
+  }
+
+  // Side-effect-only: no disruptive state emits. Best-effort background summary.
+  Future<void> _onSummarize(
+      SummarizeSessionRequested event, Emitter<ChatState> emit) async {
+    final id = _sessionId;
+    if (id == null) return;
+    await _repo.summarizeSession(id);
   }
 
   Future<void> _onSend(SendChatMessage event, Emitter<ChatState> emit) async {

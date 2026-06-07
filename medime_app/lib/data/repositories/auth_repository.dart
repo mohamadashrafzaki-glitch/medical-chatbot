@@ -297,6 +297,16 @@ class ChatRepository {
         .map((e) => ChatSummaryDto.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  // Fire-and-forget: generate an AI summary when patient leaves the chat.
+  // Best-effort — failures are swallowed, never surfaced to the user.
+  Future<void> summarizeSession(String sessionId) async {
+    try {
+      await _api.post('/chat/sessions/$sessionId/summarize');
+    } catch (_) {
+      // best-effort: summary is non-critical background work
+    }
+  }
 }
 
 class FamilyRepository {
