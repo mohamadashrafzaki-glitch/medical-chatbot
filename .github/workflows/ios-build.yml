@@ -8,10 +8,11 @@ on:
 
 jobs:
   build-ios:
-    # Pinned: macos-latest moved to Xcode 16, which hard-requires a Development
-    # Team for device archives even with --no-codesign. macos-14 (Xcode 15) is the
-    # last image where unsigned CI archives build. Restores known-good env.
-    runs-on: macos-14
+    # Xcode 16 (macos-15) required: Firebase/plugin pods use Swift 6 syntax
+    # (sending / consuming / access-level-on-import) that Xcode 15 cannot compile.
+    # Xcode 16 hard-requires a Development Team via `flutter build --no-codesign`,
+    # so we archive with xcodebuild directly and CODE_SIGNING_ALLOWED=NO instead.
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -45,13 +46,33 @@ jobs:
         working-directory: medime_app/ios
         run: pod install --repo-update
 
-      - name: Build xcarchive (no codesign)
+      - name: Generate iOS build config (obfuscated, no codesign)
         working-directory: medime_app
         run: |
-          flutter build ios --no-codesign \
+          flutter build ios --config-only --release --no-codesign \
             --dart-define=API_BASE_URL=https://medime.dev/api \
             --obfuscate \
             --split-debug-info=build/ios/debug-info
+
+      - name: Archive with xcodebuild (signing disabled)
+        working-directory: medime_app/ios
+        run: |
+          # Bypass Flutter's Development-Team gate on Xcode 16: archive directly
+          # with all signing turned off. Obfuscation flags are baked into the
+          # generated xcconfig by the --config-only step above.
+          xcodebuild \
+            -workspace Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$PWD/../build/ios/Runner.xcarchive" \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER=""
 
       - name: Package unsigned IPA
         working-directory: medime_app
