@@ -1,7 +1,7 @@
 name: medime_app
 description: MediMe - Your Personal Health Companion
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.2.0 <4.0.0'
@@ -86,7 +86,7 @@ flutter_launcher_icons:
 flutter_native_splash:
   color: "#ffffff"
   image: assets/images/splash_logo.png
-  color_dark: "#07090C"
+  color_dark: "#00C9A7"
   image_dark: assets/images/splash_logo.png
   android: true
   ios: true
@@ -96,7 +96,7 @@ flutter_native_splash:
   android_12:
     color: "#ffffff"
     image: assets/images/splash_logo.png
-    color_dark: "#07090C"
+    color_dark: "#00C9A7"
     image_dark: assets/images/splash_logo.png
 
 flutter:
