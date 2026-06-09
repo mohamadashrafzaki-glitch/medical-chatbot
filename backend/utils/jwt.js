@@ -10,7 +10,7 @@ const generateAccessToken = (userId, role) => {
 
 const generateRefreshToken = (userId) => {
   return jwt.sign({ userId, type: 'refresh' }, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d'
+    expiresIn: process.env.REFRESH_TOKEN_TTL || '90d'
   });
 };
 

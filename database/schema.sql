@@ -665,6 +665,20 @@ CREATE TABLE IF NOT EXISTS login_approvals (
 );
 CREATE INDEX IF NOT EXISTS idx_login_approvals_user_status ON login_approvals(user_id, status);
 
+-- USER SESSIONS — per-device refresh tokens (migration 042)
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    refresh_token_hash VARCHAR(64) NOT NULL UNIQUE,
+    device_label TEXT,
+    fcm_token TEXT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    last_used_at TIMESTAMPTZ DEFAULT now(),
+    expires_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user ON user_sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_user_sessions_hash ON user_sessions(refresh_token_hash);
+
 -- PERFORMANCE INDEXES (added by audit)
 -- insurance_info: WHERE user_id = ? AND is_primary = true (appointments booking)
 CREATE INDEX IF NOT EXISTS idx_insurance_user ON insurance_info(user_id);

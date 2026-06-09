@@ -15,6 +15,19 @@ const jwt = require('jsonwebtoken');
 // Device-approval login gate: how long a pending approval stays valid.
 const LOGIN_APPROVAL_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
+// Per-device session row. Replaces the single users.refresh_token_hash column so
+// each device keeps its own refresh token (no cross-device eviction on login).
+async function createSession(userId, refreshToken, req, fcmToken) {
+  const deviceLabel = (req && req.headers && req.headers['user-agent'])
+    ? String(req.headers['user-agent']).slice(0, 255)
+    : null;
+  await query(
+    `INSERT INTO user_sessions (user_id, refresh_token_hash, device_label, fcm_token, expires_at)
+     VALUES ($1, $2, $3, $4, now() + INTERVAL '90 days')`,
+    [userId, hashToken(refreshToken), deviceLabel, fcmToken || null]
+  );
+}
+
 // GET /api/auth/check-email?email=...
 router.get('/check-email', async (req, res, next) => {
   try {
@@ -273,7 +286,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
-    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    await createSession(user.id, refreshToken, req);
 
     const roles = [user.role];
     res.json({
@@ -360,7 +373,7 @@ router.post('/verify-email', async (req, res, next) => {
 
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
-    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    await createSession(user.id, refreshToken, req);
 
     const profileResult = await query('SELECT first_name, last_name FROM user_profiles WHERE user_id = $1', [user.id]);
     const profile = profileResult.rows[0] || {};
@@ -451,10 +464,17 @@ router.post('/mfa/verify', async (req, res, next) => {
       return res.status(401).json({ error: 'Invalid TOTP code' });
     }
 
-    // Device-approval second gate: if the user already has an active app device,
-    // require that device to approve this new sign-in before tokens are issued.
-    // If no active device (no fcm_token), skip to avoid lockout.
-    if (user.fcm_token) {
+    // Device-approval second gate: if the user already has at least one LIVE
+    // session, require an existing device to approve this new sign-in before
+    // tokens are issued. If no live session exists, skip to avoid lockout.
+    const liveSession = await query(
+      `SELECT fcm_token FROM user_sessions
+       WHERE user_id = $1 AND expires_at > now()
+       ORDER BY last_used_at DESC NULLS LAST, created_at DESC
+       LIMIT 1`,
+      [user.id]
+    );
+    if (liveSession.rows.length) {
       const userAgent = req.headers['user-agent'] || null;
       const ip = req.ip || null;
       const approvalResult = await query(
@@ -483,7 +503,7 @@ router.post('/mfa/verify', async (req, res, next) => {
 
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
-    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    await createSession(user.id, refreshToken, req);
     await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
     const mfaRoles = [user.role];
@@ -584,7 +604,7 @@ router.get('/login-approval/:id', async (req, res, next) => {
 
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
-    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    await createSession(user.id, refreshToken, req);
     await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
     // Consume the approval so tokens are never re-issued from the same row.
@@ -626,21 +646,33 @@ router.post('/refresh', async (req, res, next) => {
     const { refreshToken } = req.body;
     if (!refreshToken) return res.status(400).json({ error: 'Refresh token required' });
 
-    const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+    jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const tokenHash = hashToken(refreshToken);
 
-    const result = await query('SELECT id, role, is_active, refresh_token_hash FROM users WHERE id = $1', [decoded.userId]);
-    if (result.rows.length === 0 || result.rows[0].refresh_token_hash !== tokenHash) {
+    // Match against per-device session rows, not the legacy users column.
+    const result = await query(
+      `SELECT s.id AS session_id, s.user_id, u.role, u.is_active
+       FROM user_sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.refresh_token_hash = $1 AND s.expires_at > now()`,
+      [tokenHash]
+    );
+    if (result.rows.length === 0) {
       return res.status(401).json({ error: 'Invalid refresh token' });
     }
     if (result.rows[0].is_active === false) {
       return res.status(401).json({ error: 'Account is deactivated' });
     }
 
-    const user = result.rows[0];
-    const newAccessToken = generateAccessToken(user.id, user.role);
-    const newRefreshToken = generateRefreshToken(user.id);
-    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(newRefreshToken), user.id]);
+    const session = result.rows[0];
+    const newAccessToken = generateAccessToken(session.user_id, session.role);
+    const newRefreshToken = generateRefreshToken(session.user_id);
+    // Rotate this one session row only — other devices keep their tokens.
+    await query(
+      `UPDATE user_sessions
+       SET refresh_token_hash = $1, last_used_at = now(), expires_at = now() + INTERVAL '90 days'
+       WHERE id = $2`,
+      [hashToken(newRefreshToken), session.session_id]
+    );
 
     res.json({ accessToken: newAccessToken, refreshToken: newRefreshToken });
   } catch (err) {
@@ -651,7 +683,18 @@ router.post('/refresh', async (req, res, next) => {
 // POST /api/auth/logout
 router.post('/logout', authenticate, async (req, res, next) => {
   try {
-    await query('UPDATE users SET refresh_token_hash = NULL WHERE id = $1', [req.user.id]);
+    const { refreshToken } = req.body || {};
+    if (refreshToken) {
+      // Single-device logout: remove only the calling session (its fcm_token
+      // goes with it, so it can never strand the device-approval gate).
+      await query(
+        'DELETE FROM user_sessions WHERE refresh_token_hash = $1 AND user_id = $2',
+        [hashToken(refreshToken), req.user.id]
+      );
+    } else {
+      // No refresh token available — full logout: drop every session for the user.
+      await query('DELETE FROM user_sessions WHERE user_id = $1', [req.user.id]);
+    }
     res.json({ message: 'Logged out successfully' });
   } catch (err) { next(err); }
 });

@@ -464,30 +464,33 @@ describe('POST /refresh', () => {
     expect(res.body.error).toMatch(/Invalid refresh token/i);
   });
 
-  it('returns 401 when stored hash does not match', async () => {
+  it('returns 401 when no matching live session row exists', async () => {
     jwt.verify.mockReturnValueOnce({ userId: 'u1' });
-    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', is_active: true, refresh_token_hash: 'wrong-hash' }] });
+    query.mockResolvedValueOnce({ rows: [] }); // SELECT user_sessions JOIN users → none
     const res = await request(app).post('/refresh').send({ refreshToken: 'some-token' });
     expect(res.status).toBe(401);
   });
 
   it('returns 401 when account is deactivated — blocks deleted-account re-auth', async () => {
     jwt.verify.mockReturnValueOnce({ userId: 'u1' });
-    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', is_active: false, refresh_token_hash: 'hash:some-valid-token' }] });
+    query.mockResolvedValueOnce({ rows: [{ session_id: 's1', user_id: 'u1', role: 'patient', is_active: false }] });
     const res = await request(app).post('/refresh').send({ refreshToken: 'some-valid-token' });
     expect(res.status).toBe(401);
     expect(res.body.error).toMatch(/deactivated/i);
   });
 
-  it('returns 200 with new tokens on valid refresh', async () => {
+  it('returns 200 with new tokens on valid refresh and rotates only that session row', async () => {
     jwt.verify.mockReturnValueOnce({ userId: 'u1' });
-    // hashToken('some-valid-token') === 'hash:some-valid-token' per mock
-    query.mockResolvedValueOnce({ rows: [{ id: 'u1', role: 'patient', is_active: true, refresh_token_hash: 'hash:some-valid-token' }] });
-    query.mockResolvedValueOnce({ rows: [] }); // update hash
+    query.mockResolvedValueOnce({ rows: [{ session_id: 's1', user_id: 'u1', role: 'patient', is_active: true }] }); // SELECT session
+    query.mockResolvedValueOnce({ rows: [] }); // UPDATE user_sessions (rotate)
     const res = await request(app).post('/refresh').send({ refreshToken: 'some-valid-token' });
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toBe('access-token');
     expect(res.body.refreshToken).toBe('refresh-token');
+    const rotateCall = query.mock.calls.find(([sql]) => sql.includes('UPDATE user_sessions'));
+    expect(rotateCall).toBeDefined();
+    expect(rotateCall[0]).toMatch(/last_used_at = now\(\)/);
+    expect(rotateCall[1]).toEqual(['hash:refresh-token', 's1']); // rotate by session id only
   });
 });
 
@@ -496,15 +499,113 @@ describe('POST /refresh', () => {
 // ---------------------------------------------------------------------------
 
 describe('POST /logout', () => {
-  it('returns 200 and clears refresh token', async () => {
+  it('returns 200 and deletes ALL sessions when no refresh token in body (full logout)', async () => {
     query.mockResolvedValueOnce({ rows: [] });
     const res = await request(app).post('/logout');
     expect(res.status).toBe(200);
     expect(res.body.message).toMatch(/Logged out/i);
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('refresh_token_hash = NULL'),
+      'DELETE FROM user_sessions WHERE user_id = $1',
       ['user-123']
     );
+  });
+
+  it('deletes only the calling session when a refresh token is supplied (single-device)', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/logout').send({ refreshToken: 'device-A-token' });
+    expect(res.status).toBe(200);
+    const delCall = query.mock.calls.find(([sql]) => sql.includes('DELETE FROM user_sessions WHERE refresh_token_hash'));
+    expect(delCall).toBeDefined();
+    expect(delCall[1]).toEqual(['hash:device-A-token', 'user-123']);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Multi-session behaviour (no cross-device eviction)
+// ---------------------------------------------------------------------------
+
+describe('Multi-session auth (user_sessions)', () => {
+  const baseUser = {
+    id: 'u1', email: 'user@example.com', password_hash: 'hash', role: 'patient',
+    is_active: true, failed_login_attempts: 0, locked_until: null,
+    is_email_verified: true, mfa_enabled: false, mfa_preference: null,
+    first_name: 'Test', last_name: 'User',
+  };
+
+  it('two sequential logins insert two session rows and BOTH refresh tokens still validate', async () => {
+    const { generateRefreshToken, hashToken } = require('../../utils/jwt');
+
+    // --- Login #1 (device A) ---
+    generateRefreshToken.mockReturnValueOnce('refresh-A');
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser }] }); // SELECT user
+    query.mockResolvedValueOnce({ rows: [] });                // reset failed attempts
+    query.mockResolvedValueOnce({ rows: [] });                // createSession INSERT (device A)
+    const loginA = await request(app).post('/login')
+      .set('User-Agent', 'DeviceA').send({ email: 'user@example.com', password: 'pass' });
+    expect(loginA.status).toBe(200);
+    expect(loginA.body.refreshToken).toBe('refresh-A');
+
+    // --- Login #2 (device B) — must NOT evict device A ---
+    generateRefreshToken.mockReturnValueOnce('refresh-B');
+    query.mockResolvedValueOnce({ rows: [{ ...baseUser }] }); // SELECT user
+    query.mockResolvedValueOnce({ rows: [] });                // reset failed attempts
+    query.mockResolvedValueOnce({ rows: [] });                // createSession INSERT (device B)
+    const loginB = await request(app).post('/login')
+      .set('User-Agent', 'DeviceB').send({ email: 'user@example.com', password: 'pass' });
+    expect(loginB.status).toBe(200);
+    expect(loginB.body.refreshToken).toBe('refresh-B');
+
+    // Two distinct session INSERTs happened — no UPDATE of a shared users column.
+    const sessionInserts = query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO user_sessions'));
+    expect(sessionInserts).toHaveLength(2);
+    expect(query.mock.calls.some(([sql]) => sql.includes('UPDATE users SET refresh_token_hash'))).toBe(false);
+
+    // Both refresh tokens validate independently (separate rows survive).
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ session_id: 'sA', user_id: 'u1', role: 'patient', is_active: true }] });
+    query.mockResolvedValueOnce({ rows: [] });
+    const refA = await request(app).post('/refresh').send({ refreshToken: 'refresh-A' });
+    expect(refA.status).toBe(200);
+
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ session_id: 'sB', user_id: 'u1', role: 'patient', is_active: true }] });
+    query.mockResolvedValueOnce({ rows: [] });
+    const refB = await request(app).post('/refresh').send({ refreshToken: 'refresh-B' });
+    expect(refB.status).toBe(200);
+
+    generateRefreshToken.mockReturnValue('refresh-token'); // restore default
+  });
+
+  it('logout with a refresh token removes only the calling session (other session still refreshes)', async () => {
+    // Device A logs out by sending its own refresh token.
+    query.mockResolvedValueOnce({ rows: [] }); // DELETE that one session
+    const out = await request(app).post('/logout').send({ refreshToken: 'refresh-A' });
+    expect(out.status).toBe(200);
+    const delCall = query.mock.calls.find(([sql]) => sql.includes('DELETE FROM user_sessions WHERE refresh_token_hash'));
+    expect(delCall[1]).toEqual(['hash:refresh-A', 'user-123']);
+
+    // Device B's session row is untouched → its refresh still works.
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ session_id: 'sB', user_id: 'u1', role: 'patient', is_active: true }] });
+    query.mockResolvedValueOnce({ rows: [] });
+    const refB = await request(app).post('/refresh').send({ refreshToken: 'refresh-B' });
+    expect(refB.status).toBe(200);
+  });
+
+  it('refresh rotates the row so the OLD refresh token then fails', async () => {
+    // Rotation: old token 'refresh-old' is exchanged; row now holds 'hash:refresh-token'.
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ session_id: 's1', user_id: 'u1', role: 'patient', is_active: true }] });
+    query.mockResolvedValueOnce({ rows: [] }); // UPDATE rotate
+    const rotated = await request(app).post('/refresh').send({ refreshToken: 'refresh-old' });
+    expect(rotated.status).toBe(200);
+
+    // Re-presenting the OLD token: no live row matches its hash → 401.
+    jwt.verify.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [] }); // SELECT by old hash → none (rotated away)
+    const reused = await request(app).post('/refresh').send({ refreshToken: 'refresh-old' });
+    expect(reused.status).toBe(401);
+    expect(reused.body.error).toMatch(/Invalid refresh token/i);
   });
 });
 
@@ -797,32 +898,40 @@ describe('POST /mfa/verify', () => {
     expect(res.body.error).toMatch(/User not found/i);
   });
 
-  it('skips device approval and issues tokens when user has no active device (no fcm_token)', async () => {
+  it('skips device approval and issues tokens when user has no live session', async () => {
     verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
     query.mockResolvedValueOnce({
       rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: 'enc:S', mfa_enabled: true, fcm_token: null, first_name: 'A', last_name: 'B' }],
     });
     verifyTotp.mockReturnValueOnce(true);
-    query.mockResolvedValueOnce({ rows: [] }); // update refresh token hash
+    query.mockResolvedValueOnce({ rows: [] }); // SELECT live session → none
+    query.mockResolvedValueOnce({ rows: [] }); // createSession INSERT
     query.mockResolvedValueOnce({ rows: [] }); // update last_login_at
     const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toBe('access-token');
     expect(res.body).not.toHaveProperty('requiresApproval');
+    // a per-device session row was inserted (not the legacy users column)
+    const sessionInsert = query.mock.calls.find(([sql]) => sql.includes('INSERT INTO user_sessions'));
+    expect(sessionInsert).toBeDefined();
   });
 
-  it('requires device approval when user has an active device (fcm_token present)', async () => {
+  it('requires device approval when user has at least one live session', async () => {
     verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
     query.mockResolvedValueOnce({
       rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: 'enc:S', mfa_enabled: true, fcm_token: 'device-token-abc', first_name: 'A', last_name: 'B' }],
     });
     verifyTotp.mockReturnValueOnce(true);
+    query.mockResolvedValueOnce({ rows: [{ fcm_token: 'device-token-abc' }] }); // SELECT live session → present
     query.mockResolvedValueOnce({ rows: [{ id: 'approval-1', created_at: new Date().toISOString() }] }); // INSERT login_approvals
     const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
     expect(res.status).toBe(200);
     expect(res.body.requiresApproval).toBe(true);
     expect(res.body.approvalId).toBe('approval-1');
     expect(res.body).not.toHaveProperty('accessToken');
+    // gate fired off a live-session lookup
+    const liveCall = query.mock.calls.find(([sql]) => sql.includes('FROM user_sessions') && sql.includes('expires_at > now()'));
+    expect(liveCall).toBeDefined();
     // pending approval row inserted with 2-minute TTL
     const insertCall = query.mock.calls.find(([sql]) => sql.includes('INSERT INTO login_approvals'));
     expect(insertCall).toBeDefined();
