@@ -20,6 +20,7 @@ ChatSummaryDto _$ChatSummaryDtoFromJson(Map<String, dynamic> json) {
 
 /// @nodoc
 mixin _$ChatSummaryDto {
+  String? get id => throw _privateConstructorUsedError;
   String? get title => throw _privateConstructorUsedError;
   String? get symptoms => throw _privateConstructorUsedError;
   String? get recommendations => throw _privateConstructorUsedError;
@@ -43,7 +44,8 @@ abstract class $ChatSummaryDtoCopyWith<$Res> {
       _$ChatSummaryDtoCopyWithImpl<$Res, ChatSummaryDto>;
   @useResult
   $Res call(
-      {String? title,
+      {String? id,
+      String? title,
       String? symptoms,
       String? recommendations,
       @JsonKey(name: 'alert_message') String? alertMessage});
@@ -64,12 +66,17 @@ class _$ChatSummaryDtoCopyWithImpl<$Res, $Val extends ChatSummaryDto>
   @pragma('vm:prefer-inline')
   @override
   $Res call({
+    Object? id = freezed,
     Object? title = freezed,
     Object? symptoms = freezed,
     Object? recommendations = freezed,
     Object? alertMessage = freezed,
   }) {
     return _then(_value.copyWith(
+      id: freezed == id
+          ? _value.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as String?,
       title: freezed == title
           ? _value.title
           : title // ignore: cast_nullable_to_non_nullable
@@ -99,7 +106,8 @@ abstract class _$$ChatSummaryDtoImplCopyWith<$Res>
   @override
   @useResult
   $Res call(
-      {String? title,
+      {String? id,
+      String? title,
       String? symptoms,
       String? recommendations,
       @JsonKey(name: 'alert_message') String? alertMessage});
@@ -118,12 +126,17 @@ class __$$ChatSummaryDtoImplCopyWithImpl<$Res>
   @pragma('vm:prefer-inline')
   @override
   $Res call({
+    Object? id = freezed,
     Object? title = freezed,
     Object? symptoms = freezed,
     Object? recommendations = freezed,
     Object? alertMessage = freezed,
   }) {
     return _then(_$ChatSummaryDtoImpl(
+      id: freezed == id
+          ? _value.id
+          : id // ignore: cast_nullable_to_non_nullable
+              as String?,
       title: freezed == title
           ? _value.title
           : title // ignore: cast_nullable_to_non_nullable
@@ -148,7 +161,8 @@ class __$$ChatSummaryDtoImplCopyWithImpl<$Res>
 @JsonSerializable()
 class _$ChatSummaryDtoImpl implements _ChatSummaryDto {
   const _$ChatSummaryDtoImpl(
-      {this.title,
+      {this.id,
+      this.title,
       this.symptoms,
       this.recommendations,
       @JsonKey(name: 'alert_message') this.alertMessage});
@@ -156,6 +170,8 @@ class _$ChatSummaryDtoImpl implements _ChatSummaryDto {
   factory _$ChatSummaryDtoImpl.fromJson(Map<String, dynamic> json) =>
       _$$ChatSummaryDtoImplFromJson(json);
 
+  @override
+  final String? id;
   @override
   final String? title;
   @override
@@ -168,7 +184,7 @@ class _$ChatSummaryDtoImpl implements _ChatSummaryDto {
 
   @override
   String toString() {
-    return 'ChatSummaryDto(title: $title, symptoms: $symptoms, recommendations: $recommendations, alertMessage: $alertMessage)';
+    return 'ChatSummaryDto(id: $id, title: $title, symptoms: $symptoms, recommendations: $recommendations, alertMessage: $alertMessage)';
   }
 
   @override
@@ -176,6 +192,7 @@ class _$ChatSummaryDtoImpl implements _ChatSummaryDto {
     return identical(this, other) ||
         (other.runtimeType == runtimeType &&
             other is _$ChatSummaryDtoImpl &&
+            (identical(other.id, id) || other.id == id) &&
             (identical(other.title, title) || other.title == title) &&
             (identical(other.symptoms, symptoms) ||
                 other.symptoms == symptoms) &&
@@ -187,8 +204,8 @@ class _$ChatSummaryDtoImpl implements _ChatSummaryDto {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode =>
-      Object.hash(runtimeType, title, symptoms, recommendations, alertMessage);
+  int get hashCode => Object.hash(
+      runtimeType, id, title, symptoms, recommendations, alertMessage);
 
   /// Create a copy of ChatSummaryDto
   /// with the given fields replaced by the non-null parameter values.
@@ -209,7 +226,8 @@ class _$ChatSummaryDtoImpl implements _ChatSummaryDto {
 
 abstract class _ChatSummaryDto implements ChatSummaryDto {
   const factory _ChatSummaryDto(
-          {final String? title,
+          {final String? id,
+          final String? title,
           final String? symptoms,
           final String? recommendations,
           @JsonKey(name: 'alert_message') final String? alertMessage}) =
@@ -218,6 +236,8 @@ abstract class _ChatSummaryDto implements ChatSummaryDto {
   factory _ChatSummaryDto.fromJson(Map<String, dynamic> json) =
       _$ChatSummaryDtoImpl.fromJson;
 
+  @override
+  String? get id;
   @override
   String? get title;
   @override

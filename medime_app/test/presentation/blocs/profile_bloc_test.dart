@@ -31,7 +31,7 @@ class _FakeUserRepository implements UserRepository {
   @override
   Future<void> requestEmailChange(String newEmail, {String? targetUserId}) async {}
   @override
-  Future<void> verifyEmailChange(String code, {String? targetUserId}) async {}
+  Future<String> verifyEmailChange(String code, {String? targetUserId}) async => '';
   @override
   noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }

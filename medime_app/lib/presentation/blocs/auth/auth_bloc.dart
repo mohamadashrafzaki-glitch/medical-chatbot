@@ -96,9 +96,13 @@ class AccountDeleted extends AuthState {}
 // ── BLoC ──────────────────────────────────────────────────────────────────────
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository _repo;
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
 
-  AuthBloc(this._repo) : super(AuthInitial()) {
+  // Storage is an optional positional so production callers use AuthBloc(repo)
+  // while tests inject a mock-backed FlutterSecureStorage.
+  AuthBloc(this._repo, [FlutterSecureStorage? storage])
+      : _storage = storage ?? const FlutterSecureStorage(),
+        super(AuthInitial()) {
     on<CheckAuthStatus>(_onCheckAuthStatus);
     on<LoginRequested>(_onLoginRequested);
     on<RegisterRequested>(_onRegisterRequested);

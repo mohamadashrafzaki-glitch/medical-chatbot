@@ -207,12 +207,26 @@ void main() {
       expect(states, [isA<Unauthenticated>()]);
     });
 
-    test('token + unrelated error → Authenticated fallback', () async {
+    test('token + offline (connection error) → Authenticated fallback', () async {
       _setupStorage({'access_token': 'tok'});
-      repo.onGetProfile = () async => throw Exception('network blip');
+      // Genuine offline conditions surface as a DioException with a transport
+      // error type; the bloc keeps the user signed in with a stub profile so
+      // the app still opens. Non-Dio errors (e.g. parse failures) do NOT take
+      // this path — they fall through to Unauthenticated.
+      repo.onGetProfile = () async => throw DioException(
+            requestOptions: RequestOptions(path: '/users/profile'),
+            type: DioExceptionType.connectionError,
+          );
       final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
       expect(states, [isA<Authenticated>()]);
       expect((states.first as Authenticated).user.firstName, 'User');
+    });
+
+    test('token + non-Dio error → Unauthenticated', () async {
+      _setupStorage({'access_token': 'tok'});
+      repo.onGetProfile = () async => throw Exception('parse blip');
+      final states = await _emit(AuthBloc(repo, const FlutterSecureStorage()), CheckAuthStatus());
+      expect(states, [isA<Unauthenticated>()]);
     });
   });
 
