@@ -66,6 +66,16 @@ uk_auth_post() {
 
 wait_ready
 
+# Preflight: this seeder talks to a REST API. Stock Uptime Kuma is Socket.IO
+# only and returns 404 for /api/login — in that case skip cleanly (exit 0) so
+# the deploy is not flagged as failed. Configure monitors at the dashboard.
+LOGIN_CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 \
+  -X POST "$UK_BASE/api/login" -H 'Content-Type: application/json' -d '{}' || echo 000)
+if [ "$LOGIN_CODE" = "404" ]; then
+  echo "[monitor] SKIP: Uptime Kuma REST API unavailable (Socket.IO build) — configure monitors at https://monitor.medime.dev"
+  exit 0
+fi
+
 echo "[monitor] Creating admin user (no-op if already exists)..."
 uk_post /setup \
   -d "{\"username\":\"$UK_USER\",\"password\":\"$UK_PASS\"}" \
