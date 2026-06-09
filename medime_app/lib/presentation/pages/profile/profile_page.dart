@@ -108,13 +108,6 @@ class ProfilePage extends StatelessWidget {
                         child: Column(
                           children: [
                             _ProfileListTile(
-                              emoji: '🔔',
-                              title: l10n.t('notifications'),
-                              onTap: () =>
-                                  context.push('/notifications'),
-                              showDivider: true,
-                            ),
-                            _ProfileListTile(
                               emoji: '⚙️',
                               title: l10n.t('appSettings'),
                               onTap: () => context.push('/settings'),

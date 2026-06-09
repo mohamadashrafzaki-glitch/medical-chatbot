@@ -496,6 +496,12 @@ class _HomeHeader extends StatelessWidget {
               ],
             ),
           ),
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined, color: Colors.white, size: 26),
+            tooltip: AppLocalizations.of(context).t('notifications'),
+            onPressed: () => context.push('/notifications'),
+          ),
+          const SizedBox(width: 4),
           Container(
             width: 48, height: 48,
             decoration: BoxDecoration(
