@@ -57,7 +57,15 @@ triage-engine/*.log
 
 hm/
 ss/
+dps/
 *.csv
+
+# triage datasets — large binaries / ontologies (keep MANIFEST.md + build script)
+triage-engine/datasets/*.zip
+triage-engine/datasets/*.json
+triage-engine/datasets/*.pdf
+triage-engine/datasets/ontologies/
+triage-engine/datasets/mimic/
 
 # Monitor seeder deps (installed at deploy time)
 monitoring/node_modules/
