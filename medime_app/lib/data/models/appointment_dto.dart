@@ -2,6 +2,7 @@
 
 class AppointmentDto {
   final String? id;
+  final String? doctorId;
   final String? doctorFirst;
   final String? doctorLast;
   final String? specialization;
@@ -14,6 +15,7 @@ class AppointmentDto {
 
   const AppointmentDto({
     this.id,
+    this.doctorId,
     this.doctorFirst,
     this.doctorLast,
     this.specialization,
@@ -27,6 +29,7 @@ class AppointmentDto {
 
   factory AppointmentDto.fromJson(Map<String, dynamic> json) => AppointmentDto(
         id: json['id']?.toString(),
+        doctorId: (json['doctor_id'] ?? json['doctorId'])?.toString(),
         doctorFirst: (json['doctor_first'] ?? json['doctorFirst']) as String?,
         doctorLast: (json['doctor_last'] ?? json['doctorLast']) as String?,
         specialization: json['specialization'] as String?,
@@ -40,6 +43,7 @@ class AppointmentDto {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'doctor_id': doctorId,
         'doctor_first': doctorFirst,
         'doctor_last': doctorLast,
         'specialization': specialization,

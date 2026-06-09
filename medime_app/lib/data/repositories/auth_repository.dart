@@ -192,6 +192,20 @@ class UserRepository {
     await _api.put('/appointments/$id/cancel');
   }
 
+  /// Move an existing appointment to a new date/time.
+  /// Backend looks up the doctor from the appointment row, so only the new
+  /// slot is sent. Throws DioException(409) when the slot is already taken.
+  Future<void> rescheduleAppointment({
+    required String id,
+    required String newDate,
+    required String newTime,
+  }) async {
+    await _api.post('/appointments/$id/reschedule', data: {
+      'newDate': newDate,
+      'newTime': newTime,
+    });
+  }
+
   Future<List<Map<String, dynamic>>> getMedicalHistory() async {
     final r = await _api.get('/medical-history');
     // Backend returns a paginated envelope { data, total, page, limit }.

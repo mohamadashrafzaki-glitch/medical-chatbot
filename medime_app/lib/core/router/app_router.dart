@@ -207,6 +207,18 @@ class AppRouter {
             },
           ),
           GoRoute(
+            path: '/reschedule/:id',
+            builder: (_, state) {
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
+              return SelectTimeSlotPage(
+                doctorId: (extra['doctorId'] as String?) ?? '',
+                doctorName: (extra['doctorName'] as String?) ?? '',
+                specialty: (extra['specialty'] as String?) ?? '',
+                rescheduleAppointmentId: state.pathParameters['id'],
+              );
+            },
+          ),
+          GoRoute(
             path: '/medication-refill/:id',
             builder: (_, state) {
               final extra = (state.extra as Map<String, dynamic>?) ?? {};

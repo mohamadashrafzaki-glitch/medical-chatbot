@@ -15,11 +15,16 @@ class SelectTimeSlotPage extends StatefulWidget {
   final String doctorName;
   final String specialty;
 
+  /// When set, this page reschedules an existing appointment instead of
+  /// booking a new one. Drives the header title and the submit path.
+  final String? rescheduleAppointmentId;
+
   const SelectTimeSlotPage({
     super.key,
     required this.doctorId,
     required this.doctorName,
     required this.specialty,
+    this.rescheduleAppointmentId,
   });
 
   @override
@@ -59,6 +64,7 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
       create: (_) => BookingBloc(
         GetIt.I<DoctorRepository>(),
         GetIt.I<UserRepository>(),
+        rescheduleAppointmentId: widget.rescheduleAppointmentId,
       )..add(LoadAvailability(
           doctorId: widget.doctorId,
           date: _selectedDateStr,
@@ -106,7 +112,9 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
           Column(
             children: [
               GradientHeader(
-                title: l10n.t('bookAppointment'),
+                title: widget.rescheduleAppointmentId != null
+                    ? l10n.t('reschedule')
+                    : l10n.t('bookAppointment'),
                 leading: GestureDetector(
                   onTap: () => context.canPop()
                       ? context.pop()

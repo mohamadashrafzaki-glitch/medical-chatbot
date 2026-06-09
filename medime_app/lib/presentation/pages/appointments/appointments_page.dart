@@ -45,6 +45,22 @@ class _AppointmentsViewState extends State<_AppointmentsView>
     super.dispose();
   }
 
+  void _openReschedule(BuildContext context, AppointmentDto apt) {
+    // No doctor id (legacy row) → fall back to generic booking flow.
+    if (apt.id == null || apt.doctorId == null) {
+      context.push('/booking');
+      return;
+    }
+    final doctorName = apt.doctorFirst != null
+        ? 'Dr. ${apt.doctorFirst} ${apt.doctorLast ?? ''}'.trim()
+        : 'Doctor';
+    context.push('/reschedule/${apt.id}', extra: {
+      'doctorId': apt.doctorId,
+      'doctorName': doctorName,
+      'specialty': apt.specialization ?? '',
+    });
+  }
+
   void _showCancelDialog(BuildContext context, AppointmentDto apt) {
     final l10n = AppLocalizations.of(context);
     final doctorName = apt.doctorFirst != null
@@ -182,7 +198,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       itemBuilder: (_, i) => _AppointmentCard(
         apt: items[i],
         onCancel: () => _showCancelDialog(context, items[i]),
-        onReschedule: () => context.push('/booking'),
+        onReschedule: () => _openReschedule(context, items[i]),
         onJoin: () {},
       ),
     );

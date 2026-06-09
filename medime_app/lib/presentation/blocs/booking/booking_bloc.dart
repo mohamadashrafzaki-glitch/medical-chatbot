@@ -110,13 +110,21 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   final DoctorRepository _doctorRepo;
   final UserRepository _userRepo;
 
+  /// When set, SubmitBooking reschedules this existing appointment instead of
+  /// creating a new one. Null = normal booking flow.
+  final String? rescheduleAppointmentId;
+
   // Kept in memory so SubmitBooking can access them
   DoctorDto? _selectedDoctor;
   String? _selectedDate;
   String? _selectedSlot;
   List<String> _cachedSpecialties = [];
 
-  BookingBloc(this._doctorRepo, this._userRepo) : super(BookingInitial()) {
+  BookingBloc(
+    this._doctorRepo,
+    this._userRepo, {
+    this.rescheduleAppointmentId,
+  }) : super(BookingInitial()) {
     on<LoadSpecialties>(_onLoadSpecialties);
     on<SearchDoctors>(_onSearchDoctors);
     on<SelectDoctor>(_onSelectDoctor);
@@ -212,6 +220,19 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     }
     emit(BookingSubmitting());
     try {
+      if (rescheduleAppointmentId != null) {
+        await _userRepo.rescheduleAppointment(
+          id: rescheduleAppointmentId!,
+          newDate: _selectedDate!,
+          newTime: _selectedSlot!,
+        );
+        emit(BookingSuccess(AppointmentDto(
+          id: rescheduleAppointmentId,
+          appointmentDate: _selectedDate,
+          startTime: _selectedSlot,
+        )));
+        return;
+      }
       final appointment = await _userRepo.bookAppointment(
         doctorId: _selectedDoctor!.id!,
         appointmentDate: _selectedDate!,
