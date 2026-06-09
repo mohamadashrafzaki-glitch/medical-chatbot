@@ -1,5 +1,7 @@
 # Mobile App — Open Items
 
+- [x] [BUG-LOGO-001] In-app EkgLogo painter path mismatched real brand mark. Rewrote _EkgPainter.paint() (ekg_logo.dart) to MediMe_Logo_White.svg icon geometry — down R-spike, edge verticals, QRS nodes (normalized box 82.214x62.216).
+
 - [x] [BUG-DARKMODE-001] App auto-switches to dark + black fields when device dark mode on. Fixed `main.dart:86` `themeMode: themeState.mode` → `themeMode: ThemeMode.light` (force light, ignore OS). APK rebuilt (60.9MB) → releases/MediMe.apk.
 
 - [x] [BUG-L10N-PAGES-001] Arabic locale: replaced hardcoded strings in profile_page.dart, home_page.dart, personal_info_page.dart with AppLocalizations.of(context).t(key). Added 45 new EN+AR keys to app_localizations.dart. Fixed ThemeCubit ThemeState type mismatch in main.dart (required for APK build). APK rebuilt → releases/MediMe.apk. Committed 4aea435c.

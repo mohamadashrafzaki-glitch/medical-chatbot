@@ -29,20 +29,22 @@ class _EkgPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..style = PaintingStyle.stroke;
 
-    // ViewBox 90x72. M outer frame with QRS at the valley.
-    final sx = size.width / 90;
-    final sy = size.height / 72;
+    // Official MediMe_Logo_White.svg icon geometry, normalized to a
+    // 82.214 x 62.216 box. M frame with a downward QRS spike at the valley.
+    final sx = size.width / 82.214;
+    final sy = size.height / 62.216;
 
     final path = Path()
-      ..moveTo(6 * sx,  66 * sy)   // bottom-left
-      ..lineTo(6 * sx,  6 * sy)    // up: left vertical
-      ..lineTo(30 * sx, 48 * sy)   // diagonal down: left slope of M
-      ..lineTo(36 * sx, 54 * sy)   // Q: small dip
-      ..lineTo(45 * sx, 6 * sy)    // R: sharp spike to top
-      ..lineTo(54 * sx, 54 * sy)   // S: dip back down
-      ..lineTo(60 * sx, 48 * sy)   // recover to right-center
-      ..lineTo(84 * sx, 6 * sy)    // diagonal up: right slope of M
-      ..lineTo(84 * sx, 66 * sy);  // down: right vertical
+      ..moveTo(0 * sx,      62.216 * sy)  // bottom-left
+      ..lineTo(0 * sx,      0 * sy)       // up: left vertical
+      ..lineTo(24.442 * sx, 39.996 * sy)  // diagonal down: left valley
+      ..lineTo(29.997 * sx, 39.996 * sy)  // baseline segment
+      ..lineTo(33.330 * sx, 17.776 * sy)  // Q: small upstroke
+      ..lineTo(39.996 * sx, 61.105 * sy)  // R: sharp spike down
+      ..lineTo(45.551 * sx, 39.996 * sy)  // S: recover to baseline
+      ..lineTo(51.106 * sx, 39.996 * sy)  // baseline segment
+      ..lineTo(82.214 * sx, 0 * sy)       // diagonal up: right slope of M
+      ..lineTo(82.214 * sx, 62.216 * sy); // down: right vertical
 
     canvas.drawPath(path, paint);
   }
