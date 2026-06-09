@@ -20,7 +20,14 @@ set -euo pipefail
 
 UK_BASE="${UPTIME_KUMA_URL:-http://localhost:3004}"
 UK_USER="${UPTIME_KUMA_ADMIN_USER:-admin}"
-UK_PASS="${UPTIME_KUMA_ADMIN_PASSWORD:?UPTIME_KUMA_ADMIN_PASSWORD must be set}"
+
+# Skip gracefully when no password is configured — monitoring is optional and
+# must not break the deploy. Set UPTIME_KUMA_ADMIN_PASSWORD to enable seeding.
+if [ -z "${UPTIME_KUMA_ADMIN_PASSWORD:-}" ]; then
+  echo "[monitor] SKIP: UPTIME_KUMA_ADMIN_PASSWORD not set — monitor seeding disabled."
+  exit 0
+fi
+UK_PASS="$UPTIME_KUMA_ADMIN_PASSWORD"
 
 ALERT_TO="${ALERT_EMAIL:-${ADMIN_EMAIL:-admin@medime.dev}}"
 SMTP_PASSWORD="${RESEND_API_KEY:-${SMTP_PASS:-}}"
