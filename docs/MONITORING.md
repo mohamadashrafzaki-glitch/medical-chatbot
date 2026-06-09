@@ -13,11 +13,17 @@ Email alerts fire within 2 minutes of a 502/504 or service outage.
 |---|---|---|
 | Backend API | `http://backend:3000/api/health` (internal) | 60 s |
 | File Service | `http://file-service:8000/health` (internal) | 120 s |
+| DoctorBot (AI) | `http://backend:3000/api/chat/ai-health` (internal) — LLM router buckets | 120 s |
+| Triage Engine | `http://triage-engine:8000/health` (internal) — LangGraph DoctorBot brain | 120 s |
 | medime.dev | `https://medime.dev` (via Caddy) | 60 s |
 | admin.medime.dev | `https://admin.medime.dev` (via Caddy) | 60 s |
 | provider.medime.dev | `https://provider.medime.dev` (via Caddy) | 60 s |
+| monitor.medime.dev | `https://monitor.medime.dev` (via Caddy) | 120 s |
+| DB Container | TCP `db:5432` (internal) | 60 s |
 
 Internal + edge monitors together distinguish "Caddy 502" from "backend down".
+**DoctorBot (AI)** probes the LLM router fallback; **Triage Engine** probes the
+actual LangGraph triage brain DoctorBot routes to — watch both.
 
 ## First-time setup
 

@@ -9,7 +9,8 @@ These steps **cannot be automated safely** — they touch live credentials, irre
 | Item | Risk if automated blindly |
 |---|---|
 | AES key rotation | Existing patient files become **permanently undecryptable** (encrypted with old key) |
-| R2 / triage key rotation | Requires Cloudflare dashboard + ngrok config — no CLI from this repo |
+| R2 key rotation | Requires Cloudflare dashboard — no CLI from this repo |
+| Triage key rotation | In-stack now: set in `.env` (read by `backend`) + `triage-engine` service env, then `docker compose up -d backend triage-engine` |
 | `HMAC_KEY` empty | `file-service/main.py:266` raises `RuntimeError` on boot → container crash-loop |
 | Production secrets | Must never be committed; live `.env` lives only on the server |
 
@@ -28,7 +29,7 @@ The old values were committed in `.env.example` (now scrubbed). Assume leaked �
 ```bash
 openssl rand -hex 32   # new TRIAGE_SHARED_KEY
 ```
-Update it in BOTH places: server `.env` and the on-prem Ollama/ngrok side that checks `X-Triage-Key`.
+Update it in BOTH places: server `.env` (read by the `backend` service) and the `triage-engine` service env that checks `X-Triage-Key`. The engine now runs in-stack (`triage-engine` + `ollama` containers) at `http://triage-engine:8000` — no ngrok tunnel. Apply with `docker compose up -d backend triage-engine`.
 
 ### 1c. AES_ENCRYPTION_KEY — ⚠️ DO NOT SWAP IN PLACE
 The file-service uses **key-id versioning + a key registry**. Rotating correctly = ADD a new key version, keep the old one for decrypting existing files. **Never delete/overwrite the old key** or old patient files are lost.

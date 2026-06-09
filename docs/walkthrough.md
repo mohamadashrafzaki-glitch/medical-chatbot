@@ -28,9 +28,10 @@ graph TB
         API[Node.js Backend :3000]
         FS[Python File Service :8000]
         DB[(PostgreSQL :5432)]
+        TRIAGE[Triage Engine :8000 — LangGraph]
+        OLLAMA[Ollama — local LLM]
     end
     subgraph "External Services"
-        GEMINI[Google Gemini 2.0]
         R2[Cloudflare R2]
         FCM[Firebase FCM]
     end
@@ -41,7 +42,8 @@ graph TB
     ADMIN --> NGINX_A --> API
     API --> DB
     API --> FS
-    API --> GEMINI
+    API --> TRIAGE
+    TRIAGE --> OLLAMA
     API --> FCM
     FS --> R2
 ```
@@ -81,7 +83,7 @@ Express server with Helmet, CORS, HPP, compression, Morgan logging, **Firebase A
 | Refills | [refills.routes.js](backend/routes/refills.routes.js) | Order creation, pharmacy notifications via Socket.IO + **FCM** |
 | Family | [family.routes.js](backend/routes/family.routes.js) | Members, invitations with secure tokens |
 | Reports | [reports.routes.js](backend/routes/reports.routes.js) | List, detail, file upload via Python service, **prescription CRUD** |
-| Chat | [chat.routes.js](backend/routes/chat.routes.js) | **Gemini 2.0 Flash** DoctorBot, session management, AI summarization |
+| Chat | [chat.routes.js](backend/routes/chat.routes.js) | DoctorBot — routes to the on-prem **LangGraph triage engine** (`triage-engine` service, Ollama). AI extracts symptoms→keys; deterministic algorithm returns ≤3 diagnoses + specialty + booking. Session management, AI summarization |
 | Notifications | [notifications.routes.js](backend/routes/notifications.routes.js) | List, read, mark all, delete |
 | Schedule | [schedule.routes.js](backend/routes/schedule.routes.js) | Daily schedule, toggle completion |
 | Admin | [admin.routes.js](backend/routes/admin.routes.js) | User management, subscriptions/activate, license verification (all 4 types), **labs list**, **GDPR deletion**, audit logs |
@@ -133,7 +135,7 @@ Express server with Helmet, CORS, HPP, compression, Morgan logging, **Firebase A
 | Home | Dashboard with alert card, next appointment, 8-item action grid (incl. Lab Results) |
 | Schedule | Horizontal day selector, colored schedule cards with toggle |
 | Medication | Stock progress bars, take/untake toggle, refill cart with bottom sheet |
-| DoctorBot | Chat bubbles, **GDPR consent dialog** on first use, Gemini AI backend |
+| DoctorBot | Chat bubbles, **GDPR consent dialog** on first use, LangGraph triage-engine backend; completed triage shows ≤3 diagnoses + Book button → specialty-filtered scheduling |
 | Booking | Specialty search, doctor cards with pricing and availability |
 | Doctor Detail | Profile, education, fellowship, book button |
 | Reports | List with colored left borders, detail with treatment plan |
@@ -198,6 +200,9 @@ Completely separate site — no register link, "Restricted Access" red banner:
 | db | postgres:16-alpine | 5432 | Auto-initializes schema + seed |
 | backend | Custom (Node 20) | 3000 | Firebase env vars, health check |
 | file-service | Custom (Python 3.12) | 8000 | R2 + AES-256 encryption |
+| **triage-engine** | Custom (Python 3.12) | 8000 (internal) | LangGraph DoctorBot brain — symptom algorithm, ≤3 diagnoses |
+| **ollama** | ollama/ollama | 11434 (internal) | Local LLM (llama3.2:3b) — extraction only, no cloud |
+| **uptime-kuma** | louislam/uptime-kuma:2 | 3004 | Monitoring (backend, file-service, DoctorBot, Triage Engine, edge) |
 | **website-provider** | nginx:alpine | **3001** | Public homepage + provider dashboards |
 | **website-admin** | nginx:alpine | **3002** | Admin-only portal, stricter headers |
 
@@ -208,7 +213,7 @@ Completely separate site — no register link, "Restricted Access" red banner:
 ```bash
 # 1. Copy and configure environment
 cp .env.example .env
-# Required: DB_PASSWORD, JWT_SECRET, JWT_REFRESH_SECRET, GEMINI_API_KEY
+# Required: DB_PASSWORD, JWT_SECRET, JWT_REFRESH_SECRET, TRIAGE_SHARED_KEY
 # Required: ADMIN_EMAIL, ADMIN_PASSWORD
 # Required: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, AES_ENCRYPTION_KEY
 # Optional: FIREBASE_PROJECT_ID, FIREBASE_PRIVATE_KEY, FIREBASE_CLIENT_EMAIL (for push notifications)
@@ -247,7 +252,7 @@ flutter run --dart-define=API_BASE_URL=http://localhost:3000/api  # iOS simulato
 > Before production deployment:
 > 1. Generate secure keys: `openssl rand -hex 32` for JWT_SECRET, AES_ENCRYPTION_KEY
 > 2. Configure real Cloudflare R2 credentials
-> 3. Set up Gemini API key
+> 3. Triage engine runs in-stack (`ollama` + `triage-engine` services); set `TRIAGE_SHARED_KEY` — no external AI key needed for DoctorBot
 > 4. Configure Firebase (see FIREBASE_SETUP.md)
 > 5. Enable HTTPS (see DOMAIN_SETUP.md)
 > 6. Restrict admin portal to office/VPN IPs (nginx-admin.conf)

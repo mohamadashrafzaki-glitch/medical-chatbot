@@ -63,7 +63,17 @@ JWT_REFRESH_EXPIRES_IN=7d
 ADMIN_EMAIL=your-admin@email.com
 ADMIN_PASSWORD=CHANGE_ME_strong_admin_password
 
-# ── Google Gemini API (DoctorBot) ─────────────────────────────────────────
+# ── DoctorBot triage engine (in-stack LangGraph + Ollama) ─────────────────
+# DoctorBot routes to the on-prem LangGraph triage engine (triage-engine
+# service) at TRIAGE_URL over the internal Docker network. The LLM (Ollama)
+# ONLY extracts symptoms into structured keys; a deterministic algorithm
+# produces the ≤3 diagnoses + specialty + booking signal. Gemini is NOT used.
+TRIAGE_URL=http://triage-engine:8000
+TRIAGE_SHARED_KEY=CHANGE_ME_openssl_rand_hex_32
+OLLAMA_ORACLE_MODEL=llama3.1:8b
+# Optional non-PHI fallback router (free-tier LLM keys; engine-down only, never
+# receives patient PHI): CEREBRAS_API_KEYS / GROQ_API_KEYS / GOOGLE_AI_API_KEYS
+# / SAMBANOVA_API_KEYS / OPENROUTER_API_KEYS. GEMINI_API_KEY is legacy/unused.
 GEMINI_API_KEY=CHANGE_ME
 
 # ── Cloudflare R2 (Encrypted File Storage) ───────────────────────────────

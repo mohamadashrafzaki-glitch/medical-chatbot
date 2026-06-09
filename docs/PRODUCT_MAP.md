@@ -20,7 +20,7 @@
 | Pharmacy order | ✅ | `/pharmacy-order` page. |
 | Family care | ✅ | Dependent management. |
 | Reports | ✅ | List + detail routes. |
-| DoctorBot chatbot | ✅ | Gemini 2.0 Flash. |
+| DoctorBot chatbot | ✅ | On-prem LangGraph triage engine (Ollama). Structured symptom triage → ≤3 diagnoses + specialty + Book button. |
 | Notifications | ✅ | FCM inbox. |
 | Profile + Security | ✅ | `/profile` + `/security-settings`. |
 | Localization | ⚠️ | EN/AR ARB files exist; ~60% of strings use `l.t()` — remainder hardcoded English. |
@@ -60,7 +60,7 @@
 | Medical History | `/api/medical-history` | patient event timeline (new) |
 | Medications | `/api/medications` | CRUD, refill requests |
 | Reports | `/api/reports` | prescriptions, clinical notes |
-| Chat | `/api/chat` | Gemini 2.0 Flash DoctorBot |
+| Chat | `/api/chat` | DoctorBot — routes to on-prem LangGraph triage engine (Ollama). AI extracts symptoms→keys; deterministic algorithm returns ≤3 diagnoses + specialty + booking signal |
 | Notifications | `/api/notifications` | FCM inbox, mark-read |
 | Lab | `/api/lab` | orders, directory, doctor-referrals |
 | Admin | `/api/admin` | platform CRUD (role: admin) |
