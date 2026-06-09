@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../di/service_locator.dart';
 import '../network/api_client.dart';
 import '../utils/app_logger.dart';
+import '../../presentation/pages/auth/login_approval_prompt.dart';
 
 @pragma('vm:entry-point')
 Future<void> _onBackgroundMessage(RemoteMessage message) async {}
@@ -56,6 +57,12 @@ class FcmService {
 
       // Show local notification for foreground messages
       FirebaseMessaging.onMessage.listen((message) {
+        // Existing-device approver: surface an Approve/Deny prompt instead of
+        // a passive notification when a new device requests sign-in approval.
+        if (message.data['type'] == 'login_approval_requested') {
+          _handleLoginApprovalMessage(message);
+          return;
+        }
         final notification = message.notification;
         if (notification == null) return;
         _localNotifications.show(
@@ -89,8 +96,34 @@ class FcmService {
     }
   }
 
+  /// Surfaces the Approve/Deny prompt using the router's navigator context.
+  /// Safe to call from FCM callbacks (no widget BuildContext of our own).
+  static void _handleLoginApprovalMessage(RemoteMessage message) {
+    try {
+      final ctx = getIt<GoRouter>()
+          .routerDelegate
+          .navigatorKey
+          .currentContext;
+      if (ctx == null) return; // app not mounted (e.g. cold start) — skip
+      final data = message.data;
+      showLoginApprovalPrompt(
+        ctx,
+        approvalId: (data['approvalId'] as String?) ?? '',
+        ip: data['ip'] as String?,
+        userAgent: data['userAgent'] as String?,
+        createdAt: data['createdAt'] as String?,
+      );
+    } catch (e) {
+      debugPrint('Login-approval prompt skipped: $e');
+    }
+  }
+
   static void _handleMessageTap(RemoteMessage message) {
     final type = message.data['type'] as String? ?? '';
+    if (type == 'login_approval_requested') {
+      _handleLoginApprovalMessage(message);
+      return;
+    }
     final route = switch (type) {
       'appointments' => '/appointments',
       'lab_result'   => '/lab-results',

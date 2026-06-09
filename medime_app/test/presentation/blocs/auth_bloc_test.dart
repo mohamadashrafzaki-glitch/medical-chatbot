@@ -50,6 +50,12 @@ class _FakeAuthRepository implements AuthRepository {
   @override
   Future<void> disableMfa() => onDisableMfa!();
   @override
+  Future<Map<String, dynamic>> pollLoginApproval(String id) => Future.value({});
+  @override
+  Future<void> approveLogin(String id) => Future.value();
+  @override
+  Future<void> denyLogin(String id) => Future.value();
+  @override
   Future<void> forgotPassword(String email) => Future.value();
   @override
   Future<void> deleteAccount() => Future.value();
@@ -378,6 +384,36 @@ void main() {
       final states =
           await _emit(AuthBloc(repo, const FlutterSecureStorage()), MfaVerifyRequested('tok', 'xxx'));
       expect(states, [isA<AuthLoading>(), isA<AuthError>()]);
+    });
+
+    test('new device requiresApproval → AuthLoading, LoginApprovalRequired',
+        () async {
+      repo.onVerifyMfa = (_, __) async => const AuthResponseDto(
+            requiresApproval: true,
+            approvalId: 'appr-123',
+          );
+      final states =
+          await _emit(AuthBloc(repo, const FlutterSecureStorage()), MfaVerifyRequested('tok', '123456'));
+      expect(states, [isA<AuthLoading>(), isA<LoginApprovalRequired>()]);
+      expect((states.last as LoginApprovalRequired).approvalId, 'appr-123');
+    });
+  });
+
+  // =========================================================================
+  group('LoginApprovalGranted', () {
+    test('stores tokens and emits Authenticated', () async {
+      final states = await _emit(
+        AuthBloc(repo, const FlutterSecureStorage()),
+        LoginApprovalGranted(
+          accessToken: 'at-approved',
+          refreshToken: 'rt-approved',
+          user: _patient,
+        ),
+      );
+      expect(states, [isA<Authenticated>()]);
+      expect((states.first as Authenticated).user.role, 'patient');
+      expect(_store['access_token'], 'at-approved');
+      expect(_store['refresh_token'], 'rt-approved');
     });
   });
 

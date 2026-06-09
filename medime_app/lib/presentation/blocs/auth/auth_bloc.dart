@@ -38,6 +38,20 @@ class MfaVerifyRequested extends AuthEvent {
   MfaVerifyRequested(this.mfaToken, this.code);
 }
 
+/// Fired by the waiting screen once the other device approves the sign-in.
+/// Carries the tokens + user the approval endpoint returned, so the normal
+/// auth-success path (store tokens → emit Authenticated) is reused.
+class LoginApprovalGranted extends AuthEvent {
+  final String accessToken;
+  final String refreshToken;
+  final UserProfileDto user;
+  LoginApprovalGranted({
+    required this.accessToken,
+    required this.refreshToken,
+    required this.user,
+  });
+}
+
 class SetupMfaRequested extends AuthEvent {}
 
 class EnableMfaRequested extends AuthEvent {
@@ -81,6 +95,13 @@ class MfaRequired extends AuthState {
   MfaRequired({required this.mfaToken, required this.mfaPreference});
 }
 
+/// MFA passed but this is a new device — an existing device must approve.
+/// The waiting screen polls the approval endpoint using [approvalId].
+class LoginApprovalRequired extends AuthState {
+  final String approvalId;
+  LoginApprovalRequired(this.approvalId);
+}
+
 class MfaSetupReady extends AuthState {
   final String qrCodeDataUrl;
   final String manualEntryKey;
@@ -109,6 +130,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<VerifyEmailRequested>(_onVerifyEmailRequested);
     on<ResendVerificationRequested>(_onResendVerification);
     on<MfaVerifyRequested>(_onMfaVerifyRequested);
+    on<LoginApprovalGranted>(_onLoginApprovalGranted);
     on<SetupMfaRequested>(_onSetupMfaRequested);
     on<EnableMfaRequested>(_onEnableMfaRequested);
     on<DisableMfaRequested>(_onDisableMfaRequested);
@@ -244,6 +266,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(AuthLoading());
     try {
       final response = await _repo.verifyMfa(event.mfaToken, event.code);
+
+      // New device: do NOT treat as logged-in. Route to the waiting screen,
+      // which polls the approval endpoint until an existing device approves.
+      if (response.requiresApproval == true) {
+        emit(LoginApprovalRequired(response.approvalId ?? ''));
+        return;
+      }
+
       final user = response.user;
       if (user == null) {
         emit(AuthError('MFA verification failed.'));
@@ -255,6 +285,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     } catch (e) {
       emit(AuthError(parseApiError(e)));
     }
+  }
+
+  Future<void> _onLoginApprovalGranted(
+      LoginApprovalGranted event, Emitter<AuthState> emit) async {
+    await _storage.write(key: 'access_token', value: event.accessToken);
+    await _storage.write(key: 'refresh_token', value: event.refreshToken);
+    emit(Authenticated(event.user));
   }
 
   Future<void> _onSetupMfaRequested(

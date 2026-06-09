@@ -19,6 +19,8 @@ _$AuthResponseDtoImpl _$$AuthResponseDtoImplFromJson(
       requiresMfa: json['requiresMfa'] as bool?,
       mfaToken: json['mfaToken'] as String?,
       mfaPreference: json['mfaPreference'] as String?,
+      requiresApproval: json['requiresApproval'] as bool?,
+      approvalId: json['approvalId'] as String?,
     );
 
 Map<String, dynamic> _$$AuthResponseDtoImplToJson(
@@ -32,4 +34,6 @@ Map<String, dynamic> _$$AuthResponseDtoImplToJson(
       'requiresMfa': instance.requiresMfa,
       'mfaToken': instance.mfaToken,
       'mfaPreference': instance.mfaPreference,
+      'requiresApproval': instance.requiresApproval,
+      'approvalId': instance.approvalId,
     };

@@ -28,6 +28,8 @@ mixin _$AuthResponseDto {
   bool? get requiresMfa => throw _privateConstructorUsedError;
   String? get mfaToken => throw _privateConstructorUsedError;
   String? get mfaPreference => throw _privateConstructorUsedError;
+  bool? get requiresApproval => throw _privateConstructorUsedError;
+  String? get approvalId => throw _privateConstructorUsedError;
 
   /// Serializes this AuthResponseDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -53,7 +55,9 @@ abstract class $AuthResponseDtoCopyWith<$Res> {
       String? email,
       bool? requiresMfa,
       String? mfaToken,
-      String? mfaPreference});
+      String? mfaPreference,
+      bool? requiresApproval,
+      String? approvalId});
 
   $UserProfileDtoCopyWith<$Res>? get user;
 }
@@ -81,6 +85,8 @@ class _$AuthResponseDtoCopyWithImpl<$Res, $Val extends AuthResponseDto>
     Object? requiresMfa = freezed,
     Object? mfaToken = freezed,
     Object? mfaPreference = freezed,
+    Object? requiresApproval = freezed,
+    Object? approvalId = freezed,
   }) {
     return _then(_value.copyWith(
       accessToken: freezed == accessToken
@@ -114,6 +120,14 @@ class _$AuthResponseDtoCopyWithImpl<$Res, $Val extends AuthResponseDto>
       mfaPreference: freezed == mfaPreference
           ? _value.mfaPreference
           : mfaPreference // ignore: cast_nullable_to_non_nullable
+              as String?,
+      requiresApproval: freezed == requiresApproval
+          ? _value.requiresApproval
+          : requiresApproval // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      approvalId: freezed == approvalId
+          ? _value.approvalId
+          : approvalId // ignore: cast_nullable_to_non_nullable
               as String?,
     ) as $Val);
   }
@@ -149,7 +163,9 @@ abstract class _$$AuthResponseDtoImplCopyWith<$Res>
       String? email,
       bool? requiresMfa,
       String? mfaToken,
-      String? mfaPreference});
+      String? mfaPreference,
+      bool? requiresApproval,
+      String? approvalId});
 
   @override
   $UserProfileDtoCopyWith<$Res>? get user;
@@ -176,6 +192,8 @@ class __$$AuthResponseDtoImplCopyWithImpl<$Res>
     Object? requiresMfa = freezed,
     Object? mfaToken = freezed,
     Object? mfaPreference = freezed,
+    Object? requiresApproval = freezed,
+    Object? approvalId = freezed,
   }) {
     return _then(_$AuthResponseDtoImpl(
       accessToken: freezed == accessToken
@@ -210,6 +228,14 @@ class __$$AuthResponseDtoImplCopyWithImpl<$Res>
           ? _value.mfaPreference
           : mfaPreference // ignore: cast_nullable_to_non_nullable
               as String?,
+      requiresApproval: freezed == requiresApproval
+          ? _value.requiresApproval
+          : requiresApproval // ignore: cast_nullable_to_non_nullable
+              as bool?,
+      approvalId: freezed == approvalId
+          ? _value.approvalId
+          : approvalId // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -225,7 +251,9 @@ class _$AuthResponseDtoImpl implements _AuthResponseDto {
       this.email,
       this.requiresMfa,
       this.mfaToken,
-      this.mfaPreference});
+      this.mfaPreference,
+      this.requiresApproval,
+      this.approvalId});
 
   factory _$AuthResponseDtoImpl.fromJson(Map<String, dynamic> json) =>
       _$$AuthResponseDtoImplFromJson(json);
@@ -246,10 +274,14 @@ class _$AuthResponseDtoImpl implements _AuthResponseDto {
   final String? mfaToken;
   @override
   final String? mfaPreference;
+  @override
+  final bool? requiresApproval;
+  @override
+  final String? approvalId;
 
   @override
   String toString() {
-    return 'AuthResponseDto(accessToken: $accessToken, refreshToken: $refreshToken, user: $user, requiresEmailVerification: $requiresEmailVerification, email: $email, requiresMfa: $requiresMfa, mfaToken: $mfaToken, mfaPreference: $mfaPreference)';
+    return 'AuthResponseDto(accessToken: $accessToken, refreshToken: $refreshToken, user: $user, requiresEmailVerification: $requiresEmailVerification, email: $email, requiresMfa: $requiresMfa, mfaToken: $mfaToken, mfaPreference: $mfaPreference, requiresApproval: $requiresApproval, approvalId: $approvalId)';
   }
 
   @override
@@ -271,13 +303,27 @@ class _$AuthResponseDtoImpl implements _AuthResponseDto {
             (identical(other.mfaToken, mfaToken) ||
                 other.mfaToken == mfaToken) &&
             (identical(other.mfaPreference, mfaPreference) ||
-                other.mfaPreference == mfaPreference));
+                other.mfaPreference == mfaPreference) &&
+            (identical(other.requiresApproval, requiresApproval) ||
+                other.requiresApproval == requiresApproval) &&
+            (identical(other.approvalId, approvalId) ||
+                other.approvalId == approvalId));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(runtimeType, accessToken, refreshToken, user,
-      requiresEmailVerification, email, requiresMfa, mfaToken, mfaPreference);
+  int get hashCode => Object.hash(
+      runtimeType,
+      accessToken,
+      refreshToken,
+      user,
+      requiresEmailVerification,
+      email,
+      requiresMfa,
+      mfaToken,
+      mfaPreference,
+      requiresApproval,
+      approvalId);
 
   /// Create a copy of AuthResponseDto
   /// with the given fields replaced by the non-null parameter values.
@@ -305,7 +351,9 @@ abstract class _AuthResponseDto implements AuthResponseDto {
       final String? email,
       final bool? requiresMfa,
       final String? mfaToken,
-      final String? mfaPreference}) = _$AuthResponseDtoImpl;
+      final String? mfaPreference,
+      final bool? requiresApproval,
+      final String? approvalId}) = _$AuthResponseDtoImpl;
 
   factory _AuthResponseDto.fromJson(Map<String, dynamic> json) =
       _$AuthResponseDtoImpl.fromJson;
@@ -326,6 +374,10 @@ abstract class _AuthResponseDto implements AuthResponseDto {
   String? get mfaToken;
   @override
   String? get mfaPreference;
+  @override
+  bool? get requiresApproval;
+  @override
+  String? get approvalId;
 
   /// Create a copy of AuthResponseDto
   /// with the given fields replaced by the non-null parameter values.

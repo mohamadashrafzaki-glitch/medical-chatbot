@@ -15,6 +15,8 @@ class AuthResponseDto with _$AuthResponseDto {
     bool? requiresMfa,
     String? mfaToken,
     String? mfaPreference,
+    bool? requiresApproval,
+    String? approvalId,
   }) = _AuthResponseDto;
 
   factory AuthResponseDto.fromJson(Map<String, dynamic> json) =>

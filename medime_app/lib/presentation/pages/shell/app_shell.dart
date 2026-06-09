@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/network/socket_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../auth/login_approval_prompt.dart';
 
 class AppShell extends StatefulWidget {
   final Widget child;
@@ -36,12 +37,14 @@ class _AppShellState extends State<AppShell> {
     if (!mounted) return;
     _socket.on('appointment_completed', _onAppointmentCompleted);
     _socket.on('referral_result_ready', _onReferralResultReady);
+    _socket.on('login_approval_requested', _onLoginApprovalRequested);
   }
 
   @override
   void dispose() {
     _socket.off('appointment_completed');
     _socket.off('referral_result_ready');
+    _socket.off('login_approval_requested');
     _socket.disconnect();
     super.dispose();
   }
@@ -57,6 +60,18 @@ class _AppShellState extends State<AppShell> {
         ),
         duration: const Duration(seconds: 6),
       ),
+    );
+  }
+
+  void _onLoginApprovalRequested(dynamic data) {
+    if (!mounted) return;
+    final map = data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+    showLoginApprovalPrompt(
+      context,
+      approvalId: (map['approvalId'] as String?) ?? '',
+      ip: map['ip'] as String?,
+      userAgent: map['userAgent'] as String?,
+      createdAt: map['createdAt'] as String?,
     );
   }
 

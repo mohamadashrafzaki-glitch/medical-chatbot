@@ -14,6 +14,7 @@ import '../../presentation/pages/auth/forgot_password_page.dart';
 import '../../presentation/pages/auth/reset_password_page.dart';
 import '../../presentation/pages/auth/email_verification_page.dart';
 import '../../presentation/pages/auth/mfa_verification_page.dart';
+import '../../presentation/pages/auth/login_approval_waiting_page.dart';
 import '../../presentation/pages/profile/security_settings_page.dart';
 import '../../presentation/pages/profile/personal_info_page.dart';
 import '../../presentation/pages/profile/mfa_setup_page.dart';
@@ -79,6 +80,7 @@ class AppRouter {
           state.matchedLocation == '/forgot-password' ||
           state.matchedLocation == '/verify-email' ||
           state.matchedLocation == '/mfa-verify' ||
+          state.matchedLocation == '/login-approval' ||
           state.matchedLocation == '/reset-password';
       if (pending) return null;
       if (!loggedIn && !onAuthPage) return '/login';
@@ -140,6 +142,11 @@ class AppRouter {
             mfaPreference: (extra['mfaPreference'] as String?) ?? '',
           );
         },
+      ),
+      GoRoute(
+        path: '/login-approval',
+        builder: (_, state) =>
+            LoginApprovalWaitingPage(approvalId: (state.extra as String?) ?? ''),
       ),
       ShellRoute(
         builder: (_, state, child) => AppShell(child: child),

@@ -69,6 +69,24 @@ class AuthRepository {
     return AuthResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 
+  // ── Device-approval login ────────────────────────────────────────────────
+  // A new sign-in awaiting approval polls this UNauthenticated endpoint.
+  // Returns one of: {status:'pending'|'denied'|'expired'} or
+  // {status:'approved', accessToken, refreshToken, user:{...}} (single-use).
+  Future<Map<String, dynamic>> pollLoginApproval(String id) async {
+    final r = await _api.get('/auth/login-approval/$id');
+    return Map<String, dynamic>.from(r.data as Map);
+  }
+
+  // Existing-device approver actions (authenticated session).
+  Future<void> approveLogin(String id) async {
+    await _api.post('/auth/login-approval/$id/approve');
+  }
+
+  Future<void> denyLogin(String id) async {
+    await _api.post('/auth/login-approval/$id/deny');
+  }
+
   Future<void> disableMfa() async {
     await _api.delete('/auth/mfa');
   }
