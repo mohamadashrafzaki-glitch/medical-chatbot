@@ -141,6 +141,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         maxredirects: 10,
         ignoreTls: false,
         expiryNotification: false,
+        conditions: [], // Uptime Kuma 2.x requires this column (NOT NULL).
       };
       try {
         const r = await emitCb(socket, 'add', monitor);
