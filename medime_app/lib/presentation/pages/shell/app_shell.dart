@@ -14,6 +14,7 @@ class AppShell extends StatefulWidget {
   static const _tabs = [
     _TabItem(icon: Icons.home_outlined,           activeIcon: Icons.home_rounded,          labelKey: 'home',     route: '/'),
     _TabItem(icon: Icons.calendar_month_outlined, activeIcon: Icons.calendar_month_rounded, labelKey: 'schedule', route: '/schedule'),
+    _TabItem(icon: Icons.smart_toy_outlined,      activeIcon: Icons.smart_toy,             labelKey: 'doctorBot', route: '/chatbot'),
     _TabItem(icon: Icons.medication_outlined,     activeIcon: Icons.medication_rounded,    labelKey: 'meds',     route: '/medications'),
     _TabItem(icon: Icons.person_outline_rounded,  activeIcon: Icons.person_rounded,        labelKey: 'profile',  route: '/profile'),
   ];
