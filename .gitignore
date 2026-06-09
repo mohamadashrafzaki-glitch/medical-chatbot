@@ -58,3 +58,7 @@ triage-engine/*.log
 hm/
 ss/
 *.csv
+
+# Monitor seeder deps (installed at deploy time)
+monitoring/node_modules/
+monitoring/package-lock.json

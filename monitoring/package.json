@@ -1,0 +1,10 @@
+{
+  "name": "medime-monitor-seed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Socket.IO seeder for Uptime Kuma monitors + email alerts",
+  "main": "seed-monitors.js",
+  "dependencies": {
+    "socket.io-client": "^4.7.5"
+  }
+}

@@ -113,7 +113,18 @@ docker compose logs --tail=20 backend
 echo "=== Seeding Uptime Kuma monitors ==="
 set +e
 export $(grep -v '^#' /opt/medime/.env | grep -v '^$' | xargs -d '\n') 2>/dev/null
-UPTIME_KUMA_URL=http://localhost:3004 \
-  bash /opt/medime/monitoring/setup-monitors.sh \
+# Uptime Kuma v1 uses a Socket.IO API (no REST). Run the Node seeder in a
+# throwaway container that shares the Kuma container's network namespace, so it
+# reaches the dashboard at localhost:3001. node_modules persists in the mounted
+# dir, so npm install is a fast no-op on subsequent deploys.
+docker run --rm \
+  --network container:medime-uptime-kuma \
+  -v /opt/medime/monitoring:/seed -w /seed \
+  -e UPTIME_KUMA_URL=http://localhost:3001 \
+  -e UPTIME_KUMA_ADMIN_USER \
+  -e UPTIME_KUMA_ADMIN_PASSWORD \
+  -e ALERT_EMAIL -e ADMIN_EMAIL \
+  -e RESEND_API_KEY -e SMTP_PASS -e SMTP_HOST -e SMTP_PORT -e SMTP_USER -e SMTP_FROM \
+  node:20-alpine sh -c 'npm install --silent --no-audit --no-fund >/dev/null 2>&1 && node seed-monitors.js' \
   || echo "WARN: Monitor seeding failed — configure manually at https://monitor.medime.dev"
 set -e
