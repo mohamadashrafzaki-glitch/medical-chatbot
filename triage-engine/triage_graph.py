@@ -1349,10 +1349,13 @@ def local_inference_engine(
     symptoms = payload.get("symptoms", [])
     severity = (payload.get("severity") or "").lower() or None
 
-    # Model-driven reasoning (variable length). On any failure fall back to the
-    # deterministic KB engine so offline/CI runs are unaffected.
+    # The AI is sandboxed to entity extraction (the intake node). Differentials,
+    # specialty, and the next question come from the deterministic
+    # LOCAL_KNOWLEDGE_BASE algorithm — NOT the LLM — so the bot is fast and never
+    # "reasons" about diagnoses. Opt back into the model reasoner only by setting
+    # TRIAGE_LLM_REASONING=1 (off by default).
     reasoning: Optional[ReasoningPayload] = None
-    if _REASONER is not None:
+    if _REASONER is not None and os.getenv("TRIAGE_LLM_REASONING", "0") == "1":
         reasoning = _REASONER(payload, conversation or [], loop_count, lang)
 
     if reasoning is not None:
