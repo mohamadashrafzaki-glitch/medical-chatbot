@@ -394,7 +394,6 @@ class _ToggleRow extends StatelessWidget {
 class _NavRow extends StatelessWidget {
   final String label;
   final Color? labelColor;
-  final Widget? trailing;
   final bool showChevron;
   final VoidCallback onTap;
   final ColorScheme cs;
@@ -402,7 +401,6 @@ class _NavRow extends StatelessWidget {
   const _NavRow({
     required this.label,
     this.labelColor,
-    this.trailing,
     this.showChevron = true,
     required this.onTap,
     required this.cs,
@@ -428,8 +426,7 @@ class _NavRow extends StatelessWidget {
                 ),
               ),
             ),
-            if (trailing != null) trailing!,
-            if (showChevron && trailing == null)
+            if (showChevron)
               Icon(Icons.chevron_right,
                   color: cs.onSurfaceVariant, size: 20),
           ],

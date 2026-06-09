@@ -28,6 +28,7 @@ Future<void> setupServiceLocator() async {
   getIt.registerLazySingleton(() => UserRepository(getIt()));
   getIt.registerLazySingleton(() => DoctorRepository(getIt()));
   getIt.registerLazySingleton(() => MedicationRepository(getIt()));
+  getIt.registerLazySingleton(() => LifestyleRepository(getIt()));
   getIt.registerLazySingleton(() => ScheduleRepository(getIt()));
   getIt.registerLazySingleton(() => ChatRepository(getIt()));
   getIt.registerLazySingleton(() => FamilyRepository(getIt()));

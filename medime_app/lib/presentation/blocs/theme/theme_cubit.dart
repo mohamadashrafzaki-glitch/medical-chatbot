@@ -8,12 +8,13 @@ class ThemeState {
 }
 
 class ThemeCubit extends Cubit<ThemeState> {
-  ThemeCubit({ThemeMode initial = ThemeMode.system}) : super(ThemeState(initial));
+  // App is locked to light. Never follow OS theme — default light, never system.
+  ThemeCubit({ThemeMode initial = ThemeMode.light}) : super(ThemeState(initial));
 
   static ThemeMode modeFromString(String? value) => switch (value) {
         'dark' => ThemeMode.dark,
         'light' => ThemeMode.light,
-        _ => ThemeMode.system,
+        _ => ThemeMode.light,
       };
 
   Future<void> setTheme(ThemeMode mode) async {

@@ -240,12 +240,42 @@ class MedicationRepository {
   }
 }
 
+/// Dynamic medication scheduling: lifestyle rhythm profile + dose lifecycle.
+class LifestyleRepository {
+  final ApiClient _api;
+  LifestyleRepository(this._api);
+
+  /// Returns decrypted rhythm map, or null when not onboarded yet (404).
+  Future<Map<String, dynamic>?> getProfile() async {
+    try {
+      final r = await _api.get('/med-schedule/lifestyle-profile');
+      return r.data as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Upsert rhythm. times = {wake,breakfast,lunch,dinner,bedtime} as "HH:MM".
+  Future<void> saveProfile({
+    required Map<String, String> times,
+    required String timezone,
+    required int mealOffsetMinutes,
+  }) async {
+    await _api.post('/med-schedule/lifestyle-profile', data: {
+      'times': times,
+      'timezone': timezone,
+      'mealOffsetMinutes': mealOffsetMinutes,
+    });
+  }
+}
+
 class ScheduleRepository {
   final ApiClient _api;
   ScheduleRepository(this._api);
 
-  Future<List<ScheduleItemDto>> getSchedule({String? date}) async {
-    final r = await _api.get('/schedule', queryParams: {if (date != null) 'date': date});
+  Future<List<ScheduleItemDto>> getSchedule({DateTime? date}) async {
+    final dateStr = date?.toIso8601String().split('T').first;
+    final r = await _api.get('/schedule', queryParams: {if (dateStr != null) 'date': dateStr});
     return (r.data as List)
         .map((e) => ScheduleItemDto.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -264,7 +294,7 @@ class ChatRepository {
     final r = await _api.post('/chat/message', data: {
       'message': message,
       if (sessionId != null) 'sessionId': sessionId,
-    });
+    }, options: ApiClient.llmOptions);
     return ChatResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 
@@ -272,7 +302,7 @@ class ChatRepository {
     final r = await _api.post('/chat/triage', data: {
       'message': message,
       if (sessionId != null) 'sessionId': sessionId,
-    });
+    }, options: ApiClient.llmOptions);
     return TriageResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 
@@ -302,7 +332,7 @@ class ChatRepository {
   // Best-effort — failures are swallowed, never surfaced to the user.
   Future<void> summarizeSession(String sessionId) async {
     try {
-      await _api.post('/chat/sessions/$sessionId/summarize');
+      await _api.post('/chat/sessions/$sessionId/summarize', options: ApiClient.llmOptions);
     } catch (_) {
       // best-effort: summary is non-critical background work
     }

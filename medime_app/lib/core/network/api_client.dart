@@ -68,8 +68,13 @@ class ApiClient {
   Future<Response> get(String path, {Map<String, dynamic>? queryParams}) =>
       _dio.get(path, queryParameters: queryParams);
 
-  Future<Response> post(String path, {dynamic data}) =>
-      _dio.post(path, data: data);
+  Future<Response> post(String path, {dynamic data, Options? options}) =>
+      _dio.post(path, data: data, options: options);
+
+  /// Longer receive window for LLM-backed endpoints (DoctorBot chat/triage).
+  /// LLM replies routinely exceed the default 15s; backend is bounded < 90s.
+  static Options get llmOptions =>
+      Options(receiveTimeout: const Duration(seconds: 120));
 
   Future<Response> put(String path, {dynamic data}) =>
       _dio.put(path, data: data);

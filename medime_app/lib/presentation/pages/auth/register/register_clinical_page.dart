@@ -78,7 +78,10 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
         content: TextField(
             controller: ctrl,
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'e.g. Epilepsy')),
+            style: const TextStyle(color: AppColors.textLight1),
+            decoration: const InputDecoration(
+                hintText: 'e.g. Epilepsy',
+                hintStyle: TextStyle(color: AppColors.textLight3))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(
@@ -108,7 +111,10 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
         content: TextField(
             controller: ctrl,
             autofocus: true,
-            decoration: const InputDecoration(hintText: 'e.g. Sulfa drugs')),
+            style: const TextStyle(color: AppColors.textLight1),
+            decoration: const InputDecoration(
+                hintText: 'e.g. Sulfa drugs',
+                hintStyle: TextStyle(color: AppColors.textLight3))),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           TextButton(

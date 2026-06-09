@@ -30,9 +30,10 @@ class _ScheduleView extends StatefulWidget {
 
 class _ScheduleViewState extends State<_ScheduleView> {
   int _selectedDay = 1;
+  int _weekOffset = 0;
 
   List<_DayData> _buildDays(AppLocalizations l10n) {
-    final now = DateTime.now();
+    final now = DateTime.now().add(Duration(days: 7 * _weekOffset));
     // Show 6 days starting from Sunday of this week
     final weekday = now.weekday % 7; // 0=Sun
     final sunday = now.subtract(Duration(days: weekday));
@@ -42,8 +43,24 @@ class _ScheduleViewState extends State<_ScheduleView> {
     ];
     return List.generate(6, (i) {
       final day = sunday.add(Duration(days: i));
-      return _DayData(label: labels[i], number: '${day.day}');
+      return _DayData(label: labels[i], number: '${day.day}', date: day);
     });
+  }
+
+  String _weekRangeLabel(List<_DayData> days) {
+    if (days.isEmpty) return '';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    final first = days.first.date;
+    final last = days.last.date;
+    final firstM = months[first.month - 1];
+    final lastM = months[last.month - 1];
+    if (first.month == last.month) {
+      return '$firstM ${first.day} – ${last.day}';
+    }
+    return '$firstM ${first.day} – $lastM ${last.day}';
   }
 
   @override
@@ -63,6 +80,49 @@ class _ScheduleViewState extends State<_ScheduleView> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                  child: Row(
+                    children: [
+                      _WeekNavButton(
+                        icon: Icons.chevron_left,
+                        onTap: () {
+                          setState(() {
+                            _weekOffset--;
+                            _selectedDay = 0;
+                          });
+                          final days = _buildDays(l10n);
+                          context.read<ScheduleBloc>().add(LoadSchedule(date: days[_selectedDay].date));
+                        },
+                      ),
+                      Expanded(
+                        child: Center(
+                          child: Text(
+                            _weekRangeLabel(_buildDays(l10n)),
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textLight2,
+                            ),
+                          ),
+                        ),
+                      ),
+                      _WeekNavButton(
+                        icon: Icons.chevron_right,
+                        onTap: () {
+                          setState(() {
+                            _weekOffset++;
+                            _selectedDay = 0;
+                          });
+                          final days = _buildDays(l10n);
+                          context.read<ScheduleBloc>().add(LoadSchedule(date: days[_selectedDay].date));
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                   child: SizedBox(
                     height: 68,
                     child: ListView.separated(
@@ -76,7 +136,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                         return GestureDetector(
                           onTap: () {
                             setState(() => _selectedDay = i);
-                            context.read<ScheduleBloc>().add(LoadSchedule());
+                            context.read<ScheduleBloc>().add(LoadSchedule(date: days[i].date));
                           },
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
@@ -199,7 +259,31 @@ class _ScheduleViewState extends State<_ScheduleView> {
 class _DayData {
   final String label;
   final String number;
-  const _DayData({required this.label, required this.number});
+  final DateTime date;
+  const _DayData({required this.label, required this.number, required this.date});
+}
+
+class _WeekNavButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _WeekNavButton({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.borderLight),
+        ),
+        child: Icon(icon, color: AppColors.teal, size: 24),
+      ),
+    );
+  }
 }
 
 class _ScheduleCard extends StatelessWidget {

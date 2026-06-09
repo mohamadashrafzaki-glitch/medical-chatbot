@@ -44,3 +44,17 @@ backend/coverage/
 /test_accounts.txt
 .octogent/worktrees/
 .claude/worktrees/
+
+# Secrets
+.env
+.env.local
+
+# infra-mcp
+tools/infra-mcp/node_modules/
+tools/infra-mcp/.env
+
+triage-engine/*.log
+
+hm/
+ss/
+*.csv

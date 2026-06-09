@@ -131,6 +131,10 @@ async function loadAppointments(status = '') {
       if (a.status !== 'cancelled' && a.status !== 'completed') {
         actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button>`);
       }
+      if (a.patient_id) {
+        const pName = `${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}`.trim();
+        actions.push(`<button class="btn btn-sm btn-outline" onclick="openSummariesModal('${a.patient_id}','${pName}')">Chat Summaries</button>`);
+      }
       return `<tr>
         <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
         <td>${formatDate(a.appointment_date)}</td>
@@ -379,6 +383,66 @@ async function submitCompleteVisit() {
   } finally { btn.disabled = false; btn.textContent = 'Complete Visit'; }
 }
 
+// ── Chat Summaries ──────────────────────────────────────────────────────────
+function _summaryCard(s) {
+  const title = htmlEscape(s.title) || 'Health Summary';
+  const when = s.generated_at ? formatDate(s.generated_at) : '—';
+  const symptoms = (s.symptoms || '').toString().trim();
+  const recommendations = (s.recommendations || '').toString().trim();
+  const alert = (s.alert_message || '').toString().trim();
+  const section = (heading, body) => body
+    ? `<div style="margin-top:12px">
+         <div style="font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:4px">${heading}</div>
+         <div style="font-size:14px;color:var(--text);line-height:1.5;white-space:pre-wrap">${htmlEscape(body)}</div>
+       </div>`
+    : '';
+  const alertBox = alert
+    ? `<div style="margin-top:12px;display:flex;gap:10px;align-items:flex-start;background:#fef3c7;border:1px solid #f59e0b;border-radius:10px;padding:12px 14px">
+         <div class="icon-box" style="background:transparent;flex:0 0 auto;padding:0">
+           <svg width="18" height="18" fill="none" stroke="#92400e" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+         </div>
+         <div style="font-size:14px;color:#92400e;line-height:1.5;white-space:pre-wrap;font-weight:500">${htmlEscape(alert)}</div>
+       </div>`
+    : '';
+  return `<div style="border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;background:var(--surface)">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px">
+      <strong style="font-size:15px;color:var(--text)">${title}</strong>
+      <span style="font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums;flex:0 0 auto">${when}</span>
+    </div>
+    ${section('Symptoms', symptoms)}
+    ${section('Recommendations', recommendations)}
+    ${alertBox}
+  </div>`;
+}
+
+function _summaryEmpty(msg) {
+  return `<p style="color:var(--text-secondary);text-align:center;padding:32px 16px">${htmlEscape(msg)}</p>`;
+}
+
+async function openSummariesModal(patientId, patientName) {
+  if (!patientId) return;
+  const modal = document.getElementById('summaries-modal');
+  const body = document.getElementById('summaries-body');
+  document.getElementById('summaries-patient-label').textContent = patientName ? `Patient: ${patientName}` : '';
+  body.innerHTML = `<p style="color:var(--text-secondary);text-align:center;padding:32px 16px"><span class="sk sk-text" style="width:200px;display:inline-block"></span></p>`;
+  modal.classList.add('show');
+  try {
+    const data = await api.request('GET', `/chat/summaries/patient/${patientId}`);
+    const list = Array.isArray(data) ? data : [];
+    body.innerHTML = list.length === 0
+      ? _summaryEmpty('No chat summaries for this patient.')
+      : list.map(_summaryCard).join('');
+  } catch (e) {
+    const m = (e && e.message ? e.message : '').toLowerCase();
+    const noAccess = m.includes('access') || m.includes('relationship') || m.includes('forbidden') || m.includes('not allowed');
+    body.innerHTML = _summaryEmpty(noAccess ? "No access to this patient's summaries." : (e.message || 'Failed to load summaries.'));
+  }
+}
+
+function hideSummariesModal() {
+  document.getElementById('summaries-modal').classList.remove('show');
+}
+
 // ── Availability ────────────────────────────────────────────────────────────
 const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 let _availMap = {}; // dayOfWeek → row from API
@@ -482,3 +546,5 @@ window.openCompleteVisitModal = openCompleteVisitModal;
 window.cancelAppt = cancelAppt;
 window.saveAllAvailability = saveAllAvailability;
 window.removeAvailDay = removeAvailDay;
+window.openSummariesModal = openSummariesModal;
+window.hideSummariesModal = hideSummariesModal;

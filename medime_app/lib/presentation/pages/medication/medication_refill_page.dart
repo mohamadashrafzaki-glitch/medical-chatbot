@@ -234,6 +234,7 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                   child: TextField(
                     controller: _notesController,
                     maxLines: 4,
+                    style: const TextStyle(fontSize: 14, color: AppColors.textLight1),
                     decoration: const InputDecoration(
                       hintText: 'Add notes for the pharmacist (optional)...',
                       hintStyle: TextStyle(color: AppColors.textLight3, fontSize: 14),

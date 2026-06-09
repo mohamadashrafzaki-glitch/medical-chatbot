@@ -39,6 +39,7 @@ import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/medication/medication_refill_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
+import '../../presentation/pages/lifestyle/lifestyle_onboarding_page.dart';
 import '../../presentation/pages/shell/app_shell.dart';
 
 /// Adapts an Auth BLoC stream into a [Listenable] for [GoRouter.refreshListenable].
@@ -146,6 +147,7 @@ class AppRouter {
           GoRoute(path: '/', builder: (_, __) => const HomePage()),
           GoRoute(path: '/schedule', builder: (_, __) => const SchedulePage()),
           GoRoute(path: '/medications', builder: (_, __) => const MedicationsPage()),
+          GoRoute(path: '/lifestyle-onboarding', builder: (_, __) => const LifestyleOnboardingPage()),
           GoRoute(path: '/appointments', builder: (_, __) => const AppointmentsPage()),
           GoRoute(path: '/family', builder: (_, __) => const FamilyCarePage()),
           GoRoute(
@@ -158,7 +160,12 @@ class AppRouter {
               );
             },
           ),
-          GoRoute(path: '/booking', builder: (_, __) => const BookingPage()),
+          GoRoute(
+            path: '/booking',
+            builder: (_, state) => BookingPage(
+              initialSpecialty: state.extra is String ? state.extra as String : null,
+            ),
+          ),
           GoRoute(
             path: '/doctor/:id',
             builder: (_, state) => DoctorDetailPage(doctorId: state.pathParameters['id']!),

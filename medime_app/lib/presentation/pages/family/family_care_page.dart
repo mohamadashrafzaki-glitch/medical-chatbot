@@ -54,8 +54,10 @@ class _FamilyCareView extends StatelessWidget {
             TextField(
               controller: contactCtrl,
               keyboardType: TextInputType.emailAddress,
+              style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
               decoration: InputDecoration(
                 hintText: 'Email or phone',
+                hintStyle: const TextStyle(color: AppColors.textLight3),
                 filled: true,
                 fillColor: AppColors.bgLight,
                 border: OutlineInputBorder(
@@ -75,8 +77,10 @@ class _FamilyCareView extends StatelessWidget {
             const SizedBox(height: 12),
             TextField(
               controller: relationCtrl,
+              style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
               decoration: InputDecoration(
                 hintText: 'Relationship (e.g. Spouse, Child)',
+                hintStyle: const TextStyle(color: AppColors.textLight3),
                 filled: true,
                 fillColor: AppColors.bgLight,
                 border: OutlineInputBorder(

@@ -47,20 +47,6 @@ void main() {
       expect(find.text('عربي'), findsOneWidget);
     });
 
-    testWidgets('shows Appearance section header', (tester) async {
-      await tester.pumpWidget(_wrap());
-      await tester.pump();
-      expect(find.text('APPEARANCE'), findsOneWidget);
-    });
-
-    testWidgets('shows System, Light, Dark theme options', (tester) async {
-      await tester.pumpWidget(_wrap());
-      await tester.pump();
-      expect(find.text('System'), findsOneWidget);
-      expect(find.text('Light'), findsOneWidget);
-      expect(find.text('Dark'), findsOneWidget);
-    });
-
     testWidgets('shows Notifications section with switch', (tester) async {
       await tester.pumpWidget(_wrap());
       await tester.pump();
@@ -110,57 +96,6 @@ void main() {
       await tester.tap(find.text('English'));
       await tester.pump();
       expect(localeBloc.state.locale.languageCode, 'en');
-    });
-
-    testWidgets('tapping Light theme updates ThemeCubit', (tester) async {
-      final themeCubit = ThemeCubit(initial: ThemeMode.system);
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider(create: (_) => LocaleBloc()),
-            BlocProvider.value(value: themeCubit),
-          ],
-          child: const MaterialApp(home: SettingsPage()),
-        ),
-      );
-      await tester.pump();
-      await tester.tap(find.text('Light'));
-      await tester.pump();
-      expect(themeCubit.state.mode, ThemeMode.light);
-    });
-
-    testWidgets('tapping Dark theme updates ThemeCubit', (tester) async {
-      final themeCubit = ThemeCubit(initial: ThemeMode.system);
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider(create: (_) => LocaleBloc()),
-            BlocProvider.value(value: themeCubit),
-          ],
-          child: const MaterialApp(home: SettingsPage()),
-        ),
-      );
-      await tester.pump();
-      await tester.tap(find.text('Dark'));
-      await tester.pump();
-      expect(themeCubit.state.mode, ThemeMode.dark);
-    });
-
-    testWidgets('tapping System theme keeps ThemeMode.system', (tester) async {
-      final themeCubit = ThemeCubit(initial: ThemeMode.light);
-      await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider(create: (_) => LocaleBloc()),
-            BlocProvider.value(value: themeCubit),
-          ],
-          child: const MaterialApp(home: SettingsPage()),
-        ),
-      );
-      await tester.pump();
-      await tester.tap(find.text('System'));
-      await tester.pump();
-      expect(themeCubit.state.mode, ThemeMode.system);
     });
 
     testWidgets('notifications switch starts enabled', (tester) async {

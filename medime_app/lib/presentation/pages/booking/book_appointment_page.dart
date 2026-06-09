@@ -10,7 +10,9 @@ import '../../blocs/booking/booking_bloc.dart';
 import '../../widgets/widgets.dart';
 
 class BookAppointmentPage extends StatelessWidget {
-  const BookAppointmentPage({super.key});
+  /// Optional specialty to pre-filter on (passed from DoctorBot diagnosis CTA).
+  final String? initialSpecialty;
+  const BookAppointmentPage({super.key, this.initialSpecialty});
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +20,7 @@ class BookAppointmentPage extends StatelessWidget {
       create: (_) => BookingBloc(
         GetIt.I<DoctorRepository>(),
         GetIt.I<UserRepository>(),
-      )..add(LoadSpecialties()),
+      )..add(LoadSpecialties(initialSpecialty: initialSpecialty)),
       child: const _BookAppointmentView(),
     );
   }

@@ -139,7 +139,7 @@ class _HomeViewState extends State<_HomeView> {
                           ),
                           const SizedBox(height: 12),
                           GestureDetector(
-                            onTap: () => context.go('/chatbot'),
+                            onTap: () => context.push('/chatbot'),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                               decoration: BoxDecoration(
@@ -195,6 +195,11 @@ class _HomeViewState extends State<_HomeView> {
                               emoji: '👨‍👩‍👧',
                               label: l10n.t('familyCare'),
                               onTap: () => context.go('/family'),
+                            ),
+                            _ActionGridCard(
+                              emoji: '📝',
+                              label: l10n.t('mySummary'),
+                              onTap: () => context.push('/summary'),
                             ),
                           ],
                         ),

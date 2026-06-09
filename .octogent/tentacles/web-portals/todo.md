@@ -36,3 +36,5 @@
   - **DEPENDS_ON: backend-api FEAT-ADMIN-USER-MGMT endpoints deployed**
 
 - [x] [APPT-AVAIL-002] Add "Availability" tab to `website/dashboard/doctor.html` + `website/js/doctor-dashboard.js`: 7-day weekly grid, each row has start_time/end_time inputs + slot_duration dropdown (15/20/30/45/60 min) + Save (POST if new, PUT if existing) + Delete + active toggle. Fetches GET /api/doctors/availability on load. Deploy website. DEPENDS_ON: APPT-AVAIL-001
+
+- [x] [FEAT-SUMM-VIEW-003] Doctor portal — view patient chat summaries. `website/dashboard/doctor.html` (+ `website/js/doctor-dashboard.js` if present, else inline). In appointment row / patient detail, add "Chat Summaries" action that fetches `GET /api/chat/summaries/patient/:patientId` via `apiClient.request()` and renders a modal: per-summary card (title, symptoms, recommendations, alert_message highlighted). Empty-state "No summaries". Arithmetic-safe, AAA contrast, no raw fetch. Deploy website. DEPENDS_ON: backend-api FEAT-SUMM-VIEW-002 deployed.

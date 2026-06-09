@@ -1,0 +1,15 @@
+{
+  "name": "medime-infra-mcp",
+  "version": "1.0.0",
+  "description": "MCP server exposing DigitalOcean + Oracle Cloud (OCI) infrastructure tools",
+  "type": "module",
+  "bin": { "medime-infra-mcp": "index.js" },
+  "scripts": {
+    "start": "node index.js",
+    "selftest": "node index.js --selftest"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.23.8"
+  }
+}

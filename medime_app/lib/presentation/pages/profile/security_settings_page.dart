@@ -523,8 +523,10 @@ class _PwFieldState extends State<_PwField> {
     return TextField(
       controller: widget.controller,
       obscureText: _obscure,
+      style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
       decoration: InputDecoration(
         labelText: widget.label,
+        labelStyle: const TextStyle(color: AppColors.textLight3),
         filled: true,
         fillColor: AppColors.bgLight,
         border: OutlineInputBorder(

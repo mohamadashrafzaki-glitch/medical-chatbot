@@ -178,7 +178,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.bgLight,
+        fillColor: AppColors.surfaceLight,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.borderLight),
@@ -191,6 +191,19 @@ class AppTheme {
           borderRadius: BorderRadius.circular(10),
           borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.danger),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: const BorderSide(color: AppColors.danger, width: 2),
+        ),
+        hintStyle: const TextStyle(color: AppColors.textLight3, fontSize: 14),
+        labelStyle: const TextStyle(color: AppColors.textLight2, fontSize: 14),
+        floatingLabelStyle: const TextStyle(color: AppColors.primary, fontSize: 13),
+        prefixIconColor: AppColors.textLight2,
+        suffixIconColor: AppColors.textLight2,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
     );

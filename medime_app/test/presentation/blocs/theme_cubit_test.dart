@@ -9,9 +9,9 @@ void main() {
   });
 
   group('ThemeCubit — initial state', () {
-    test('defaults to ThemeMode.system', () {
+    test('defaults to ThemeMode.light (locked, never follows OS)', () {
       final cubit = ThemeCubit();
-      expect(cubit.state.mode, ThemeMode.system);
+      expect(cubit.state.mode, ThemeMode.light);
       cubit.close();
     });
 
@@ -97,13 +97,13 @@ void main() {
     test('"dark" → ThemeMode.dark', () =>
         expect(ThemeCubit.modeFromString('dark'), ThemeMode.dark));
 
-    test('"system" → ThemeMode.system', () =>
-        expect(ThemeCubit.modeFromString('system'), ThemeMode.system));
+    test('"system" → ThemeMode.light (locked, never follows OS)', () =>
+        expect(ThemeCubit.modeFromString('system'), ThemeMode.light));
 
-    test('null → ThemeMode.system', () =>
-        expect(ThemeCubit.modeFromString(null), ThemeMode.system));
+    test('null → ThemeMode.light (locked)', () =>
+        expect(ThemeCubit.modeFromString(null), ThemeMode.light));
 
-    test('unknown string → ThemeMode.system', () =>
-        expect(ThemeCubit.modeFromString('auto'), ThemeMode.system));
+    test('unknown string → ThemeMode.light (locked)', () =>
+        expect(ThemeCubit.modeFromString('auto'), ThemeMode.light));
   });
 }

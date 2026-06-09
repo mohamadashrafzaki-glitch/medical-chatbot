@@ -1,0 +1,15 @@
+{
+  "_comment": "Copy this block into your project .mcp.json (or merge into ~/.claude.json mcpServers). Set DIGITALOCEAN_TOKEN in your environment first — do NOT hardcode it here.",
+  "mcpServers": {
+    "infra": {
+      "command": "node",
+      "args": ["tools/infra-mcp/index.js"],
+      "env": {
+        "DIGITALOCEAN_TOKEN": "${DIGITALOCEAN_TOKEN}",
+        "OCI_CLI_PATH": "${OCI_CLI_PATH:-oci}",
+        "OCI_PROFILE": "${OCI_PROFILE:-DEFAULT}",
+        "OCI_DEFAULT_COMPARTMENT": "${OCI_DEFAULT_COMPARTMENT:-}"
+      }
+    }
+  }
+}

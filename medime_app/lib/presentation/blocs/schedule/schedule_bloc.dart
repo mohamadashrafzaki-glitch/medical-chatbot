@@ -6,7 +6,10 @@ import '../../../data/repositories/auth_repository.dart';
 // ── Events ────────────────────────────────────────────────────────────────────
 abstract class ScheduleEvent {}
 
-class LoadSchedule extends ScheduleEvent {}
+class LoadSchedule extends ScheduleEvent {
+  final DateTime? date;
+  LoadSchedule({this.date});
+}
 
 class ToggleScheduleItem extends ScheduleEvent {
   final String id;
@@ -42,7 +45,7 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
   Future<void> _onLoad(LoadSchedule event, Emitter<ScheduleState> emit) async {
     emit(ScheduleLoading());
     try {
-      final items = await _repo.getSchedule();
+      final items = await _repo.getSchedule(date: event.date);
       emit(ScheduleLoaded(items));
     } catch (e) {
       emit(ScheduleError(parseApiError(e)));

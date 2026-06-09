@@ -89,6 +89,7 @@ class _PharmacyOrderViewState extends State<_PharmacyOrderView> {
         ),
         child: TextField(
           controller: _searchController,
+          style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
           decoration: InputDecoration(
             hintText: l10n.t('searchMedications'),
             hintStyle: TextStyle(

@@ -57,7 +57,9 @@
       "Bash(git -C \"C:/Users/moham/.gemini/antigravity/scratch/medime/.octogent/worktrees/infrastructure-swarm-2\" status --short)",
       "Bash(git *)",
       "Bash(where octogent *)",
-      "Bash(ssh *)"
+      "Bash(ssh *)",
+      "Bash(ssh -i ~/.ssh/medime_deploy *)",
+      "Bash(scp -i ~/.ssh/medime_deploy *)"
     ]
   }
 }

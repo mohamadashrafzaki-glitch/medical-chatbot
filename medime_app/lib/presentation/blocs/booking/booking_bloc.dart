@@ -9,7 +9,12 @@ import 'package:medime_app/core/utils/error_parser.dart';
 
 abstract class BookingEvent {}
 
-class LoadSpecialties extends BookingEvent {}
+class LoadSpecialties extends BookingEvent {
+  /// When set (e.g. from DoctorBot final diagnosis), pre-filter the doctor
+  /// list to this specialty and pre-select its chip on first load.
+  final String? initialSpecialty;
+  LoadSpecialties({this.initialSpecialty});
+}
 
 class SearchDoctors extends BookingEvent {
   final String? specialty;
@@ -125,13 +130,23 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   Future<void> _onLoadSpecialties(LoadSpecialties event, Emitter<BookingState> emit) async {
     emit(BookingLoading());
     try {
+      final pre = event.initialSpecialty;
       final results = await Future.wait([
         _doctorRepo.getSpecialties(),
-        _doctorRepo.searchDoctors(),
+        _doctorRepo.searchDoctors(specialty: pre),
       ]);
       _cachedSpecialties = results[0] as List<String>;
       final doctors = results[1] as List<DoctorDto>;
-      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, null));
+      // Resolve the preselected chip case-insensitively against the known
+      // specialty list so the bot's free-text specialty highlights correctly.
+      String? selected;
+      if (pre != null && pre.trim().isNotEmpty) {
+        selected = _cachedSpecialties.firstWhere(
+          (s) => s.toLowerCase() == pre.toLowerCase(),
+          orElse: () => pre,
+        );
+      }
+      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, selected));
     } catch (e) {
       emit(BookingError(parseApiError(e)));
     }

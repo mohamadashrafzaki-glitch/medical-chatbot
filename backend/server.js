@@ -20,6 +20,7 @@ const { startReorderAlertsWorker } = require('./workers/reorder-alerts');
 const { startGdprPurgeWorker } = require('./workers/gdprPurge');
 const { startAuditRetentionWorker, getMetrics: getAuditRetentionMetrics } = require('./workers/auditRetention');
 const { startAppointmentReminderWorker } = require('./workers/appointmentReminderWorker');
+const { startReminderWorker } = require('./services/scheduling/reminderWorker');
 const { globalRateLimiter } = require('./middleware/rateLimiter');
 const errorHandler = require('./middleware/errorHandler');
 const { autoAudit } = require('./middleware/audit');
@@ -131,6 +132,7 @@ app.use('/api/pro-lab',      require('./routes/pro-lab.routes'));
 app.use('/api/pro-staff',    require('./routes/pro-staff.routes'));
 app.use('/api/billing',      require('./routes/billing.routes'));
 app.use('/api/patient-registration', require('./routes/patient-registration.routes'));
+app.use('/api/med-schedule', require('./routes/med-schedule.routes'));
 
 // ── API Docs ──
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
@@ -245,6 +247,7 @@ async function startServer() {
     startGdprPurgeWorker();
     startAuditRetentionWorker();
     startAppointmentReminderWorker();
+    startReminderWorker(app);
     server.listen(PORT, () => {
       logger.info({ port: PORT, env: process.env.NODE_ENV || 'development' }, 'MediMe API running');
     });
