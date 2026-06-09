@@ -291,6 +291,38 @@ router.get('/summaries', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// DELETE /api/chat/summaries/:id — patient deletes their own summary. Ownership
+// enforced via patient_id match (a patient may never delete another's). The
+// deletion is audited (metadata only — never the summary text).
+router.delete('/summaries/:id', authorize('patient'), async (req, res, next) => {
+  try {
+    const del = await query(
+      'DELETE FROM chat_summaries WHERE id = $1 AND patient_id = $2 RETURNING id',
+      [req.params.id, req.user.id]
+    );
+    if (del.rows.length === 0) return res.status(404).json({ error: 'Summary not found' });
+
+    try {
+      await query(
+        `INSERT INTO audit_logs (user_id, action, resource_type, resource_id, details, ip_address)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          req.user.id,
+          'delete_chat_summary',
+          'chat_summaries',
+          req.params.id,
+          JSON.stringify({ method: req.method, path: req.path }),
+          req.ip,
+        ]
+      );
+    } catch (auditErr) {
+      logger.error({ err: { message: auditErr.message }, userId: req.user.id }, 'Audit log write failed');
+    }
+
+    return res.status(204).send();
+  } catch (err) { next(err); }
+});
+
 // GET /api/chat/summaries/patient/:patientId — doctor-only PHI read of a
 // patient's chat summaries. Guarded by an appointment relationship: a doctor may
 // only view summaries for patients they have an appointment with. The global

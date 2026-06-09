@@ -8,6 +8,7 @@ part of 'chat_summary_dto.dart';
 
 _$ChatSummaryDtoImpl _$$ChatSummaryDtoImplFromJson(Map<String, dynamic> json) =>
     _$ChatSummaryDtoImpl(
+      id: json['id'] as String?,
       title: json['title'] as String?,
       symptoms: json['symptoms'] as String?,
       recommendations: json['recommendations'] as String?,
@@ -17,6 +18,7 @@ _$ChatSummaryDtoImpl _$$ChatSummaryDtoImplFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$$ChatSummaryDtoImplToJson(
         _$ChatSummaryDtoImpl instance) =>
     <String, dynamic>{
+      'id': instance.id,
       'title': instance.title,
       'symptoms': instance.symptoms,
       'recommendations': instance.recommendations,

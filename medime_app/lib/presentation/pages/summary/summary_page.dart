@@ -82,6 +82,25 @@ class _SummaryCard extends StatelessWidget {
   final ChatSummaryDto summary;
   const _SummaryCard({required this.summary});
 
+  Future<void> _confirmDelete(BuildContext context, String id) async {
+    final bloc = context.read<SummaryBloc>();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete summary?'),
+        content: const Text('This health summary will be permanently removed.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete', style: TextStyle(color: Color(0xFFDC2626))),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) bloc.add(DeleteSummary(id));
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppCard(
@@ -90,9 +109,25 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            summary.title ?? 'Health Summary',
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  summary.title ?? 'Health Summary',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                ),
+              ),
+              if (summary.id != null)
+                InkWell(
+                  onTap: () => _confirmDelete(context, summary.id!),
+                  borderRadius: BorderRadius.circular(20),
+                  child: const Padding(
+                    padding: EdgeInsets.all(4),
+                    child: Icon(Icons.delete_outline, size: 20, color: AppColors.textLight3),
+                  ),
+                ),
+            ],
           ),
           if (summary.symptoms != null) ...[
             const SizedBox(height: 10),

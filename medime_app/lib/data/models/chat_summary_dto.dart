@@ -6,6 +6,7 @@ part 'chat_summary_dto.g.dart';
 @freezed
 class ChatSummaryDto with _$ChatSummaryDto {
   const factory ChatSummaryDto({
+    String? id,
     String? title,
     String? symptoms,
     String? recommendations,

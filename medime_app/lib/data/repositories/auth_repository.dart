@@ -350,6 +350,10 @@ class ChatRepository {
         .toList();
   }
 
+  Future<void> deleteSummary(String id) async {
+    await _api.delete('/chat/summaries/$id');
+  }
+
   // Fire-and-forget: generate an AI summary when patient leaves the chat.
   // Best-effort — failures are swallowed, never surfaced to the user.
   Future<void> summarizeSession(String sessionId) async {
