@@ -208,7 +208,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const result = await query(
       `SELECT u.id, u.email, u.password_hash, u.role, u.is_active, u.failed_login_attempts, u.locked_until,
-              u.is_email_verified, u.mfa_enabled, u.mfa_preference,
+              u.is_email_verified, u.mfa_enabled, u.mfa_preference, u.is_super_admin,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
        WHERE LOWER(u.email) = LOWER($1)`,
@@ -272,7 +272,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const roles = [user.role];
     res.json({
-      user: { id: user.id, email: user.email, role: user.role, roles, first_name: user.first_name, last_name: user.last_name, mfa_enabled: user.mfa_enabled },
+      user: { id: user.id, email: user.email, role: user.role, roles, first_name: user.first_name, last_name: user.last_name, mfa_enabled: user.mfa_enabled, is_super_admin: user.is_super_admin === true },
       accessToken,
       refreshToken
     });
@@ -429,7 +429,7 @@ router.post('/mfa/verify', async (req, res, next) => {
     }
 
     const result = await query(
-      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled,
+      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled, u.is_super_admin,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
@@ -462,6 +462,7 @@ router.post('/mfa/verify', async (req, res, next) => {
         last_name: user.last_name,
         is_email_verified: true,
         mfa_enabled: true,
+        is_super_admin: user.is_super_admin === true,
       },
       accessToken,
       refreshToken,

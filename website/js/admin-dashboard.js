@@ -6,7 +6,7 @@ const PAGE_TITLES = {
   overview: 'Platform Overview', users: 'User Management',
   subscriptions: 'Subscription Management', licenses: 'License Verification',
   appointments: 'Appointments', 'lab-orders': 'Lab Orders',
-  audit: 'Audit Logs', analytics: 'Analytics & Insights', settings: 'System Settings', 'access-control': 'Access Control'
+  audit: 'Audit Logs', analytics: 'Analytics & Insights', settings: 'System Settings', 'access-control': 'Access Control', waitlist: 'Launch Waitlist'
 };
 
 function switchTab(tab) {
@@ -28,6 +28,7 @@ function switchTab(tab) {
   if (tab === 'licenses') loadLicenses();
   if (tab === 'analytics') loadAnalytics2();
   if (tab === 'access-control') loadAccessControl();
+  if (tab === 'waitlist') loadWaitlist();
   if (tab === 'settings') {
     const u = api.getUser();
     if (u) {
@@ -643,6 +644,50 @@ async function setPermission(userId, tab, enabled) {
   } catch (e) { toast(e.message || 'Failed to update permission', 'error'); }
 }
 
+// ── Waitlist (super admin only) ────────────────────────────────────
+let _waitlistEntries = [];
+
+async function loadWaitlist() {
+  const container = document.getElementById('waitlist-container');
+  try {
+    const data = await api.get('/waitlist');
+    _waitlistEntries = data.entries || [];
+    document.getElementById('waitlist-count').textContent = data.count ?? _waitlistEntries.length;
+    if (_waitlistEntries.length === 0) {
+      container.innerHTML = '<div class="px-6 py-10 text-center text-sm text-slate-400">No signups yet.</div>';
+      return;
+    }
+    container.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-sm">
+      <thead><tr class="border-b border-slate-100 bg-slate-50">
+        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Email</th>
+        <th class="text-left px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Signed Up</th>
+        <th class="text-center px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wide">Notified</th>
+      </tr></thead>
+      <tbody>${_waitlistEntries.map(e => `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+        <td class="px-6 py-3 font-medium text-slate-800">${htmlEscape(e.email)}</td>
+        <td class="px-6 py-3 text-slate-500">${e.subscribed_at ? new Date(e.subscribed_at).toLocaleString() : '—'}</td>
+        <td class="px-6 py-3 text-center">${e.notified ? '<span class="text-emerald-600">✓</span>' : '<span class="text-slate-300">—</span>'}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } catch (e) {
+    container.innerHTML = `<div class="px-6 py-10 text-center text-sm text-red-400">${htmlEscape(e.message || 'Failed to load waitlist.')}</div>`;
+  }
+}
+
+function exportWaitlistCSV() {
+  if (!_waitlistEntries.length) { toast('Nothing to export.', 'error'); return; }
+  const rows = [['Email', 'Subscribed At', 'Notified']];
+  _waitlistEntries.forEach(e => rows.push([
+    e.email,
+    e.subscribed_at || '',
+    e.notified ? 'yes' : 'no',
+  ]));
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = `medime-waitlist-${new Date().toISOString().split('T')[0]}.csv`;
+  a.click();
+}
+
 // ── Boot
 const _me = api.getUser();
 if (_me) {
@@ -650,6 +695,9 @@ if (_me) {
   document.getElementById('profile-initial').textContent = ini;
   document.getElementById('profile-name-display').textContent = (_me.firstName ? (_me.firstName + ' ' + (_me.lastName||'')).trim() : _me.email) || 'Admin';
   document.getElementById('profile-email-display').textContent = _me.email || '';
+  if (_me.is_super_admin === true) {
+    document.getElementById('profile-waitlist-btn')?.classList.remove('hidden');
+  }
 }
 switchTab('overview');
 loadAnalytics();
@@ -707,6 +755,8 @@ window.saveSettingsPassword = saveSettingsPassword;
 window.settingsThemeToggle = settingsThemeToggle;
 window.exportAnalyticsCSV = exportAnalyticsCSV;
 window.setPermission = setPermission;
+window.loadWaitlist = loadWaitlist;
+window.exportWaitlistCSV = exportWaitlistCSV;
 window.confirmGdprDelete = confirmGdprDelete;
 window.closeGdprDeleteModal = closeGdprDeleteModal;
 window.executeGdprDelete = executeGdprDelete;

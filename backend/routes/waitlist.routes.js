@@ -43,9 +43,12 @@ router.post('/', waitlistLimiter, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /api/waitlist — admin only export
+// GET /api/waitlist — super-admin only export
 router.get('/', authenticate, authorize('admin'), async (req, res, next) => {
   try {
+    if (req.user.is_super_admin !== true) {
+      return res.status(403).json({ error: 'Super admin access required.' });
+    }
     const { rows } = await query(
       `SELECT email, subscribed_at, notified FROM waitlist ORDER BY subscribed_at DESC`
     );
