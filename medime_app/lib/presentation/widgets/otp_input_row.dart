@@ -19,41 +19,21 @@ class OtpInputRow extends StatefulWidget {
 }
 
 class _OtpInputRowState extends State<OtpInputRow> {
-  late List<TextEditingController> _controllers;
-  late List<FocusNode> _focusNodes;
-
-  @override
-  void initState() {
-    super.initState();
-    _controllers = List.generate(widget.length, (_) => TextEditingController());
-    _focusNodes = List.generate(widget.length, (_) => FocusNode());
-  }
+  final TextEditingController _controller = TextEditingController();
+  final FocusNode _focusNode = FocusNode();
 
   @override
   void dispose() {
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
-  void _onChanged(int index, String value) {
-    if (value.length > 1) {
-      _controllers[index].text = value[value.length - 1];
-    }
-    if (value.isNotEmpty && index < widget.length - 1) {
-      _focusNodes[index + 1].requestFocus();
-    }
-    final otp = _controllers.map((c) => c.text).join();
-    widget.onChanged?.call(otp);
-    if (otp.length == widget.length) widget.onCompleted(otp);
-  }
-
-  void _onKey(int index, RawKeyEvent event) {
-    if (event is RawKeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.backspace &&
-        _controllers[index].text.isEmpty &&
-        index > 0) {
-      _focusNodes[index - 1].requestFocus();
+  void _onChanged(String value) {
+    widget.onChanged?.call(value);
+    if (value.length == widget.length) {
+      _focusNode.unfocus();
+      widget.onCompleted(value);
     }
   }
 
@@ -63,51 +43,46 @@ class _OtpInputRowState extends State<OtpInputRow> {
     final textColor = isDark ? AppColors.textDark1 : AppColors.textLight1;
     final fillColor = isDark ? AppColors.surfaceDark : AppColors.bgLight;
     final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: List.generate(widget.length, (i) {
-        return Container(
-          width: 52, height: 64,
-          margin: EdgeInsets.only(right: i < widget.length - 1 ? 10 : 0),
-          child: RawKeyboardListener(
-            focusNode: FocusNode(),
-            onKey: (e) => _onKey(i, e),
-            child: TextFormField(
-              controller: _controllers[i],
-              focusNode: _focusNodes[i],
-              keyboardType: TextInputType.number,
-              textAlign: TextAlign.center,
-              maxLength: 1,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: (v) => _onChanged(i, v),
-              style: TextStyle(
-                fontSize: 28, fontWeight: FontWeight.w800, color: textColor,
-              ),
-              decoration: InputDecoration(
-                counterText: '',
-                filled: true,
-                fillColor: fillColor,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: _controllers[i].text.isEmpty ? borderColor : AppColors.primary,
-                    width: _controllers[i].text.isEmpty ? 1.5 : 2,
-                  ),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: AppColors.primary, width: 2.5),
-                ),
-                contentPadding: EdgeInsets.zero,
-              ),
-            ),
-          ),
-        );
-      }),
+    return TextFormField(
+      controller: _controller,
+      focusNode: _focusNode,
+      autofocus: true,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      maxLength: widget.length,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      onChanged: _onChanged,
+      style: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        color: textColor,
+        letterSpacing: 12,
+      ),
+      decoration: InputDecoration(
+        counterText: '',
+        filled: true,
+        fillColor: fillColor,
+        hintText: '••••••'.substring(0, widget.length),
+        hintStyle: TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          color: borderColor,
+          letterSpacing: 12,
+        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 18),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: borderColor, width: 1.5),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.primary, width: 2.5),
+        ),
+      ),
     );
   }
 }

@@ -88,4 +88,6 @@
 
 - [ ] [VERIFY-ENGINE-001] After backend FEAT-ENGINE-ONLY-001 deploy: E2E verify /chat/triage renders <=3 diagnoses + Book button → schedule in bookSpecialty. Client already built (FEAT-BOT-BOOK-001, TriageResponseDto, chat_bloc._renderTriage) — verify only, patch chat_bloc/chatbot_page only if gap surfaces. No APK change expected.
 
+- [x] [FE-OTP-FIELD-001] 2FA single field. DONE. Rewrite OtpInputRow widget (otp_input_row.dart): one TextField (maxLength=length, digitsOnly, centered, letter-spaced) replacing 6-box Row. Keep API (length/onCompleted/onChanged) unchanged — no caller edits (mfa_verification, security_settings, mfa_setup, verify_email). Rebuild APK + deploy.
+
 - [ ] [FEAT-NOTIF-HOME-001] Move notifications entry from profile to home. (1) `profile_page.dart` — remove 🔔 `_ProfileListTile` (L110-116, title l10n.t('notifications') → context.push('/notifications')); fix adjacent tile `showDivider` continuity. (2) `home_page.dart` — add notification bell IconButton inside `_HomeHeader` → `context.push('/notifications')`; reuse l10n.t('notifications') for tooltip/semantics. `/notifications` route already registered — no router change. Rebuild APK + deploy.
