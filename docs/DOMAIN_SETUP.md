@@ -2,6 +2,27 @@
 
 ---
 
+## Live MediMe Production Domains (current state)
+
+Server: `root@167.99.247.130`. DNS + SSL via **Cloudflare** (Full strict).
+All web portals are served by Nginx containers in Docker (not Firebase Hosting).
+
+| Domain | Target | Audience |
+|--------|--------|----------|
+| `medime.dev` | Patient landing → App Store / Google Play download | Public / patients |
+| `provider.medime.dev` | Provider portal (`website-provider/`) | Doctor, Hospital, Pharmacy, Lab, Staff |
+| `admin.medime.dev` | Admin portal (`website/dashboard/admin.html`) | Admin / super-admin |
+| `monitor.medime.dev` | Uptime Kuma dashboard (see `docs/MONITORING.md`) | Ops |
+
+Patients are blocked from all web portals (backend Origin/Referer check → 403); they use the mobile app only.
+
+**Triage Engine tunnel:** the LangGraph DoctorBot engine (`triage-engine/`) is reached by the backend over
+`TRIAGE_URL` via a named Cloudflare Tunnel (`triage-engine/triage-url.txt`, `*.ps1` launchers). Not publicly exposed.
+
+The sections below are the **generic** registrar/HTTPS reference (placeholder `medime.com`) — use `.dev` domains for MediMe.
+
+---
+
 ## Recommended Domain Registrars (Cheapest)
 
 | Registrar | .com price/yr | Notes |

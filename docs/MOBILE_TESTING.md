@@ -155,6 +155,40 @@ docker compose logs backend | grep -i "fcm"
 
 ---
 
+## Flutter Integration Test Driver (definitive mobile E2E)
+
+Raw ADB `input text` with `@` **fails** on Flutter `TextFormField`/`TextField` — Flutter
+fields ignore low-level synthesized key events. For real device/emulator E2E (e.g. login
+flows with email), use the native `integration_test` driver instead.
+
+```bash
+# integration_test: sdk: flutter  is in pubspec.yaml dev_dependencies
+cd medime_app
+flutter test integration_test/login_timeline_test.dart -d emulator-5554 --dart-define=SKIP_FCM=true
+```
+
+- `tester.enterText(find.byType(TextField).first, 'user@domain.com')` injects `@` correctly
+- `tester.ensureVisible(finder)` before `tester.tap()` for off-screen widgets
+- Use pump loops (`pump(500ms) × 60`) instead of `pumpAndSettle(timeout)` to avoid timer timeouts
+- Timeline page uses `CustomScrollView` + `SliverList` (not `ListView`)
+- `--dart-define=SKIP_FCM=true` suppresses the FCM permission dialog that blocks tests
+
+### Emulator quick-launch
+
+```bash
+# AVD: MediMe_Pixel
+%LOCALAPPDATA%\Android\Sdk\emulator\emulator.exe -avd MediMe_Pixel -no-snapshot-load
+%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe install -r releases\MediMe.apk
+# Package: com.medime.app / Activity: com.medime.medime_app.MainActivity
+```
+
+### Canonical release APK
+
+The production release APK lives at `releases/MediMe.apk` and points at the live API
+(`https://medime.dev/api`). Patients use the mobile app only — web portals block the `patient` role.
+
+---
+
 ## Common Issues
 
 | Issue | Fix |
