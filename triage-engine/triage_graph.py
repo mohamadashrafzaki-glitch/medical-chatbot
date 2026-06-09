@@ -1183,8 +1183,67 @@ _SPECIALTY_PRIORITY: tuple[str, ...] = (
     "Neurology",
     "Gastroenterology",
     "Orthopedics",
+    "Vascular Surgery",
+    "Cardiology",
     "General Practice",
 )
+
+
+# ---------------------------------------------------------------------------
+# Fused symptom index — augments routing with a large clinical symptom dataset.
+# ---------------------------------------------------------------------------
+
+# Per-specialty sane default urgency when a specialty is resolved purely from
+# the fused index (the dataset carries no urgency column).
+SPECIALTY_DEFAULT_URGENCY: dict[str, str] = {
+    "Cardiology": "urgent",
+    "Vascular Surgery": "semi-urgent",
+    "Oncology": "semi-urgent",
+    "Neurology": "semi-urgent",
+}
+_FUSED_FALLBACK_URGENCY = "routine"
+
+
+def _specialty_default_urgency(specialty: str) -> str:
+    """Urgency for a specialty resolved from the fused index (routine default)."""
+    return SPECIALTY_DEFAULT_URGENCY.get(specialty, _FUSED_FALLBACK_URGENCY)
+
+
+# Curated overrides correct known fused-index mis-votes and pin the originally
+# reported routing bug. Whole-phrase or substring match -> (specialty, urgency).
+CURATED_OVERRIDES: dict[str, tuple[str, str]] = {
+    "intermittent claudication": ("Vascular Surgery", "semi-urgent"),
+    "claudication": ("Vascular Surgery", "semi-urgent"),
+    "bradycardia": ("Cardiology", "semi-urgent"),
+    "pedal edema": ("Cardiology", "semi-urgent"),
+    "cold feet": ("Vascular Surgery", "semi-urgent"),
+    "cold toes": ("Vascular Surgery", "semi-urgent"),
+}
+
+
+def _load_fused_symptom_specialty() -> dict[str, str]:
+    """Build symptom_lower -> top_specialty from the fused dataset CSV.
+
+    NEVER raises: a missing/unreadable file yields {} so the module always
+    imports (CI / offline must still work)."""
+    path = os.path.join(os.path.dirname(__file__), "datasets", "fused_symptom_index.csv")
+    mapping: dict[str, str] = {}
+    try:
+        import csv
+
+        with open(path, "r", encoding="utf-8", newline="") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                symptom = (row.get("symptom") or "").lower().strip()
+                specialty = (row.get("top_specialty") or "").strip()
+                if symptom and specialty:
+                    mapping[symptom] = specialty
+    except Exception:
+        return {}
+    return mapping
+
+
+FUSED_SYMPTOM_SPECIALTY: dict[str, str] = _load_fused_symptom_specialty()
 
 
 # Bilingual question bank. Keys are question intents; values are per-language.
@@ -1287,24 +1346,87 @@ def _rank_differentials(symptoms: list[str]) -> list[dict]:
     return [{"diagnosis": dx} for dx in ordered]
 
 
+_URGENCY_RANK = {"routine": 0, "semi-urgent": 1, "urgent": 2, "immediate": 3}
+
+
+def _fused_phrase_match(fused_key: str, phrase: str) -> bool:
+    """True when a fused-index key and an extracted phrase align as a substring
+    in either direction, at word boundaries.
+
+    Word boundaries prevent a short clinical term (the extracted phrase) from
+    being absorbed into a verbose compound dataset key whose top_specialty
+    differs (e.g. "palpitations" inside a focal-seizure key voting Neurology).
+    Both arguments are already lowercased."""
+    shorter, longer = (phrase, fused_key) if len(phrase) <= len(fused_key) else (fused_key, phrase)
+    return re.search(r"(?<![a-z0-9])" + re.escape(shorter) + r"(?![a-z0-9])", longer) is not None
+
+
 def _route_specialty(symptoms: list[str]) -> tuple[str, str]:
-    """Pick a single (specialty, urgency) from matched symptoms using the
-    fixed specialty priority. Urgency escalates to the most acute matched."""
-    matched = [LOCAL_KNOWLEDGE_BASE[s] for s in _matched_kb_keys(symptoms)]
-    if not matched:
+    """Pick a single (specialty, urgency) from extracted symptom phrases.
+
+    Three deterministic contributors feed the decision, in this order:
+      1. CURATED_OVERRIDES   — whole-phrase/substring match; corrects known
+         fused-index mis-votes and pins the reported routing bug.
+      2. FUSED_SYMPTOM_SPECIALTY — large clinical dataset; a fused key matches
+         when it is a substring of the extracted phrase OR the extracted phrase
+         is a substring of the fused key (both case-insensitive). An exact key
+         match, if present for a phrase, suppresses that phrase's looser
+         substring matches.
+      3. LOCAL_KNOWLEDGE_BASE — original rule-based matches (still a contributor).
+
+    The final specialty is the highest-priority one across all candidates
+    (_SPECIALTY_PRIORITY); urgency escalates to the most acute candidate.
+    Returns DEFAULT_ROUTE when nothing matches. Deterministic / order-stable."""
+    phrases = [s.lower().strip() for s in symptoms if s and s.strip()]
+
+    # (specialty, urgency) candidates collected in deterministic encounter order.
+    candidates: list[tuple[str, str]] = []
+
+    for phrase in phrases:
+        # 1. Curated overrides — collect every match (whole-phrase or substring).
+        for term, (specialty, urgency) in CURATED_OVERRIDES.items():
+            if term == phrase or term in phrase or phrase in term:
+                candidates.append((specialty, urgency))
+
+        # 2. Fused index — case-insensitive match in either direction. An exact
+        # (atomic) key match is the strongest signal: when one exists for this
+        # phrase, looser substring matches are suppressed so a short clinical
+        # term (e.g. "palpitations" -> Cardiology) is not overruled by a verbose
+        # compound key that merely contains it (e.g. "focal autonomic seizure
+        # with palpitations/tachycardia/..." -> Neurology).
+        exact = [
+            specialty
+            for fused_key, specialty in FUSED_SYMPTOM_SPECIALTY.items()
+            if fused_key == phrase
+        ]
+        if exact:
+            for specialty in exact:
+                candidates.append((specialty, _specialty_default_urgency(specialty)))
+        else:
+            for fused_key, specialty in FUSED_SYMPTOM_SPECIALTY.items():
+                if _fused_phrase_match(fused_key, phrase):
+                    candidates.append((specialty, _specialty_default_urgency(specialty)))
+
+    # 3. Local knowledge base — original contributor.
+    for key in _matched_kb_keys(symptoms):
+        entry = LOCAL_KNOWLEDGE_BASE[key]
+        candidates.append((entry["specialty"], entry["urgency"]))
+
+    if not candidates:
         return DEFAULT_ROUTE
 
-    def specialty_rank(entry: dict) -> int:
-        sp = entry["specialty"]
-        return _SPECIALTY_PRIORITY.index(sp) if sp in _SPECIALTY_PRIORITY else 999
+    def specialty_rank(specialty: str) -> int:
+        return (
+            _SPECIALTY_PRIORITY.index(specialty)
+            if specialty in _SPECIALTY_PRIORITY
+            else 999
+        )
 
-    primary = min(matched, key=specialty_rank)
-    specialty = primary["specialty"]
-
-    urgency_rank = {"routine": 0, "semi-urgent": 1, "urgent": 2, "immediate": 3}
+    # Highest-priority specialty wins; ties broken by encounter order (stable min).
+    specialty = min((sp for sp, _ in candidates), key=specialty_rank)
     urgency = max(
-        (m["urgency"] for m in matched),
-        key=lambda u: urgency_rank.get(u, 0),
+        (u for _, u in candidates),
+        key=lambda u: _URGENCY_RANK.get(u, 0),
     )
     return specialty, urgency
 
