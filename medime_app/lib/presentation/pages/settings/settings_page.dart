@@ -90,7 +90,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     _Divider(cs: cs),
                     _NavRow(
                       label: l10n.t('securitySettings'),
-                      onTap: () => context.go('/security-settings'),
+                      onTap: () => context.push('/security-settings'),
                       cs: cs,
                     ),
                   ],

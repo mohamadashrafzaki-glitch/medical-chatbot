@@ -200,7 +200,7 @@ class FamilyMemberDetailPage extends StatelessWidget {
                     Expanded(
                       child: GradientButton(
                         label: 'Book Appointment',
-                        onTap: () => context.go('/booking'),
+                        onTap: () => context.push('/booking'),
                         height: 48,
                         margin: EdgeInsets.zero,
                         fontSize: 14,
@@ -210,7 +210,7 @@ class FamilyMemberDetailPage extends StatelessWidget {
                     Expanded(
                       child: OutlineButtonWidget(
                         label: 'View Reports',
-                        onTap: () => context.go('/reports'),
+                        onTap: () => context.push('/reports'),
                         height: 48,
                         margin: EdgeInsets.zero,
                       ),

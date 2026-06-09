@@ -39,7 +39,7 @@ class _MedicationsView extends StatelessWidget {
           GradientHeader(
             title: l10n.t('myMedications'),
             trailing: GestureDetector(
-              onTap: () => context.go('/pharmacy-order'),
+              onTap: () => context.push('/pharmacy-order'),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(

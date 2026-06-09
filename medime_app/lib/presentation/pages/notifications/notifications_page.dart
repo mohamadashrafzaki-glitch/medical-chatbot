@@ -96,6 +96,13 @@ class _NotificationsHeader extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, 20),
       child: Row(
         children: [
+          GestureDetector(
+            onTap: () => Navigator.of(context).maybePop(),
+            child: const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: Icon(Icons.arrow_back, color: Colors.white, size: 24),
+            ),
+          ),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

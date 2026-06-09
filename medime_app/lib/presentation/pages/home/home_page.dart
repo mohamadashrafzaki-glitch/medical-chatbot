@@ -174,17 +174,17 @@ class _HomeViewState extends State<_HomeView> {
                             _ActionGridCard(
                               emoji: '📅',
                               label: l10n.t('bookAppointment'),
-                              onTap: () => context.go('/booking'),
+                              onTap: () => context.push('/booking'),
                             ),
                             _ActionGridCard(
                               emoji: '📋',
                               label: l10n.t('myAppointments'),
-                              onTap: () => context.go('/appointments'),
+                              onTap: () => context.push('/appointments'),
                             ),
                             _ActionGridCard(
                               emoji: '🕐',
                               label: l10n.t('medicalHistoryFull'),
-                              onTap: () => context.go('/medical-history'),
+                              onTap: () => context.push('/medical-history'),
                             ),
                             _ActionGridCard(
                               emoji: '💊',
@@ -194,7 +194,7 @@ class _HomeViewState extends State<_HomeView> {
                             _ActionGridCard(
                               emoji: '👨‍👩‍👧',
                               label: l10n.t('familyCare'),
-                              onTap: () => context.go('/family'),
+                              onTap: () => context.push('/family'),
                             ),
                             _ActionGridCard(
                               emoji: '📝',
@@ -363,7 +363,7 @@ class _HomeViewState extends State<_HomeView> {
             ),
             const SizedBox(height: 14),
             GestureDetector(
-              onTap: () => context.go('/appointments'),
+              onTap: () => context.push('/appointments'),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                 decoration: BoxDecoration(
@@ -414,7 +414,7 @@ class _HomeViewState extends State<_HomeView> {
           ),
           const SizedBox(height: 14),
           GestureDetector(
-            onTap: () => context.go('/booking'),
+            onTap: () => context.push('/booking'),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
               decoration: BoxDecoration(

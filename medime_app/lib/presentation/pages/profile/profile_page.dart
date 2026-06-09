@@ -95,7 +95,7 @@ class ProfilePage extends StatelessWidget {
                               emoji: '🔒',
                               title: l10n.t('changePassword'),
                               onTap: () =>
-                                  context.go('/security-settings'),
+                                  context.push('/security-settings'),
                               showDivider: false,
                             ),
                           ],
@@ -111,13 +111,13 @@ class ProfilePage extends StatelessWidget {
                               emoji: '🔔',
                               title: l10n.t('notifications'),
                               onTap: () =>
-                                  context.go('/notifications'),
+                                  context.push('/notifications'),
                               showDivider: true,
                             ),
                             _ProfileListTile(
                               emoji: '⚙️',
                               title: l10n.t('appSettings'),
-                              onTap: () => context.go('/settings'),
+                              onTap: () => context.push('/settings'),
                               showDivider: false,
                             ),
                           ],

@@ -166,7 +166,7 @@ class _LabResultCard extends StatelessWidget {
           const SizedBox(height: 10),
           GestureDetector(
             onTap: () {
-              if (result.id != null) context.go('/report/${result.id}');
+              if (result.id != null) context.push('/report/${result.id}');
             },
             child: const Text(
               'View Full Report →',

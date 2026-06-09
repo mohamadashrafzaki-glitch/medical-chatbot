@@ -178,7 +178,7 @@ class _ReportCard extends StatelessWidget {
     return AppCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
-      onTap: () => context.go('/report/${report.id}'),
+      onTap: () => context.push('/report/${report.id}'),
       child: Row(
         children: [
           Container(

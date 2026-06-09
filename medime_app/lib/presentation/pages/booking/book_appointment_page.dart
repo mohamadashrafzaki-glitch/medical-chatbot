@@ -239,7 +239,7 @@ class _DoctorCard extends StatelessWidget {
           const SizedBox(width: 10),
           // Book button
           GestureDetector(
-            onTap: doctor.id == null ? null : () => context.go('/book/slot', extra: {
+            onTap: doctor.id == null ? null : () => context.push('/book/slot', extra: {
               'doctorId': doctor.id!,
               'doctorName': doctor.fullName,
               'specialty': doctor.specialization ?? '',

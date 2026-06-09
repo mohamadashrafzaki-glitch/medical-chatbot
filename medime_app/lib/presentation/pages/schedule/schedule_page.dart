@@ -237,7 +237,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
             bottom: 28,
             end: 22,
             child: GestureDetector(
-              onTap: () => context.go('/booking'),
+              onTap: () => context.push('/booking'),
               child: Container(
                 width: 58,
                 height: 58,

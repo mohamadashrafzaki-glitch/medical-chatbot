@@ -11,6 +11,11 @@ class GradientHeader extends StatelessWidget {
   final double bottomPadding;
   final List<Widget>? extraContent;
 
+  /// Whether to show a back button. When null, auto-shows if the navigator
+  /// can pop (i.e. this page was pushed, not a tab root).
+  final bool? showBack;
+  final VoidCallback? onBack;
+
   const GradientHeader({
     super.key,
     required this.title,
@@ -20,16 +25,29 @@ class GradientHeader extends StatelessWidget {
     this.showLogo = false,
     this.bottomPadding = 20,
     this.extraContent,
+    this.showBack,
+    this.onBack,
   });
 
   @override
   Widget build(BuildContext context) {
+    final canPop = showBack ?? (leading == null && Navigator.of(context).canPop());
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.gradientPrimary),
       padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, bottomPadding),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (canPop) ...[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onBack ?? () => Navigator.of(context).maybePop(),
+              child: const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Icon(Icons.arrow_back, color: Colors.white, size: 24),
+              ),
+            ),
+          ],
           if (showLogo) ...[
             Row(children: [
               const EkgLogo(width: 24, height: 19),

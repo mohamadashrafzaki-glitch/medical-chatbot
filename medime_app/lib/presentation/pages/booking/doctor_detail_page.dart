@@ -275,7 +275,7 @@ class _DoctorDetailBody extends StatelessWidget {
               // Book button
               GradientButton(
                 label: l10n.t('bookAppointment'),
-                onTap: () => context.go('/book/slot', extra: {
+                onTap: () => context.push('/book/slot', extra: {
                   'doctorId': doctor.id!,
                   'doctorName': doctor.fullName,
                   'specialty': doctor.specialization ?? '',

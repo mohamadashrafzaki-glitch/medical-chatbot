@@ -182,7 +182,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       itemBuilder: (_, i) => _AppointmentCard(
         apt: items[i],
         onCancel: () => _showCancelDialog(context, items[i]),
-        onReschedule: () => context.go('/booking'),
+        onReschedule: () => context.push('/booking'),
         onJoin: () {},
       ),
     );
