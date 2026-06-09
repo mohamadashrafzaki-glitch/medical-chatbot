@@ -26,6 +26,8 @@ const MONITORS = [
   { type: 'http', name: 'Backend API', url: 'http://backend:3000/api/health', interval: 60 },
   { type: 'http', name: 'File Service', url: 'http://file-service:8000/health', interval: 120 },
   { type: 'http', name: 'DoctorBot (AI)', url: 'http://backend:3000/api/chat/ai-health', interval: 120 },
+  // Triage engine — the LangGraph brain DoctorBot routes to (the real triage path)
+  { type: 'http', name: 'Triage Engine', url: 'http://triage-engine:8000/health', interval: 120 },
   // Edge probes — catch Caddy 502/504 and DNS issues
   { type: 'http', name: 'medime.dev', url: 'https://medime.dev', interval: 60 },
   { type: 'http', name: 'admin.medime.dev', url: 'https://admin.medime.dev', interval: 60 },
