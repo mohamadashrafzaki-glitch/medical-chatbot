@@ -12,7 +12,11 @@ import '../../widgets/widgets.dart';
 class BookAppointmentPage extends StatelessWidget {
   /// Optional specialty to pre-filter on (passed from DoctorBot diagnosis CTA).
   final String? initialSpecialty;
-  const BookAppointmentPage({super.key, this.initialSpecialty});
+
+  /// Optional notes to pre-fill the booking Notes field with (DoctorBot triage
+  /// summary). Threaded onward to the time-slot page.
+  final String? prefillNotes;
+  const BookAppointmentPage({super.key, this.initialSpecialty, this.prefillNotes});
 
   @override
   Widget build(BuildContext context) {
@@ -21,13 +25,14 @@ class BookAppointmentPage extends StatelessWidget {
         GetIt.I<DoctorRepository>(),
         GetIt.I<UserRepository>(),
       )..add(LoadSpecialties(initialSpecialty: initialSpecialty)),
-      child: const _BookAppointmentView(),
+      child: _BookAppointmentView(prefillNotes: prefillNotes),
     );
   }
 }
 
 class _BookAppointmentView extends StatelessWidget {
-  const _BookAppointmentView();
+  final String? prefillNotes;
+  const _BookAppointmentView({this.prefillNotes});
 
   @override
   Widget build(BuildContext context) {
@@ -100,7 +105,7 @@ class _BookAppointmentView extends StatelessWidget {
                           ),
                         )
                       else
-                        ...state.doctors.map((d) => _DoctorCard(doctor: d)),
+                        ...state.doctors.map((d) => _DoctorCard(doctor: d, prefillNotes: prefillNotes)),
                     ],
                   );
                 }
@@ -170,8 +175,9 @@ class _SpecialtyRow extends StatelessWidget {
 
 class _DoctorCard extends StatelessWidget {
   final DoctorDto doctor;
+  final String? prefillNotes;
 
-  const _DoctorCard({required this.doctor});
+  const _DoctorCard({required this.doctor, this.prefillNotes});
 
   @override
   Widget build(BuildContext context) {
@@ -243,6 +249,7 @@ class _DoctorCard extends StatelessWidget {
               'doctorId': doctor.id!,
               'doctorName': doctor.fullName,
               'specialty': doctor.specialization ?? '',
+              'notes': prefillNotes,
             }),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

@@ -169,9 +169,21 @@ class AppRouter {
           ),
           GoRoute(
             path: '/booking',
-            builder: (_, state) => BookingPage(
-              initialSpecialty: state.extra is String ? state.extra as String : null,
-            ),
+            builder: (_, state) {
+              final extra = state.extra;
+              String? specialty;
+              String? notes;
+              if (extra is Map) {
+                specialty = extra['specialty'] as String?;
+                notes = extra['notes'] as String?;
+              } else if (extra is String) {
+                specialty = extra;
+              }
+              return BookingPage(
+                initialSpecialty: specialty,
+                prefillNotes: notes,
+              );
+            },
           ),
           GoRoute(
             path: '/doctor/:id',
@@ -203,6 +215,7 @@ class AppRouter {
                 doctorId: (extra['doctorId'] as String?) ?? '',
                 doctorName: (extra['doctorName'] as String?) ?? '',
                 specialty: (extra['specialty'] as String?) ?? '',
+                prefillNotes: extra['notes'] as String?,
               );
             },
           ),

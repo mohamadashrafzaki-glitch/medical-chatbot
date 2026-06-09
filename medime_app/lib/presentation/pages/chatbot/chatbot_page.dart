@@ -320,7 +320,7 @@ class _BotBubble extends StatelessWidget {
                   if (showBooking) ...[
                     const SizedBox(height: 12),
                     GestureDetector(
-                      onTap: () => context.push('/booking', extra: bookSpecialty),
+                      onTap: () => context.push('/booking', extra: {'specialty': bookSpecialty, 'notes': text}),
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: const BoxDecoration(

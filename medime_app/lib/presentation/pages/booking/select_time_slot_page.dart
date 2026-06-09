@@ -19,12 +19,16 @@ class SelectTimeSlotPage extends StatefulWidget {
   /// booking a new one. Drives the header title and the submit path.
   final String? rescheduleAppointmentId;
 
+  /// Optional notes to seed the Notes field (DoctorBot triage summary).
+  final String? prefillNotes;
+
   const SelectTimeSlotPage({
     super.key,
     required this.doctorId,
     required this.doctorName,
     required this.specialty,
     this.rescheduleAppointmentId,
+    this.prefillNotes,
   });
 
   @override
@@ -42,7 +46,7 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
   @override
   void initState() {
     super.initState();
-    _notesController = TextEditingController();
+    _notesController = TextEditingController(text: widget.prefillNotes ?? '');
     final now = DateTime.now();
     _dates = List.generate(7, (i) => now.add(Duration(days: i)));
     _selectedDateIndex = 0;
