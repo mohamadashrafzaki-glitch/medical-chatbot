@@ -75,10 +75,24 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
   }
 
   // Sorts appointments chronologically and selects the next confirmed visit
-  // plus up to three pending (untaken) medications.
+  // plus up to three pending (untaken) medications. Past-dated appointments
+  // (date strictly before today) are excluded so a passed visit is never shown
+  // as the "next" appointment. Rows with an unparseable date are kept rather
+  // than silently dropped — losing valid future data is worse than the rare
+  // case of an oddly-formatted but still-upcoming row sorting first.
   HomeLoaded _build(
       List<AppointmentDto> appointments, List<MedicationDto> allMeds) {
-    final sorted = [...appointments]..sort((a, b) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    final upcoming = appointments.where((a) {
+      final date = _parseDateOnly(a.appointmentDate);
+      if (date == null) return true; // keep unparseable rows
+      return !date.isBefore(today); // exclude dates strictly before today
+    }).toList();
+
+    final sorted = upcoming
+      ..sort((a, b) {
         final cmp = (a.appointmentDate ?? '').compareTo(b.appointmentDate ?? '');
         if (cmp != 0) return cmp;
         return (a.startTime ?? '').compareTo(b.startTime ?? '');
@@ -87,5 +101,16 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       nextAppointment: sorted.isNotEmpty ? sorted.first : null,
       pendingMeds: allMeds.where((m) => m.isTaken != true).take(3).toList(),
     );
+  }
+
+  // Parses the date-only part of an appointment date string. Accepts ISO 8601
+  // (`2026-06-07T00:00:00.000Z`) and bare `YYYY-MM-DD`. Returns null when the
+  // value is null/empty or cannot be parsed.
+  static DateTime? _parseDateOnly(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    final datePart = raw.split('T').first; // strip any time component
+    final parsed = DateTime.tryParse(datePart);
+    if (parsed == null) return null;
+    return DateTime(parsed.year, parsed.month, parsed.day);
   }
 }

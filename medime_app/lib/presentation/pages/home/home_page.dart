@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -305,6 +306,16 @@ class _HomeViewState extends State<_HomeView> {
     );
   }
 
+  // Renders an appointment date human-readable (e.g. "Sun, Jun 7, 2026").
+  // Accepts ISO 8601 (`2026-06-07T00:00:00.000Z`) or bare `YYYY-MM-DD`.
+  // Falls back to the raw string when null/empty or unparseable.
+  String _formatAppointmentDate(String raw) {
+    if (raw.isEmpty) return raw;
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
+    return DateFormat('EEE, MMM d, yyyy').format(parsed);
+  }
+
   Widget _buildNextAppointmentCard(BuildContext context, HomeState state) {
     if (state is HomeLoading) {
       return AppCard(
@@ -324,7 +335,7 @@ class _HomeViewState extends State<_HomeView> {
           ? 'Dr. ${apt.doctorFirst} ${apt.doctorLast ?? ''}'.trim()
           : 'Doctor';
       final specialty = apt.specialization ?? '';
-      final dateStr = apt.appointmentDate ?? '';
+      final dateStr = _formatAppointmentDate(apt.appointmentDate ?? '');
       final timeStr = apt.startTime ?? '';
       final dateLine = '📅  $dateStr${timeStr.isNotEmpty ? ' · $timeStr' : ''}';
 
