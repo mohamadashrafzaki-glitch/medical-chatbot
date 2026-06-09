@@ -1,21 +1,25 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:medime_app/core/network/api_client.dart';
+import 'package:medime_app/data/repositories/auth_repository.dart';
 import 'package:medime_app/presentation/pages/medical_history/medical_history_page.dart';
 
 class _FakeApiClient extends ApiClient {
-  final List<Map<String, dynamic>> _data;
+  final Map<String, dynamic> _grouped;
   final bool _shouldThrow;
 
   _FakeApiClient({
-    List<Map<String, dynamic>> data = const [],
+    Map<String, dynamic>? grouped,
     bool shouldThrow = false,
-  })  : _data = data,
-        _shouldThrow = shouldThrow,
-        super(storage: const FlutterSecureStorage());
+  })  : _grouped = grouped ??
+            const {
+              'prescriptions': [],
+              'labResults': [],
+              'pendingReferrals': [],
+            },
+        _shouldThrow = shouldThrow;
 
   @override
   Future<Response<dynamic>> get(String path,
@@ -23,7 +27,7 @@ class _FakeApiClient extends ApiClient {
     if (_shouldThrow) throw Exception('Network error');
     return Response(
       requestOptions: RequestOptions(path: path),
-      data: _data,
+      data: _grouped,
       statusCode: 200,
     );
   }
@@ -32,6 +36,12 @@ class _FakeApiClient extends ApiClient {
 Widget _wrap(Widget child) => MaterialApp(home: child);
 
 final _getIt = GetIt.instance;
+
+void _register(ApiClient client) {
+  _getIt.registerLazySingleton<ApiClient>(() => client);
+  _getIt.registerLazySingleton<UserRepository>(
+      () => UserRepository(_getIt<ApiClient>()));
+}
 
 void main() {
   setUp(() async {
@@ -44,196 +54,104 @@ void main() {
 
   group('MedicalHistoryPage', () {
     testWidgets('shows loading spinner before data loads', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient());
+      _register(_FakeApiClient());
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      // First frame — async _load() not yet complete
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
     });
 
-    testWidgets('shows "Medical History" in AppBar', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient());
+    testWidgets('shows "Medical History" header', (tester) async {
+      _register(_FakeApiClient());
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pump();
       expect(find.text('Medical History'), findsOneWidget);
     });
 
-    testWidgets('shows empty state when no events', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient());
+    testWidgets('renders the three category menu chips', (tester) async {
+      _register(_FakeApiClient());
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pumpAndSettle();
-      expect(find.text('No medical history yet'), findsOneWidget);
+      expect(find.text('Prescriptions'), findsOneWidget);
+      expect(find.text('Lab Results'), findsOneWidget);
+      expect(find.text('Pending Referrals'), findsOneWidget);
     });
 
-    testWidgets('shows empty state supporting text', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient());
+    testWidgets('shows empty state for default prescriptions tab',
+        (tester) async {
+      _register(_FakeApiClient());
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Your visits, referrals and results will appear here.'),
-        findsOneWidget,
-      );
+      expect(find.text('No prescriptions yet'), findsOneWidget);
     });
 
-    testWidgets('shows empty state on API error', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(
-          () => _FakeApiClient(shouldThrow: true));
+    testWidgets('shows error view on API failure', (tester) async {
+      _register(_FakeApiClient(shouldThrow: true));
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pumpAndSettle();
-      expect(find.text('No medical history yet'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
     });
 
-    testWidgets('shows appointment event card', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'appointment',
-              'event_date': '2026-06-10',
-              'doctor_name': 'Dr. Adam Smith',
-              'diagnosis': 'Routine checkup',
-            }
-          ]));
+    testWidgets('renders a prescription card', (tester) async {
+      _register(_FakeApiClient(grouped: {
+        'prescriptions': [
+          {
+            'diagnosis': 'Hypertension',
+            'symptoms': 'High BP',
+            'doctor_name': 'Dr. Adam Smith',
+            'date': '12 Jun 2026',
+          }
+        ],
+        'labResults': [],
+        'pendingReferrals': [],
+      }));
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pumpAndSettle();
+      expect(find.text('Hypertension'), findsOneWidget);
       expect(find.text('Dr. Adam Smith'), findsOneWidget);
-      expect(find.text('Routine checkup'), findsOneWidget);
+      expect(find.text('12 Jun 2026'), findsOneWidget);
     });
 
-    testWidgets('shows event_date on card', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'appointment',
-              'event_date': '2026-06-10',
-              'doctor_name': 'Dr. Test',
-            }
-          ]));
+    testWidgets('switching to Lab Results tab shows lab result', (tester) async {
+      _register(_FakeApiClient(grouped: {
+        'prescriptions': [],
+        'labResults': [
+          {
+            'title': 'CBC Panel',
+            'notes': 'Normal range',
+            'doctor_name': 'Dr. Jane Doe',
+            'date': '15 Jun 2026',
+          }
+        ],
+        'pendingReferrals': [],
+      }));
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pumpAndSettle();
-      expect(find.text('2026-06-10'), findsOneWidget);
-    });
-
-    testWidgets('"Appointment" label for appointment event', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'appointment',
-              'event_date': '2026-06-10',
-              'doctor_name': 'Dr. Test',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
+      await tester.tap(find.text('Lab Results'));
       await tester.pumpAndSettle();
-      expect(find.text('Appointment'), findsOneWidget);
+      expect(find.text('CBC Panel'), findsOneWidget);
+      expect(find.text('Dr. Jane Doe'), findsOneWidget);
     });
 
-    testWidgets('"Lab Result" label for lab_result event', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'lab_result',
-              'event_date': '2026-06-15',
-              'doctor_name': 'Dr. Jane Doe',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Lab Result'), findsOneWidget);
-    });
-
-    testWidgets('"Referral" label for referral event', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'referral',
-              'event_date': '2026-06-12',
-              'doctor_name': 'Dr. Test',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Referral'), findsOneWidget);
-    });
-
-    testWidgets('"Prescription" label for prescription event', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'prescription',
-              'event_date': '2026-06-12',
-              'notes': 'Take 10mg daily',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Prescription'), findsOneWidget);
-    });
-
-    testWidgets('"Follow-up" label for followup event', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'followup',
-              'event_date': '2026-07-01',
-              'doctor_name': 'Dr. Test',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Follow-up'), findsOneWidget);
-    });
-
-    testWidgets('shows notes when present', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'prescription',
-              'event_date': '2026-06-12',
-              'notes': 'Take 10mg daily',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Take 10mg daily'), findsOneWidget);
-    });
-
-    testWidgets('shows "View Document" link when document_url present',
+    testWidgets('switching to Pending Referrals tab shows referral',
         (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'lab_result',
-              'event_date': '2026-06-15',
-              'doctor_name': 'Dr. Jane Doe',
-              'document_url': 'https://example.com/result.pdf',
-            }
-          ]));
+      _register(_FakeApiClient(grouped: {
+        'prescriptions': [],
+        'labResults': [],
+        'pendingReferrals': [
+          {
+            'reason': 'Blood work needed',
+            'lab_name': 'City Lab',
+            'doctor_name': 'Dr. Test',
+            'date': '12 Jun 2026',
+          }
+        ],
+      }));
       await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
       await tester.pumpAndSettle();
-      expect(find.text('View Document'), findsOneWidget);
-    });
-
-    testWidgets('does not show "View Document" when document_url absent',
-        (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'appointment',
-              'event_date': '2026-06-10',
-              'doctor_name': 'Dr. Test',
-            }
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
+      await tester.ensureVisible(find.text('Pending Referrals'));
+      await tester.tap(find.text('Pending Referrals'));
       await tester.pumpAndSettle();
-      expect(find.text('View Document'), findsNothing);
-    });
-
-    testWidgets('renders multiple events', (tester) async {
-      _getIt.registerLazySingleton<ApiClient>(() => _FakeApiClient(data: [
-            {
-              'event_type': 'appointment',
-              'event_date': '2026-06-10',
-              'doctor_name': 'Dr. Alpha',
-            },
-            {
-              'event_type': 'lab_result',
-              'event_date': '2026-06-15',
-              'doctor_name': 'Dr. Beta',
-            },
-          ]));
-      await tester.pumpWidget(_wrap(const MedicalHistoryPage()));
-      await tester.pumpAndSettle();
-      expect(find.text('Dr. Alpha'), findsOneWidget);
-      expect(find.text('Dr. Beta'), findsOneWidget);
+      expect(find.text('Blood work needed'), findsOneWidget);
+      expect(find.text('City Lab'), findsOneWidget);
     });
   });
 }

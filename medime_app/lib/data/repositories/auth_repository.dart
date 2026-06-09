@@ -176,8 +176,38 @@ class UserRepository {
 
   Future<List<Map<String, dynamic>>> getMedicalHistory() async {
     final r = await _api.get('/medical-history');
-    return List<Map<String, dynamic>>.from(r.data as List);
+    // Backend returns a paginated envelope { data, total, page, limit }.
+    final body = r.data;
+    final list = body is Map ? (body['data'] as List? ?? const []) : (body as List? ?? const []);
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
+
+  /// Records split into the three categories shown on the Medical History page.
+  Future<MedicalHistoryBundle> getMedicalHistoryGrouped() async {
+    final r = await _api.get('/medical-history/grouped');
+    final body = Map<String, dynamic>.from(r.data as Map);
+    List<Map<String, dynamic>> pick(String key) =>
+        (body[key] as List? ?? const [])
+            .map((e) => Map<String, dynamic>.from(e as Map))
+            .toList();
+    return MedicalHistoryBundle(
+      prescriptions: pick('prescriptions'),
+      labResults: pick('labResults'),
+      pendingReferrals: pick('pendingReferrals'),
+    );
+  }
+}
+
+class MedicalHistoryBundle {
+  final List<Map<String, dynamic>> prescriptions;
+  final List<Map<String, dynamic>> labResults;
+  final List<Map<String, dynamic>> pendingReferrals;
+
+  const MedicalHistoryBundle({
+    required this.prescriptions,
+    required this.labResults,
+    required this.pendingReferrals,
+  });
 }
 
 class DoctorRepository {

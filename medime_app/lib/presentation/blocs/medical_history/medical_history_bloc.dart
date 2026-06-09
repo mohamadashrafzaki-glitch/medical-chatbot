@@ -15,8 +15,8 @@ class MedHistoryInitial extends MedHistoryState {}
 class MedHistoryLoading extends MedHistoryState {}
 
 class MedHistoryLoaded extends MedHistoryState {
-  final List<Map<String, dynamic>> events;
-  MedHistoryLoaded(this.events);
+  final MedicalHistoryBundle bundle;
+  MedHistoryLoaded(this.bundle);
 }
 
 class MedHistoryError extends MedHistoryState {
@@ -35,8 +35,8 @@ class MedHistoryBloc extends Bloc<MedHistoryEvent, MedHistoryState> {
   Future<void> _onLoad(LoadMedicalHistory event, Emitter<MedHistoryState> emit) async {
     emit(MedHistoryLoading());
     try {
-      final list = await _repo.getMedicalHistory();
-      emit(MedHistoryLoaded(list));
+      final bundle = await _repo.getMedicalHistoryGrouped();
+      emit(MedHistoryLoaded(bundle));
     } catch (e) {
       emit(MedHistoryError(parseApiError(e)));
     }
