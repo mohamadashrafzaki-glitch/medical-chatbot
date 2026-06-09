@@ -8,7 +8,8 @@
 - **HIPAA/GDPR:** Maintain strict RBAC (`requireRole`) and audit logging on all API modifications.
 - **Design Fidelity:** UI components (HTML/CSS and Flutter) must strictly adhere to provided Figma translations. Do not introduce external UI libraries unless already in `package.json` or `pubspec.yaml`.
 - **Test-Driven:** When writing new business logic in the backend or new BLoC states in Flutter, always provide the corresponding Jest or Dart unit tests.
-- **Deployment & Environments:** After any changes, ALWAYS update the APK and deploy everything to the API and the server. NEVER use localhost.
+- **Post-Task Commit (DEFAULT):** After completing ANY task, automatically commit the task's changed files and `git push origin main` — without asking. Stage ONLY that task's files (repo has many unrelated pre-existing modifieds; never `git add -A`). Conventional-commit message, attribution disabled. Here "deploy" = commit + push to GitHub only.
+- **Full Deploy (CONDITIONAL):** Run the full SSH server deploy / APK rebuild / iOS build ONLY when the change touches `website/` or `backend/` files, or when the user explicitly asks. NEVER use localhost.
 - **Token Optimization:** Ensure all actions, code generation, and responses are designed to save as many tokens as possible.
 - **Autonomous Initiative:** You are authorized as an autonomous agent. When a task requires terminal commands or multi-step debugging (e.g., APK building or remote deployment), proceed through the entire lifecycle (edit -> build -> deploy -> verify) without pausing for incremental permissions.
 - **Style:** Caveman. 3-5 words.
@@ -236,12 +237,12 @@ Same clinical workflow pages as admin portal with provider-scoped auth.
 `medime_app/analysis_options.yaml` suppresses stylistic info rules (`prefer_const_constructors`, `avoid_print`, `curly_braces_in_flow_control_structures`, `deprecated_member_use`). `flutter clean && flutter pub get && flutter analyze` → **No issues found**.
 
 ### 🚀 POST-CHANGE VERIFICATION & DEPLOYMENT MANDATE
-After completing ANY code modification, structural refactor, or feature implementation, you must explicitly ask the user if they want to immediately execute the live deployment and asset compilation workflows.
+After completing ANY code modification, structural refactor, or feature implementation, automatically commit the task's changed files and `git push origin main` — do NOT ask. This is the default "deploy" and runs after every task. Stage only that task's files (never `git add -A`); conventional-commit message; attribution disabled.
 
-Present this confirmation checkpoint as follows:
+**Full deploy is CONDITIONAL — do NOT auto-run it.** Trigger the live website + APK + iOS pipeline only when the change touches `website/` or `backend/` files, or when the user explicitly asks. When that condition is met, ask:
 "Would you like to deploy these updates to the live website (medime.dev) and generate fresh testing versions for iOS and Android?"
 
-If the user confirms, you must sequentially execute:
+If the user confirms, sequentially execute:
 1. The production web build and asset synchronization to the live web cluster.
 2. The Android production release compilation pipeline targeting the canonical path (`C:\Users\moham\.gemini\antigravity\scratch\medime\releases\MediMe.apk`).
 3. The iOS static type and build verification routines to guarantee the entire ecosystem is 100% live, unified, and ready for immediate ground-truth testing.
