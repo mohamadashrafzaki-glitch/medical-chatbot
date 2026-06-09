@@ -1,5 +1,7 @@
 # Infrastructure — Open Items
 
+- [x] [DEPLOY-ENGINE-003] Deploy engine-only backend + NLP-cascade engine. ROOT CAUSE: backend image built 09:15 is stale (pre-engine-only commit 7ee2c72d 11:56) — running container calls callRouter free-form FIRST = the bad paragraphs. (1) docker-compose.yml: add FALLBACK_OPENAI_BASE_URL/API_KEY/MODEL to triage-engine env (reuse a free provider, e.g. Cerebras) + TRIAGE_FALLBACK_URL=https://triage.medime.dev to backend env. (2) droplet .env: set those vars. (3) rebuild triage-engine + backend, redeploy. (4) verify engine /triage structured + backend chat path.
+
 - [x] Fix ios-build.yml plist step: strip whitespace before base64 --decode (macOS BSD strict) + empty-file guard. Root cause: corrupt/wrapped secret — re-uploaded clean.
 - [x] Fix ios-build.yml: pin macos-15 (Xcode 16, pods need Swift 6) + archive via xcodebuild directly with CODE_SIGNING_ALLOWED=NO to bypass Flutter's Dev-Team gate. (macos-14/Xcode15 too old: Swift 6 syntax errors.)
 - [x] DoctorBot down (Kuma) + patient chat "unable to run a structured triage". Root cause: docker-compose.yml backend `environment:` never forwarded the LLM router keys (CEREBRAS/GROQ/GOOGLE_AI/SAMBANOVA/OPENROUTER_API_KEYS) — present in server .env but not passed to container → LLMRouter built 0 buckets → throws → llm=null → /api/chat/ai-health 503.

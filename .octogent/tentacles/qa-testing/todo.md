@@ -1,5 +1,7 @@
 # QA & Testing — Open Items
 
+- [ ] [BOT-E2E-002] DoctorBot structured-triage verification post-deploy. (1) "I have a headache" -> status=looping short question (not paragraph); multi-turn -> status=complete with specialty + booking CTA. (2) "I am vomiting blood" -> status=emergency. (3) ollama-down simulation -> engine still returns SAME structured workflow via API tier (not free-form). (4) confirm zero free-form encyclopedia paragraphs.
+
 - [x] [APT-REMIND-005] New tests/playwright/reminders/appointment-reminders.spec.ts: (1) book → verify 3 appointment_reminders rows at correct remind_at timestamps via DB query; (2) cancel → verify is_cancelled=true on all unsent rows; (3) reschedule → verify old rows deleted + 3 new rows with recalculated times. Use loginViaApi fixture + TEST_DOCTOR_EMAIL. DEPENDS_ON: APT-REMIND-002 through APT-REMIND-004 deployed
 
 - [x] Hospital dashboard bed/department views — loads check only; no tab content verified

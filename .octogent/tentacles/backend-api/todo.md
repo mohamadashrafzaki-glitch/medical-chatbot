@@ -1,5 +1,7 @@
 # Backend API — Open Items
 
+- [x] [BOT-FALLBACK-URL-001] Home-PC emergency tier. chat.routes.js callTriageEngine + /summarize: on primary TRIAGE_URL failure (network/5xx/timeout) retry ONCE against process.env.TRIAGE_FALLBACK_URL (same /triage|/summarize path, same X-Triage-Key, same payload); both fail -> throw -> SAFE_FALLBACK. No free-form LLM diagnostic fallback (engine-only intentional). NOTE: deployed image (built 09:15) is STALE pre-engine-only; running container still calls callRouter first = source of free-form paragraphs. Redeploy required.
+
 - [x] [BUG-MFA-STATUS-001] auth.routes.js login + mfa/verify responses missing mfa_enabled — added mfa_enabled: user.mfa_enabled to login response (line 275) and mfa_enabled: true to mfa/verify response. Committed eb31c1ee, deployed.
 - [x] [BUG-429-001] globalRateLimiter default max raised 200→500 in rateLimiter.js. Committed eb31c1ee, deployed.
 

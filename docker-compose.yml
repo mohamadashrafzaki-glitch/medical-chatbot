@@ -43,6 +43,9 @@ services:
       FILE_SERVICE_URL: http://file-service:8000
       TRIAGE_URL: http://triage-engine:8000
       TRIAGE_SHARED_KEY: ${TRIAGE_SHARED_KEY}
+      # Tier-3 emergency fallback: home-PC engine over the named tunnel. Used only
+      # when the in-stack triage-engine is unreachable. Manual start on the home PC.
+      TRIAGE_FALLBACK_URL: ${TRIAGE_FALLBACK_URL}
       # LLM router — free-tier inference providers for the DoctorBot router path.
       # This path carries NO patient PHI (see chat.routes.js); PHI-aware answers
       # go solely to the on-prem TRIAGE_URL engine. Without these the router has
@@ -342,6 +345,12 @@ services:
       OLLAMA_MODEL: ${TRIAGE_OLLAMA_MODEL:-llama3.2:3b}
       TRIAGE_SHARED_KEY: ${TRIAGE_SHARED_KEY}
       TRIAGE_CHECKPOINT_DB: /data/triage_sessions.sqlite3
+      # Tier-2 NLP fallback: OpenAI-compatible free API (Cerebras) drives the SAME
+      # LangGraph workflow when local Ollama is down. Engine cascades ollama -> this
+      # -> deterministic stub. Never produces free-form chat; structure is identical.
+      FALLBACK_OPENAI_BASE_URL: ${FALLBACK_OPENAI_BASE_URL:-https://api.cerebras.ai/v1}
+      FALLBACK_OPENAI_API_KEY: ${FALLBACK_OPENAI_API_KEY}
+      FALLBACK_OPENAI_MODEL: ${FALLBACK_OPENAI_MODEL:-llama-3.3-70b}
     volumes:
       - triage_data:/data
     healthcheck:

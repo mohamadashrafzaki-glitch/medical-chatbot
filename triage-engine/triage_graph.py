@@ -90,6 +90,54 @@ BREADTH_LOOPS: int = 2
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.1")
 OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 
+# Free OpenAI-compatible fallback provider (e.g. Cerebras / Groq). When local
+# Ollama is unavailable OR a per-call invoke fails, the SAME structured workflow
+# continues against this endpoint BEFORE degrading to the deterministic stub.
+# Per node the provider order is: (1) Ollama -> (2) this API -> (3) stub.
+# Leave the base URL / API key empty to disable (the cascade then skips to stub).
+FALLBACK_OPENAI_BASE_URL: str = os.getenv("FALLBACK_OPENAI_BASE_URL", "")
+FALLBACK_OPENAI_API_KEY: str = os.getenv("FALLBACK_OPENAI_API_KEY", "")
+FALLBACK_OPENAI_MODEL: str = os.getenv("FALLBACK_OPENAI_MODEL", "llama-3.3-70b")
+
+
+def _build_openai_llm(structured_schema=None, temperature: float = 0.0):
+    """Return a langchain ChatOpenAI bound to a free OpenAI-compatible endpoint,
+    or None when not configured / langchain-openai is missing.
+
+    When a structured schema is supplied the LLM is bound with structured
+    output. ``method="json_schema"`` is the most portable choice across free
+    OpenAI-compatible providers; if a provider rejects that binding we retry the
+    default (provider-chosen) binding. Any failure returns None so the per-node
+    cascade falls through to the deterministic stub — this NEVER crashes a node.
+    """
+    if not (FALLBACK_OPENAI_BASE_URL and FALLBACK_OPENAI_API_KEY):
+        return None
+    try:
+        from langchain_openai import ChatOpenAI
+    except ImportError:
+        return None
+    try:
+        llm = ChatOpenAI(
+            model=FALLBACK_OPENAI_MODEL,
+            base_url=FALLBACK_OPENAI_BASE_URL,
+            api_key=FALLBACK_OPENAI_API_KEY,
+            temperature=temperature,
+            timeout=30,
+            max_retries=1,
+        )
+    except Exception:
+        return None
+    if structured_schema is None:
+        return llm
+    try:
+        return llm.with_structured_output(structured_schema, method="json_schema")
+    except Exception:
+        pass
+    try:
+        return llm.with_structured_output(structured_schema)
+    except Exception:
+        return None
+
 # Arabic Unicode block — used for cheap, deterministic language detection in
 # the offline stub and as a sanity backstop for the model's own flag.
 _ARABIC_RE = re.compile(r"[؀-ۿ]")
@@ -120,6 +168,15 @@ RED_FLAG_TRIGGERS_EN: tuple[str, ...] = (
     "anaphylaxis",
     "blue lips",
     "seizure",
+    "vomiting blood",
+    "puking blood",
+    "throwing up blood",
+    "vomit blood",
+    "blood in vomit",
+    "coughing blood",
+    "coughing up blood",
+    "blood in stool",
+    "blood in my stool",
 )
 
 # Arabic triggers — substring matched (Arabic script has no \b word boundary
@@ -139,6 +196,13 @@ RED_FLAG_TRIGGERS_AR: tuple[str, ...] = (
     "نوبة صرع",
     "انتحار",
     "شفاه زرقاء",
+    "قيء دم",
+    "تقيؤ دم",
+    "تقيؤ الدم",
+    "دم في القيء",
+    "سعال مصحوب بدم",
+    "سعال دموي",
+    "دم في البراز",
 )
 
 
@@ -288,46 +352,72 @@ Return the updated structured payload. Translate all entities into English.
 # the graph remains executable in CI and on machines without Ollama.
 # ---------------------------------------------------------------------------
 
+def _normalize_extraction_lang(payload: SymptomPayload, patient_text: str) -> SymptomPayload:
+    """Arabic-language backstop: correct a mislabeled source language from the
+    raw script. Shared by every extraction provider (Ollama + OpenAI fallback)."""
+    if _ARABIC_RE.search(patient_text or ""):
+        payload.detected_language = "ar"
+    elif payload.detected_language not in ("en", "ar"):
+        payload.detected_language = "en"
+    return payload
+
+
+def _extraction_messages(patient_text: str, prior: dict):
+    """Build the (system, user) message list for the extraction prompt."""
+    from langchain_core.messages import SystemMessage, HumanMessage
+    return [
+        SystemMessage(content=EXTRACTION_SYSTEM_PROMPT),
+        HumanMessage(
+            content=EXTRACTION_USER_TEMPLATE.format(
+                patient_text=patient_text,
+                prior_context=prior or "{}",
+            )
+        ),
+    ]
+
+
 def _build_extractor():
-    """Return a callable: (patient_text, prior) -> SymptomPayload."""
+    """Return a callable: (patient_text, prior) -> SymptomPayload.
+
+    Provider cascade per call: (1) local Ollama -> (2) free OpenAI-compatible
+    API -> (3) deterministic stub. The Ollama LLM is built once here; the
+    OpenAI fallback is built lazily per call so a runtime-only failure of Ollama
+    still routes through the API before the stub.
+    """
     try:
         from langchain_ollama import ChatOllama
-        from langchain_core.messages import SystemMessage, HumanMessage
     except ImportError:
-        return _extract_stub
-
-    try:
-        llm = ChatOllama(
-            model=OLLAMA_MODEL,
-            base_url=OLLAMA_BASE_URL,
-            temperature=0,
-            format="json",
-        ).with_structured_output(SymptomPayload)
-    except Exception:
-        return _extract_stub
+        ollama_llm = None
+    else:
+        try:
+            ollama_llm = ChatOllama(
+                model=OLLAMA_MODEL,
+                base_url=OLLAMA_BASE_URL,
+                temperature=0,
+                format="json",
+            ).with_structured_output(SymptomPayload)
+        except Exception:
+            ollama_llm = None
 
     def _extract_llm(patient_text: str, prior: dict) -> SymptomPayload:
-        messages = [
-            SystemMessage(content=EXTRACTION_SYSTEM_PROMPT),
-            HumanMessage(
-                content=EXTRACTION_USER_TEMPLATE.format(
-                    patient_text=patient_text,
-                    prior_context=prior or "{}",
-                )
-            ),
-        ]
-        try:
-            payload = llm.invoke(messages)
-        except Exception:
-            # Daemon down or model missing at call time — degrade gracefully.
-            return _extract_stub(patient_text, prior)
-
-        # Backstop: if the model mislabels the language, correct it from script.
-        if _ARABIC_RE.search(patient_text or ""):
-            payload.detected_language = "ar"
-        elif payload.detected_language not in ("en", "ar"):
-            payload.detected_language = "en"
-        return payload
+        # (1) local Ollama
+        if ollama_llm is not None:
+            try:
+                payload = ollama_llm.invoke(_extraction_messages(patient_text, prior))
+                return _normalize_extraction_lang(payload, patient_text)
+            except Exception:
+                pass
+        # (2) free OpenAI-compatible API
+        openai_llm = _build_openai_llm(SymptomPayload, temperature=0.0)
+        if openai_llm is not None:
+            try:
+                payload = openai_llm.invoke(_extraction_messages(patient_text, prior))
+                if payload is not None:
+                    return _normalize_extraction_lang(payload, patient_text)
+            except Exception:
+                pass
+        # (3) deterministic stub (final fallback)
+        return _extract_stub(patient_text, prior)
 
     return _extract_llm
 
@@ -502,42 +592,59 @@ def _classify_stub(patient_text: str) -> IntentPayload:
     return IntentPayload(intent="general_qa")
 
 
+_VALID_INTENTS = ("triage", "lab_explain", "medication_qa", "general_qa")
+
+
+def _intent_messages(patient_text: str):
+    """Build the (system, user) message list for the intent prompt."""
+    from langchain_core.messages import SystemMessage, HumanMessage
+    return [
+        SystemMessage(content=INTENT_SYSTEM_PROMPT),
+        HumanMessage(content=INTENT_USER_TEMPLATE.format(patient_text=patient_text)),
+    ]
+
+
 def _build_classifier():
-    """Return a callable: (patient_text) -> IntentPayload."""
+    """Return a callable: (patient_text) -> IntentPayload.
+
+    Provider cascade per call: (1) local Ollama -> (2) free OpenAI-compatible
+    API -> (3) deterministic keyword stub.
+    """
     try:
         from langchain_ollama import ChatOllama
-        from langchain_core.messages import SystemMessage, HumanMessage
     except ImportError:
-        return _classify_stub
-
-    try:
-        llm = ChatOllama(
-            model=OLLAMA_MODEL,
-            base_url=OLLAMA_BASE_URL,
-            temperature=0,
-            format="json",
-        ).with_structured_output(IntentPayload)
-    except Exception:
-        return _classify_stub
+        ollama_llm = None
+    else:
+        try:
+            ollama_llm = ChatOllama(
+                model=OLLAMA_MODEL,
+                base_url=OLLAMA_BASE_URL,
+                temperature=0,
+                format="json",
+            ).with_structured_output(IntentPayload)
+        except Exception:
+            ollama_llm = None
 
     def _classify_llm(patient_text: str) -> IntentPayload:
-        messages = [
-            SystemMessage(content=INTENT_SYSTEM_PROMPT),
-            HumanMessage(
-                content=INTENT_USER_TEMPLATE.format(patient_text=patient_text)
-            ),
-        ]
-        try:
-            payload = llm.invoke(messages)
-        except Exception:
-            # Daemon down or model missing at call time — degrade gracefully.
-            return _classify_stub(patient_text)
-
-        if payload.intent not in (
-            "triage", "lab_explain", "medication_qa", "general_qa"
-        ):
-            return _classify_stub(patient_text)
-        return payload
+        # (1) local Ollama
+        if ollama_llm is not None:
+            try:
+                payload = ollama_llm.invoke(_intent_messages(patient_text))
+                if payload is not None and payload.intent in _VALID_INTENTS:
+                    return payload
+            except Exception:
+                pass
+        # (2) free OpenAI-compatible API
+        openai_llm = _build_openai_llm(IntentPayload, temperature=0.0)
+        if openai_llm is not None:
+            try:
+                payload = openai_llm.invoke(_intent_messages(patient_text))
+                if payload is not None and payload.intent in _VALID_INTENTS:
+                    return payload
+            except Exception:
+                pass
+        # (3) deterministic stub (final fallback)
+        return _classify_stub(patient_text)
 
     return _classify_llm
 
@@ -665,52 +772,85 @@ def _format_history(conversation: list[str]) -> str:
     return "\n".join(f"- {t}" for t in turns[-8:])
 
 
+def _assistant_messages(lane: str, patient_text: str, ctx: dict, lang: str,
+                        history: str, disclaimer: str):
+    """Build the (system, user) message list for the assistant prompt."""
+    from langchain_core.messages import SystemMessage, HumanMessage
+    return [
+        SystemMessage(content=ASSISTANT_SYSTEM_PROMPT),
+        HumanMessage(
+            content=ASSISTANT_USER_TEMPLATE.format(
+                lane=lane,
+                context=_format_patient_context(ctx, lang),
+                history=history,
+                patient_text=patient_text,
+                disclaimer=disclaimer,
+            )
+        ),
+    ]
+
+
+def _finalize_assistant_reply(response, lane: str, ctx: dict, lang: str,
+                             disclaimer: str) -> Optional[str]:
+    """Extract reply text and guarantee the disclaimer. Returns None when the
+    response is empty so the caller can cascade to the next provider."""
+    reply = (getattr(response, "content", "") or "").strip()
+    if not reply:
+        return None
+    if disclaimer not in reply:
+        reply = f"{reply}\n\n{disclaimer}"
+    return reply
+
+
 def _build_assistant():
-    """Return a callable: (lane, patient_text, ctx, lang, history) -> str."""
+    """Return a callable: (lane, patient_text, ctx, lang, history) -> str.
+
+    Provider cascade per call: (1) local Ollama -> (2) free OpenAI-compatible
+    API -> (3) deterministic canned reply. Always returns a callable (never
+    None) so the cascade is uniform; the canned reply is the final fallback.
+    """
     try:
         from langchain_ollama import ChatOllama
-        from langchain_core.messages import SystemMessage, HumanMessage
     except ImportError:
-        return None
-
-    try:
-        llm = ChatOllama(
-            model=OLLAMA_MODEL,
-            base_url=OLLAMA_BASE_URL,
-            temperature=0.2,
-        )
-    except Exception:
-        return None
+        ollama_llm = None
+    else:
+        try:
+            ollama_llm = ChatOllama(
+                model=OLLAMA_MODEL,
+                base_url=OLLAMA_BASE_URL,
+                temperature=0.2,
+            )
+        except Exception:
+            ollama_llm = None
 
     def _assist_llm(
         lane: str, patient_text: str, ctx: dict, lang: str, history: str
     ) -> str:
         disclaimer = ASSISTANT_DISCLAIMER.get(lang, ASSISTANT_DISCLAIMER["en"])
-        messages = [
-            SystemMessage(content=ASSISTANT_SYSTEM_PROMPT),
-            HumanMessage(
-                content=ASSISTANT_USER_TEMPLATE.format(
-                    lane=lane,
-                    context=_format_patient_context(ctx, lang),
-                    history=history,
-                    patient_text=patient_text,
-                    disclaimer=disclaimer,
+        msgs = _assistant_messages(lane, patient_text, ctx, lang, history, disclaimer)
+        # (1) local Ollama
+        if ollama_llm is not None:
+            try:
+                reply = _finalize_assistant_reply(
+                    ollama_llm.invoke(msgs), lane, ctx, lang, disclaimer
                 )
-            ),
-        ]
-        try:
-            response = llm.invoke(messages)
-        except Exception:
-            # Daemon down or model missing at call time — degrade gracefully.
-            return _canned_assistant_reply(lane, ctx, lang)
-
-        reply = (getattr(response, "content", "") or "").strip()
-        if not reply:
-            return _canned_assistant_reply(lane, ctx, lang)
-        # Safety backstop: guarantee the disclaimer is present.
-        if disclaimer not in reply:
-            reply = f"{reply}\n\n{disclaimer}"
-        return reply
+                if reply is not None:
+                    return reply
+            except Exception:
+                pass
+        # (2) free OpenAI-compatible API (plain chat, no structured output)
+        openai_llm = _build_openai_llm(None, temperature=0.2)
+        if openai_llm is not None:
+            try:
+                reply = _finalize_assistant_reply(
+                    openai_llm.invoke(msgs), lane, ctx, lang, disclaimer
+                )
+                if reply is not None:
+                    return reply
+            except Exception:
+                pass
+        # (3) deterministic canned reply (final fallback)
+        return _canned_assistant_reply(lane, ctx, lang)
 
     return _assist_llm
 
@@ -882,46 +1022,66 @@ def _heuristic_summary(transcript: list[dict], lang: str) -> SummaryPayload:
     )
 
 
+def _summary_messages(transcript: list[dict], ctx: dict, lang: str):
+    """Build the (system, user) message list for the summarizer prompt."""
+    from langchain_core.messages import SystemMessage, HumanMessage
+    return [
+        SystemMessage(content=SUMMARY_SYSTEM_PROMPT),
+        HumanMessage(
+            content=SUMMARY_USER_TEMPLATE.format(
+                lang=lang,
+                context=_format_patient_context(ctx, lang),
+                transcript=_format_transcript(transcript),
+            )
+        ),
+    ]
+
+
 def _build_summarizer():
-    """Return a callable: (transcript, ctx, lang) -> SummaryPayload, or None when
-    langchain-ollama is unavailable. Mirrors _build_assistant/_build_classifier."""
+    """Return a callable: (transcript, ctx, lang) -> SummaryPayload.
+
+    Provider cascade per call: (1) local Ollama -> (2) free OpenAI-compatible
+    API -> (3) deterministic heuristic summary. Always returns a callable so the
+    backend always receives a usable result; the heuristic is the final fallback.
+    """
     try:
         from langchain_ollama import ChatOllama
-        from langchain_core.messages import SystemMessage, HumanMessage
     except ImportError:
-        return None
-
-    try:
-        llm = ChatOllama(
-            model=OLLAMA_MODEL,
-            base_url=OLLAMA_BASE_URL,
-            temperature=0.2,
-            format="json",
-        ).with_structured_output(SummaryPayload)
-    except Exception:
-        return None
+        ollama_llm = None
+    else:
+        try:
+            ollama_llm = ChatOllama(
+                model=OLLAMA_MODEL,
+                base_url=OLLAMA_BASE_URL,
+                temperature=0.2,
+                format="json",
+            ).with_structured_output(SummaryPayload)
+        except Exception:
+            ollama_llm = None
 
     def _summarize_llm(
         transcript: list[dict], ctx: dict, lang: str
     ) -> SummaryPayload:
-        messages = [
-            SystemMessage(content=SUMMARY_SYSTEM_PROMPT),
-            HumanMessage(
-                content=SUMMARY_USER_TEMPLATE.format(
-                    lang=lang,
-                    context=_format_patient_context(ctx, lang),
-                    transcript=_format_transcript(transcript),
-                )
-            ),
-        ]
-        try:
-            payload = llm.invoke(messages)
-        except Exception:
-            # Daemon down or model missing at call time — degrade gracefully.
-            return _heuristic_summary(transcript, lang)
-        if payload is None:
-            return _heuristic_summary(transcript, lang)
-        return payload
+        msgs = _summary_messages(transcript, ctx, lang)
+        # (1) local Ollama
+        if ollama_llm is not None:
+            try:
+                payload = ollama_llm.invoke(msgs)
+                if payload is not None:
+                    return payload
+            except Exception:
+                pass
+        # (2) free OpenAI-compatible API
+        openai_llm = _build_openai_llm(SummaryPayload, temperature=0.2)
+        if openai_llm is not None:
+            try:
+                payload = openai_llm.invoke(msgs)
+                if payload is not None:
+                    return payload
+            except Exception:
+                pass
+        # (3) deterministic heuristic summary (final fallback)
+        return _heuristic_summary(transcript, lang)
 
     return _summarize_llm
 
@@ -1233,46 +1393,78 @@ Return the structured reasoning plan. The next_question MUST be in {lang}.
 """
 
 
+def _reasoning_messages(payload: dict, conversation: list[str],
+                       loop_count: int, lang: str):
+    """Build the (system, user) message list for the reasoning prompt."""
+    from langchain_core.messages import SystemMessage, HumanMessage
+    convo_tail = "\n".join(f"- {c}" for c in (conversation or [])[-6:]) or "(none)"
+    return [
+        SystemMessage(content=REASONING_SYSTEM_PROMPT),
+        HumanMessage(
+            content=REASONING_USER_TEMPLATE.format(
+                lang=lang,
+                payload=payload or "{}",
+                conversation=convo_tail,
+                loop=loop_count + 1,
+                max_loops=MAX_LOOPS,
+            )
+        ),
+    ]
+
+
 def _build_reasoner():
     """Return a callable: (payload, conversation, loop_count, lang) ->
-    ReasoningPayload, or None when langchain-ollama is unavailable."""
+    ReasoningPayload | None, or None when no LLM provider is available at all.
+
+    The reasoner is ONLY invoked when TRIAGE_LLM_REASONING=1 (gated in
+    local_inference_engine). When it IS used, the provider cascade per call is:
+    (1) local Ollama -> (2) free OpenAI-compatible API. Returning None signals
+    the caller to fall back to the deterministic LOCAL_KNOWLEDGE_BASE engine —
+    that deterministic path is the reasoner's stand-in 'stub'.
+    """
     try:
         from langchain_ollama import ChatOllama
-        from langchain_core.messages import SystemMessage, HumanMessage
     except ImportError:
-        return None
+        ollama_llm = None
+    else:
+        try:
+            ollama_llm = ChatOllama(
+                model=OLLAMA_MODEL,
+                base_url=OLLAMA_BASE_URL,
+                temperature=0,
+                format="json",
+            ).with_structured_output(ReasoningPayload)
+        except Exception:
+            ollama_llm = None
 
-    try:
-        llm = ChatOllama(
-            model=OLLAMA_MODEL,
-            base_url=OLLAMA_BASE_URL,
-            temperature=0,
-            format="json",
-        ).with_structured_output(ReasoningPayload)
-    except Exception:
+    # When neither provider can ever be configured, return None so the engine
+    # keeps using its deterministic path without per-call overhead.
+    if ollama_llm is None and not (FALLBACK_OPENAI_BASE_URL and FALLBACK_OPENAI_API_KEY):
         return None
 
     def _reason_llm(
         payload: dict, conversation: list[str], loop_count: int, lang: str
     ) -> Optional[ReasoningPayload]:
-        convo_tail = "\n".join(f"- {c}" for c in (conversation or [])[-6:]) or "(none)"
-        messages = [
-            SystemMessage(content=REASONING_SYSTEM_PROMPT),
-            HumanMessage(
-                content=REASONING_USER_TEMPLATE.format(
-                    lang=lang,
-                    payload=payload or "{}",
-                    conversation=convo_tail,
-                    loop=loop_count + 1,
-                    max_loops=MAX_LOOPS,
-                )
-            ),
-        ]
-        try:
-            return llm.invoke(messages)
-        except Exception:
-            # Daemon down or model missing at call time — signal fallback.
-            return None
+        msgs = _reasoning_messages(payload, conversation, loop_count, lang)
+        # (1) local Ollama
+        if ollama_llm is not None:
+            try:
+                result = ollama_llm.invoke(msgs)
+                if result is not None:
+                    return result
+            except Exception:
+                pass
+        # (2) free OpenAI-compatible API
+        openai_llm = _build_openai_llm(ReasoningPayload, temperature=0.0)
+        if openai_llm is not None:
+            try:
+                result = openai_llm.invoke(msgs)
+                if result is not None:
+                    return result
+            except Exception:
+                pass
+        # Signal the caller to fall back to the deterministic engine.
+        return None
 
     return _reason_llm
 

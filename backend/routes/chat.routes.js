@@ -10,6 +10,32 @@ const { getRouter } = require('../services/llmRouter');
 // On-prem LangGraph triage engine (Ollama-backed home GPU), reached over a tunnel.
 const TRIAGE_URL = (process.env.TRIAGE_URL || '').replace(/\/$/, '');
 const TRIAGE_SHARED_KEY = process.env.TRIAGE_SHARED_KEY || '';
+// Tier-3 "home-PC emergency" fallback engine. Same keyed contract as TRIAGE_URL;
+// only used when the primary engine request fails AND this differs from TRIAGE_URL.
+const TRIAGE_FALLBACK_URL = (process.env.TRIAGE_FALLBACK_URL || '').replace(/\/$/, '');
+
+// Primary→fallback POST helper for the triage engine. Sends `body` to
+// `${TRIAGE_URL}${path}`; on ANY axios failure, if a distinct non-empty fallback
+// is configured, retries the identical request ONCE against the fallback engine.
+// On fallback failure it throws the ORIGINAL error (caller returns SAFE_FALLBACK).
+// Never logs PHI or the shared key — only that a fallback retry was attempted.
+async function postTriage(path, body) {
+  const cfg = { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 30000 };
+  try {
+    return await axios.post(`${TRIAGE_URL}${path}`, body, cfg);
+  } catch (primaryErr) {
+    if (TRIAGE_FALLBACK_URL && TRIAGE_FALLBACK_URL !== TRIAGE_URL) {
+      logger.warn({ path }, 'Primary triage engine failed — retrying home-PC fallback');
+      try {
+        return await axios.post(`${TRIAGE_FALLBACK_URL}${path}`, body, cfg);
+      } catch (fallbackErr) {
+        logger.error({ err: { message: fallbackErr.message } }, 'Triage fallback engine also failed');
+        throw primaryErr;
+      }
+    }
+    throw primaryErr;
+  }
+}
 
 // Inference router — buckets ordered by weight: DigitalOcean Ollama (ollama-oracle,
 // weight 10) FIRST, then the free managed APIs. The home GPU is NOT in the router;
@@ -158,10 +184,9 @@ async function callTriageEngine({ currentSessionId, message, userId }) {
     throw err;
   }
   const context = await fetchContext(userId);
-  const { data } = await axios.post(
-    `${TRIAGE_URL}/triage`,
-    { session_id: `triage-${currentSessionId}`, message, context },
-    { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 30000 }
+  const { data } = await postTriage(
+    '/triage',
+    { session_id: `triage-${currentSessionId}`, message, context }
   );
   return data;
 }
@@ -245,10 +270,9 @@ router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) =
 
       const context = await fetchContext(req.user.id);
 
-      const { data } = await axios.post(
-        `${TRIAGE_URL}/summarize`,
-        { session_id: `triage-${req.params.id}`, transcript, context },
-        { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 30000 }
+      const { data } = await postTriage(
+        '/summarize',
+        { session_id: `triage-${req.params.id}`, transcript, context }
       );
 
       summary = {
