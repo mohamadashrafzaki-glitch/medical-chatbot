@@ -20,50 +20,58 @@ paste terminal output here
 
 <!-- ADD APP BUGS BELOW -->
 
-### [BUG-APP-001] 2FA Error <!-- dispatched -->
+### [BUG-APP-001] 2FA Error <!-- ✅ RESOLVED: edba0a33 single-field OTP + 7c2dd893 2FA status display -->
+**Status:** ✅ RESOLVED
 
 **Action:** "Submitting a verification code for 2FA"
 **Expected:** "The verification code should be validated and the user should be redirected to the dashboard."
 **Actual:** "You get redirected to grey page after submitting the code"
 
-### [BUG-APP-002] Personal Info Edit <!-- dispatched -->
+### [BUG-APP-002] Personal Info Edit <!-- ✅ RESOLVED: d2272135 + dac231fd camelCase key mismatch -->
+**Status:** ✅ RESOLVED
 
 **Action:** "Clicking edit on personal info page"
 **Expected:** "The edit page should open"
 **Actual:** "You get an error saying error is not available you can do that through the portal"
 
 
-### [BUG-APP-003] Emergency contacts <!-- dispatched -->
+### [BUG-APP-003] Emergency contacts <!-- ✅ RESOLVED: ddd96643 emergency contacts save — 5 root causes + 7c2dd893 merge -->
+**Status:** ✅ RESOLVED
 
 **Action:** "Adding emergency contacts"
 **Expected:** "The emergency contacts should be added to the user's profile"
 **Actual:** "You get an error saying error is not available you can do that through the portal"
 
-### [BUG-APP-004] Insurance Info Edit <!-- dispatched -->
+### [BUG-APP-004] Insurance Info Edit <!-- ✅ RESOLVED: 1a043f8f PUT endpoint + edit UI, 35bbf2b1 tests -->
+**Status:** ✅ RESOLVED
 
 **Action:** "Editing insurance info"
 **Expected:** "The insurance information should be updated"
 **Actual:** "You get an error saying error is not available you can do that through the portal"
 
-### [BUG-APP-005] Account Deletion <!-- dispatched -->
+### [BUG-APP-005] Account Deletion <!-- ✅ RESOLVED: 88a27111 prevent re-auth, 07a1f377 email obfuscation, 35028ca1 DELETE /users/me -->
+**Status:** ✅ RESOLVED
 
 **Action:** "Deleting account"
 **Expected:** "The account should be deleted and you should not be able to sign in with the same account and shoud ask you for the password to confirm the deletion and ask if you fully want to delete all your information"
 **Actual:** "It takes you to the sign in page and you can still sign in with the same account"
 
-### [BUG-APP-006] Language Change <!-- dispatched -->
+### [BUG-APP-006] Language Change <!-- ✅ RESOLVED: 314ec672 inline EN/AR selector + bottom nav i18n -->
+**Status:** ✅ RESOLVED — note: shipped EN/AR (not 5 langs); full locale switch wired
 
 **Action:** "clicking on the language option"
 **Expected:** "You get a list of minimum 5 languages to choose from including arabic"
 **Actual:** "It takes you to the app settings page which should have a seperate button but inside of it there is language change which only changes the text orientation on the buttons and doesn't change the language"
 
-### [BUG-APP-017] Error banners show raw codes <!-- dispatched -->
+### [BUG-APP-017] Error banners show raw codes <!-- ✅ RESOLVED: db0a6acd friendly auth errors + 8147a374 ErrorState widget -->
+**Status:** ✅ RESOLVED
 
 **Action:** "Submitting wrong credentials at login (and other auth errors)"
 **Expected:** "A short plain-language message like 'Invalid credentials'"
 **Actual:** "A big banner full of codes (status code, request URI, headers) the user won't understand — raw DioException.toString()"
 
-### [BUG-APP-007] Theme Settings <!-- dispatched -->
+### [BUG-APP-007] Theme Settings <!-- ✅ RESOLVED: dark theme + ThemeMode.system (AppTheme.darkTheme) -->
+**Status:** ✅ RESOLVED
 
 **Action:** "going to settings and clicking on theme"
 **Expected:** "it takes you to actual dark theme"
@@ -88,13 +96,15 @@ paste terminal output here
 
 <!-- ADD ADMIN BUGS BELOW -->
 
-### [BUG-ADMIN-001] 2FA On badge not visible in users table <!-- dispatched -->
+### [BUG-ADMIN-001] 2FA On badge not visible in users table <!-- ✅ RESOLVED: teal '2FA On' badge driven by mfa_enabled (admin-dashboard.js:91) -->
+**Status:** ✅ RESOLVED — distinct teal/slate badge conditional on `u.mfa_enabled`
 
 **Action:** "View Users tab in admin portal"
 **Expected:** "Rows where the user has 2FA active show a green '2FA On' badge"
 **Actual:** "Every row shows a gray '2FA Off' badge — the green badge is drowned out and imperceptible"
 
-### [BUG-ADMIN-002] Disable 2FA / all admin actions return 429 Too Many Requests <!-- dispatched -->
+### [BUG-ADMIN-002] Disable 2FA / all admin actions return 429 Too Many Requests <!-- ✅ RESOLVED: 467b79b9 + c6b0c020 explicit per-IP keyGenerator on all limiters -->
+**Status:** ✅ RESOLVED — per-IP keyGenerator fixes nginx req.ip=127.0.0.1 bucket collapse
 
 **Action:** "Click 'Stop 2FA' on a user in admin portal (or perform multiple admin API calls)"
 **Expected:** "2FA is disabled for the selected user"
