@@ -85,6 +85,7 @@ class _ChatViewState extends State<_ChatView> {
   void _send(String text) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    FocusScope.of(context).unfocus();
     _inputController.clear();
     context.read<ChatBloc>().add(SendChatMessage(trimmed));
     _scrollToBottom();
@@ -98,7 +99,10 @@ class _ChatViewState extends State<_ChatView> {
 
     return Scaffold(
       backgroundColor: AppColors.bgLight,
-      body: BlocConsumer<ChatBloc, ChatState>(
+      resizeToAvoidBottomInset: true,
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: BlocConsumer<ChatBloc, ChatState>(
         listenWhen: (prev, curr) => curr is ChatReady && !curr.isTyping,
         listener: (_, __) => _scrollToBottom(),
         builder: (context, state) {
@@ -158,6 +162,8 @@ class _ChatViewState extends State<_ChatView> {
               Expanded(
                 child: ListView.builder(
                   controller: _scrollController,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                   itemCount: messages.length + (isTyping ? 1 : 0),
                   itemBuilder: (_, i) {
@@ -223,6 +229,7 @@ class _ChatViewState extends State<_ChatView> {
             ],
           );
         },
+        ),
       ),
     );
   }
