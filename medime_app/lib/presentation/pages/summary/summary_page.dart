@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/intl.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/chat_summary_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -82,6 +83,13 @@ class _SummaryCard extends StatelessWidget {
   final ChatSummaryDto summary;
   const _SummaryCard({required this.summary});
 
+  String? _formattedDate(String? raw) {
+    if (raw == null) return null;
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return null;
+    return DateFormat('MMM d, yyyy · h:mm a').format(dt.toLocal());
+  }
+
   Future<void> _confirmDelete(BuildContext context, String id) async {
     final bloc = context.read<SummaryBloc>();
     final ok = await showDialog<bool>(
@@ -129,6 +137,13 @@ class _SummaryCard extends StatelessWidget {
                 ),
             ],
           ),
+          if (_formattedDate(summary.generatedAt) != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              _formattedDate(summary.generatedAt)!,
+              style: const TextStyle(fontSize: 12, color: AppColors.textLight3),
+            ),
+          ],
           if (summary.symptoms != null) ...[
             const SizedBox(height: 10),
             _SectionLabel(label: 'Symptoms'),

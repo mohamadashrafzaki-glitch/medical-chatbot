@@ -11,6 +11,7 @@ class ChatSummaryDto with _$ChatSummaryDto {
     String? symptoms,
     String? recommendations,
     @JsonKey(name: 'alert_message') String? alertMessage,
+    @JsonKey(name: 'generated_at') String? generatedAt,
   }) = _ChatSummaryDto;
 
   factory ChatSummaryDto.fromJson(Map<String, dynamic> json) =>
