@@ -21,7 +21,7 @@ const TRIAGE_SHARED_KEY = process.env.TRIAGE_SHARED_KEY || '';
 // so the mobile chat never hits a Dio timeout before a fallback is returned.
 let llm = null;
 try {
-  llm = getRouter({ timeoutMs: 12_000, maxAttempts: 2 });
+  llm = getRouter({ timeoutMs: 12_000, maxAttempts: 4 });
 } catch (e) {
   logger.warn({ err: e.message }, 'LLM router unconfigured — DO/API tier disabled');
 }

@@ -211,8 +211,10 @@ class LLMRouter {
           continue; // rotate — absorbed
         }
         if (status >= 500 || status === 0) {
-          // server error / network / timeout — short cooldown, try next
-          this._cooldown(bucket, 10_000, now);
+          // server error / network / timeout — cooldown MUST outlast the per-call
+          // timeout, else a slow bucket (e.g. CPU Ollama > timeoutMs) un-cools
+          // before the next attempt and gets re-picked, starving healthy buckets.
+          this._cooldown(bucket, 30_000, now);
           continue;
         }
         if (status === 401 || status === 403) {
