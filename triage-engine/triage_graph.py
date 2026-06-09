@@ -1520,9 +1520,28 @@ def intake_node(state: TriageState) -> dict:
     prior = state.get("extracted", {})
     payload = _EXTRACTOR(state.get("user_input", ""), prior)
     data = payload.model_dump()
+    # Deterministic accumulation — do NOT rely on the small extraction model to
+    # echo prior turns (it drops them). Union the symptom set and keep any earlier
+    # non-null scalar (duration/severity/body_location/...) when this turn did not
+    # restate it. Without this the symptom set resets each turn and the loop never
+    # completes, so differentials + the booking signal are never emitted.
+    merged = dict(prior or {})
+    new_syms = data.get("symptoms") or []
+    existing = merged.get("symptoms") or []
+    seen = {s.lower() for s in existing if s}
+    merged["symptoms"] = existing + [
+        s for s in new_syms if s and s.lower() not in seen
+    ]
+    for key, value in data.items():
+        if key == "symptoms":
+            continue
+        if value is not None and value != "":
+            merged[key] = value
+        elif key not in merged:
+            merged[key] = value
     return {
-        "extracted": data,
-        "detected_language": data.get("detected_language", "en"),
+        "extracted": merged,
+        "detected_language": merged.get("detected_language", "en"),
     }
 
 
