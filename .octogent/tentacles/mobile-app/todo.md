@@ -86,4 +86,6 @@
 
 - [x] [FEAT] DoctorBot tab in bottom nav (middle of 5). app_shell.dart: 5th _TabItem icon smart_toy route /chatbot. app_localizations.dart: doctorBot EN+AR label.
 
+- [ ] [VERIFY-ENGINE-001] After backend FEAT-ENGINE-ONLY-001 deploy: E2E verify /chat/triage renders <=3 diagnoses + Book button → schedule in bookSpecialty. Client already built (FEAT-BOT-BOOK-001, TriageResponseDto, chat_bloc._renderTriage) — verify only, patch chat_bloc/chatbot_page only if gap surfaces. No APK change expected.
+
 - [ ] [FEAT-NOTIF-HOME-001] Move notifications entry from profile to home. (1) `profile_page.dart` — remove 🔔 `_ProfileListTile` (L110-116, title l10n.t('notifications') → context.push('/notifications')); fix adjacent tile `showDivider` continuity. (2) `home_page.dart` — add notification bell IconButton inside `_HomeHeader` → `context.push('/notifications')`; reuse l10n.t('notifications') for tooltip/semantics. `/notifications` route already registered — no router change. Rebuild APK + deploy.

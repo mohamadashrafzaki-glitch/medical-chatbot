@@ -41,7 +41,7 @@ services:
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       FILE_SERVICE_URL: http://file-service:8000
-      TRIAGE_URL: ${TRIAGE_URL}
+      TRIAGE_URL: http://triage-engine:8000
       TRIAGE_SHARED_KEY: ${TRIAGE_SHARED_KEY}
       # LLM router — free-tier inference providers for the DoctorBot router path.
       # This path carries NO patient PHI (see chat.routes.js); PHI-aware answers
@@ -224,7 +224,7 @@ services:
       JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
       GEMINI_API_KEY: ${GEMINI_API_KEY}
       FILE_SERVICE_URL: http://file-service:8000
-      TRIAGE_URL: ${TRIAGE_URL}
+      TRIAGE_URL: http://triage-engine:8000
       TRIAGE_SHARED_KEY: ${TRIAGE_SHARED_KEY}
       # LLM router providers (non-PHI router path) — see prod backend note above.
       CEREBRAS_API_KEYS: ${CEREBRAS_API_KEYS}
@@ -310,8 +310,51 @@ services:
       retries: 5
       start_period: 30s
 
+  # Local LLM backing the triage engine. Entity extraction only — no cloud, no
+  # token cost. Model pulled once into the ollama_models volume after first up.
+  ollama:
+    image: ollama/ollama:latest
+    container_name: medime-ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # LangGraph triage engine — runs the symptom algorithm and returns <=3
+  # differentials + specialty + booking signal. Backend reaches it at
+  # http://triage-engine:8000. Replaces the old home-GPU ngrok tunnel.
+  triage-engine:
+    build: ./triage-engine
+    container_name: medime-triage-engine
+    restart: unless-stopped
+    depends_on:
+      ollama:
+        condition: service_started
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_ORACLE_MODEL:-llama3.1:8b}
+      TRIAGE_SHARED_KEY: ${TRIAGE_SHARED_KEY}
+      TRIAGE_CHECKPOINT_DB: /data/triage_sessions.sqlite3
+    volumes:
+      - triage_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/health')\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
 volumes:
   pgdata:
+    driver: local
+  ollama_models:
+    driver: local
+  triage_data:
     driver: local
   pgdata-staging:
     driver: local

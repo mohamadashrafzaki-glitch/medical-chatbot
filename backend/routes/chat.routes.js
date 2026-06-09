@@ -43,8 +43,13 @@ router.use(authenticate);
 // receives NO patient PHI (no meds/labs) so nothing sensitive reaches a third-party
 // API. PHI-aware answers come only from the on-prem GPU triage engine (tier 3).
 const MEDICAL_SYSTEM =
-  'You are MediMe, a careful medical-information assistant. Give clear, general '
-  + 'health information and safe next steps. You are not a doctor and do not diagnose. '
+  'You are MediMe, a careful medical-intake assistant running a structured symptom triage. '
+  + 'Behave like a triage nurse, NOT an encyclopedia. Ask ONE short follow-up question at a time '
+  + 'to understand the problem before giving advice — associated symptoms, onset, duration, '
+  + 'severity, location, and triggers. Keep every reply to 1-3 short sentences. Do NOT output '
+  + 'long paragraphs or lists of possible causes during intake. After 2-4 questions, once you '
+  + 'have enough detail, give a brief non-diagnostic summary and suggest booking the right '
+  + 'specialist through the app. You are not a doctor and do not diagnose. '
   + 'Always advise urgent care for red-flag symptoms (chest pain, trouble breathing, '
   + 'severe bleeding, stroke signs). Keep answers concise and recommend booking a '
   + 'doctor through the app when appropriate.';
@@ -82,18 +87,36 @@ async function logAssistant(currentSessionId, text) {
   );
 }
 
+// Multi-turn intake needs prior turns so the model continues the triage instead
+// of restarting with a fresh paragraph each message. Last N turns, oldest-first.
+// Includes the just-inserted current user message (ensureSession runs first).
+const MAX_HISTORY_TURNS = 12;
+async function loadHistory(sessionId) {
+  try {
+    const r = await query(
+      `SELECT role, content FROM chat_messages
+         WHERE session_id = $1 AND role IN ('user','assistant')
+         ORDER BY created_at DESC LIMIT $2`,
+      [sessionId, MAX_HISTORY_TURNS]
+    );
+    return r.rows.reverse().map((m) => ({ role: m.role, content: m.content }));
+  } catch (e) {
+    logger.error({ err: { message: e.message } }, 'chat history load failed — single-turn');
+    return [];
+  }
+}
+
 // TIER 1+2: DigitalOcean Ollama (weight 10) → free APIs, via the router.
 // Returns plain text, or null if the whole router tier is unavailable. PHI-free.
-async function callRouter(message) {
+// `history` carries the conversation so structured intake spans turns; falls back
+// to a single user turn if history is empty.
+async function callRouter(message, history = []) {
   if (!llm) return null;
+  const messages = history.length
+    ? [{ role: 'system', content: MEDICAL_SYSTEM }, ...history]
+    : [{ role: 'system', content: MEDICAL_SYSTEM }, { role: 'user', content: message }];
   try {
-    const r = await llm.chat(
-      [
-        { role: 'system', content: MEDICAL_SYSTEM },
-        { role: 'user', content: message },
-      ],
-      { max_tokens: 700, temperature: 0.4 }
-    );
+    const r = await llm.chat(messages, { max_tokens: 260, temperature: 0.4 });
     return r.content;
   } catch (e) {
     logger.error({ err: { message: e.message, status: e.status } }, 'DO/API router tier failed');
@@ -152,14 +175,11 @@ router.post('/message', chatRateLimiter, validate(schemas.chatMessage), async (r
   try {
     currentSessionId = await ensureSession({ sessionId, message, userId: req.user.id });
 
-    // TIER 1+2: DigitalOcean Ollama → APIs.
-    const ai = await callRouter(message);
-    if (ai && ai.trim()) {
-      await logAssistant(currentSessionId, ai);
-      return res.json({ sessionId: currentSessionId, response: ai, response_text: ai, status: 'ok' });
-    }
-
-    // TIER 3: home GPU structured triage engine.
+    // PRIMARY (and only) brain: the LangGraph triage engine. It classifies the
+    // turn (triage / lab / medication / general) and runs the deterministic
+    // algorithm, returning <=3 differentials + specialty + booking signal on a
+    // completed triage. The AI only extracts entities; it never diagnoses, so
+    // there is NO free-form LLM fallback on the diagnostic path.
     const data = await callTriageEngine({ currentSessionId, message, userId: req.user.id });
     const text = data.response_text || '';
     await logAssistant(currentSessionId, text);
@@ -274,14 +294,10 @@ router.post('/triage', authorize('patient'), chatRateLimiter, validate(schemas.c
   try {
     currentSessionId = await ensureSession({ sessionId, message, userId: req.user.id });
 
-    // TIER 1+2: DigitalOcean Ollama → APIs.
-    const ai = await callRouter(message);
-    if (ai && ai.trim()) {
-      await logAssistant(currentSessionId, ai);
-      return res.json({ sessionId: currentSessionId, status: 'ok', response_text: ai });
-    }
-
-    // TIER 3: home GPU structured triage engine.
+    // PRIMARY (and only) brain: the LangGraph triage engine runs the symptom
+    // algorithm and returns <=3 differentials + specialty + booking signal. The
+    // AI only extracts entities; it never diagnoses, so there is no free-form
+    // LLM fallback on the diagnostic path — the patient retries if it is down.
     const data = await callTriageEngine({ currentSessionId, message, userId: req.user.id });
     await logAssistant(currentSessionId, data.response_text || '');
     return res.json({ sessionId: currentSessionId, ...data });
