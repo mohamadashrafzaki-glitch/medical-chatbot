@@ -8,7 +8,12 @@ const { authenticate } = require('../middleware/auth');
 const { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken, generateMfaToken, verifyMfaToken } = require('../utils/jwt');
 const { encryptSecret, generateTotpSecret, generateQrCodeDataUrl, verifyTotp } = require('../utils/mfa');
 const { sendMail } = require('../utils/mailer');
+const { sendPushToUser } = require('../utils/fcm');
+const { emitToUser } = require('../utils/realtime');
 const jwt = require('jsonwebtoken');
+
+// Device-approval login gate: how long a pending approval stays valid.
+const LOGIN_APPROVAL_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
 // GET /api/auth/check-email?email=...
 router.get('/check-email', async (req, res, next) => {
@@ -429,7 +434,7 @@ router.post('/mfa/verify', async (req, res, next) => {
     }
 
     const result = await query(
-      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled, u.is_super_admin,
+      `SELECT u.id, u.email, u.role, u.mfa_secret_encrypted, u.mfa_enabled, u.is_super_admin, u.fcm_token,
               p.first_name, p.last_name
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
        WHERE u.id = $1`,
@@ -444,6 +449,36 @@ router.post('/mfa/verify', async (req, res, next) => {
 
     if (!await verifyTotp(user.mfa_secret_encrypted, totpCode)) {
       return res.status(401).json({ error: 'Invalid TOTP code' });
+    }
+
+    // Device-approval second gate: if the user already has an active app device,
+    // require that device to approve this new sign-in before tokens are issued.
+    // If no active device (no fcm_token), skip to avoid lockout.
+    if (user.fcm_token) {
+      const userAgent = req.headers['user-agent'] || null;
+      const ip = req.ip || null;
+      const approvalResult = await query(
+        `INSERT INTO login_approvals (user_id, status, device_fingerprint, ip, user_agent, expires_at)
+         VALUES ($1, 'pending', $2, $3, $4, NOW() + INTERVAL '2 minutes')
+         RETURNING id, created_at`,
+        [user.id, userAgent, ip, userAgent]
+      );
+      const approval = approvalResult.rows[0];
+      const payload = {
+        approvalId: approval.id,
+        ip,
+        userAgent,
+        createdAt: approval.created_at,
+      };
+      // Notify the existing device — fire-and-forget so a slow FCM call never blocks login.
+      sendPushToUser(
+        user.id,
+        'New sign-in request',
+        'Approve or deny a new sign-in to your MediMe account.',
+        { type: 'login_approval', approvalId: String(approval.id) }
+      ).catch(e => logger.error({ err: e }, '[LOGIN-APPROVAL] FCM send failed'));
+      emitToUser(req.app, user.id, 'login_approval_requested', payload);
+      return res.json({ requiresApproval: true, approvalId: approval.id });
     }
 
     const accessToken = generateAccessToken(user.id, user.role);
@@ -466,6 +501,110 @@ router.post('/mfa/verify', async (req, res, next) => {
       },
       accessToken,
       refreshToken,
+    });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/login-approval/:id/approve — existing device approves a pending new sign-in
+router.post('/login-approval/:id/approve', authenticate, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const result = await query(
+      `UPDATE login_approvals
+         SET status = 'approved'
+       WHERE id = $1 AND user_id = $2 AND status = 'pending' AND expires_at > NOW()
+       RETURNING id`,
+      [id, req.user.id]
+    );
+    if (!result.rows.length) {
+      return res.status(400).json({ error: 'Approval request is invalid, expired, or already handled.' });
+    }
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// POST /api/auth/login-approval/:id/deny — existing device denies a pending new sign-in
+router.post('/login-approval/:id/deny', authenticate, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const result = await query(
+      `UPDATE login_approvals
+         SET status = 'denied'
+       WHERE id = $1 AND user_id = $2 AND status = 'pending' AND expires_at > NOW()
+       RETURNING id`,
+      [id, req.user.id]
+    );
+    if (!result.rows.length) {
+      return res.status(400).json({ error: 'Approval request is invalid, expired, or already handled.' });
+    }
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// GET /api/auth/login-approval/:id — UNAUTHENTICATED poll for the waiting new sign-in client.
+// Identified by approval id only (the waiting client has no token yet). Single-use: tokens are
+// issued exactly once, then the row is deleted so a second poll cannot re-issue.
+router.get('/login-approval/:id', async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const result = await query(
+      `SELECT id, user_id, status, expires_at FROM login_approvals WHERE id = $1`,
+      [id]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ error: 'Approval request not found' });
+    }
+
+    const approval = result.rows[0];
+
+    // Expire stale pending rows on read.
+    if (new Date(approval.expires_at) <= new Date()) {
+      if (approval.status === 'pending') {
+        await query(`UPDATE login_approvals SET status = 'expired' WHERE id = $1`, [id]);
+      }
+      return res.json({ status: 'expired' });
+    }
+
+    if (approval.status === 'pending') return res.json({ status: 'pending' });
+    if (approval.status === 'denied') return res.json({ status: 'denied' });
+    if (approval.status === 'expired') return res.json({ status: 'expired' });
+
+    // status === 'approved' → issue tokens once, then consume the row (single-use).
+    const userResult = await query(
+      `SELECT u.id, u.email, u.role, u.is_super_admin, p.first_name, p.last_name
+       FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
+       WHERE u.id = $1`,
+      [approval.user_id]
+    );
+    if (!userResult.rows.length) {
+      await query('DELETE FROM login_approvals WHERE id = $1', [id]);
+      return res.status(404).json({ error: 'User not found' });
+    }
+    const user = userResult.rows[0];
+
+    const accessToken = generateAccessToken(user.id, user.role);
+    const refreshToken = generateRefreshToken(user.id);
+    await query('UPDATE users SET refresh_token_hash = $1 WHERE id = $2', [hashToken(refreshToken), user.id]);
+    await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
+
+    // Consume the approval so tokens are never re-issued from the same row.
+    await query('DELETE FROM login_approvals WHERE id = $1', [id]);
+
+    res.json({
+      status: 'approved',
+      accessToken,
+      refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        roles: [user.role],
+        first_name: user.first_name,
+        last_name: user.last_name,
+        is_email_verified: true,
+        mfa_enabled: true,
+        is_super_admin: user.is_super_admin === true,
+      },
     });
   } catch (err) { next(err); }
 });

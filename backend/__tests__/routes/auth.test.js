@@ -50,6 +50,10 @@ jest.mock('../../utils/fcm', () => ({
   sendPushToUser: jest.fn().mockResolvedValue(undefined),
 }));
 
+jest.mock('../../utils/realtime', () => ({
+  emitToUser: jest.fn(),
+}));
+
 jest.mock('../../utils/jwt', () => ({
   generateAccessToken: jest.fn(() => 'access-token'),
   generateRefreshToken: jest.fn(() => 'refresh-token'),
@@ -791,6 +795,136 @@ describe('POST /mfa/verify', () => {
     const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
     expect(res.status).toBe(401);
     expect(res.body.error).toMatch(/User not found/i);
+  });
+
+  it('skips device approval and issues tokens when user has no active device (no fcm_token)', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({
+      rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: 'enc:S', mfa_enabled: true, fcm_token: null, first_name: 'A', last_name: 'B' }],
+    });
+    verifyTotp.mockReturnValueOnce(true);
+    query.mockResolvedValueOnce({ rows: [] }); // update refresh token hash
+    query.mockResolvedValueOnce({ rows: [] }); // update last_login_at
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body).not.toHaveProperty('requiresApproval');
+  });
+
+  it('requires device approval when user has an active device (fcm_token present)', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({
+      rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', mfa_secret_encrypted: 'enc:S', mfa_enabled: true, fcm_token: 'device-token-abc', first_name: 'A', last_name: 'B' }],
+    });
+    verifyTotp.mockReturnValueOnce(true);
+    query.mockResolvedValueOnce({ rows: [{ id: 'approval-1', created_at: new Date().toISOString() }] }); // INSERT login_approvals
+    const res = await request(app).post('/mfa/verify').send({ mfaToken: 'tok', totpCode: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.requiresApproval).toBe(true);
+    expect(res.body.approvalId).toBe('approval-1');
+    expect(res.body).not.toHaveProperty('accessToken');
+    // pending approval row inserted with 2-minute TTL
+    const insertCall = query.mock.calls.find(([sql]) => sql.includes('INSERT INTO login_approvals'));
+    expect(insertCall).toBeDefined();
+    expect(insertCall[0]).toMatch(/'pending'/);
+    expect(insertCall[0]).toMatch(/INTERVAL '2 minutes'/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Login-approval device gate: approve / deny / poll
+// ---------------------------------------------------------------------------
+
+describe('POST /login-approval/:id/approve', () => {
+  it('returns 200 when a pending, owned, unexpired row is approved', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'approval-1' }] }); // UPDATE ... RETURNING
+    const res = await request(app).post('/login-approval/approval-1/approve');
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    const updateCall = query.mock.calls[0];
+    expect(updateCall[0]).toMatch(/SET status = 'approved'/);
+    expect(updateCall[0]).toMatch(/status = 'pending'/);
+    expect(updateCall[0]).toMatch(/expires_at > NOW\(\)/);
+    expect(updateCall[1]).toEqual(['approval-1', 'user-123']); // ownership-bound
+  });
+
+  it('returns 400 when the row is missing, expired, or not owned by the caller', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/login-approval/approval-x/approve');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/invalid, expired, or already handled/i);
+  });
+});
+
+describe('POST /login-approval/:id/deny', () => {
+  it('returns 200 when a pending, owned, unexpired row is denied', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'approval-1' }] });
+    const res = await request(app).post('/login-approval/approval-1/deny');
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    const updateCall = query.mock.calls[0];
+    expect(updateCall[0]).toMatch(/SET status = 'denied'/);
+    expect(updateCall[1]).toEqual(['approval-1', 'user-123']);
+  });
+
+  it('returns 400 when the row is missing, expired, or not owned by the caller', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).post('/login-approval/approval-x/deny');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/invalid, expired, or already handled/i);
+  });
+});
+
+describe('GET /login-approval/:id', () => {
+  const future = () => new Date(Date.now() + 60000).toISOString();
+  const past = () => new Date(Date.now() - 60000).toISOString();
+
+  it('returns 404 when the approval row does not exist', async () => {
+    query.mockResolvedValueOnce({ rows: [] });
+    const res = await request(app).get('/login-approval/missing');
+    expect(res.status).toBe(404);
+  });
+
+  it('returns status pending when still pending and not expired', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'a1', user_id: 'u1', status: 'pending', expires_at: future() }] });
+    const res = await request(app).get('/login-approval/a1');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('pending');
+  });
+
+  it('marks pending->expired and returns expired when past TTL', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'a1', user_id: 'u1', status: 'pending', expires_at: past() }] });
+    query.mockResolvedValueOnce({ rows: [] }); // UPDATE -> expired
+    const res = await request(app).get('/login-approval/a1');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('expired');
+    const updateCall = query.mock.calls.find(([sql]) => sql.includes("status = 'expired'"));
+    expect(updateCall).toBeDefined();
+  });
+
+  it('returns denied when the row was denied', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'a1', user_id: 'u1', status: 'denied', expires_at: future() }] });
+    const res = await request(app).get('/login-approval/a1');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('denied');
+  });
+
+  it('issues tokens once and consumes the row when approved', async () => {
+    query.mockResolvedValueOnce({ rows: [{ id: 'a1', user_id: 'u1', status: 'approved', expires_at: future() }] }); // SELECT approval
+    query.mockResolvedValueOnce({ rows: [{ id: 'u1', email: 'u@example.com', role: 'patient', first_name: 'A', last_name: 'B' }] }); // SELECT user
+    query.mockResolvedValueOnce({ rows: [] }); // UPDATE refresh hash
+    query.mockResolvedValueOnce({ rows: [] }); // UPDATE last_login
+    query.mockResolvedValueOnce({ rows: [] }); // DELETE approval (consume)
+    const res = await request(app).get('/login-approval/a1');
+    expect(res.status).toBe(200);
+    expect(res.body.status).toBe('approved');
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body.refreshToken).toBe('refresh-token');
+    expect(res.body.user.first_name).toBe('A');
+    // single-use: row deleted after issuing tokens
+    const deleteCall = query.mock.calls.find(([sql]) => sql.includes('DELETE FROM login_approvals'));
+    expect(deleteCall).toBeDefined();
+    expect(deleteCall[1]).toEqual(['a1']);
   });
 });
 
