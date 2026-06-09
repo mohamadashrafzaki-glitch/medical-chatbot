@@ -319,6 +319,11 @@ services:
     image: ollama/ollama:latest
     container_name: medime-ollama
     restart: unless-stopped
+    environment:
+      # Keep the model resident in RAM permanently — eliminates the cold-start
+      # reload that otherwise made the first chat message exceed the backend
+      # triage timeout and fall back to the canned message.
+      OLLAMA_KEEP_ALIVE: "-1"
     volumes:
       - ollama_models:/root/.ollama
     healthcheck:

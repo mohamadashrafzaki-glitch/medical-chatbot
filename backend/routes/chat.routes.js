@@ -20,7 +20,7 @@ const TRIAGE_FALLBACK_URL = (process.env.TRIAGE_FALLBACK_URL || '').replace(/\/$
 // On fallback failure it throws the ORIGINAL error (caller returns SAFE_FALLBACK).
 // Never logs PHI or the shared key — only that a fallback retry was attempted.
 async function postTriage(path, body) {
-  const cfg = { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 30000 };
+  const cfg = { headers: { 'X-Triage-Key': TRIAGE_SHARED_KEY }, timeout: 60000 };
   try {
     return await axios.post(`${TRIAGE_URL}${path}`, body, cfg);
   } catch (primaryErr) {
