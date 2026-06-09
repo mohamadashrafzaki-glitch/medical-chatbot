@@ -57,6 +57,12 @@ paste terminal output here
 **Expected:** "You get a list of minimum 5 languages to choose from including arabic"
 **Actual:** "It takes you to the app settings page which should have a seperate button but inside of it there is language change which only changes the text orientation on the buttons and doesn't change the language"
 
+### [BUG-APP-017] Error banners show raw codes <!-- dispatched -->
+
+**Action:** "Submitting wrong credentials at login (and other auth errors)"
+**Expected:** "A short plain-language message like 'Invalid credentials'"
+**Actual:** "A big banner full of codes (status code, request URI, headers) the user won't understand — raw DioException.toString()"
+
 ### [BUG-APP-007] Theme Settings <!-- dispatched -->
 
 **Action:** "going to settings and clicking on theme"

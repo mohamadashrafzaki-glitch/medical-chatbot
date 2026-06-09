@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../widgets/widgets.dart';
@@ -62,7 +63,7 @@ class _LoginPageState extends State<LoginPage> {
         GetIt.I<AuthBloc>().add(CheckAuthStatus());
       }
     } catch (e) {
-      if (mounted) _showError(e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) _showError(parseApiError(e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
