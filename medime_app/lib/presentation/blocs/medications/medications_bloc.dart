@@ -54,10 +54,16 @@ class MedicationsBloc extends Bloc<MedsEvent, MedsState> {
   Future<void> _onLoad(LoadMedications event, Emitter<MedsState> emit) async {
     emit(MedsLoading());
     try {
-      final meds = await _repo.getMedications();
+      final meds = await _repo.getMedications(
+        // Cache hit replaces the spinner instantly; fresh list follows.
+        onCache: (cached) {
+          if (!emit.isDone) emit(MedsLoaded(cached));
+        },
+      );
       emit(MedsLoaded(meds));
     } catch (e) {
-      emit(MedsError(parseApiError(e)));
+      // Keep cached data on screen if it was already painted.
+      if (state is! MedsLoaded) emit(MedsError(parseApiError(e)));
     }
   }
 

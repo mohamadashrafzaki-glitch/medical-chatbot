@@ -14,6 +14,9 @@ class _MemoryCache implements AbstractCacheDatabase {
 
   @override
   Future<String?> get(String path) async => _store[path];
+
+  @override
+  Future<String?> getStale(String path) async => _store[path];
 }
 
 // Simulates a cache whose every entry has exceeded [kCacheTtlMs].
@@ -24,6 +27,9 @@ class _ExpiredMemoryCache implements AbstractCacheDatabase {
 
   @override
   Future<String?> get(String path) async => null;
+
+  @override
+  Future<String?> getStale(String path) async => null;
 }
 
 class _MockAdapter implements HttpClientAdapter {

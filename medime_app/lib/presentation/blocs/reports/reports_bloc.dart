@@ -28,10 +28,14 @@ class ReportsBloc extends Bloc<ReportsEvent, ReportsState> {
   Future<void> _onLoad(LoadReports e, Emitter<ReportsState> emit) async {
     emit(ReportsLoading());
     try {
-      final reports = await _repo.getReports();
+      final reports = await _repo.getReports(
+        onCache: (cached) {
+          if (!emit.isDone) emit(ReportsLoaded(cached));
+        },
+      );
       emit(ReportsLoaded(reports));
     } catch (e) {
-      emit(ReportsError(parseApiError(e)));
+      if (state is! ReportsLoaded) emit(ReportsError(parseApiError(e)));
     }
   }
 }

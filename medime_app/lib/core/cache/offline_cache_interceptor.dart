@@ -5,7 +5,13 @@ import 'cache_database.dart';
 class OfflineCacheInterceptor extends Interceptor {
   final Future<AbstractCacheDatabase> Function() _dbFactory;
 
-  static const _cachedPaths = {'/medical-history', '/appointments'};
+  static const _cachedPaths = {
+    '/medical-history',
+    '/appointments',
+    '/medications',
+    '/schedule',
+    '/reports',
+  };
 
   OfflineCacheInterceptor({Future<AbstractCacheDatabase> Function()? dbFactory})
       : _dbFactory = dbFactory ?? CacheDatabase.getInstance;

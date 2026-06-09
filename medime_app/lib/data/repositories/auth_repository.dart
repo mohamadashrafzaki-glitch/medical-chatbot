@@ -1,4 +1,5 @@
-﻿import '../../core/network/api_client.dart';
+﻿import '../../core/cache/cache_reader.dart';
+import '../../core/network/api_client.dart';
 import '../models/appointment_dto.dart';
 import '../models/auth_response_dto.dart';
 import '../models/chat_response_dto.dart';
@@ -214,12 +215,22 @@ class MedicationRepository {
   final ApiClient _api;
   MedicationRepository(this._api);
 
-  Future<List<MedicationDto>> getMedications() async {
+  // Cache-then-network: when [onCache] is supplied, the cached list (if any)
+  // is delivered synchronously-ish for instant paint, then the fresh network
+  // list is returned and overwrites the cache via OfflineCacheInterceptor.
+  Future<List<MedicationDto>> getMedications(
+      {void Function(List<MedicationDto>)? onCache}) async {
+    if (onCache != null) {
+      final cached = await CacheReader.read('/medications', _parseMeds);
+      if (cached != null && cached.isNotEmpty) onCache(cached);
+    }
     final r = await _api.get('/medications');
-    return (r.data as List)
-        .map((e) => MedicationDto.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return _parseMeds(r.data);
   }
+
+  static List<MedicationDto> _parseMeds(dynamic json) => (json as List)
+      .map((e) => MedicationDto.fromJson(e as Map<String, dynamic>))
+      .toList();
 
   Future<MedicationDto> addMedication(Map<String, dynamic> data) async {
     final r = await _api.post('/medications', data: data);
@@ -273,13 +284,24 @@ class ScheduleRepository {
   final ApiClient _api;
   ScheduleRepository(this._api);
 
-  Future<List<ScheduleItemDto>> getSchedule({DateTime? date}) async {
+  // Cache-then-network. NOTE: the cache is keyed by path ('/schedule'), so all
+  // dates share one entry — the last-fetched date's payload is what paints
+  // instantly. Acceptable for the today-centric dashboard; revisit if
+  // per-date offline history is ever required.
+  Future<List<ScheduleItemDto>> getSchedule(
+      {DateTime? date, void Function(List<ScheduleItemDto>)? onCache}) async {
+    if (onCache != null) {
+      final cached = await CacheReader.read('/schedule', _parseSchedule);
+      if (cached != null && cached.isNotEmpty) onCache(cached);
+    }
     final dateStr = date?.toIso8601String().split('T').first;
     final r = await _api.get('/schedule', queryParams: {if (dateStr != null) 'date': dateStr});
-    return (r.data as List)
-        .map((e) => ScheduleItemDto.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return _parseSchedule(r.data);
   }
+
+  static List<ScheduleItemDto> _parseSchedule(dynamic json) => (json as List)
+      .map((e) => ScheduleItemDto.fromJson(e as Map<String, dynamic>))
+      .toList();
 
   Future<void> toggleItem(String id) async {
     await _api.put('/schedule/$id/toggle');
@@ -392,12 +414,20 @@ class ReportRepository {
   final ApiClient _api;
   ReportRepository(this._api);
 
-  Future<List<ReportDto>> getReports() async {
+  // Cache-then-network: paints cached reports instantly, then revalidates.
+  Future<List<ReportDto>> getReports(
+      {void Function(List<ReportDto>)? onCache}) async {
+    if (onCache != null) {
+      final cached = await CacheReader.read('/reports', _parseReports);
+      if (cached != null && cached.isNotEmpty) onCache(cached);
+    }
     final r = await _api.get('/reports');
-    return (r.data as List)
-        .map((e) => ReportDto.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return _parseReports(r.data);
   }
+
+  static List<ReportDto> _parseReports(dynamic json) => (json as List)
+      .map((e) => ReportDto.fromJson(e as Map<String, dynamic>))
+      .toList();
 
   // UNUSED: not wired to any BLoC/page (YAGNI candidate)
   Future<ReportDto> getReportDetail(String id) async {

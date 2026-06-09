@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/cache/cache_reader.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -38,32 +39,53 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _onLoadHome(LoadHome event, Emitter<HomeState> emit) async {
     emit(HomeLoading());
+
+    // Cache-then-network: paint the dashboard from cached appointments + meds
+    // (if any) before the network resolves, so the home screen never blocks on
+    // a spinner for a returning user.
+    final cachedAppts = await CacheReader.read<List<AppointmentDto>>(
+      '/appointments',
+      (j) => (j as List)
+          .map((e) => AppointmentDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+    final cachedMeds = await CacheReader.read<List<MedicationDto>>(
+      '/medications',
+      (j) => (j as List)
+          .map((e) => MedicationDto.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+    if ((cachedAppts != null || cachedMeds != null) && !emit.isDone) {
+      emit(_build(cachedAppts ?? const [], cachedMeds ?? const []));
+    }
+
     try {
       final results = await Future.wait([
         _repo.getAppointments(status: 'confirmed'),
         _medRepo.getMedications(),
       ]);
+      emit(_build(
+        results[0] as List<AppointmentDto>,
+        results[1] as List<MedicationDto>,
+      ));
+    } catch (e) {
+      // Keep the cached dashboard on screen if it was already painted.
+      if (state is! HomeLoaded) emit(HomeError(parseApiError(e)));
+    }
+  }
 
-      final appointments = results[0] as List<AppointmentDto>;
-      final allMeds = results[1] as List<MedicationDto>;
-
-      appointments.sort((a, b) {
-        final dateA = a.appointmentDate ?? '';
-        final dateB = b.appointmentDate ?? '';
-        final cmp = dateA.compareTo(dateB);
+  // Sorts appointments chronologically and selects the next confirmed visit
+  // plus up to three pending (untaken) medications.
+  HomeLoaded _build(
+      List<AppointmentDto> appointments, List<MedicationDto> allMeds) {
+    final sorted = [...appointments]..sort((a, b) {
+        final cmp = (a.appointmentDate ?? '').compareTo(b.appointmentDate ?? '');
         if (cmp != 0) return cmp;
         return (a.startTime ?? '').compareTo(b.startTime ?? '');
       });
-
-      final nextAppointment = appointments.isNotEmpty ? appointments.first : null;
-      final pendingMeds = allMeds
-          .where((m) => m.isTaken != true)
-          .take(3)
-          .toList();
-
-      emit(HomeLoaded(nextAppointment: nextAppointment, pendingMeds: pendingMeds));
-    } catch (e) {
-      emit(HomeError(parseApiError(e)));
-    }
+    return HomeLoaded(
+      nextAppointment: sorted.isNotEmpty ? sorted.first : null,
+      pendingMeds: allMeds.where((m) => m.isTaken != true).take(3).toList(),
+    );
   }
 }

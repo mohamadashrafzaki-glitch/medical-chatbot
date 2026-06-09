@@ -45,10 +45,15 @@ class ScheduleBloc extends Bloc<ScheduleEvent, ScheduleState> {
   Future<void> _onLoad(LoadSchedule event, Emitter<ScheduleState> emit) async {
     emit(ScheduleLoading());
     try {
-      final items = await _repo.getSchedule(date: event.date);
+      final items = await _repo.getSchedule(
+        date: event.date,
+        onCache: (cached) {
+          if (!emit.isDone) emit(ScheduleLoaded(cached));
+        },
+      );
       emit(ScheduleLoaded(items));
     } catch (e) {
-      emit(ScheduleError(parseApiError(e)));
+      if (state is! ScheduleLoaded) emit(ScheduleError(parseApiError(e)));
     }
   }
 

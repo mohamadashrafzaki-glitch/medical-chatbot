@@ -13,6 +13,13 @@ const int kCacheTtlMs = 24 * 60 * 60 * 1000; // 24 hours
 abstract class AbstractCacheDatabase {
   Future<void> put(String path, String body);
   Future<String?> get(String path);
+
+  /// Cache-then-network read: returns the cached body regardless of age, or
+  /// null if absent. Powers instant first paint — the caller revalidates
+  /// against the network in the same load cycle, so brief staleness is
+  /// acceptable and overwritten within ~1s. Distinct from [get], which
+  /// enforces [kCacheTtlMs] for the offline-fallback path.
+  Future<String?> getStale(String path);
 }
 
 class CacheDatabase implements AbstractCacheDatabase {
@@ -61,6 +68,19 @@ class CacheDatabase implements AbstractCacheDatabase {
       columns: ['body'],
       where: 'path = ? AND cached_at > ?',
       whereArgs: [path, cutoff],
+    );
+    return rows.isEmpty ? null : rows.first['body'] as String?;
+  }
+
+  // Returns the cached body for [path] ignoring TTL, or null if no row exists.
+  // Used by the cache-then-network read path for instant first paint.
+  @override
+  Future<String?> getStale(String path) async {
+    final rows = await _db.query(
+      'api_cache',
+      columns: ['body'],
+      where: 'path = ?',
+      whereArgs: [path],
     );
     return rows.isEmpty ? null : rows.first['body'] as String?;
   }
