@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { ensureTestAccounts, TEST_EMAILS, TEST_PASSWORD } from '../fixtures/seed';
 
 const ADMIN_URL      = process.env.ADMIN_URL      || 'https://admin.medime.dev';
-const ADMIN_EMAIL    = process.env.ADMIN_EMAIL    || 'admin@medime.dev';
+const ADMIN_EMAIL    = process.env.ADMIN_EMAIL    || 'mohamed.ahmedmoussa@medime.dev';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 
 test.beforeAll(async () => { await ensureTestAccounts(); });

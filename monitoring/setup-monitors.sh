@@ -29,7 +29,7 @@ if [ -z "${UPTIME_KUMA_ADMIN_PASSWORD:-}" ]; then
 fi
 UK_PASS="$UPTIME_KUMA_ADMIN_PASSWORD"
 
-ALERT_TO="${ALERT_EMAIL:-${ADMIN_EMAIL:-admin@medime.dev}}"
+ALERT_TO="${ALERT_EMAIL:-${ADMIN_EMAIL:-mohamed.ahmedmoussa@medime.dev}}"
 SMTP_PASSWORD="${RESEND_API_KEY:-${SMTP_PASS:-}}"
 
 # ── helpers ──────────────────────────────────────────────────────────────────
