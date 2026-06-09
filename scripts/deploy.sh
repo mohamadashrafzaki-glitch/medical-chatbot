@@ -112,7 +112,9 @@ docker compose logs --tail=20 backend
 
 echo "=== Seeding Uptime Kuma monitors ==="
 set +e
-export $(grep -v '^#' /opt/medime/.env | grep -v '^$' | xargs -d '\n') 2>/dev/null
+# Source .env safely — `xargs` export mangles values with special chars (e.g. @ in
+# UPTIME_KUMA_ADMIN_PASSWORD), which breaks Kuma login at seed time.
+set -a; [ -f /opt/medime/.env ] && . /opt/medime/.env; set +a
 # Uptime Kuma v1 uses a Socket.IO API (no REST). Run the Node seeder in a
 # throwaway container that shares the Kuma container's network namespace, so it
 # reaches the dashboard at localhost:3001. node_modules persists in the mounted

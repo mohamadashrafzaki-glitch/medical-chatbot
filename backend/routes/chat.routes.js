@@ -7,8 +7,6 @@ const { validate, schemas } = require('../middleware/validation');
 const axios = require('axios');
 const { getRouter } = require('../services/llmRouter');
 
-router.use(authenticate);
-
 // On-prem LangGraph triage engine (Ollama-backed home GPU), reached over a tunnel.
 const TRIAGE_URL = (process.env.TRIAGE_URL || '').replace(/\/$/, '');
 const TRIAGE_SHARED_KEY = process.env.TRIAGE_SHARED_KEY || '';
@@ -25,6 +23,21 @@ try {
 } catch (e) {
   logger.warn({ err: e.message }, 'LLM router unconfigured — DO/API tier disabled');
 }
+
+// GET /api/chat/ai-health — PUBLIC chatbot probe for uptime monitoring (no secrets).
+// 200 when ≥1 inference provider is healthy; 503 when the chatbot has no usable
+// provider. Declared before authenticate so monitors can poll it without a token.
+router.get('/ai-health', (req, res) => {
+  const buckets = llm ? llm.status() : [];
+  const anyHealthy = buckets.some((b) => b.healthy);
+  res.status(llm && anyHealthy ? 200 : 503).json({
+    configured: !!llm,
+    healthy: anyHealthy,
+    buckets,
+  });
+});
+
+router.use(authenticate);
 
 // Conservative medical-assistant prompt for the router path. The router path
 // receives NO patient PHI (no meds/labs) so nothing sensitive reaches a third-party
@@ -364,11 +377,6 @@ router.get('/summaries/patient/:patientId', authorize('doctor'), async (req, res
 
     res.json(result.rows);
   } catch (err) { next(err); }
-});
-
-// GET /api/chat/ai-health — ops view of the DO/API router buckets (no secrets).
-router.get('/ai-health', (req, res) => {
-  res.json({ configured: !!llm, buckets: llm ? llm.status() : [] });
 });
 
 module.exports = router;
