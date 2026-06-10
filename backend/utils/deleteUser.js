@@ -55,6 +55,10 @@ async function hardDeleteUser(client, userId) {
     [userId]
   );
 
+  // ── Staff assignment rows where this user is the staff member ─────────────
+  // ON DELETE SET NULL keeps the entity_staff row alive (orphaned) — delete it explicitly
+  await client.query('DELETE FROM entity_staff WHERE staff_user_id = $1', [userId]);
+
   // ── Delete user (CASCADE + ON DELETE SET NULL handle the rest) ────────────
   await client.query('DELETE FROM users WHERE id = $1', [userId]);
 }

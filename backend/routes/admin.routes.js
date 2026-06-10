@@ -342,6 +342,9 @@ router.delete('/users/:id', async (req, res, next) => {
     await client.query('DELETE FROM lab_orders  WHERE lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
     await client.query('UPDATE referrals SET to_lab_id = NULL WHERE to_lab_id IN (SELECT id FROM labs WHERE user_id = $1)', [targetId]);
 
+    // Staff assignment rows — ON DELETE SET NULL keeps orphaned rows alive; delete explicitly
+    await client.query('DELETE FROM entity_staff WHERE staff_user_id = $1', [targetId]);
+
     // Finally remove the user (entity rows cascade via users FK)
     await client.query('DELETE FROM users WHERE id = $1', [targetId]);
     await client.query('COMMIT');
