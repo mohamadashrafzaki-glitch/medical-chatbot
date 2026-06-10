@@ -11,8 +11,72 @@ document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
     if (a.dataset.tab === 'appointments') loadHospitalAppointments();
     if (a.dataset.tab === 'patients') loadHospitalPatients();
     if (a.dataset.tab === 'departments') loadHospitalInfo();
+    if (a.dataset.tab === 'staff') loadStaff();
   });
 });
+
+// ── Staff Management ──────────────────────────────────────────────────────────
+
+async function loadStaff() {
+  try {
+    const rows = await api.get('/staff/team');
+    const tbody = document.getElementById('staff-tbody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary)">No staff members yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(s => `
+      <tr>
+        <td>${s.staff_name}</td>
+        <td>${s.staff_email || s.user_email || '—'}</td>
+        <td>${s.role_name}</td>
+        <td style="font-size:12px">${(Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ') || '—'}</td>
+        <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
+        <td>
+          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+        </td>
+      </tr>`).join('');
+  } catch (e) { console.error('loadStaff', e); }
+}
+
+function openAddStaffModal() {
+  document.getElementById('staff-name').value = '';
+  document.getElementById('staff-email').value = '';
+  document.getElementById('staff-role').value = '';
+  document.getElementById('staff-notes').value = '';
+  document.querySelectorAll('#staff-permissions input[type=checkbox]').forEach(c => c.checked = false);
+  document.getElementById('add-staff-modal').style.display = 'flex';
+}
+
+async function submitAddStaff() {
+  const staffName = document.getElementById('staff-name').value.trim();
+  const staffEmail = document.getElementById('staff-email').value.trim();
+  const roleName = document.getElementById('staff-role').value.trim();
+  const notes = document.getElementById('staff-notes').value.trim();
+  const permissions = [...document.querySelectorAll('#staff-permissions input[type=checkbox]:checked')].map(c => c.value);
+  if (!staffName || !staffEmail || !roleName) { showToast('Name, email, and role are required', 'error'); return; }
+  try {
+    const res = await api.post('/staff/team', { staffName, staffEmail, roleName, permissions, notes: notes || null });
+    document.getElementById('add-staff-modal').style.display = 'none';
+    document.getElementById('staff-temp-pw').textContent = res.tempPassword;
+    document.getElementById('staff-created-modal').style.display = 'flex';
+    loadStaff();
+  } catch (e) { showToast(e.message || 'Failed to add staff', 'error'); }
+}
+
+async function removeStaff(staffId) {
+  if (!confirm('Remove this staff member? Their account will be deactivated.')) return;
+  try {
+    await api.delete(`/staff/team/${staffId}`);
+    showToast('Staff member removed');
+    loadStaff();
+  } catch (e) { showToast(e.message || 'Failed to remove staff', 'error'); }
+}
+
+function copyTempPw() {
+  const pw = document.getElementById('staff-temp-pw').textContent;
+  navigator.clipboard.writeText(pw).then(() => showToast('Password copied'));
+}
 
 async function loadHospitalInfo() {
   try {
