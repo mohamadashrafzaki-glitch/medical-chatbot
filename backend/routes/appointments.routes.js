@@ -13,7 +13,7 @@ router.use(authenticate);
 router.post('/book', validate(schemas.bookAppointment), async (req, res, next) => {
   const client = await pool.connect();
   try {
-    const { doctorId, locationId, appointmentDate, startTime, appointmentType, notes } = req.body;
+    const { doctorId, locationId, appointmentDate, startTime, appointmentType, notes, chatSessionId } = req.body;
 
     const doctor = await client.query(
       `SELECT d.consultation_price, d.currency, p.first_name, p.last_name
@@ -55,9 +55,9 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 
     const result = await client.query(
       `INSERT INTO appointments (patient_id, doctor_id, location_id, appointment_date, start_time,
-       status, appointment_type, notes, consultation_fee, total_due, confirmation_id)
-       VALUES ($1,$2,$3,$4,$5,'confirmed',$6,$7,$8,$9,$10) RETURNING *`,
-      [req.user.id, doctorId, locationId, appointmentDate, startTime, appointmentType, notes, fee, totalDue, confirmationId]
+       status, appointment_type, notes, consultation_fee, total_due, confirmation_id, chat_session_id)
+       VALUES ($1,$2,$3,$4,$5,'confirmed',$6,$7,$8,$9,$10,$11) RETURNING *`,
+      [req.user.id, doctorId, locationId, appointmentDate, startTime, appointmentType, notes, fee, totalDue, confirmationId, chatSessionId || null]
     );
 
     await client.query(

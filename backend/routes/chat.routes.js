@@ -392,10 +392,39 @@ router.get('/summaries/patient/:patientId', authorize('doctor'), async (req, res
       return res.status(403).json({ error: 'No appointment relationship with this patient.' });
     }
 
-    const result = await query(
-      'SELECT * FROM chat_summaries WHERE patient_id = $1 ORDER BY generated_at DESC',
-      [req.params.patientId]
-    );
+    let sessionFilter = null;
+    if (req.query.appointmentId) {
+      const apptRow = await query(
+        `SELECT a.chat_session_id FROM appointments a
+         JOIN doctors d ON d.id = a.doctor_id
+         WHERE a.id = $1 AND d.user_id = $2 AND a.patient_id = $3`,
+        [req.query.appointmentId, req.user.id, req.params.patientId]
+      );
+      if (apptRow.rows.length > 0 && apptRow.rows[0].chat_session_id) {
+        sessionFilter = apptRow.rows[0].chat_session_id;
+      }
+    }
+
+    let result;
+    if (sessionFilter) {
+      result = await query(
+        `SELECT *, true AS linked_to_appointment FROM chat_summaries
+         WHERE patient_id = $1 AND session_id = $2
+         ORDER BY generated_at DESC`,
+        [req.params.patientId, sessionFilter]
+      );
+      if (result.rows.length === 0) {
+        result = await query(
+          'SELECT *, false AS linked_to_appointment FROM chat_summaries WHERE patient_id = $1 ORDER BY generated_at DESC',
+          [req.params.patientId]
+        );
+      }
+    } else {
+      result = await query(
+        'SELECT *, false AS linked_to_appointment FROM chat_summaries WHERE patient_id = $1 ORDER BY generated_at DESC',
+        [req.params.patientId]
+      );
+    }
 
     // HIPAA-style audit of a PHI read. Metadata only — never the summary text.
     try {

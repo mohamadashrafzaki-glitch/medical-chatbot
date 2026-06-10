@@ -98,7 +98,8 @@ const schemas = {
     appointmentDate: Joi.date().required(),
     startTime: Joi.string().required(),
     appointmentType: Joi.string().max(100),
-    notes: Joi.string().max(1000)
+    notes: Joi.string().max(1000),
+    chatSessionId: Joi.string().uuid().optional().allow(null)
   }),
 
   addMedication: Joi.object({
