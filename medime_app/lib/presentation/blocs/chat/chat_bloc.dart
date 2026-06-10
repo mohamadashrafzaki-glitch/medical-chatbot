@@ -35,7 +35,23 @@ class ChatMessage {
   /// replies so the page shows no booking CTA.
   final String? bookSpecialty;
 
-  const ChatMessage({required this.role, required this.text, this.bookSpecialty});
+  // Structured triage result fields (only set on isComplete bot messages)
+  final String? triageSpecialty;
+  final String? triageUrgency;
+  final List<String> triadDifferentials;
+  final bool isTriageComplete;
+  final bool isEmergency;
+
+  const ChatMessage({
+    required this.role,
+    required this.text,
+    this.bookSpecialty,
+    this.triageSpecialty,
+    this.triageUrgency,
+    this.triadDifferentials = const [],
+    this.isTriageComplete = false,
+    this.isEmergency = false,
+  });
 
   bool get hasBookingCta => role == 'bot' && bookSpecialty != null;
 }
@@ -77,32 +93,23 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       _sessionId = r.sessionId;
       final botMsg = ChatMessage(
         role: 'bot',
-        text: _renderTriage(r),
+        text: r.isEmergency
+            ? '🚨 ${r.responseText}'
+            : r.responseText,
         bookSpecialty: r.shouldOfferBooking ? r.bookSpecialty : null,
+        triageSpecialty: r.isComplete ? r.specialty : null,
+        triageUrgency: r.isComplete ? r.urgency : null,
+        triadDifferentials: r.isComplete ? r.differentials : const [],
+        isTriageComplete: r.isComplete,
+        isEmergency: r.isEmergency,
       );
       emit(ChatReady(messages: [...withUser, botMsg]));
+      // Reset session after triage completes so the next patient message
+      // starts a fresh session instead of re-seeding the same engine thread.
+      if (r.isComplete) _sessionId = null;
     } catch (e) {
       final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
       emit(ChatReady(messages: [...withUser, errMsg]));
     }
-  }
-
-  String _renderTriage(TriageResponseDto r) {
-    if (r.isEmergency) {
-      return '🚨 ${r.responseText}\n\nThis may be an emergency. Call your local emergency number now.';
-    }
-    if (r.isComplete) {
-      final buf = StringBuffer(r.responseText);
-      if (r.specialty != null) buf.write('\n\nSuggested specialty: ${r.specialty}');
-      if (r.urgency != null) buf.write('\nUrgency: ${r.urgency}');
-      if (r.differentials.isNotEmpty) {
-        buf.write('\n\nPossible considerations:\n');
-        buf.write(r.differentials.map((d) => '• $d').join('\n'));
-      }
-      buf.write('\n\nThis is not a diagnosis. Please confirm with a doctor.');
-      return buf.toString();
-    }
-    // assistant (lab/medication/general) and looping both render plainly.
-    return r.responseText;
   }
 }
