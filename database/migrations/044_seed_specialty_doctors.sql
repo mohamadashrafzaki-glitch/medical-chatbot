@@ -13,7 +13,8 @@ DECLARE
 BEGIN
   FOR rec IN
     SELECT * FROM (VALUES
-      ('General Practice',   'Adam',    'Smith',     'dr.adam.smith@medime-test.com',      'TEST-D-001',  60),
+      -- dr.adam.smith reassigned to Cardiology on live; GP gets a dedicated account
+      ('General Practice',   'Ethan',   'Brooks',    'dr.ethan.brooks@medime-test.com',    'TEST-D-121',  60),
       ('Cardiology',         'Sarah',   'Lee',       'dr.sarah.lee@medime-test.com',       'TEST-D-002', 150),
       ('Pediatrics',         'James',   'Patel',     'dr.james.patel@medime-test.com',     'TEST-D-003',  90),
       ('Dermatology',        'Olivia',  'Bennett',   'dr.olivia.bennett@medime-test.com',  'TEST-D-104', 110),
