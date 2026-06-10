@@ -31,6 +31,7 @@ All have Mon–Fri 09:00–17:00 availability, 30-minute slots.
 | Doctor | Endocrinology | dr.priya.sharma@medime-test.com | password123 |
 | Doctor | Gastroenterology | dr.daniel.costa@medime-test.com | password123 |
 | Doctor | General Practice | dr.ethan.brooks@medime-test.com | password123 |
+| Doctor | General Practice | dr.laura.evans@medime-test.com | password123 |
 | Doctor | Hematology | dr.amira.hassan@medime-test.com | password123 |
 | Doctor | Infectious Disease | dr.victor.okafor@medime-test.com | password123 |
 | Doctor | Medical Genetics | dr.elena.petrova@medime-test.com | password123 |
