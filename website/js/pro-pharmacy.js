@@ -7,8 +7,7 @@ async function checkProAccess() {
     const banner = document.getElementById('upgradeBanner');
     if (banner) banner.style.display = isPro ? 'none' : 'flex';
     document.querySelectorAll('[data-pro="true"]').forEach(el => {
-      el.style.opacity = isPro ? '1' : '0.5';
-      el.style.pointerEvents = isPro ? 'auto' : 'none';
+      el.style.display = isPro ? '' : 'none';
     });
   } catch(e) { /* silent */ }
 }

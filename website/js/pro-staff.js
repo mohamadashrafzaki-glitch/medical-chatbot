@@ -7,10 +7,9 @@ async function checkProAccess() {
     const data = await api.get('/users/profile');
     const isPro = data.subscription_tier === 'premium';
     const banner = document.getElementById('upgradeBanner');
-    if (banner) banner.style.display = isPro ? 'none' : 'flex';
+    if (banner) banner.style.display = 'none';
     document.querySelectorAll('[data-pro="true"]').forEach(el => {
-      el.style.opacity = isPro ? '1' : '0.5';
-      el.style.pointerEvents = isPro ? 'auto' : 'none';
+      el.style.display = isPro ? '' : 'none';
     });
   } catch(e) { /* silent */ }
 }

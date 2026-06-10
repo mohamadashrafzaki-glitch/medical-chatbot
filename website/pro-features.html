@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediMe Pro Features</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #00C9A7;
+      --primary-dark: #00a88c;
+      --secondary: #1A7FFF;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #64748b;
+      --text-tertiary: #94a3b8;
+      --radius: 12px;
+    }
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0d4a40 100%);
+      padding: 72px 24px 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(0,201,167,.18) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(0,201,167,.15);
+      border: 1px solid rgba(0,201,167,.35);
+      color: #2dd4bf;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.25rem);
+      font-weight: 800;
+      color: #fff;
+      line-height: 1.15;
+      margin-bottom: 18px;
+    }
+    .hero h1 span { color: var(--primary); }
+    .hero p {
+      font-size: 1.1rem;
+      color: #94a3b8;
+      max-width: 560px;
+      margin: 0 auto 36px;
+    }
+    .hero-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 28px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .hero-cta:hover { background: var(--primary-dark); }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ── Section heading ── */
+    .section-intro {
+      padding: 64px 24px 0;
+      text-align: center;
+    }
+    .section-intro h2 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .section-intro p {
+      color: var(--text-secondary);
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    /* ── Role blocks ── */
+    .roles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 28px;
+      padding: 48px 24px 80px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: box-shadow .18s, transform .18s;
+    }
+    .role-card:hover {
+      box-shadow: 0 8px 32px rgba(0,0,0,.08);
+      transform: translateY(-2px);
+    }
+
+    .role-header {
+      padding: 22px 24px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .role-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .role-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .role-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .feature-list {
+      padding: 20px 24px 24px;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .feature-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .feature-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: rgba(0,201,167,.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .feature-icon svg { color: var(--primary); }
+    .feature-name {
+      font-weight: 600;
+      font-size: 14px;
+      line-height: 1.3;
+    }
+    .feature-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* ── Footer CTA ── */
+    .footer-cta {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      padding: 64px 24px;
+      text-align: center;
+    }
+    .footer-cta h2 { font-size: 1.75rem; font-weight: 700; color: #fff; margin-bottom: 12px; }
+    .footer-cta p { color: #94a3b8; margin-bottom: 32px; font-size: 1rem; }
+    .footer-cta a {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 15px;
+      padding: 13px 28px;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: background .15s;
+    }
+    .footer-cta a:hover { background: var(--primary-dark); }
+
+    /* ── Small badge ── */
+    .pro-badge {
+      font-size: 10px;
+      background: rgba(13,148,136,.2);
+      color: #2dd4bf;
+      padding: 1px 7px;
+      border-radius: 4px;
+      font-weight: 600;
+      letter-spacing: .04em;
+      vertical-align: middle;
+      margin-left: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge">
+    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    MediMe Pro
+  </div>
+  <h1>Everything your practice needs,<br><span>at professional scale.</span></h1>
+  <p>Unlock advanced tools purpose-built for doctors, hospitals, labs, and pharmacies — all in one platform.</p>
+  <a href="mailto:sales@medime.dev" class="hero-cta">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    Contact Sales
+  </a>
+</section>
+
+<!-- Section intro -->
+<div class="section-intro">
+  <h2>Pro features by role</h2>
+  <p>Every plan includes all core features. Pro unlocks the advanced layer built for your domain.</p>
+</div>
+
+<!-- Features grid -->
+<div class="roles-grid">
+
+  <!-- Doctor -->
+  <div class="role-card">
+    <div class="role-header">
+      <div class="role-icon" style="background:rgba(26,127,255,.12)">
+        <svg width="20" height="20" fill="none" stroke="#1A7FFF" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      </div>
+      <div>
+        <div class="role-title">Doctor <span class="pro-badge">PRO</span></div>
+        <div class="role-subtitle">Run your full practice from one dashboard</div>
+      </div>
+    </div>
+    <ul class="feature-list">
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div><div class="feature-name">Note Templates</div><div class="feature-desc">Create and reuse SOAP or custom clinical note structures to document visits faster.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg></div>
+        <div><div class="feature-name">Telemedicine</div><div class="feature-desc">Schedule virtual sessions, attach meeting links, and track duration and status per appointment.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3" cy="6" r="1"/><circle cx="3" cy="12" r="1"/><circle cx="3" cy="18" r="1"/></svg></div>
+        <div><div class="feature-name">Patient Waitlist</div><div class="feature-desc">Manage a live waitlist with preferred dates and times so no slot goes unfilled.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <div><div class="feature-name">Insurance Claims</div><div class="feature-desc">Submit, track, and update the status of insurance claims directly from your dashboard.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div><div class="feature-name">Revenue Analytics</div><div class="feature-desc">Visualize monthly revenue trends with filterable date-range bar charts.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="feature-name">Billing &amp; Invoices</div><div class="feature-desc">Issue patient invoices, filter by status, and track paid, unpaid, and overdue balances.</div></div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Hospital -->
+  <div class="role-card">
+    <div class="role-header">
+      <div class="role-icon" style="background:rgba(239,68,68,.1)">
+        <svg width="20" height="20" fill="none" stroke="#ef4444" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <div>
+        <div class="role-title">Hospital <span class="pro-badge">PRO</span></div>
+        <div class="role-subtitle">Operations management at hospital scale</div>
+      </div>
+    </div>
+    <ul class="feature-list">
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div>
+        <div><div class="feature-name">Bed Management</div><div class="feature-desc">Real-time ward-level bed availability with available, occupied, and maintenance states.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div>
+        <div><div class="feature-name">Shift Scheduling</div><div class="feature-desc">Build, assign, and manage staff shifts across all departments with conflict detection.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg></div>
+        <div><div class="feature-name">Operating Rooms</div><div class="feature-desc">Book and schedule operating rooms, track procedure times, and prevent double-booking.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.77 3.77z"/></svg></div>
+        <div><div class="feature-name">Equipment Tracking</div><div class="feature-desc">Log calibration records and maintenance schedules to stay compliant and avoid downtime.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div><div class="feature-name">Financial Reports</div><div class="feature-desc">Hospital-level revenue and expense analytics with department breakdowns.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="feature-name">Billing &amp; Invoices</div><div class="feature-desc">Issue and manage patient invoices across departments with full payment lifecycle tracking.</div></div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Lab -->
+  <div class="role-card">
+    <div class="role-header">
+      <div class="role-icon" style="background:rgba(168,85,247,.12)">
+        <svg width="20" height="20" fill="none" stroke="#a855f7" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0h10m-10 0H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4m6-6v6m0 0h4a2 2 0 0 0 2-2v-4m-6 6h-4"/></svg>
+      </div>
+      <div>
+        <div class="role-title">Lab <span class="pro-badge">PRO</span></div>
+        <div class="role-subtitle">Quality and throughput for modern labs</div>
+      </div>
+    </div>
+    <ul class="feature-list">
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div><div class="feature-name">Report Templates</div><div class="feature-desc">Define reusable structured templates per test type with custom field schemas.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.77 3.77z"/></svg></div>
+        <div><div class="feature-name">Equipment Tracking</div><div class="feature-desc">Maintain calibration logs and service histories for all lab instruments.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <div><div class="feature-name">QC Records</div><div class="feature-desc">Log and review quality control results to maintain accreditation and catch drift early.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8L6 7h12l-2-4z"/></svg></div>
+        <div><div class="feature-name">Batch Processing</div><div class="feature-desc">Group samples into batches, track processing stages, and manage throughput at scale.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div><div class="feature-name">TAT Analytics</div><div class="feature-desc">Measure turnaround times per test category, identify bottlenecks, and improve SLA compliance.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="feature-name">Billing &amp; Invoices</div><div class="feature-desc">Generate invoices per order, manage payment status, and reconcile with referring providers.</div></div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Pharmacy -->
+  <div class="role-card">
+    <div class="role-header">
+      <div class="role-icon" style="background:rgba(245,158,11,.12)">
+        <svg width="20" height="20" fill="none" stroke="#f59e0b" stroke-width="2" viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 3H8L6 7h12l-2-4z"/></svg>
+      </div>
+      <div>
+        <div class="role-title">Pharmacy <span class="pro-badge">PRO</span></div>
+        <div class="role-subtitle">Inventory intelligence and supplier ops</div>
+      </div>
+    </div>
+    <ul class="feature-list">
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div><div class="feature-name">Supplier Management</div><div class="feature-desc">Maintain a supplier directory with contacts, status, and performance history.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg></div>
+        <div><div class="feature-name">Purchase Orders</div><div class="feature-desc">Create, send, and track purchase orders from draft through delivery with supplier linkage.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8L6 7h12l-2-4z"/></svg></div>
+        <div><div class="feature-name">Batch &amp; Lot Tracking</div><div class="feature-desc">Track drug batches and lot numbers for full traceability and expiry management.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+        <div><div class="feature-name">Reorder Alerts</div><div class="feature-desc">Automatic low-stock notifications so you never run out of critical medications.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div><div class="feature-name">Inventory Analytics</div><div class="feature-desc">Demand forecasting charts and trend analysis to optimize stock levels over time.</div></div>
+      </li>
+      <li class="feature-item">
+        <div class="feature-icon"><svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div><div class="feature-name">Billing &amp; Invoices</div><div class="feature-desc">Issue invoices per dispense or order, track payment status, and manage overdue accounts.</div></div>
+      </li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- Footer CTA -->
+<section class="footer-cta">
+  <h2>Ready to upgrade?</h2>
+  <p>Contact the MediMe sales team to enable Pro for your account.</p>
+  <a href="mailto:sales@medime.dev">
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    sales@medime.dev
+  </a>
+</section>
+
+</body>
+</html>
