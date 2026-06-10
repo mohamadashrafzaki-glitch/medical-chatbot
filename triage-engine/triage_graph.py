@@ -79,12 +79,26 @@ from langgraph.types import interrupt
 # Configuration constants
 # ---------------------------------------------------------------------------
 
-MAX_LOOPS: int = 5
+MAX_LOOPS: int = 12
 MAX_DIFFERENTIALS: int = 3
 
-# Number of early loops dedicated to broadening the symptom set (asking the
-# patient for accompanying symptoms) before narrowing on severity/duration.
-BREADTH_LOOPS: int = 2
+# Patient-driven breadth: the engine keeps asking "any other symptoms?" until
+# the patient signals there are no more (NO_MORE_EN / NO_MORE_AR below).
+# BREADTH_LOOPS is kept only as a minimum safety floor — we never auto-exit
+# breadth before this many turns even if the model is confident.
+BREADTH_LOOPS: int = 1
+
+# Negation signals that end the symptom-collection phase (patient says "no more").
+NO_MORE_EN: tuple[str, ...] = (
+    "no", "nope", "none", "nothing", "no more", "not really", "that's all",
+    "that's it", "thats all", "thats it", "no other", "nothing else",
+    "no i don't", "i don't have", "no symptoms", "no more symptoms",
+    "i have no more", "no additional",
+)
+NO_MORE_AR: tuple[str, ...] = (
+    "لا", "لأ", "لا يوجد", "لا شيء", "هذا كل شيء", "لا أعراض أخرى",
+    "ليس لدي", "لا يوجد شيء آخر", "انتهيت", "كل شيء",
+)
 
 # Local Ollama model configuration.
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.1")
@@ -289,6 +303,7 @@ class TriageState(TypedDict, total=False):
     red_flag_reason: Optional[str]
     intent: str                   # 'triage' | 'lab_explain' | 'medication_qa' | 'general_qa'
     in_triage_loop: bool          # True once an ACTIVE triage diagnostic loop is running
+    patient_said_no_more: bool    # True once patient signals no more symptoms to give
     patient_context: dict         # {medications:[...], lab_results:[...]} (optional)
     assistant_text: Optional[str] # reply produced by an assistant lane
     extracted: dict               # cumulative SymptomPayload as dict
@@ -1594,27 +1609,29 @@ def _build_reasoner():
 _REASONER = _build_reasoner()
 
 
-def _deterministic_inference(payload: dict, loop_count: int, lang: str) -> dict:
+def _deterministic_inference(
+    payload: dict, loop_count: int, lang: str, patient_said_no_more: bool = False
+) -> dict:
     """Deterministic local triage engine (LOCAL_KNOWLEDGE_BASE fallback).
 
-    Used when Ollama is unreachable so CI/offline runs keep working. Checks the
-    cumulative symptom payload against LOCAL_KNOWLEDGE_BASE and decides whether
-    more information is required or triage can conclude. Keeps the breadth-first
-    question ladder as the offline strategy.
+    Breadth phase is patient-driven: the engine keeps asking "any other
+    symptoms?" until `patient_said_no_more` is True (or the hard BREADTH_LOOPS
+    floor is not yet reached). Once the patient says no more, the engine
+    narrows: severity → duration → discriminating yes/no questions.
     """
     symptoms = payload.get("symptoms", [])
 
     differentials = _rank_differentials(symptoms)
     specialty, urgency = _route_specialty(symptoms)
 
-    # Pick the next most valuable follow-up, in-language. Breadth-first: once we
-    # have at least one symptom, spend the early loops soliciting ADDITIONAL
-    # symptoms so the patient enumerates their full presentation before we
-    # narrow on severity, duration, and discriminators.
     next_question: Optional[str] = None
     if not symptoms:
         next_question = _q("more_detail", lang)
+    elif not patient_said_no_more and loop_count >= BREADTH_LOOPS:
+        # Patient-driven breadth: keep collecting symptoms until they say no.
+        next_question = _q("accompanying", lang)
     elif loop_count < BREADTH_LOOPS:
+        # Minimum breadth floor: always ask at least BREADTH_LOOPS times.
         next_question = _q("accompanying", lang)
     elif not payload.get("severity"):
         next_question = _q("severity", lang)
@@ -1623,9 +1640,9 @@ def _deterministic_inference(payload: dict, loop_count: int, lang: str) -> dict:
     elif differentials:
         top = differentials[0]["diagnosis"]
         disc = DISCRIMINATORS.get(top)
-        next_question = disc.get(lang, disc["en"]) if disc else _q("accompanying", lang)
+        next_question = disc.get(lang, disc["en"]) if disc else _q("body_location", lang)
     else:
-        next_question = _q("accompanying", lang)
+        next_question = _q("body_location", lang)
 
     return {
         "next_question": next_question,
@@ -1637,7 +1654,8 @@ def _deterministic_inference(payload: dict, loop_count: int, lang: str) -> dict:
 
 
 def local_inference_engine(
-    payload: dict, loop_count: int, conversation: Optional[list[str]] = None
+    payload: dict, loop_count: int, conversation: Optional[list[str]] = None,
+    patient_said_no_more: bool = False,
 ) -> dict:
     """Dynamic triage engine. Drives differential generation and next-question
     selection with Ollama clinical reasoning when available, falling back to the
@@ -1680,7 +1698,7 @@ def local_inference_engine(
         model_next_q = reasoning.next_question
         model_wants_more = reasoning.need_more_info
     else:
-        det = _deterministic_inference(payload, loop_count, lang)
+        det = _deterministic_inference(payload, loop_count, lang, patient_said_no_more)
         differentials = det["differentials"]
         specialty = det["specialty"]
         urgency = det["urgency"]
@@ -1688,24 +1706,23 @@ def local_inference_engine(
         model_wants_more = det["need_more_info"]
 
     # Hard safety backstops (post-increment loop index is loop_count + 1).
-    # Severe severity fast-tracks routing, but never off the very first answer:
-    # we always ask at least one follow-up so triage never concludes from a
-    # single symptom. True emergencies bypass this via the red_flag gate.
+    # Severe severity fast-tracks routing, but never off the very first answer.
     next_loop = loop_count + 1
     severe = severity == "severe" and next_loop >= 2
     cap_reached = next_loop >= MAX_LOOPS
 
-    # Breadth backstop: never conclude off a single symptom unless forced by the
-    # hard cap or the severe fast-track.
+    # Breadth backstop: never conclude while patient is still providing symptoms.
+    # patient_said_no_more=False forces another question regardless of model confidence.
     single_symptom = len(symptoms) <= 1
+    breadth_active = not patient_said_no_more and loop_count < MAX_LOOPS
 
     if severe or cap_reached:
         terminate = True
-    elif single_symptom:
-        # Force at least one more question to broaden the symptom set.
+    elif breadth_active or single_symptom:
+        # Still in breadth phase or only one symptom — keep collecting.
         terminate = False
     else:
-        # Model owns loop length within the cap.
+        # Patient said no more; model owns termination within the cap.
         terminate = not model_wants_more
 
     if terminate:
@@ -1828,11 +1845,31 @@ def assistant_collect_node(state: TriageState) -> dict:
     }
 
 
+def _detect_no_more(text: str) -> bool:
+    """True when the patient's message signals no more symptoms to add.
+
+    Checks English exact/substring matches and Arabic substring matches.
+    Only fires on short messages (≤ 8 words) to avoid false positives in
+    longer symptom descriptions that happen to contain a negation word.
+    """
+    raw = text or ""
+    clean = raw.strip().lower()
+    words = clean.split()
+    if len(words) > 8:
+        return False
+    if any(clean == p or clean.startswith(p + " ") or p in clean for p in NO_MORE_EN):
+        return True
+    if any(p in raw for p in NO_MORE_AR):
+        return True
+    return False
+
+
 def intake_node(state: TriageState) -> dict:
     """Local NLP extraction node (Ollama). Produces/merges the typed
     SymptomPayload, standardized to English. Performs no clinical reasoning."""
     prior = state.get("extracted", {})
-    payload = _EXTRACTOR(state.get("user_input", ""), prior)
+    user_input = state.get("user_input", "")
+    payload = _EXTRACTOR(user_input, prior)
     data = payload.model_dump()
     # Deterministic accumulation — do NOT rely on the small extraction model to
     # echo prior turns (it drops them). Union the symptom set and keep any earlier
@@ -1843,9 +1880,8 @@ def intake_node(state: TriageState) -> dict:
     new_syms = data.get("symptoms") or []
     existing = merged.get("symptoms") or []
     seen = {s.lower() for s in existing if s}
-    merged["symptoms"] = existing + [
-        s for s in new_syms if s and s.lower() not in seen
-    ]
+    fresh = [s for s in new_syms if s and s.lower() not in seen]
+    merged["symptoms"] = existing + fresh
     for key, value in data.items():
         if key == "symptoms":
             continue
@@ -1853,9 +1889,16 @@ def intake_node(state: TriageState) -> dict:
             merged[key] = value
         elif key not in merged:
             merged[key] = value
+
+    # Mark breadth phase complete when patient says "no more symptoms" AND
+    # no new symptoms were extracted from this message.
+    already_done = state.get("patient_said_no_more", False)
+    said_no_more = already_done or (not fresh and _detect_no_more(user_input))
+
     return {
         "extracted": merged,
         "detected_language": merged.get("detected_language", "en"),
+        "patient_said_no_more": said_no_more,
     }
 
 
@@ -1868,6 +1911,7 @@ def inference_node(state: TriageState) -> dict:
         state.get("extracted", {}),
         loop_count,
         state.get("conversation", []),
+        state.get("patient_said_no_more", False),
     )
     return {
         "loop_count": loop_count + 1,
