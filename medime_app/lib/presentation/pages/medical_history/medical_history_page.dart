@@ -5,6 +5,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/medical_history/medical_history_bloc.dart';
 import '../../widgets/widgets.dart';
+import 'medical_history_detail_sheets.dart';
 
 enum MedHistoryCategory { prescriptions, labResults, pendingReferrals }
 
@@ -181,7 +182,9 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
     final date = _str(e, ['date', 'created_at']);
     final color = _selected.color;
 
-    return Container(
+    return GestureDetector(
+      onTap: () => _openDetailSheet(e),
+      child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
@@ -250,7 +253,19 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
           ),
         ],
       ),
+      ),
     );
+  }
+
+  void _openDetailSheet(Map<String, dynamic> e) {
+    switch (_selected) {
+      case MedHistoryCategory.prescriptions:
+        showPrescriptionDetailSheet(context, e);
+      case MedHistoryCategory.labResults:
+        showLabResultDetailSheet(context, e);
+      case MedHistoryCategory.pendingReferrals:
+        showReferralDetailSheet(context, e);
+    }
   }
 
   Widget _emptyState(String message) {

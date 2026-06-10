@@ -173,6 +173,11 @@ const schemas = {
     urgency: Joi.string().valid('normal', 'urgent', 'stat').default('normal')
   }),
 
+  // PUT /api/medical-history/referrals/:id/destination
+  referralDestination: Joi.object({
+    labId: Joi.string().uuid().required()
+  }),
+
   gdprConsent: Joi.object({
     consentType: Joi.string().valid('ai_data_sharing', 'marketing', 'analytics').required(),
     granted: Joi.boolean().required()

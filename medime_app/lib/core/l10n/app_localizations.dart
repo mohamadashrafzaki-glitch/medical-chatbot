@@ -328,6 +328,26 @@ class AppLocalizations {
     'scanWithAuthApp': 'Scan with authenticator app',
     'enterSixDigitCode': 'Enter the 6-digit code',
     'pharmacistNotesHint': 'Add notes for the pharmacist (optional)...',
+    // Medical History detail sheets
+    'prescriptionDetails': 'Prescription Details',
+    'labResultDetails': 'Lab Result Details',
+    'referralDetails': 'Referral Details',
+    'prescribedItems': 'Prescribed Items',
+    'noItemsListed': 'No items listed',
+    'openDocument': 'Open Document',
+    'changeLab': 'Change Lab',
+    'selectLab': 'Select Lab',
+    'currentLab': 'Current Lab',
+    'requestedTests': 'Requested Tests',
+    'labChangedTo': 'Lab changed to',
+    'sendReferralTo': 'Send this referral to',
+    'doctorLabel': 'Doctor',
+    'dateLabel': 'Date',
+    'notesLabel': 'Notes',
+    'reasonLabel': 'Reason',
+    'urgencyLabel': 'Urgency',
+    'diagnosisLabel': 'Diagnosis',
+    'symptomsLabel': 'Symptoms',
   };
 
   static const _ar = {
@@ -641,6 +661,26 @@ class AppLocalizations {
     'scanWithAuthApp': 'امسح مع تطبيق المصادقة',
     'enterSixDigitCode': 'أدخل الرمز المكوّن من 6 أرقام',
     'pharmacistNotesHint': 'أضف ملاحظات للصيدلاني (اختياري)...',
+    // Medical History detail sheets
+    'prescriptionDetails': 'تفاصيل الوصفة',
+    'labResultDetails': 'تفاصيل نتيجة المختبر',
+    'referralDetails': 'تفاصيل الإحالة',
+    'prescribedItems': 'الأدوية الموصوفة',
+    'noItemsListed': 'لا توجد عناصر مدرجة',
+    'openDocument': 'فتح المستند',
+    'changeLab': 'تغيير المختبر',
+    'selectLab': 'اختر المختبر',
+    'currentLab': 'المختبر الحالي',
+    'requestedTests': 'الفحوصات المطلوبة',
+    'labChangedTo': 'تم تغيير المختبر إلى',
+    'sendReferralTo': 'إرسال هذه الإحالة إلى',
+    'doctorLabel': 'الطبيب',
+    'dateLabel': 'التاريخ',
+    'notesLabel': 'ملاحظات',
+    'reasonLabel': 'السبب',
+    'urgencyLabel': 'الأولوية',
+    'diagnosisLabel': 'التشخيص',
+    'symptomsLabel': 'الأعراض',
   };
 
   String t(String key) {

@@ -1,8 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const logger = require('../utils/logger');
-const { query } = require('../config/database');
-const { authenticate } = require('../middleware/auth');
+const { pool, query } = require('../config/database');
+const { authenticate, authorize } = require('../middleware/auth');
+const { validate, schemas } = require('../middleware/validation');
 
 // GET /api/medical-history
 // Returns the authenticated patient's medical history sorted by event_date DESC
@@ -65,11 +66,22 @@ router.get('/grouped', authenticate, async (req, res, next) => {
                 p.notes,
                 TO_CHAR(p.prescribed_at, 'DD Mon YYYY') AS date,
                 p.prescribed_at,
-                NULLIF(TRIM(CONCAT('Dr. ', dp.first_name, ' ', dp.last_name)), 'Dr.') AS doctor_name
+                NULLIF(TRIM(CONCAT('Dr. ', dp.first_name, ' ', dp.last_name)), 'Dr.') AS doctor_name,
+                json_agg(
+                  json_build_object(
+                    'name', pi.medication_name,
+                    'dosage', pi.dosage,
+                    'frequency', pi.frequency,
+                    'duration', pi.duration,
+                    'instructions', pi.instructions
+                  ) ORDER BY pi.medication_name
+                ) FILTER (WHERE pi.id IS NOT NULL) AS items
            FROM prescriptions p
-           LEFT JOIN doctors d        ON d.id = p.doctor_id
-           LEFT JOIN user_profiles dp ON dp.user_id = d.user_id
+           LEFT JOIN doctors d            ON d.id = p.doctor_id
+           LEFT JOIN user_profiles dp     ON dp.user_id = d.user_id
+           LEFT JOIN prescription_items pi ON pi.prescription_id = p.id
           WHERE p.patient_id = $1
+          GROUP BY p.id, dp.first_name, dp.last_name
           ORDER BY p.prescribed_at DESC
           LIMIT 100`,
         [pid]
@@ -94,15 +106,22 @@ router.get('/grouped', authenticate, async (req, res, next) => {
                 r.urgency,
                 r.type,
                 r.status,
+                r.to_lab_id,
                 TO_CHAR(r.created_at, 'DD Mon YYYY') AS date,
                 r.created_at,
                 NULLIF(TRIM(CONCAT('Dr. ', dp.first_name, ' ', dp.last_name)), 'Dr.') AS doctor_name,
-                l.name AS lab_name
+                l.name AS lab_name,
+                l.city AS lab_city,
+                json_agg(loi.test_name ORDER BY loi.test_name)
+                  FILTER (WHERE loi.id IS NOT NULL) AS tests
            FROM referrals r
-           LEFT JOIN doctors d        ON d.id = r.from_doctor_id
-           LEFT JOIN user_profiles dp ON dp.user_id = d.user_id
-           LEFT JOIN labs l           ON l.id = r.to_lab_id
+           LEFT JOIN doctors d          ON d.id = r.from_doctor_id
+           LEFT JOIN user_profiles dp   ON dp.user_id = d.user_id
+           LEFT JOIN labs l             ON l.id = r.to_lab_id
+           LEFT JOIN lab_orders lo      ON lo.referral_id = r.id
+           LEFT JOIN lab_order_items loi ON loi.order_id = lo.id
           WHERE r.patient_id = $1 AND r.status = 'pending'
+          GROUP BY r.id, dp.first_name, dp.last_name, l.name, l.city
           ORDER BY r.created_at DESC
           LIMIT 100`,
         [pid]
@@ -119,5 +138,97 @@ router.get('/grouped', authenticate, async (req, res, next) => {
     next(err);
   }
 });
+
+// PUT /api/medical-history/referrals/:id/destination
+// Patient re-assigns a pending referral to a different (or initial) lab.
+// Updates referrals.to_lab_id and any pending lab_orders linked to the
+// referral; creates a lab order if the referral never had one (legacy rows).
+router.put(
+  '/referrals/:id/destination',
+  authenticate,
+  authorize('patient'),
+  validate(schemas.referralDestination),
+  async (req, res, next) => {
+    const client = await pool.connect();
+    try {
+      const { labId } = req.body;
+
+      // Ownership + existence in one check — 404 either way (don't leak existence)
+      const ref = await client.query(
+        `SELECT id, status, type, from_doctor_id, reason, notes
+           FROM referrals
+          WHERE id = $1 AND patient_id = $2`,
+        [req.params.id, req.user.id]
+      );
+      if (ref.rows.length === 0) return res.status(404).json({ error: 'Referral not found' });
+      const referral = ref.rows[0];
+
+      if (referral.status !== 'pending') {
+        return res.status(409).json({ error: 'Referral can no longer be modified' });
+      }
+
+      const lab = await client.query('SELECT id, name FROM labs WHERE id = $1', [labId]);
+      if (lab.rows.length === 0) return res.status(400).json({ error: 'Invalid lab' });
+
+      await client.query('BEGIN');
+
+      await client.query(
+        `UPDATE referrals SET to_lab_id = $1 WHERE id = $2`,
+        [labId, req.params.id]
+      );
+
+      const orders = await client.query(
+        `UPDATE lab_orders SET lab_id = $1
+          WHERE referral_id = $2 AND status = 'pending'
+          RETURNING id`,
+        [labId, req.params.id]
+      );
+
+      if (orders.rows.length === 0) {
+        // Legacy/unassigned referral — create the lab order now
+        const orderNum = (referral.type === 'xray' ? 'XRAY-' : 'LAB-')
+          + Date.now().toString(36).toUpperCase();
+        await client.query(
+          `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes, referral_id)
+           VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6)`,
+          [req.user.id, labId, referral.from_doctor_id, orderNum,
+           referral.notes || referral.reason || null, req.params.id]
+        );
+      }
+
+      await client.query('COMMIT');
+
+      // HIPAA-style audit of a PHI modification. Metadata only — never PHI.
+      try {
+        await query(
+          `INSERT INTO audit_logs (user_id, action, resource_type, resource_id, details, ip_address)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            req.user.id,
+            'update_referral_destination',
+            'referrals',
+            req.params.id,
+            JSON.stringify({ method: req.method, path: req.path }),
+            req.ip,
+          ]
+        );
+      } catch (auditErr) {
+        logger.error({ err: { message: auditErr.message }, userId: req.user.id }, 'Audit log write failed');
+      }
+
+      res.json({
+        message: 'Referral destination updated',
+        labId,
+        labName: lab.rows[0].name,
+      });
+    } catch (err) {
+      await client.query('ROLLBACK').catch(() => {});
+      logger.error({ err }, 'referral destination PUT error');
+      next(err);
+    } finally {
+      client.release();
+    }
+  }
+);
 
 module.exports = router;

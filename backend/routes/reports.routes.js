@@ -108,6 +108,16 @@ router.post('/prescriptions', authorize('doctor'), validate(schemas.prescription
       }
     }
 
+    // Patient timeline event — same style as complete-visit dispatcher
+    // (appointments.routes.js). Without this row the prescription never
+    // appears in the medical_histories-backed timeline.
+    const medSummary = medications.map(m => m.name).join(', ');
+    await query(
+      `INSERT INTO medical_histories (patient_id, event_type, event_date, doctor_name, diagnosis, notes)
+       VALUES ($1, 'prescription', CURRENT_DATE, $2, $3, $4)`,
+      [patientId, doctorName, diagnosis || null, medSummary || null]
+    );
+
     await query(
       `INSERT INTO notifications (user_id, type, title, message, icon_name, bg_class, color_class)
        VALUES ($1, 'medication', 'New Prescription', 'Your doctor has issued a new prescription. Check your medications.', 'Pill', 'bg-green-100', 'text-green-800')`,

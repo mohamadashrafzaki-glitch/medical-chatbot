@@ -462,6 +462,7 @@ CREATE TABLE lab_orders (
     patient_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     lab_id UUID NOT NULL REFERENCES labs(id),
     referring_doctor_id UUID REFERENCES doctors(id),
+    referral_id UUID REFERENCES referrals(id) ON DELETE SET NULL,
     order_number VARCHAR(20) UNIQUE NOT NULL,
     source lab_order_source DEFAULT 'walk_in',
     status lab_order_status DEFAULT 'pending',
@@ -597,6 +598,7 @@ CREATE INDEX idx_labs_user ON labs(user_id);
 CREATE INDEX idx_lab_orders_patient ON lab_orders(patient_id);
 CREATE INDEX idx_lab_orders_lab ON lab_orders(lab_id);
 CREATE INDEX idx_lab_orders_status ON lab_orders(status);
+CREATE INDEX idx_lab_orders_referral ON lab_orders(referral_id);
 CREATE INDEX idx_lab_results_patient ON lab_results(patient_id);
 CREATE INDEX idx_lab_results_order ON lab_results(order_id);
 CREATE INDEX idx_lab_results_released ON lab_results(is_released);

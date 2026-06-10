@@ -152,7 +152,9 @@ describe('POST /:id/attachments', () => {
   });
 
   it('uploads PDF attachment successfully', async () => {
-    query.mockResolvedValueOnce({ rows: [] }); // INSERT attachment
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'r-1' }] }) // ownership check
+      .mockResolvedValueOnce({ rows: [] });             // INSERT attachment
     const res = await request(app)
       .post('/r-1/attachments')
       .send({ fileName: 'result.pdf', fileType: 'application/pdf', fileData: 'base64data' });
@@ -225,6 +227,7 @@ describe('POST /prescriptions', () => {
       .mockResolvedValueOnce({ rows: [] })                         // INSERT prescription_item
       .mockResolvedValueOnce({ rows: [] })                         // existing medication check
       .mockResolvedValueOnce({ rows: [] })                         // INSERT medication
+      .mockResolvedValueOnce({ rows: [] })                         // INSERT medical_histories
       .mockResolvedValueOnce({ rows: [] });                        // INSERT notification
     const res = await request(app)
       .post('/prescriptions')
@@ -235,5 +238,44 @@ describe('POST /prescriptions', () => {
       });
     expect(res.status).toBe(201);
     expect(res.body.id).toBe('rx-1');
+  });
+
+  it('writes a medical_histories prescription row for the patient timeline', async () => {
+    mockUser.role = 'doctor';
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', first_name: 'Ali', last_name: 'Hassan' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'p-1' }] })          // patient check
+      .mockResolvedValueOnce({ rows: [{ id: 'rx-1' }] })          // INSERT prescription
+      .mockResolvedValueOnce({ rows: [] })                         // INSERT prescription_item (Aspirin)
+      .mockResolvedValueOnce({ rows: [] })                         // existing medication check
+      .mockResolvedValueOnce({ rows: [] })                         // INSERT medication
+      .mockResolvedValueOnce({ rows: [] })                         // INSERT prescription_item (Ibuprofen)
+      .mockResolvedValueOnce({ rows: [] })                         // existing medication check
+      .mockResolvedValueOnce({ rows: [] })                         // INSERT medication
+      .mockResolvedValueOnce({ rows: [] })                         // INSERT medical_histories
+      .mockResolvedValueOnce({ rows: [] });                        // INSERT notification
+    const res = await request(app)
+      .post('/prescriptions')
+      .send({
+        patientId: 'p-1',
+        diagnosis: 'Migraine',
+        medications: [{ name: 'Aspirin' }, { name: 'Ibuprofen' }],
+      });
+    expect(res.status).toBe(201);
+
+    const historyCall = query.mock.calls.find(c => /INSERT INTO medical_histories/.test(c[0]));
+    expect(historyCall).toBeDefined();
+    const [sql, params] = historyCall;
+    expect(sql).toMatch(/'prescription'/);
+    expect(params[0]).toBe('p-1');                     // patient_id
+    expect(params[1]).toBe('Dr. Ali Hassan');          // doctor_name
+    expect(params[2]).toBe('Migraine');                // diagnosis
+    expect(params[3]).toBe('Aspirin, Ibuprofen');      // notes = medication summary
+
+    // history row written before the patient notification fires
+    const historyIdx = query.mock.calls.findIndex(c => /INSERT INTO medical_histories/.test(c[0]));
+    const notifIdx = query.mock.calls.findIndex(c => /INSERT INTO notifications/.test(c[0]));
+    expect(historyIdx).toBeGreaterThan(-1);
+    expect(notifIdx).toBeGreaterThan(historyIdx);
   });
 });

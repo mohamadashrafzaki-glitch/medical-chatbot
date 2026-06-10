@@ -245,6 +245,29 @@ class UserRepository {
       pendingReferrals: pick('pendingReferrals'),
     );
   }
+
+  /// Flat list of labs the patient can redirect a referral to.
+  /// Backend: GET /api/lab/directory → [{id, name, city, address, phone}].
+  Future<List<Map<String, dynamic>>> getLabDirectory() async {
+    final r = await _api.get('/lab/directory');
+    return (r.data as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  /// Redirect a pending referral to a different lab.
+  /// 200 → {message, labId, labName}; DioException propagates (409 when the
+  /// referral is no longer modifiable, 400 for an invalid lab).
+  Future<Map<String, dynamic>> changeReferralDestination({
+    required String referralId,
+    required String labId,
+  }) async {
+    final r = await _api.put(
+      '/medical-history/referrals/$referralId/destination',
+      data: {'labId': labId},
+    );
+    return Map<String, dynamic>.from(r.data as Map);
+  }
 }
 
 class MedicalHistoryBundle {

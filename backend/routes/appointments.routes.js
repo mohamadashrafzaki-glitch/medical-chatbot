@@ -198,9 +198,9 @@ router.post('/refer-lab', authorize('doctor'), validate(schemas.labReferral), as
     // Create lab order
     const orderNum = 'LAB-' + Date.now().toString(36).toUpperCase();
     const orderRow = await query(
-      `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
-       VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
-      [patientId, labId, doc.rows[0].id, orderNum, reason]
+      `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes, referral_id)
+       VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6) RETURNING id`,
+      [patientId, labId, doc.rows[0].id, orderNum, reason, referralRow.rows[0].id]
     );
     const orderId = orderRow.rows[0].id;
 
@@ -305,9 +305,9 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
           await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [labId, referralId]);
           const orderNum = (refType === 'xray' ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
           const order = await client.query(
-            `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
-             VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
-            [apt.patient_id, labId, doctorId, orderNum, referralNotes || null]
+            `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes, referral_id)
+             VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6) RETURNING id`,
+            [apt.patient_id, labId, doctorId, orderNum, referralNotes || null, referralId]
           );
           // TODO batch insert — bounded by Joi .max() on tests; safe to leave
           for (const t of tests) {
