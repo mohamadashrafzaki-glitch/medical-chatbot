@@ -1,6 +1,8 @@
 if (!api.isLoggedIn()) { window.location.href = '/login'; }
 else { const _u = api.getUser(); if (!_u || _u.role !== 'hospital') api.logout(); }
 
+const _staffCache = new Map();
+
 document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
@@ -25,6 +27,7 @@ async function loadStaff() {
       tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary)">No staff members yet</td></tr>';
       return;
     }
+    rows.forEach(s => _staffCache.set(s.id, s));
     tbody.innerHTML = rows.map(s => `
       <tr>
         <td>${s.staff_name}</td>
@@ -33,7 +36,7 @@ async function loadStaff() {
         <td style="font-size:12px">${(Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ') || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${s.id}','${s.staff_name}','${s.role_name}',${JSON.stringify(Array.isArray(s.permissions)?s.permissions:JSON.parse(s.permissions||'[]'))},${JSON.stringify(s.notes||'')})" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
           ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
@@ -164,12 +167,15 @@ loadHospitalPatients();
 window.saveHospitalProfile = saveHospitalProfile;
 window.addDepartment = addDepartment;
 
-function openEditStaff(staffId, name, role, permissions, notes) {
+function openEditStaff(staffId) {
+  const s = _staffCache.get(staffId);
+  if (!s) return;
+  const permissions = Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]');
   document.getElementById('edit-staff-id').value = staffId;
-  document.getElementById('edit-staff-name').value = name;
-  document.getElementById('edit-staff-role').value = role;
-  document.getElementById('edit-staff-notes').value = notes || '';
-  document.getElementById('edit-staff-active').checked = true;
+  document.getElementById('edit-staff-name').value = s.staff_name;
+  document.getElementById('edit-staff-role').value = s.role_name;
+  document.getElementById('edit-staff-notes').value = s.notes || '';
+  document.getElementById('edit-staff-active').checked = s.is_active !== false;
   document.querySelectorAll('#edit-staff-permissions input[type=checkbox]').forEach(c => {
     c.checked = permissions.includes(c.value);
   });

@@ -148,12 +148,11 @@ router.delete('/team/:staffId', authorize(...PROVIDER_ROLES), async (req, res, n
     );
     if (!check.rows.length) return res.status(404).json({ error: 'Staff member not found' });
 
-    // Deactivate user account and mark staff record inactive
     if (check.rows[0].staff_user_id) {
-      await query('UPDATE users SET is_active = false WHERE id = $1', [check.rows[0].staff_user_id]);
+      await query('DELETE FROM users WHERE id = $1', [check.rows[0].staff_user_id]);
     }
-    await query('UPDATE entity_staff SET is_active = false WHERE id = $1', [req.params.staffId]);
-    res.json({ message: 'Staff member deactivated' });
+    await query('DELETE FROM entity_staff WHERE id = $1', [req.params.staffId]);
+    res.json({ message: 'Staff member deleted' });
   } catch (err) { next(err); }
 });
 
