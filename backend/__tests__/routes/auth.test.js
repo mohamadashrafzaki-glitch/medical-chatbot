@@ -698,10 +698,33 @@ describe('Per-device sessions and rotation grace (BUG-APP-019)', () => {
     expect(res.body.approvalId).toBe('approval-9');
     expect(res.body).not.toHaveProperty('accessToken');
     // the liveSession existence query excludes the caller's own device_id
+    // and legacy NULL-device sessions
     const liveCall = query.mock.calls.find(([sql]) =>
       sql.includes('FROM user_sessions') && sql.includes('IS DISTINCT FROM'));
     expect(liveCall).toBeDefined();
+    expect(liveCall[0]).toMatch(/device_id IS NOT NULL/);
     expect(liveCall[1]).toEqual(['u1', 'device-A']);
+  });
+
+  it('mfa/verify without deviceId skips the approval gate when only legacy NULL-device sessions exist', async () => {
+    verifyMfaToken.mockReturnValueOnce({ userId: 'u1' });
+    query.mockResolvedValueOnce({ rows: [{ ...mfaUser }] }); // SELECT user
+    verifyTotp.mockReturnValueOnce(true);
+    query.mockResolvedValueOnce({ rows: [] });               // liveSession lookup → none (NULL-device rows excluded)
+    query.mockResolvedValueOnce({ rows: [] });               // createSession INSERT
+    query.mockResolvedValueOnce({ rows: [] });               // update last_login_at
+    const res = await request(app).post('/mfa/verify')
+      .send({ mfaToken: 'tok', totpCode: '123456' });
+    expect(res.status).toBe(200);
+    expect(res.body.accessToken).toBe('access-token');
+    expect(res.body).not.toHaveProperty('requiresApproval');
+    expect(query.mock.calls.some(([sql]) => sql.includes('INSERT INTO login_approvals'))).toBe(false);
+    // legacy NULL-device sessions are exempt from the gate
+    const liveCall = query.mock.calls.find(([sql]) =>
+      sql.includes('fcm_token FROM user_sessions'));
+    expect(liveCall).toBeDefined();
+    expect(liveCall[0]).toMatch(/device_id IS NOT NULL/);
+    expect(liveCall[1]).toEqual(['u1']);
   });
 
   it('refresh with the previous hash inside the 60s grace window returns 200 with a new token pair', async () => {

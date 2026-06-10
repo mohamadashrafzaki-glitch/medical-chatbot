@@ -502,6 +502,8 @@ router.post('/mfa/verify', async (req, res, next) => {
     // Only OTHER devices count as live sessions for the gate — exclude rows
     // carrying the incoming deviceId so a stale row for this same device can
     // never push an approval request back to the device that is signing in.
+    // Legacy NULL-device sessions (old app builds without device identity) are
+    // exempt from the gate until all clients ship device identity.
     const liveSession = isSameDevice
       ? { rows: [] }
       : await query(
@@ -509,10 +511,12 @@ router.post('/mfa/verify', async (req, res, next) => {
             ? `SELECT fcm_token FROM user_sessions
                WHERE user_id = $1 AND expires_at > now()
                  AND (device_id IS DISTINCT FROM $2)
+                 AND device_id IS NOT NULL
                ORDER BY last_used_at DESC NULLS LAST, created_at DESC
                LIMIT 1`
             : `SELECT fcm_token FROM user_sessions
                WHERE user_id = $1 AND expires_at > now()
+                 AND device_id IS NOT NULL
                ORDER BY last_used_at DESC NULLS LAST, created_at DESC
                LIMIT 1`,
           deviceId ? [user.id, deviceId] : [user.id]
