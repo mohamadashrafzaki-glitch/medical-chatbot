@@ -48,6 +48,7 @@ jest.mock('../../utils/mfa', () => ({
 
 jest.mock('../../utils/fcm', () => ({
   sendPushToUser: jest.fn().mockResolvedValue(undefined),
+  sendPushNotification: jest.fn().mockResolvedValue(true),
 }));
 
 jest.mock('../../utils/realtime', () => ({

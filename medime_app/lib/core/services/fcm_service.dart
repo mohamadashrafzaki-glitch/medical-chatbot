@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../di/service_locator.dart';
 import '../network/api_client.dart';
 import '../utils/app_logger.dart';
+import '../utils/device_id.dart';
 import '../../presentation/pages/auth/login_approval_prompt.dart';
 
 @pragma('vm:entry-point')
@@ -150,7 +151,16 @@ class FcmService {
     try {
       final token = await _messaging.getToken();
       if (token == null) return;
-      await apiClient.put('/users/fcm-token', data: {'fcmToken': token});
+      // deviceId lets the backend store the token on this device's session row,
+      // so login-approval pushes can target the OTHER devices specifically.
+      String? deviceId;
+      try {
+        deviceId = await getDeviceId();
+      } catch (_) {}
+      await apiClient.put('/users/fcm-token', data: {
+        'fcmToken': token,
+        if (deviceId != null) 'deviceId': deviceId,
+      });
     } catch (e) {
       // 401 on a logged-out cold start is expected; login re-registers via
       // AuthBloc._registerFcm. Never let FCM failures break auth flows.

@@ -235,7 +235,8 @@ const schemas = {
 
   // PUT /api/users/fcm-token
   fcmToken: Joi.object({
-    fcmToken: Joi.string().min(1).max(4096).required()
+    fcmToken: Joi.string().min(1).max(4096).required(),
+    deviceId: Joi.string().max(128)
   }),
 
   // POST /api/schedule

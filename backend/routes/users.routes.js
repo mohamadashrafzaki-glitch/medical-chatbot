@@ -291,8 +291,16 @@ router.delete('/me', async (req, res, next) => {
 // PUT /api/users/fcm-token
 router.put('/fcm-token', validate(schemas.fcmToken), async (req, res, next) => {
   try {
-    const { fcmToken } = req.body;
+    const { fcmToken, deviceId } = req.body;
     await query('UPDATE users SET fcm_token = $1 WHERE id = $2', [fcmToken, req.user.id]);
+    // Per-session token: lets the login-approval gate push to the OTHER
+    // devices' sessions instead of the single last-writer users.fcm_token.
+    if (typeof deviceId === 'string' && deviceId.trim()) {
+      await query(
+        'UPDATE user_sessions SET fcm_token = $1 WHERE user_id = $2 AND device_id = $3',
+        [fcmToken, req.user.id, deviceId.trim().slice(0, 128)]
+      );
+    }
     res.json({ message: 'FCM token updated' });
   } catch (err) { next(err); }
 });

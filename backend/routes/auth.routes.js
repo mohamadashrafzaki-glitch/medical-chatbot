@@ -8,7 +8,7 @@ const { authenticate } = require('../middleware/auth');
 const { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken, generateMfaToken, verifyMfaToken } = require('../utils/jwt');
 const { encryptSecret, generateTotpSecret, generateQrCodeDataUrl, verifyTotp } = require('../utils/mfa');
 const { sendMail } = require('../utils/mailer');
-const { sendPushToUser } = require('../utils/fcm');
+const { sendPushToUser, sendPushNotification } = require('../utils/fcm');
 const { emitToUser } = require('../utils/realtime');
 const jwt = require('jsonwebtoken');
 
@@ -512,13 +512,11 @@ router.post('/mfa/verify', async (req, res, next) => {
                WHERE user_id = $1 AND expires_at > now()
                  AND (device_id IS DISTINCT FROM $2)
                  AND device_id IS NOT NULL
-               ORDER BY last_used_at DESC NULLS LAST, created_at DESC
-               LIMIT 1`
+               ORDER BY last_used_at DESC NULLS LAST, created_at DESC`
             : `SELECT fcm_token FROM user_sessions
                WHERE user_id = $1 AND expires_at > now()
                  AND device_id IS NOT NULL
-               ORDER BY last_used_at DESC NULLS LAST, created_at DESC
-               LIMIT 1`,
+               ORDER BY last_used_at DESC NULLS LAST, created_at DESC`,
           deviceId ? [user.id, deviceId] : [user.id]
         );
     if (liveSession.rows.length) {
@@ -537,13 +535,23 @@ router.post('/mfa/verify', async (req, res, next) => {
         userAgent,
         createdAt: approval.created_at,
       };
-      // Notify the existing device — fire-and-forget so a slow FCM call never blocks login.
-      sendPushToUser(
-        user.id,
-        'New sign-in request',
-        'Approve or deny a new sign-in to your MediMe account.',
-        { type: 'login_approval', approvalId: String(approval.id) }
-      ).catch(e => logger.error({ err: e }, '[LOGIN-APPROVAL] FCM send failed'));
+      // Notify the existing device(s) — fire-and-forget so a slow FCM call never
+      // blocks login. Target each OTHER live session's own token; users.fcm_token
+      // is a single last-writer slot and may belong to the requesting device.
+      const pushPayload = { type: 'login_approval', approvalId: String(approval.id) };
+      const pushTitle = 'New sign-in request';
+      const pushBody = 'Approve or deny a new sign-in to your MediMe account.';
+      const sessionTokens = [...new Set(liveSession.rows.map(r => r.fcm_token).filter(Boolean))];
+      if (sessionTokens.length) {
+        for (const t of sessionTokens) {
+          sendPushNotification(t, pushTitle, pushBody, pushPayload)
+            .catch(e => logger.error({ err: e }, '[LOGIN-APPROVAL] FCM send failed'));
+        }
+      } else {
+        // No per-session tokens yet (sessions created by older builds) — legacy fallback.
+        sendPushToUser(user.id, pushTitle, pushBody, pushPayload)
+          .catch(e => logger.error({ err: e }, '[LOGIN-APPROVAL] FCM send failed'));
+      }
       emitToUser(req.app, user.id, 'login_approval_requested', payload);
       return res.json({ requiresApproval: true, approvalId: approval.id });
     }
