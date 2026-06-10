@@ -118,6 +118,7 @@ async function openUserModal(userId) {
     const data = await api.get(`/admin/entity-profile/${userId}`);
     _currentUserData = data;
     const u = data.user;
+    document.getElementById('udm-id-suffix').textContent = `ID: ${u.id}`;
     document.getElementById('udm-email').textContent = u.email;
     document.getElementById('udm-badges').innerHTML = `
       ${u.is_active
@@ -136,10 +137,11 @@ async function openUserModal(userId) {
         const label = u.id_type === 'ssn' ? 'SSN' : 'National ID';
         idRow.innerHTML = `<span class="text-xs font-medium" style="color:var(--text-secondary)">${htmlEscape(label)} (last 4):</span>
           <span class="text-xs font-mono ml-1" style="color:var(--text)">****${htmlEscape(u.national_id_last4)}</span>`;
-        idRow.classList.remove('hidden');
       } else {
-        idRow.classList.add('hidden');
+        idRow.innerHTML = `<span class="text-xs font-medium" style="color:var(--text-secondary)">Gov. ID:</span>
+          <span class="text-xs ml-1" style="color:var(--text-tertiary)">Not added</span>`;
       }
+      idRow.classList.remove('hidden');
     }
     document.getElementById('udm-reset-panel').classList.add('hidden');
     document.getElementById('udm-reset-email').value = '';
