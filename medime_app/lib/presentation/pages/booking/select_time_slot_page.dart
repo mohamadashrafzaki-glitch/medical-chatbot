@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/bot_prefill.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/booking/booking_bloc.dart';
 import '../../widgets/widgets.dart';
@@ -19,16 +20,12 @@ class SelectTimeSlotPage extends StatefulWidget {
   /// booking a new one. Drives the header title and the submit path.
   final String? rescheduleAppointmentId;
 
-  /// Optional notes to seed the Notes field (DoctorBot triage summary).
-  final String? prefillNotes;
-
   const SelectTimeSlotPage({
     super.key,
     required this.doctorId,
     required this.doctorName,
     required this.specialty,
     this.rescheduleAppointmentId,
-    this.prefillNotes,
   });
 
   @override
@@ -46,7 +43,14 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
   @override
   void initState() {
     super.initState();
-    _notesController = TextEditingController(text: widget.prefillNotes ?? '');
+    // Consume-once: BotPrefill.take() clears the DoctorBot summary as it is
+    // read, so no later booking flow can ever receive it again. Always taken
+    // (burning any pending value), but only seeded for new bookings —
+    // reschedules never show bot notes.
+    final botNotes = BotPrefill.take();
+    _notesController = TextEditingController(
+      text: widget.rescheduleAppointmentId == null ? (botNotes ?? '') : '',
+    );
     final now = DateTime.now();
     _dates = List.generate(7, (i) => now.add(Duration(days: i)));
     _selectedDateIndex = 0;

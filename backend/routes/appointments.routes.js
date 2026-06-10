@@ -298,17 +298,21 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
       );
       referralId = ref.rows[0].id;
 
-      if (nextAction === 'lab' && labId) {
-        await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [labId, referralId]);
-        const orderNum = (refType === 'xray' ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
-        const order = await client.query(
-          `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
-           VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
-          [apt.patient_id, labId, doctorId, orderNum, referralNotes || null]
-        );
-        // TODO batch insert — bounded by Joi .max() on tests; safe to leave
-        for (const t of tests) {
-          await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
+      if ((nextAction === 'lab' || nextAction === 'xray') && labId) {
+        // Validate labId; if invalid, skip assignment gracefully (referral stays pending/unassigned)
+        const labCheck = await client.query('SELECT id FROM labs WHERE id = $1', [labId]);
+        if (labCheck.rows.length > 0) {
+          await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [labId, referralId]);
+          const orderNum = (refType === 'xray' ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
+          const order = await client.query(
+            `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes)
+             VALUES ($1, $2, $3, $4, 'doctor_referral', $5) RETURNING id`,
+            [apt.patient_id, labId, doctorId, orderNum, referralNotes || null]
+          );
+          // TODO batch insert — bounded by Joi .max() on tests; safe to leave
+          for (const t of tests) {
+            await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
+          }
         }
       }
 
@@ -381,7 +385,7 @@ router.put('/:id/cancel', authorize('patient', 'doctor'), async (req, res, next)
 router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
   const client = await pool.connect();
   try {
-    const { newDate, newTime } = req.body;
+    const { newDate, newTime, notes } = req.body;
     if (!newDate || !newTime) return res.status(400).json({ error: 'newDate and newTime required' });
 
     const appt = await client.query(
@@ -405,9 +409,10 @@ router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
       return res.status(409).json({ error: 'This time slot is already booked. Please choose another time.' });
     }
 
+    // COALESCE: absent/null notes keeps the existing value; a sent string (even '') replaces it
     await client.query(
-      `UPDATE appointments SET appointment_date = $1, start_time = $2 WHERE id = $3`,
-      [newDate, newTime, req.params.id]
+      `UPDATE appointments SET appointment_date = $1, start_time = $2, notes = COALESCE($4, notes) WHERE id = $3`,
+      [newDate, newTime, req.params.id, typeof notes === 'string' ? notes : null]
     );
 
     // Cancel old unsent reminders and insert new ones

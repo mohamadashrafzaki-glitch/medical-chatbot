@@ -7,9 +7,12 @@ jest.mock('../../config/database', () => ({
   pool: { connect: jest.fn() },
 }));
 
+// Mutable role so individual tests can exercise the doctor vs lab branches.
+let mockRole = 'lab';
+
 jest.mock('../../middleware/auth', () => ({
   authenticate: (req, res, next) => {
-    req.user = { id: 'user-123', email: 'test@example.com', role: 'lab', is_active: true };
+    req.user = { id: 'user-123', email: 'test@example.com', role: mockRole, is_active: true };
     next();
   },
   authorize: (...roles) => (req, res, next) => next(),
@@ -38,6 +41,7 @@ function makeApp() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRole = 'lab';
 });
 
 describe('GET /directory', () => {
@@ -58,7 +62,8 @@ describe('GET /directory', () => {
 });
 
 describe('GET /doctor-referrals', () => {
-  it('returns 403 when user is not a doctor', async () => {
+  it('returns 403 when doctor-role user has no doctor record', async () => {
+    mockRole = 'doctor';
     query.mockResolvedValueOnce({ rows: [] }); // doctor lookup returns nothing
     const res = await request(makeApp()).get('/doctor-referrals');
     expect(res.status).toBe(403);
@@ -66,12 +71,39 @@ describe('GET /doctor-referrals', () => {
   });
 
   it('returns referrals for a valid doctor', async () => {
+    mockRole = 'doctor';
     query
       .mockResolvedValueOnce({ rows: [{ id: 'doc-1' }] })
       .mockResolvedValueOnce({ rows: [{ id: 'ref-1', lab_name: 'City Lab' }] });
     const res = await request(makeApp()).get('/doctor-referrals');
     expect(res.status).toBe(200);
     expect(res.body[0].lab_name).toBe('City Lab');
+    // Doctor branch queries by referring_doctor_id with the doctor's id
+    const [sql, params] = query.mock.calls[1];
+    expect(sql).toMatch(/WHERE lo\.referring_doctor_id = \$1/);
+    expect(params).toEqual(['doc-1']);
+  });
+
+  it('returns 404 when lab-role user has no lab record', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // lab lookup returns nothing
+    const res = await request(makeApp()).get('/doctor-referrals');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('Lab not found');
+  });
+
+  it('returns incoming orders for a lab-role user', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [{ id: 'lab-1' }] }) // labs lookup by user_id
+      .mockResolvedValueOnce({ rows: [{ id: 'order-1', lab_name: 'City Lab', patient_first: 'Carol', tests: ['CBC'] }] });
+    const res = await request(makeApp()).get('/doctor-referrals');
+    expect(res.status).toBe(200);
+    expect(res.body[0].id).toBe('order-1');
+    expect(res.body[0].lab_name).toBe('City Lab');
+    // Lab branch queries incoming orders by lab_id with the lab's id
+    expect(query.mock.calls[0][0]).toMatch(/SELECT id FROM labs WHERE user_id = \$1/);
+    const [sql, params] = query.mock.calls[1];
+    expect(sql).toMatch(/WHERE lo\.lab_id = \$1/);
+    expect(params).toEqual(['lab-1']);
   });
 });
 

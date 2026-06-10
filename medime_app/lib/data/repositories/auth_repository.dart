@@ -206,14 +206,20 @@ class UserRepository {
   /// Move an existing appointment to a new date/time.
   /// Backend looks up the doctor from the appointment row, so only the new
   /// slot is sent. Throws DioException(409) when the slot is already taken.
+  ///
+  /// [notes] is optional: when null the field is omitted from the body and
+  /// the backend keeps the existing notes (`notes = COALESCE($4, notes)`);
+  /// any non-null string — including '' — replaces them.
   Future<void> rescheduleAppointment({
     required String id,
     required String newDate,
     required String newTime,
+    String? notes,
   }) async {
     await _api.post('/appointments/$id/reschedule', data: {
       'newDate': newDate,
       'newTime': newTime,
+      if (notes != null) 'notes': notes,
     });
   }
 

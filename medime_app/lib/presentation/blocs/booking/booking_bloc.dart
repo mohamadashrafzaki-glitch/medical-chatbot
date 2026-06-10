@@ -225,6 +225,8 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
           id: rescheduleAppointmentId!,
           newDate: _selectedDate!,
           newTime: _selectedSlot!,
+          // Mirrors the book branch: empty field means "don't touch notes".
+          notes: event.notes.isNotEmpty ? event.notes : null,
         );
         emit(BookingSuccess(AppointmentDto(
           id: rescheduleAppointmentId,

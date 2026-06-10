@@ -27,19 +27,36 @@ router.get('/directory', async (req, res, next) => {
 // GET /api/lab/doctor-referrals — doctors view referrals they created; labs view incoming referrals
 router.get('/doctor-referrals', authorize('doctor', 'lab', 'admin'), async (req, res, next) => {
   try {
-    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
-    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
-    const result = await query(
-      `SELECT lo.*, l.name as lab_name, l.city as lab_city,
+    const referralSelect = `SELECT lo.*, l.name as lab_name, l.city as lab_city,
               pp.first_name as patient_first, pp.last_name as patient_last,
               json_agg(loi.test_name ORDER BY loi.test_name) FILTER (WHERE loi.id IS NOT NULL) as tests
        FROM lab_orders lo
        JOIN labs l ON l.id = lo.lab_id
        JOIN user_profiles pp ON pp.user_id = lo.patient_id
-       LEFT JOIN lab_order_items loi ON loi.order_id = lo.id
+       LEFT JOIN lab_order_items loi ON loi.order_id = lo.id`;
+    const referralGroupOrder = `GROUP BY lo.id, l.name, l.city, pp.first_name, pp.last_name
+       ORDER BY lo.created_at DESC`;
+
+    if (req.user.role === 'lab') {
+      // Labs view incoming referral orders assigned to them
+      const lab = await query('SELECT id FROM labs WHERE user_id = $1', [req.user.id]);
+      if (lab.rows.length === 0) return res.status(404).json({ error: 'Lab not found' });
+      const result = await query(
+        `${referralSelect}
+       WHERE lo.lab_id = $1
+       ${referralGroupOrder}`,
+        [lab.rows[0].id]
+      );
+      return res.json(result.rows);
+    }
+
+    // Doctors (and admins) view referrals they created
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const result = await query(
+      `${referralSelect}
        WHERE lo.referring_doctor_id = $1
-       GROUP BY lo.id, l.name, l.city, pp.first_name, pp.last_name
-       ORDER BY lo.created_at DESC`,
+       ${referralGroupOrder}`,
       [doc.rows[0].id]
     );
     res.json(result.rows);

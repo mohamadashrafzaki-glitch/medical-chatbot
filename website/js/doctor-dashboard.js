@@ -218,10 +218,23 @@ async function loadLabReferrals() {
   } catch (e) { console.error(e); }
 }
 
-async function showPrescriptionModal() {
+async function ensureLabDirectory() {
   if (labDirectory.length === 0) {
-    try { labDirectory = await api.get('/lab/directory'); } catch (_) {}
+    try {
+      const data = await api.get('/lab/directory');
+      labDirectory = data.items || data || [];
+    } catch (_) {}
   }
+  return labDirectory;
+}
+
+function labOptionsHtml(placeholder) {
+  return `<option value="">${placeholder}</option>` +
+    labDirectory.map(l => `<option value="${l.id}">${htmlEscape(l.name)}${l.city ? ` (${htmlEscape(l.city)})` : ''}</option>`).join('');
+}
+
+async function showPrescriptionModal() {
+  await ensureLabDirectory();
   if (allPatients.length === 0) {
     try {
       const appts = await api.get('/appointments');
@@ -240,9 +253,7 @@ async function showPrescriptionModal() {
     ? `<option value="">— Select Patient —</option>${allPatients.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}`
     : `<option value="">No patients found</option>`;
 
-  document.getElementById('rx-lab').innerHTML =
-    `<option value="">— Choose Lab Later —</option>` +
-    labDirectory.map(l => `<option value="${l.id}">${l.name}${l.city ? ` (${l.city})` : ''}</option>`).join('');
+  document.getElementById('rx-lab').innerHTML = labOptionsHtml('— Choose Lab Later —');
 
   document.getElementById('rx-modal').classList.add('show');
 }
@@ -339,7 +350,16 @@ function openCompleteVisitModal(apptId, patientName) {
   document.getElementById('cv-followup-date').min = toISO(today);
   document.getElementById('cv-followup-date').max = toISO(max);
   document.getElementById('cv-followup-date').value = toISO(new Date(today.setDate(today.getDate() + 7)));
+  populateCvLabDest();
   document.getElementById('complete-visit-modal').classList.add('show');
+}
+
+async function populateCvLabDest() {
+  const sel = document.getElementById('cv-lab-dest');
+  if (!sel) return;
+  await ensureLabDirectory();
+  sel.innerHTML = labOptionsHtml('Select a lab…');
+  sel.value = '';
 }
 
 function hideCompleteVisitModal() {
@@ -367,6 +387,9 @@ async function submitCompleteVisit() {
     payload.followupDate = document.getElementById('cv-followup-date').value;
   }
   if (nextAction === 'lab') {
+    const labId = document.getElementById('cv-lab-dest').value;
+    if (!labId) { showToast('Select a destination lab', 'error'); return; }
+    payload.labId = labId;
     payload.tests = document.getElementById('cv-lab-tests').value.trim()
       .split(',').map(s => s.trim()).filter(Boolean);
     payload.labType = document.getElementById('cv-lab-type').value;

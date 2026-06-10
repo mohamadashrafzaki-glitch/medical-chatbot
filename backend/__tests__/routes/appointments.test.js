@@ -25,6 +25,7 @@ jest.mock('../../middleware/auth', () => ({
 
 jest.mock('../../middleware/validation', () => ({
   validate: () => (_req, _res, next) => next(),
+  validateQuery: () => (_req, _res, next) => next(),
   schemas: {},
 }));
 
@@ -275,11 +276,13 @@ describe('GET /', () => {
 // ── PUT /:id/status ───────────────────────────────────────────────────────────
 
 describe('PUT /:id/status', () => {
-  test('400 — rejects invalid status values without hitting DB', async () => {
+  // Invalid-status 400s are enforced by validate(schemas.appointmentStatus) (Joi),
+  // which is mocked here — so an invalid value reaches the handler and fails the doctor check.
+  test('403 — invalid status passes mocked Joi validation and falls through to doctor lookup', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // no doctor record
     const res = await request(app).put('/apt-1/status').send({ status: 'deleted' });
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/invalid status/i);
-    expect(query).not.toHaveBeenCalled();
+    expect(res.status).toBe(403);
+    expect(res.body.error).toMatch(/not a doctor/i);
   });
 
   test('403 — user has no doctor record', async () => {
@@ -394,6 +397,7 @@ describe('PUT /:id/complete-visit', () => {
     queueBase();
     mockClient.query
       .mockResolvedValueOnce({ rows: [{ id: 'ref-1' }] })   // INSERT referrals
+      .mockResolvedValueOnce({ rows: [{ id: 'lab-1' }] })   // SELECT labs (labId validation)
       .mockResolvedValueOnce({ rows: [] })                   // UPDATE referrals SET to_lab_id
       .mockResolvedValueOnce({ rows: [{ id: 'order-1' }] }) // INSERT lab_orders
       .mockResolvedValueOnce({ rows: [] })                   // INSERT lab_order_items (CBC)
@@ -445,6 +449,63 @@ describe('PUT /:id/complete-visit', () => {
     expect(calls.some(s => s.includes('INSERT INTO referrals'))).toBe(true);
     expect(calls.some(s => s.includes('INSERT INTO lab_orders'))).toBe(false);
     expect(calls.some(s => s.includes('INSERT INTO lab_order_items'))).toBe(false);
+  });
+
+  test('200 — nextAction=lab with invalid labId: referral stays pending, no to_lab_id / lab_orders, visit still completes', async () => {
+    queueBase();
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-bad' }] }) // INSERT referrals
+      .mockResolvedValueOnce({ rows: [] })                   // SELECT labs → labId invalid
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });                  // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'lab', labId: 'ghost-lab', tests: ['CBC'] });
+
+    expect(res.status).toBe(200);
+    expect(res.body.referralId).toBe('ref-bad');
+
+    const calls = sqlCalls();
+    expect(calls.some(s => s.includes('UPDATE referrals SET to_lab_id'))).toBe(false);
+    expect(calls.some(s => s.includes('INSERT INTO lab_orders'))).toBe(false);
+    expect(calls).toContain('COMMIT');
+  });
+
+  test('200 — nextAction=xray with labId: assigns to_lab_id and creates XRAY lab_order', async () => {
+    queueBase();
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-x1' }] })       // INSERT referrals
+      .mockResolvedValueOnce({ rows: [{ id: 'lab-1' }] })        // SELECT labs (labId validation)
+      .mockResolvedValueOnce({ rows: [] })                        // UPDATE referrals SET to_lab_id
+      .mockResolvedValueOnce({ rows: [{ id: 'order-x1' }] })     // INSERT lab_orders
+      .mockResolvedValueOnce({ rows: [] })                        // INSERT lab_order_items
+      .mockResolvedValueOnce({ rows: [] })                        // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });                       // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'xray', labId: 'lab-1', tests: ['Chest X-Ray'] });
+
+    expect(res.status).toBe(200);
+    expect(res.body.referralId).toBe('ref-x1');
+
+    const assignCall = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('UPDATE referrals SET to_lab_id')
+    );
+    expect(assignCall).toBeDefined();
+    expect(assignCall[1]).toEqual(['lab-1', 'ref-x1']);
+
+    const orderCall = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO lab_orders')
+    );
+    expect(orderCall).toBeDefined();
+    expect(orderCall[1][3]).toMatch(/^XRAY-/); // order_number param
+
+    const referralCall = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO referrals')
+    );
+    expect(referralCall[1][3]).toBe('xray');
   });
 
   test('200 — nextAction=xray: writes medical_histories, referrals(type=xray); skips lab_orders', async () => {
@@ -566,6 +627,90 @@ describe('PUT /:id/complete-visit', () => {
   });
 });
 
+// ── POST /:id/reschedule ──────────────────────────────────────────────────────
+
+describe('POST /:id/reschedule', () => {
+  let mockClient;
+
+  beforeEach(() => {
+    mockClient = makeMockClient();
+    pool.connect.mockResolvedValue(mockClient);
+  });
+
+  // Queues the happy-path DB calls: appt lookup, BEGIN, conflict check (free),
+  // UPDATE appointments, DELETE reminders, INSERT reminders, COMMIT.
+  function queueReschedule() {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', doctor_id: 'doc-1', status: 'confirmed' }] })
+      .mockResolvedValueOnce({ rows: [] })  // BEGIN
+      .mockResolvedValueOnce({ rows: [] })  // conflict check → slot free
+      .mockResolvedValueOnce({ rows: [] })  // UPDATE appointments
+      .mockResolvedValueOnce({ rows: [] })  // DELETE reminders
+      .mockResolvedValueOnce({ rows: [] })  // INSERT reminders
+      .mockResolvedValueOnce({ rows: [] }); // COMMIT
+  }
+
+  function findUpdateCall() {
+    return mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('UPDATE appointments SET appointment_date')
+    );
+  }
+
+  test('200 — reschedule with notes persists notes via COALESCE param', async () => {
+    queueReschedule();
+
+    const res = await request(app)
+      .post('/apt-1/reschedule')
+      .send({ newDate: '2026-07-01', newTime: '11:00', notes: 'bring previous lab results' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.message).toBe('Appointment rescheduled');
+
+    const updateCall = findUpdateCall();
+    expect(updateCall).toBeDefined();
+    expect(updateCall[0]).toMatch(/notes = COALESCE\(\$4, notes\)/);
+    expect(updateCall[1]).toEqual(['2026-07-01', '11:00', 'apt-1', 'bring previous lab results']);
+  });
+
+  test('200 — reschedule without notes passes null so existing notes are kept', async () => {
+    queueReschedule();
+
+    const res = await request(app)
+      .post('/apt-1/reschedule')
+      .send({ newDate: '2026-07-02', newTime: '14:00' });
+
+    expect(res.status).toBe(200);
+
+    const updateCall = findUpdateCall();
+    expect(updateCall).toBeDefined();
+    // null + COALESCE → existing notes value untouched
+    expect(updateCall[1]).toEqual(['2026-07-02', '14:00', 'apt-1', null]);
+  });
+
+  test('400 — missing newDate/newTime', async () => {
+    const res = await request(app).post('/apt-1/reschedule').send({ notes: 'x' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/newDate and newTime required/i);
+  });
+
+  test('409 — slot conflict rolls back', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', doctor_id: 'doc-1', status: 'confirmed' }] })
+      .mockResolvedValueOnce({ rows: [] })                 // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'taken' }] }); // conflict!
+
+    const res = await request(app)
+      .post('/apt-1/reschedule')
+      .send({ newDate: '2026-07-01', newTime: '11:00', notes: 'should not persist' });
+
+    expect(res.status).toBe(409);
+    const calls = mockClient.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+    expect(calls).toContain('ROLLBACK');
+    expect(findUpdateCall()).toBeUndefined();
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+});
+
 // ── PUT /referrals/:id/upload ─────────────────────────────────────────────────
 
 describe('PUT /referrals/:id/upload', () => {
@@ -584,11 +729,13 @@ describe('PUT /referrals/:id/upload', () => {
     expect(sendPushToUser).toHaveBeenCalledWith('pat-1', 'Test Results Ready', expect.any(String));
   });
 
-  test('400 — missing resultsPayloadUrl', async () => {
+  // Missing-resultsPayloadUrl 400s are enforced by validate(schemas.referralUpload) (Joi),
+  // which is mocked here — so the empty body reaches the handler and the UPDATE matches no rows.
+  test('404 — empty body passes mocked Joi validation; UPDATE matches no referral', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // UPDATE returns no rows
     const res = await request(app).put('/referrals/ref-1/upload').send({});
-    expect(res.status).toBe(400);
-    expect(res.body.error).toMatch(/resultsPayloadUrl required/i);
-    expect(query).not.toHaveBeenCalled();
+    expect(res.status).toBe(404);
+    expect(res.body.error).toMatch(/referral not found/i);
   });
 
   test('404 — referral not found', async () => {

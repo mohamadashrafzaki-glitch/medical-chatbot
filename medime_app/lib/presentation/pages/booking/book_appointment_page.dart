@@ -4,19 +4,31 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/bot_prefill.dart';
 import '../../../data/models/doctor_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/booking/booking_bloc.dart';
 import '../../widgets/widgets.dart';
 
-class BookAppointmentPage extends StatelessWidget {
+class BookAppointmentPage extends StatefulWidget {
   /// Optional specialty to pre-filter on (passed from DoctorBot diagnosis CTA).
+  /// Any DoctorBot notes ride separately via the consume-once [BotPrefill]
+  /// holder and are taken exactly once by the time-slot page.
   final String? initialSpecialty;
+  const BookAppointmentPage({super.key, this.initialSpecialty});
 
-  /// Optional notes to pre-fill the booking Notes field with (DoctorBot triage
-  /// summary). Threaded onward to the time-slot page.
-  final String? prefillNotes;
-  const BookAppointmentPage({super.key, this.initialSpecialty, this.prefillNotes});
+  @override
+  State<BookAppointmentPage> createState() => _BookAppointmentPageState();
+}
+
+class _BookAppointmentPageState extends State<BookAppointmentPage> {
+  @override
+  void dispose() {
+    // Abandoned bot flow: any unconsumed DoctorBot summary dies with the
+    // booking flow that carried it — direct entries always start clean.
+    BotPrefill.clear();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +36,14 @@ class BookAppointmentPage extends StatelessWidget {
       create: (_) => BookingBloc(
         GetIt.I<DoctorRepository>(),
         GetIt.I<UserRepository>(),
-      )..add(LoadSpecialties(initialSpecialty: initialSpecialty)),
-      child: _BookAppointmentView(prefillNotes: prefillNotes),
+      )..add(LoadSpecialties(initialSpecialty: widget.initialSpecialty)),
+      child: const _BookAppointmentView(),
     );
   }
 }
 
 class _BookAppointmentView extends StatelessWidget {
-  final String? prefillNotes;
-  const _BookAppointmentView({this.prefillNotes});
+  const _BookAppointmentView();
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +116,7 @@ class _BookAppointmentView extends StatelessWidget {
                           ),
                         )
                       else
-                        ...state.doctors.map((d) => _DoctorCard(doctor: d, prefillNotes: prefillNotes)),
+                        ...state.doctors.map((d) => _DoctorCard(doctor: d)),
                     ],
                   );
                 }
@@ -139,8 +150,8 @@ class _SpecialtyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppColors.surfaceLight,
       decoration: const BoxDecoration(
+        color: AppColors.surfaceLight,
         border: Border(bottom: BorderSide(color: AppColors.borderLight)),
       ),
       height: 56,
@@ -175,9 +186,8 @@ class _SpecialtyRow extends StatelessWidget {
 
 class _DoctorCard extends StatelessWidget {
   final DoctorDto doctor;
-  final String? prefillNotes;
 
-  const _DoctorCard({required this.doctor, this.prefillNotes});
+  const _DoctorCard({required this.doctor});
 
   @override
   Widget build(BuildContext context) {
@@ -249,7 +259,6 @@ class _DoctorCard extends StatelessWidget {
               'doctorId': doctor.id!,
               'doctorName': doctor.fullName,
               'specialty': doctor.specialization ?? '',
-              'notes': prefillNotes,
             }),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

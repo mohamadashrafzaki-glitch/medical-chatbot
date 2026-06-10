@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/bot_prefill.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/chat/chat_bloc.dart';
 
@@ -320,7 +321,11 @@ class _BotBubble extends StatelessWidget {
                   if (showBooking) ...[
                     const SizedBox(height: 12),
                     GestureDetector(
-                      onTap: () => context.push('/booking', extra: {'specialty': bookSpecialty, 'notes': text}),
+                      onTap: () {
+                        // Consume-once: the slot page takes this exactly once.
+                        BotPrefill.prime(text);
+                        context.push('/booking', extra: {'specialty': bookSpecialty});
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: const BoxDecoration(

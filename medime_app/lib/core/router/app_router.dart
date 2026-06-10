@@ -172,17 +172,12 @@ class AppRouter {
             builder: (_, state) {
               final extra = state.extra;
               String? specialty;
-              String? notes;
               if (extra is Map) {
                 specialty = extra['specialty'] as String?;
-                notes = extra['notes'] as String?;
               } else if (extra is String) {
                 specialty = extra;
               }
-              return BookingPage(
-                initialSpecialty: specialty,
-                prefillNotes: notes,
-              );
+              return BookingPage(initialSpecialty: specialty);
             },
           ),
           GoRoute(
@@ -215,7 +210,6 @@ class AppRouter {
                 doctorId: (extra['doctorId'] as String?) ?? '',
                 doctorName: (extra['doctorName'] as String?) ?? '',
                 specialty: (extra['specialty'] as String?) ?? '',
-                prefillNotes: extra['notes'] as String?,
               );
             },
           ),
