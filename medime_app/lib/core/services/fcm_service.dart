@@ -140,11 +140,21 @@ class FcmService {
     }
   }
 
+  /// Re-registers the device's FCM token with the backend. Called after every
+  /// successful login/MFA/approval — initialize() only runs at app start, which
+  /// 401s on a logged-out cold start and leaves users.fcm_token NULL until the
+  /// next restart (lost login-approval pushes).
+  static Future<void> registerToken(ApiClient apiClient) => _registerToken(apiClient);
+
   static Future<void> _registerToken(ApiClient apiClient) async {
     try {
       final token = await _messaging.getToken();
       if (token == null) return;
       await apiClient.put('/users/fcm-token', data: {'fcmToken': token});
-    } catch (_) {}
+    } catch (e) {
+      // 401 on a logged-out cold start is expected; login re-registers via
+      // AuthBloc._registerFcm. Never let FCM failures break auth flows.
+      debugPrint('FCM token registration failed: $e');
+    }
   }
 }

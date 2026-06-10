@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/services/fcm_service.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/user_profile_dto.dart';
@@ -144,6 +145,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<DeleteAccountRequested>(_onDeleteAccountRequested);
   }
 
+  /// Fire-and-forget FCM token registration after a successful auth event.
+  /// FcmService.initialize only registers at app start — which 401s on a
+  /// logged-out cold start, so every login must re-register (approval pushes
+  /// are lost otherwise).
+  void _registerFcm() {
+    try {
+      final api = _apiClient ??
+          (GetIt.instance.isRegistered<ApiClient>()
+              ? GetIt.instance<ApiClient>()
+              : null);
+      if (api != null) FcmService.registerToken(api);
+    } catch (e) {
+      debugPrint('FCM token registration skipped: $e');
+    }
+  }
+
   Future<void> _onCheckAuthStatus(
       CheckAuthStatus event, Emitter<AuthState> emit) async {
     final token = await _storage.read(key: 'access_token');
@@ -178,6 +195,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(EmailVerificationRequired(profile.email ?? ''));
         return;
       }
+      // Every auth entry point funnels through CheckAuthStatus (login page and
+      // MFA page dispatch it after storing tokens), so this is the one reliable
+      // place to (re-)register the FCM token post-login.
+      _registerFcm();
       emit(Authenticated(profile));
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
@@ -228,6 +249,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(parseApiError(e)));
@@ -250,6 +272,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(parseApiError(e)));
@@ -268,6 +291,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(parseApiError(e)));
@@ -303,6 +327,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
       emit(AuthError(parseApiError(e)));
@@ -313,6 +338,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       LoginApprovalGranted event, Emitter<AuthState> emit) async {
     await _storage.write(key: 'access_token', value: event.accessToken);
     await _storage.write(key: 'refresh_token', value: event.refreshToken);
+    _registerFcm();
     emit(Authenticated(event.user));
   }
 

@@ -85,6 +85,15 @@ paste terminal output here
 **Root cause:** ApiClient refresh interceptor wipes tokens on network errors + no refresh mutex (concurrent 401 race) + backend rotation has no grace window; stale live user_sessions row triggers device-approval gate against the user's own device.
 **Root cause #2 (found via emulator repro):** `BlocProvider.create` is lazy — `CheckAuthStatus` was never dispatched at cold start, so the router stayed parked on `/login` (state `AuthInitial`) even with valid tokens in storage. Fixed with `lazy: false` in main.dart. Verified on release APK: login → force-stop → relaunch → homepage, no sign-in.
 
+### [BUG-APP-020] Login-approval push never arrives after reinstall/fresh login
+**Status:** ✅ RESOLVED
+
+**Action:** "Sign in on a new device while another device has a live session"
+**Expected:** "Existing device receives the Approve/Deny push"
+**Actual:** "No push arrives; new device polls forever"
+**Root cause:** FCM token registered only in FcmService.initialize (app start) — 401s on a logged-out cold start, and login pages bypass AuthBloc (direct repo call), so users.fcm_token stayed NULL until the next restart-while-logged-in. sendPushToUser silently returns false on NULL token.
+**Fix:** AuthBloc._registerFcm() fires in _onCheckAuthStatus before emitting Authenticated — the funnel every auth path (login page, MFA page, cold start) dispatches into. Verified on release APK: fresh install -> login -> PUT /users/fcm-token 200 two seconds later.
+
 ---
 
 ## Admin Portal
