@@ -22,6 +22,8 @@ import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/schedule/schedule_page.dart';
 import '../../presentation/pages/medication/medication_page.dart';
 import '../../presentation/pages/appointments/appointments_page.dart';
+import '../../presentation/pages/appointments/appointment_detail_page.dart';
+import '../../data/models/appointment_dto.dart';
 import '../../presentation/pages/family/family_page.dart';
 import '../../presentation/pages/family/family_member_detail_page.dart';
 import '../../presentation/pages/booking/booking_page.dart';
@@ -156,6 +158,12 @@ class AppRouter {
           GoRoute(path: '/medications', builder: (_, __) => const MedicationsPage()),
           GoRoute(path: '/lifestyle-onboarding', builder: (_, __) => const LifestyleOnboardingPage()),
           GoRoute(path: '/appointments', builder: (_, __) => const AppointmentsPage()),
+          GoRoute(
+            path: '/appointment/:id',
+            builder: (_, state) => AppointmentDetailPage(
+              apt: state.extra as AppointmentDto,
+            ),
+          ),
           GoRoute(path: '/family', builder: (_, __) => const FamilyCarePage()),
           GoRoute(
             path: '/family-member',

@@ -197,6 +197,7 @@ class _AppointmentsViewState extends State<_AppointmentsView>
       itemCount: items.length,
       itemBuilder: (_, i) => _AppointmentCard(
         apt: items[i],
+        onTap: () => context.push('/appointment/${items[i].id}', extra: items[i]),
         onCancel: () => _showCancelDialog(context, items[i]),
         onReschedule: () => _openReschedule(context, items[i]),
         onJoin: () {},
@@ -207,12 +208,14 @@ class _AppointmentsViewState extends State<_AppointmentsView>
 
 class _AppointmentCard extends StatelessWidget {
   final AppointmentDto apt;
+  final VoidCallback onTap;
   final VoidCallback onCancel;
   final VoidCallback onReschedule;
   final VoidCallback onJoin;
 
   const _AppointmentCard({
     required this.apt,
+    required this.onTap,
     required this.onCancel,
     required this.onReschedule,
     required this.onJoin,
@@ -252,7 +255,10 @@ class _AppointmentCard extends StatelessWidget {
         ? apt.status![0].toUpperCase() + apt.status!.substring(1)
         : 'Unknown';
 
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
@@ -330,6 +336,7 @@ class _AppointmentCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
