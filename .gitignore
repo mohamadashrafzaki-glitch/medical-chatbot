@@ -70,3 +70,8 @@ triage-engine/datasets/mimic/
 # Monitor seeder deps (installed at deploy time)
 monitoring/node_modules/
 monitoring/package-lock.json
+
+testsprite_tests\tmp\config.json
+
+# TestSprite runtime cache (contains API key)
+testsprite_tests/tmp/

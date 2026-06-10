@@ -1,0 +1,1075 @@
+[
+  {
+    "id": "TC001",
+    "title": "Sign in with valid credentials",
+    "description": "A user can sign in with valid credentials and reach an authenticated session with tokens available.",
+    "category": "Authentication",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is signed in"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an authenticated session is established"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC002",
+    "title": "Book an available appointment slot",
+    "description": "A patient can book an open visit slot and receive a booking reference for the new appointment.",
+    "category": "Appointment Booking",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the appointment booking flow"
+      },
+      {
+        "type": "action",
+        "description": "Select an available doctor and open time slot"
+      },
+      {
+        "type": "action",
+        "description": "Submit the appointment booking"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the appointment is created"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a booking reference is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC003",
+    "title": "Refresh the session with a valid refresh token",
+    "description": "A signed-in user can refresh the session and continue with a newly issued access token.",
+    "category": "Authentication",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Submit the session refresh action"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the session remains active"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a new access session is established"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC004",
+    "title": "View scheduled appointments",
+    "description": "A patient can open their appointments list and see previously booked visits.",
+    "category": "Appointment Booking",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the appointments list"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify scheduled appointments are displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the booked visit appears in the list"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC005",
+    "title": "Log out and end the session",
+    "description": "A signed-in user can log out and can no longer continue with the previous session.",
+    "category": "Authentication",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Submit the logout action"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user is signed out"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the authenticated session is ended"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC006",
+    "title": "Lock an account after repeated failed sign-in attempts",
+    "description": "A user who enters the wrong password repeatedly is denied access after the account lockout threshold is reached.",
+    "category": "Authentication",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with an incorrect password"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Repeat the failed sign-in attempt until the account becomes locked"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify access is denied after repeated failures"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an account lockout message is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC007",
+    "title": "Search for doctors by specialty or availability",
+    "description": "A patient can search the doctor list and see matching doctors for the chosen criteria.",
+    "category": "Appointment Booking",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the doctor search area"
+      },
+      {
+        "type": "action",
+        "description": "Filter doctors by a valid specialty or availability"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify matching doctors are displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the search results reflect the selected criteria"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC008",
+    "title": "Prevent unauthorized access to admin permissions",
+    "description": "A non-privileged user cannot access admin-only permission management.",
+    "category": "Admin User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/admin"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an access denied message is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the admin user list is not displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC009",
+    "title": "Block a patient from the web portal",
+    "description": "A patient account is prevented from accessing the web portal origin and is shown an access-denied outcome.",
+    "category": "Authentication",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify web portal access is denied for the patient role"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify an authorization error state is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC010",
+    "title": "Complete a visit without a next action",
+    "description": "A doctor can complete a scheduled visit with a diagnosis and no follow-up so the appointment is marked complete.",
+    "category": "Post-Visit Clinical Dispatcher",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a doctor account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/appointments"
+      },
+      {
+        "type": "action",
+        "description": "Open a scheduled visit"
+      },
+      {
+        "type": "action",
+        "description": "Complete the visit with a diagnosis and no next action"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the visit is marked complete"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC011",
+    "title": "Deny access to a protected route without signing in",
+    "description": "An unauthenticated visitor is blocked from opening a protected area and is prompted to authenticate.",
+    "category": "Role-Based Access Control",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/admin"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify access to the protected area is denied"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a sign-in prompt or access-denied state is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC012",
+    "title": "Complete a visit with a lab referral",
+    "description": "A doctor can complete a visit with a lab referral so a pending referral is created for the patient.",
+    "category": "Post-Visit Clinical Dispatcher",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a doctor account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/appointments"
+      },
+      {
+        "type": "action",
+        "description": "Open a scheduled visit"
+      },
+      {
+        "type": "action",
+        "description": "Complete the visit with a diagnosis and a lab referral"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a pending referral is created"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC013",
+    "title": "Prevent double-booking the same slot",
+    "description": "A patient cannot book the same doctor, date, and time twice and sees the conflict prevented in the interface.",
+    "category": "Appointment Booking",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Open the appointment booking flow"
+      },
+      {
+        "type": "action",
+        "description": "Select an available doctor and open time slot"
+      },
+      {
+        "type": "action",
+        "description": "Submit the appointment booking"
+      },
+      {
+        "type": "action",
+        "description": "Start a new booking for the same doctor and time slot"
+      },
+      {
+        "type": "action",
+        "description": "Submit the appointment booking again"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the duplicate booking is rejected"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a scheduling conflict message is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC014",
+    "title": "Complete a visit with follow-up care",
+    "description": "A doctor can complete a visit with a follow-up date so follow-up care is created and reflected in the visit outcome.",
+    "category": "Post-Visit Clinical Dispatcher",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a doctor account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/appointments"
+      },
+      {
+        "type": "action",
+        "description": "Open a scheduled visit"
+      },
+      {
+        "type": "action",
+        "description": "Complete the visit with a diagnosis and a follow-up date"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify follow-up care is created"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC015",
+    "title": "Block a patient from an admin area",
+    "description": "A patient cannot open an admin-only route and sees a forbidden outcome instead of the admin view.",
+    "category": "Role-Based Access Control",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the email field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the sign-in form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/admin"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the admin area is not accessible to the patient role"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a forbidden access state is visible"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC016",
+    "title": "Send a symptom message for triage guidance",
+    "description": "A user can describe symptoms in DoctorBot and receive structured triage guidance with specialty direction.",
+    "category": "DoctorBot Triage Chat",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/chat"
+      },
+      {
+        "type": "action",
+        "description": "Send a symptom message"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a structured triage response is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify specialty guidance is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC017",
+    "title": "Follow triage guidance to book the right appointment",
+    "description": "A patient can use DoctorBot guidance to proceed into appointment booking for the recommended specialty or visit type.",
+    "category": "DoctorBot Triage Chat",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a patient account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/chat"
+      },
+      {
+        "type": "action",
+        "description": "Start a new triage conversation"
+      },
+      {
+        "type": "action",
+        "description": "Describe symptoms in the chat"
+      },
+      {
+        "type": "action",
+        "description": "Follow the recommendation to start appointment booking"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the recommended booking flow is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC018",
+    "title": "Read doctor triage guidance in chat",
+    "description": "A patient can describe symptoms in DoctorBot chat and receive structured specialty guidance.",
+    "category": "DoctorBot Triage Chat",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a patient account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/chat"
+      },
+      {
+        "type": "action",
+        "description": "Start a new triage conversation"
+      },
+      {
+        "type": "action",
+        "description": "Describe symptoms in the chat"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify structured specialty guidance is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC019",
+    "title": "Use triage guidance to continue to booking",
+    "description": "A patient can get DoctorBot guidance and then proceed to the appropriate doctor or visit type.",
+    "category": "DoctorBot Triage Chat",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/chat"
+      },
+      {
+        "type": "action",
+        "description": "Send a symptom message"
+      },
+      {
+        "type": "action",
+        "description": "Follow the booking recommendation"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the relevant booking or doctor selection view is displayed"
+      }
+    ],
+    "priority": "High"
+  },
+  {
+    "id": "TC020",
+    "title": "Request a prescription refill",
+    "description": "A patient can submit a refill request so the refill is created for pharmacy review.",
+    "category": "Refill Workflow",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a patient account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/refills"
+      },
+      {
+        "type": "action",
+        "description": "Submit a refill request for an existing medication"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the refill request is created"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC021",
+    "title": "Resolve a refill in the pharmacy portal",
+    "description": "A pharmacy staff user can review a refill request and approve or reject it so the request is processed.",
+    "category": "Refill Workflow",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a pharmacy staff account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/pharmacy"
+      },
+      {
+        "type": "action",
+        "description": "Open a refill request"
+      },
+      {
+        "type": "action",
+        "description": "Approve or reject the refill request"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the refill request is processed"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC022",
+    "title": "Update a user's permission access",
+    "description": "An admin can open a user record and change that user's permission access.",
+    "category": "Admin User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/admin"
+      },
+      {
+        "type": "action",
+        "description": "Open a user record"
+      },
+      {
+        "type": "action",
+        "description": "Update the user's permission access"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the updated permissions are displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user record remains accessible"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC023",
+    "title": "Review an updated refill status",
+    "description": "A patient can return to the refill area and see the latest pharmacy decision reflected as an updated refill status.",
+    "category": "Refill Workflow",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a patient account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/refills"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the current refill status is displayed"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC024",
+    "title": "Browse the admin user list",
+    "description": "An admin can open the admin portal and view a paginated list of users.",
+    "category": "Admin User Management",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/admin"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user list is displayed"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify pagination controls are displayed"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC025",
+    "title": "View the medical history timeline",
+    "description": "A patient can open their medical history and see an immutable chronological timeline of care events.",
+    "category": "Medical History Timeline",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for a patient account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/medical-history"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the medical event timeline is displayed"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC026",
+    "title": "Browse and update admin access settings",
+    "description": "An admin can browse users and change a user's role or permissions so access rules are updated.",
+    "category": "Admin User Management and Permissions",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /api/auth"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login credentials for an admin account"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/admin"
+      },
+      {
+        "type": "action",
+        "description": "Open the users management view"
+      },
+      {
+        "type": "action",
+        "description": "Update a user's role or permission access"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user's access settings are updated"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC027",
+    "title": "Request a data export",
+    "description": "A patient can request a GDPR export and see a data bundle available in the export view.",
+    "category": "GDPR Compliance",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/gdpr/export"
+      },
+      {
+        "type": "action",
+        "description": "Request a data export"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify the user data bundle is displayed"
+      }
+    ],
+    "priority": "Medium"
+  },
+  {
+    "id": "TC028",
+    "title": "Request account deletion",
+    "description": "A patient can submit a GDPR deletion request and see it scheduled.",
+    "category": "GDPR Compliance",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/gdpr"
+      },
+      {
+        "type": "action",
+        "description": "Submit an account deletion request"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify a deletion request scheduled confirmation is displayed"
+      }
+    ],
+    "priority": "Low"
+  },
+  {
+    "id": "TC029",
+    "title": "Check DoctorBot service health",
+    "description": "A user can open the triage service health view and see router status information.",
+    "category": "DoctorBot Triage Chat",
+    "steps": [
+      {
+        "type": "action",
+        "description": "Navigate to /login"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the login field with {{LOGIN_USER}}"
+      },
+      {
+        "type": "action",
+        "description": "Fill in the password field with {{LOGIN_PASSWORD}}"
+      },
+      {
+        "type": "action",
+        "description": "Submit the login form"
+      },
+      {
+        "type": "action",
+        "description": "Navigate to /api/chat/ai-health"
+      },
+      {
+        "type": "assertion",
+        "description": "Verify router health information is displayed"
+      }
+    ],
+    "priority": "Low"
+  }
+]

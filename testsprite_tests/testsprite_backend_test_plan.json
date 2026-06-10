@@ -1,0 +1,52 @@
+[
+  {
+    "id": "TC001",
+    "title": "health_check_endpoint_returns_status_ok",
+    "description": "Verify that GET request to /api/health returns HTTP 200 status with a JSON body containing status 'ok', current timestamp, and API version, without requiring authentication."
+  },
+  {
+    "id": "TC002",
+    "title": "authentication_login_and_token_management",
+    "description": "Test POST /api/auth/login with valid email and password returns access and refresh tokens; verify account locks after 5 failed login attempts with incorrect password; test POST /api/auth/refresh with valid refresh token returns new access token; test POST /api/auth/logout invalidates refresh token."
+  },
+  {
+    "id": "TC003",
+    "title": "role_based_access_control_enforces_permissions",
+    "description": "Verify that accessing protected routes without a token returns 401 Unauthorized; accessing admin routes with a patient role token returns 403 Forbidden; ensure role-based access control middleware correctly restricts access based on user roles."
+  },
+  {
+    "id": "TC004",
+    "title": "appointment_booking_prevents_double_booking",
+    "description": "Test POST /api/appointments/book allows booking an appointment with a doctor for a given date and time and returns a booking reference code; verify that attempting to book the same doctor, date, and time twice returns HTTP 409 Conflict; test GET /api/appointments returns the authenticated patient's appointments."
+  },
+  {
+    "id": "TC005",
+    "title": "post_visit_clinical_dispatcher_creates_followups_and_referrals",
+    "description": "Test PUT /api/appointments/:id/complete-visit to complete a visit with diagnosis and no next action marks visit complete; completing visit with follow-up date creates follow-up care; completing visit with lab referral creates a referral with pending status; verify referral upload via PUT /api/appointments/referrals/:id/upload."
+  },
+  {
+    "id": "TC006",
+    "title": "medical_history_timeline_returns_chronological_events",
+    "description": "Verify GET /api/medical-history returns an immutable chronological timeline of medical events for the authenticated patient, including appointments, lab results, referrals, prescriptions, and follow-ups."
+  },
+  {
+    "id": "TC007",
+    "title": "refill_workflow_creates_and_updates_requests",
+    "description": "Test POST /api/refills creates a new prescription refill request; verify pharmacy can approve or reject refill requests via PUT /api/refills/:id; confirm that refill status updates are reflected to the patient and Socket.IO refill_update events are emitted."
+  },
+  {
+    "id": "TC008",
+    "title": "admin_user_management_allows_permission_updates",
+    "description": "Verify GET /api/admin/users returns a paginated list of users for admin; test PUT /api/admin/users/:id/permissions updates user permission access and reflects changes; ensure only admin roles can access these endpoints."
+  },
+  {
+    "id": "TC009",
+    "title": "doctorbot_triage_chat_returns_structured_response",
+    "description": "Test POST /api/chat with symptom messages returns structured triage responses including likely differentials, specialty guidance, and booking signals; verify GET /api/chat/ai-health returns the health status of the triage router service."
+  },
+  {
+    "id": "TC010",
+    "title": "gdpr_compliance_supports_data_export_and_deletion",
+    "description": "Verify GET /api/gdpr/export returns a complete user data bundle for the authenticated patient; test DELETE /api/gdpr schedules account deletion and returns appropriate confirmation response."
+  }
+]

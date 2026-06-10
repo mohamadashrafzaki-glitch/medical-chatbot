@@ -33,6 +33,7 @@ services:
     environment:
       PORT: 3000
       NODE_ENV: production
+      RATE_LIMIT_AUTH_MAX: ${RATE_LIMIT_AUTH_MAX:-20}
       DATABASE_URL: postgresql://medime_user:${DB_PASSWORD:-medime_secure_pass}@db:5432/medime_db
       DB_SSL: "false"
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production-jwt-secret-key}
