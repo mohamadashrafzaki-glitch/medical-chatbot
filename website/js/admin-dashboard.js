@@ -131,6 +131,17 @@ async function openUserModal(userId) {
     document.getElementById('udm-btn-toggle').textContent = u.is_active ? 'Deactivate' : 'Activate';
     document.getElementById('udm-btn-mfa').classList.toggle('hidden', !u.mfa_enabled);
     document.getElementById('udm-btn-delete').classList.toggle('hidden', u.role === 'admin');
+    const idRow = document.getElementById('udm-id-type-row');
+    if (idRow) {
+      if (u.national_id_last4) {
+        const label = u.id_type === 'ssn' ? 'SSN' : 'National ID';
+        idRow.innerHTML = `<span class="text-xs font-medium" style="color:var(--text-secondary)">${htmlEscape(label)} (last 4):</span>
+          <span class="text-xs font-mono ml-1" style="color:var(--text)">****${htmlEscape(u.national_id_last4)}</span>`;
+        idRow.classList.remove('hidden');
+      } else {
+        idRow.classList.add('hidden');
+      }
+    }
     document.getElementById('udm-reset-panel').classList.add('hidden');
     document.getElementById('udm-reset-email').value = '';
     document.getElementById('user-detail-modal').classList.remove('hidden');

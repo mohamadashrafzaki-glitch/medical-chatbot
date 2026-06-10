@@ -491,10 +491,11 @@ const registrationSchemas = {
     otp: Joi.string().length(6).pattern(/^\d+$/).required(),
   }),
   step2: Joi.object({
-    date_of_birth:    Joi.string().isoDate().required(),
-    biological_sex:   Joi.string().valid('male','female','other','prefer_not_to_say').required(),
-    phone_number:     Joi.string().trim().max(30).required(),
+    date_of_birth:      Joi.string().isoDate().required(),
+    biological_sex:     Joi.string().valid('male','female','other','prefer_not_to_say').required(),
+    phone_number:       Joi.string().trim().max(30).required(),
     national_id_number: Joi.string().trim().max(50).required(),
+    id_type:            Joi.string().valid('national_id', 'ssn').required(),
   }),
   step3: Joi.object({
     street_address:                 Joi.string().trim().max(255).required(),

@@ -65,3 +65,5 @@
 - [x] [HARD-DELETE-API-001] Create backend/utils/deleteUser.js (hardDeleteUser). Fix DELETE /users/me (hard delete), DELETE /staff/team/:staffId (cascade), DELETE /gdpr/delete (immediate). DEPENDS_ON: database HARD-DELETE-DB-001.
 
 - [x] [BUG-RX-TIMELINE-001] DONE (medical_histories prescription event row on POST /reports/prescriptions; CURRENT_DATE per DATE column). reports.routes.js POST /prescriptions: INSERT medical_histories row (event_type prescription, doctor_name, diagnosis, notes) so patient timeline reflects prescriptions. + Jest.
+
+- [x] [FEAT-ID-LAST4-API-001] Four-file update. (1) validation.js step2 schema: add id_type: Joi.string().valid('national_id','ssn').required(). (2) patient-registration.routes.js step2: destructure id_type, compute last4 = national_id_number.slice(-4), add national_id_last4=$N and id_type=$N+1 to the UPDATE user_profiles query. (3) users.routes.js GET /api/users/profile SELECT: add p.national_id_last4, p.id_type. (4) admin.routes.js GET /api/admin/entity-profile/:id SELECT: add p.national_id_last4, p.id_type. DEPENDS_ON: database FEAT-ID-LAST4-DB-001 deployed.

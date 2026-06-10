@@ -456,7 +456,8 @@ router.get('/entity-profile/:userId', async (req, res, next) => {
     const userResult = await query(
       `SELECT u.id, u.email, u.role, u.is_active, u.mfa_enabled, u.created_at, u.last_login_at,
               p.first_name, p.last_name, p.phone, p.city, p.country, p.gender, p.date_of_birth, p.blood_type,
-              p.allergies_encrypted AS allergies, p.chronic_diseases
+              p.allergies_encrypted AS allergies, p.chronic_diseases,
+              p.national_id_last4, p.id_type
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
       [userId]
     );

@@ -39,4 +39,6 @@
 
 - [x] [BUG-REF-LAB-001b] DONE. doctor.html: #cv-lab-dest select in cv-lab-section. doctor-dashboard.js: ensureLabDirectory()+labOptionsHtml() shared helpers (also htmlEscape-hardened #rx-lab), populateCvLabDest() on modal open (cached), submitCompleteVisit() requires labId when nextAction==='lab' (toast abort) and sends payload.labId. node --check clean. DEPENDS_ON: backend-api BUG-REF-LAB-001a ✓.
 
+- [x] [FEAT-ID-LAST4-WEB-001] admin-dashboard.js openUserModal(): after populating modal from GET /api/admin/entity-profile/:id, inject an ID row showing idType label + ****XXXX masked last4 value; hide entirely when national_id_last4 is null; htmlEscape all values. Deploy website. DEPENDS_ON: backend-api FEAT-ID-LAST4-API-001 deployed.
+
 - [x] [FEAT-SUMM-VIEW-003] Doctor portal — view patient chat summaries. `website/dashboard/doctor.html` (+ `website/js/doctor-dashboard.js` if present, else inline). In appointment row / patient detail, add "Chat Summaries" action that fetches `GET /api/chat/summaries/patient/:patientId` via `apiClient.request()` and renders a modal: per-summary card (title, symptoms, recommendations, alert_message highlighted). Empty-state "No summaries". Arithmetic-safe, AAA contrast, no raw fetch. Deploy website. DEPENDS_ON: backend-api FEAT-SUMM-VIEW-002 deployed.

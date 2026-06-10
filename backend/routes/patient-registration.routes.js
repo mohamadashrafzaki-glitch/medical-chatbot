@@ -349,10 +349,12 @@ router.post(
         biological_sex,
         phone_number,
         national_id_number,
+        id_type,
       } = req.body;
 
       // Encrypt national ID before persistence — raw value never stored
       const nationalIdEncrypted = encryptField(national_id_number);
+      const nationalIdLast4     = national_id_number.slice(-4);
 
       // ── Stub: external national identity / health-record verification ──
       // Replace this with a real integration (e.g. national eHealth API):
@@ -370,8 +372,10 @@ router.post(
              national_id_encrypted  = $4,
              identity_verified      = $5,
              identity_verified_at   = $6,
+             national_id_last4      = $7,
+             id_type                = $8,
              registration_step_completed = 2
-         WHERE user_id = $7`,
+         WHERE user_id = $9`,
         [
           date_of_birth,
           biological_sex,
@@ -379,6 +383,8 @@ router.post(
           nationalIdEncrypted,
           identityVerified,
           identityVerifiedAt,
+          nationalIdLast4,
+          id_type,
           req.regUserId,
         ]
       );

@@ -27,7 +27,8 @@ router.get('/profile', async (req, res, next) => {
               p.allergies_encrypted AS allergies, p.chronic_diseases,
               p.marital_status,
               p.previous_operations, p.transplants, p.organ_donor,
-              p.emergency_contact_name, p.emergency_contact_relationship, p.emergency_contact_phone
+              p.emergency_contact_name, p.emergency_contact_relationship, p.emergency_contact_phone,
+              p.national_id_last4, p.id_type
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
       [req.user.id]
     );

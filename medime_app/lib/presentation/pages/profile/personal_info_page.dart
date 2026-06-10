@@ -211,6 +211,11 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                                         : null),
                                 _InfoRow(label: AppLocalizations.of(context).t('phone'),       value: user?.phone),
                                 _InfoRow(label: AppLocalizations.of(context).t('dateOfBirth'), value: user?.dateOfBirth),
+                                if (user?.nationalIdLast4 != null)
+                                  _InfoRow(
+                                    label: user?.idType == 'ssn' ? 'SSN' : 'National ID',
+                                    value: '****${user!.nationalIdLast4}',
+                                  ),
                               ],
                       ),
                       const SizedBox(height: 4),

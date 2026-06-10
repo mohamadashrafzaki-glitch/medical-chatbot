@@ -22,3 +22,5 @@
 - [x] [FEAT-PT-REF-DB-001] DONE (046_lab_orders_referral_link.sql + schema.sql:465,601). Migration 046: ALTER lab_orders ADD COLUMN IF NOT EXISTS referral_id UUID REFERENCES referrals(id) ON DELETE SET NULL + idx_lab_orders_referral index, IF NOT EXISTS guards; update database/schema.sql lab_orders block. PREREQUISITE for backend-api FEAT-PT-REF-API-001.
 
 - [x] [HARD-DELETE-DB-001] Migration 048_appointment_fk_nullability.sql: ALTER appointments.patient_id DROP NOT NULL + drop/re-add FK as ON DELETE SET NULL; ALTER appointments.doctor_id DROP NOT NULL + drop/re-add FK as ON DELETE SET NULL. Idempotent guards. Apply via deploying-over-ssh. PREREQUISITE for backend-api HARD-DELETE-API-001.
+
+- [x] [FEAT-ID-LAST4-DB-001] Migration 049_national_id_last4.sql: ALTER user_profiles ADD COLUMN IF NOT EXISTS national_id_last4 VARCHAR(4); ADD COLUMN IF NOT EXISTS id_type VARCHAR(20) CHECK (id_type IN ('national_id','ssn')). Idempotent IF NOT EXISTS guards throughout. Header: "-- Migration 049: store last-4 of patient national ID / SSN + id type". Safe to re-run. Add run_migration line to deploy workflow. PREREQUISITE for backend-api FEAT-ID-LAST4-API-001.
