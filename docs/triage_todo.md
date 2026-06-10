@@ -63,3 +63,5 @@ After Workers 1–8 complete and are merged:
 3. Copy to `releases/MediMe.apk`
 4. SCP + deploy.sh
 5. Install on MediMe_Pixel emulator and manually verify Arabic toggle on: home, schedule, medications, appointments, mfa, settings, chatbot
+
+- [ ] 044: seed 20-specialty doctor roster + Mon-Fri 09-17 availability backfill for all doctors; deploy to live db; verify specialty coverage = 20
