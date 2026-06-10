@@ -9,27 +9,27 @@ Analyze the application's codebase, core purpose, and existing capabilities. Bra
 ## Scope
 
 **Read-only analysis targets:**
-- `medime_app/lib/` — Flutter patient app: what can patients currently do?
-- `backend/routes/` — API surface: what endpoints exist today?
-- `website/dashboard/` — Admin/provider portals: what do staff see and do?
-- `database/schema.sql` — Data model: what entities are tracked?
-- `docs/` — Any existing roadmap or feature documentation
+- `medime_app/lib/` â€” Flutter patient app: what can patients currently do?
+- `backend/routes/` â€” API surface: what endpoints exist today?
+- `website/dashboard/` â€” Admin/provider portals: what do staff see and do?
+- `database/schema.sql` â€” Data model: what entities are tracked?
+- `docs/` â€” Any existing roadmap or feature documentation
 
 **Output targets (this tentacle writes here only):**
-- `.octogent/tentacles/feature-strategist/todo.md` — task tracking
-- `.octogent/tentacles/feature-strategist/feature_proposals.md` — final output document
+- `.octogent/tentacles/feature-strategist/todo.md` â€” task tracking
+- `.octogent/tentacles/feature-strategist/feature_proposals.md` â€” final output document
 
 ## Analysis Framework
 
 For each proposed feature, evaluate against:
-1. **Patient Value** — Does this improve patient health outcomes or experience?
-2. **Provider Value** — Does this reduce clinical burden or improve care coordination?
-3. **Platform Stickiness** — Does this increase retention and reduce churn?
-4. **Technical Feasibility** — Can it be built on the existing stack (Node.js/Flutter/PostgreSQL) without major rearchitecting?
-5. **Revenue Potential** — Is this a premium/subscription feature or a free retention feature?
+1. **Patient Value** â€” Does this improve patient health outcomes or experience?
+2. **Provider Value** â€” Does this reduce clinical burden or improve care coordination?
+3. **Platform Stickiness** â€” Does this increase retention and reduce churn?
+4. **Technical Feasibility** â€” Can it be built on the existing stack (Node.js/Flutter/PostgreSQL) without major rearchitecting?
+5. **Revenue Potential** â€” Is this a premium/subscription feature or a free retention feature?
 
 ## Key Decisions
-- Feature proposals are advisory only — no source code is written by this tentacle
+- Feature proposals are advisory only â€” no source code is written by this tentacle
 - Every proposal must map to a specific gap in the current API surface or UI
 - Features must be realistic for a medical management platform (HIPAA/GDPR compliance considered)
 - Proposals are grouped by platform layer: Flutter App / Admin Portal / Provider Portal / Backend API
@@ -37,8 +37,12 @@ For each proposed feature, evaluate against:
 <!-- octogent:suggested-skills:start -->
 ## Suggested Skills
 
+You can use these skills if you need to.
+
 - `ecc:plan-prd`
 - `ecc:product-capability`
 - `ecc:product-lens`
 - `ecc:blueprint`
+- `ecc:market-research`
+- `superpowers:brainstorming`
 <!-- octogent:suggested-skills:end -->
