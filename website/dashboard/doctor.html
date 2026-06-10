@@ -423,6 +423,30 @@
 
 </div>
 
+<div id="edit-staff-modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
+  <input type="hidden" id="edit-staff-id">
+  <div class="card" style="width:440px;max-width:95vw;padding:24px">
+    <h3 style="margin:0 0 16px">Edit Staff Member</h3>
+    <div class="form-group"><label>Full Name *</label><input id="edit-staff-name" class="input" type="text"></div>
+    <div class="form-group"><label>Role Title *</label><input id="edit-staff-role" class="input" type="text"></div>
+    <div class="form-group"><label>Permissions</label>
+      <div id="edit-staff-permissions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" value="inventory:write"> Inventory Write</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" value="orders:write"> Orders Write</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" value="patients:read"> Patients Read</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" value="reports:read"> Reports Read</label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:13px"><input type="checkbox" value="billing:read"> Billing Read</label>
+      </div>
+    </div>
+    <div class="form-group"><label>Notes</label><input id="edit-staff-notes" class="input" type="text"></div>
+    <div class="form-group"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="edit-staff-active"> Active</label></div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn btn-primary" onclick="submitEditStaff()" style="flex:1">Save Changes</button>
+      <button class="btn" onclick="document.getElementById('edit-staff-modal').style.display='none'" style="flex:1">Cancel</button>
+    </div>
+  </div>
+</div>
+
 </body>
 
 <!-- Note Template Modal -->

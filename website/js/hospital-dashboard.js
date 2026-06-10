@@ -33,6 +33,7 @@ async function loadStaff() {
         <td style="font-size:12px">${(Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ') || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
+          <button class="btn btn-sm" onclick="openEditStaff('${s.id}','${s.staff_name}','${s.role_name}',${JSON.stringify(Array.isArray(s.permissions)?s.permissions:JSON.parse(s.permissions||'[]'))},${JSON.stringify(s.notes||'')})" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
           ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
@@ -66,7 +67,7 @@ async function submitAddStaff() {
 async function removeStaff(staffId) {
   if (!confirm('Remove this staff member? Their account will be deactivated.')) return;
   try {
-    await api.delete(`/staff/team/${staffId}`);
+    await api.del(`/staff/team/${staffId}`);
     showToast('Staff member removed');
     loadStaff();
   } catch (e) { showToast(e.message || 'Failed to remove staff', 'error'); }
@@ -163,6 +164,36 @@ loadHospitalPatients();
 window.saveHospitalProfile = saveHospitalProfile;
 window.addDepartment = addDepartment;
 
+function openEditStaff(staffId, name, role, permissions, notes) {
+  document.getElementById('edit-staff-id').value = staffId;
+  document.getElementById('edit-staff-name').value = name;
+  document.getElementById('edit-staff-role').value = role;
+  document.getElementById('edit-staff-notes').value = notes || '';
+  document.getElementById('edit-staff-active').checked = true;
+  document.querySelectorAll('#edit-staff-permissions input[type=checkbox]').forEach(c => {
+    c.checked = permissions.includes(c.value);
+  });
+  document.getElementById('edit-staff-modal').style.display = 'flex';
+}
+
+async function submitEditStaff() {
+  const staffId = document.getElementById('edit-staff-id').value;
+  const staffName = document.getElementById('edit-staff-name').value.trim();
+  const roleName = document.getElementById('edit-staff-role').value.trim();
+  const notes = document.getElementById('edit-staff-notes').value.trim();
+  const isActive = document.getElementById('edit-staff-active').checked;
+  const permissions = [...document.querySelectorAll('#edit-staff-permissions input[type=checkbox]:checked')].map(c => c.value);
+  if (!staffName || !roleName) { showToast('Name and role are required', 'error'); return; }
+  try {
+    await api.put(`/staff/team/${staffId}`, { staffName, roleName, permissions, notes: notes || null, isActive });
+    document.getElementById('edit-staff-modal').style.display = 'none';
+    showToast('Staff member updated');
+    loadStaff();
+  } catch (e) { showToast(e.message || 'Failed to update staff', 'error'); }
+}
+
 window.openAddStaffModal = openAddStaffModal;
 window.submitAddStaff = submitAddStaff;
 window.removeStaff = removeStaff;
+window.openEditStaff = openEditStaff;
+window.submitEditStaff = submitEditStaff;
