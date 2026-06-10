@@ -118,7 +118,6 @@ async function openUserModal(userId) {
     const data = await api.get(`/admin/entity-profile/${userId}`);
     _currentUserData = data;
     const u = data.user;
-    document.getElementById('udm-id-suffix').textContent = `UID: …${u.id.slice(-4)}`;
     document.getElementById('udm-email').textContent = u.email;
     document.getElementById('udm-badges').innerHTML = `
       ${u.is_active

@@ -90,6 +90,8 @@ const schemas = {
     emergencyContactName: Joi.string().max(255).allow(null, ''),
     emergencyContactRelationship: Joi.string().max(100).allow(null, ''),
     emergencyContactPhone: Joi.string().max(30).allow(null, ''),
+    nationalIdNumber: Joi.string().trim().max(50).allow(null, ''),
+    idType: Joi.string().valid('national_id', 'ssn').allow(null, ''),
   }),
 
   bookAppointment: Joi.object({

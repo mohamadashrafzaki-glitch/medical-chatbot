@@ -70,7 +70,12 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
       allergies, chronicDiseases, maritalStatus,
       previousOperations, transplants, organDonor,
       emergencyContactName, emergencyContactRelationship, emergencyContactPhone,
+      nationalIdNumber, idType,
     } = req.body;
+
+    const nationalIdEncrypted = nationalIdNumber ? encrypt(nationalIdNumber) : undefined;
+    const nationalIdLast4     = nationalIdNumber ? nationalIdNumber.slice(-4) : undefined;
+
     await query(
       `UPDATE user_profiles SET
          first_name                     = COALESCE($1,  first_name),
@@ -89,7 +94,10 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          organ_donor                    = CASE WHEN $14::boolean IS NOT NULL THEN $14 ELSE organ_donor END,
          emergency_contact_name         = COALESCE($15, emergency_contact_name),
          emergency_contact_relationship = COALESCE($16, emergency_contact_relationship),
-         emergency_contact_phone        = COALESCE($17, emergency_contact_phone)
+         emergency_contact_phone        = COALESCE($17, emergency_contact_phone),
+         national_id_encrypted          = COALESCE($19, national_id_encrypted),
+         national_id_last4              = COALESCE($20, national_id_last4),
+         id_type                        = COALESCE($21, id_type)
        WHERE user_id = $18`,
       [
         firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
@@ -103,6 +111,9 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
         emergencyContactRelationship !== undefined ? emergencyContactRelationship || null : null,
         emergencyContactPhone !== undefined ? emergencyContactPhone || null : null,
         req.user.id,
+        nationalIdEncrypted || null,
+        nationalIdLast4 || null,
+        idType || null,
       ]
     );
     if (language) {

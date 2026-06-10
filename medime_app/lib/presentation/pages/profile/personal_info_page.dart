@@ -215,7 +215,14 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                                   _InfoRow(
                                     label: user?.idType == 'ssn' ? 'SSN' : 'National ID',
                                     value: '****${user!.nationalIdLast4}',
-                                  ),
+                                  )
+                                else
+                                  _AddIdTile(onSaved: (idNum, idType) {
+                                    context.read<ProfileBloc>().add(UpdateProfile({
+                                      'nationalIdNumber': idNum,
+                                      'idType': idType,
+                                    }));
+                                  }),
                               ],
                       ),
                       const SizedBox(height: 4),
@@ -478,6 +485,119 @@ class _OrganDonorRow extends StatelessWidget {
           inactiveTrackColor: AppColors.borderLight,
         ),
       ]),
+    );
+  }
+}
+
+class _AddIdTile extends StatelessWidget {
+  final void Function(String idNum, String idType) onSaved;
+  const _AddIdTile({required this.onSaved});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: () => _showSheet(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text('National ID / SSN',
+                  style: TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            ),
+            Text('+ Add',
+                style: TextStyle(fontSize: 13, color: AppColors.primary, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showSheet(BuildContext context) {
+    String selectedType = 'national_id';
+    final ctrl = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(24, 24, 24,
+            MediaQuery.of(ctx).viewInsets.bottom + 24),
+        child: StatefulBuilder(
+          builder: (ctx, setState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Add Government ID',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary)),
+              const SizedBox(height: 16),
+              Row(children: [
+                _TypeChip(label: 'National ID', selected: selectedType == 'national_id',
+                    onTap: () => setState(() => selectedType = 'national_id')),
+                const SizedBox(width: 8),
+                _TypeChip(label: 'SSN', selected: selectedType == 'ssn',
+                    onTap: () => setState(() => selectedType = 'ssn')),
+              ]),
+              const SizedBox(height: 12),
+              TextField(
+                controller: ctrl,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: selectedType == 'ssn' ? 'SSN' : 'National ID Number',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10))),
+                  onPressed: () {
+                    final v = ctrl.text.trim();
+                    if (v.length < 4) return;
+                    Navigator.pop(ctx);
+                    onSaved(v, selectedType);
+                  },
+                  child: const Text('Save', style: TextStyle(color: Colors.white)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TypeChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _TypeChip({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : Colors.transparent,
+          border: Border.all(color: selected ? AppColors.primary : AppColors.borderLight),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: selected ? Colors.white : AppColors.textSecondary)),
+      ),
     );
   }
 }
