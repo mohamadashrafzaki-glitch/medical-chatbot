@@ -134,6 +134,17 @@ async function openUserModal(userId) {
     document.getElementById('udm-reset-panel').classList.add('hidden');
     document.getElementById('udm-reset-email').value = '';
     document.getElementById('user-detail-modal').classList.remove('hidden');
+    // Staff panel — providers only
+    const PROVIDER_ROLES = ['doctor', 'pharmacy', 'hospital', 'lab'];
+    const staffPanel = document.getElementById('udm-staff-panel');
+    if (PROVIDER_ROLES.includes(u.role)) {
+      staffPanel.classList.remove('hidden');
+      renderAdminStaff(data.staff || []);
+    } else {
+      staffPanel.classList.add('hidden');
+    }
+    document.getElementById('udm-add-staff-form').classList.add('hidden');
+    document.getElementById('udm-staff-pw-banner').classList.add('hidden');
   } catch (e) { toast(e.message || 'Failed to load user', 'error'); }
 }
 
@@ -730,6 +741,67 @@ async function executeGdprDelete() {
   }
 }
 
+// ── Staff Management ───────────────────────────────────────────────
+function renderAdminStaff(staffList) {
+  const container = document.getElementById('udm-staff-list');
+  const countEl = document.getElementById('udm-staff-count');
+  countEl.textContent = `(${staffList.length})`;
+  if (!staffList.length) {
+    container.innerHTML = '<div style="padding:16px;text-align:center;font-size:13px;color:var(--text-secondary)">No staff members</div>';
+    return;
+  }
+  container.innerHTML = staffList.map(s => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--border);font-size:13px">
+      <div>
+        <span style="font-weight:500">${s.staff_name}</span>
+        <span style="color:var(--text-secondary);margin-left:8px">${s.role_name}</span>
+        ${!s.is_active ? '<span style="color:#ef4444;font-size:11px;margin-left:6px">Inactive</span>' : ''}
+      </div>
+      <button onclick="adminRemoveStaff('${s.id}')" style="font-size:11px;color:#ef4444;background:none;border:none;cursor:pointer;padding:2px 6px">Remove</button>
+    </div>`).join('');
+}
+
+function adminOpenAddStaff() {
+  document.getElementById('udm-staff-name').value = '';
+  document.getElementById('udm-staff-email').value = '';
+  document.getElementById('udm-staff-role').value = '';
+  document.getElementById('udm-staff-pw-banner').classList.add('hidden');
+  document.getElementById('udm-add-staff-form').classList.remove('hidden');
+}
+
+async function adminSubmitAddStaff() {
+  if (!_currentUserId) return;
+  const staffName = document.getElementById('udm-staff-name').value.trim();
+  const staffEmail = document.getElementById('udm-staff-email').value.trim();
+  const roleName = document.getElementById('udm-staff-role').value.trim();
+  if (!staffName || !staffEmail || !roleName) { toast('Name, email, and role required', 'error'); return; }
+  try {
+    const res = await api.post('/admin/entity-staff', { entityUserId: _currentUserId, staffName, staffEmail, roleName, permissions: [] });
+    document.getElementById('udm-add-staff-form').classList.add('hidden');
+    document.getElementById('udm-staff-pw-value').textContent = res.tempPassword;
+    document.getElementById('udm-staff-pw-banner').classList.remove('hidden');
+    const data = await api.get(`/admin/entity-profile/${_currentUserId}`);
+    renderAdminStaff(data.staff || []);
+    toast('Staff member added');
+  } catch (e) { toast(e.message || 'Failed to add staff', 'error'); }
+}
+
+async function adminRemoveStaff(staffId) {
+  if (!confirm('Remove this staff member?')) return;
+  try {
+    await api.del(`/admin/entity-staff/${staffId}`);
+    toast('Staff removed');
+    document.getElementById('udm-staff-pw-banner').classList.add('hidden');
+    const data = await api.get(`/admin/entity-profile/${_currentUserId}`);
+    renderAdminStaff(data.staff || []);
+  } catch (e) { toast(e.message || 'Failed to remove staff', 'error'); }
+}
+
+function adminCopyStaffPw() {
+  const pw = document.getElementById('udm-staff-pw-value').textContent;
+  navigator.clipboard.writeText(pw).then(() => toast('Password copied'));
+}
+
 // Expose functions needed by inline HTML handlers
 window.switchTab = switchTab;
 window.loadUsers = loadUsers;
@@ -760,5 +832,9 @@ window.exportWaitlistCSV = exportWaitlistCSV;
 window.confirmGdprDelete = confirmGdprDelete;
 window.closeGdprDeleteModal = closeGdprDeleteModal;
 window.executeGdprDelete = executeGdprDelete;
+window.adminOpenAddStaff = adminOpenAddStaff;
+window.adminSubmitAddStaff = adminSubmitAddStaff;
+window.adminRemoveStaff = adminRemoveStaff;
+window.adminCopyStaffPw = adminCopyStaffPw;
 
 switchTab('overview');

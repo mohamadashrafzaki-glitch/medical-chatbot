@@ -176,6 +176,36 @@
                 class="text-xs px-3 py-1.5 rounded-lg border font-medium cursor-pointer" style="color:var(--text-secondary);border-color:var(--border)">Cancel</button>
             </div>
           </div>
+          <!-- Staff panel — shown for provider roles only -->
+          <div id="udm-staff-panel" class="hidden mt-4">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+              <h4 style="margin:0;font-size:14px;font-weight:600">Team Members <span id="udm-staff-count" style="color:var(--text-secondary);font-weight:normal"></span></h4>
+              <button class="btn btn-sm btn-primary" onclick="adminOpenAddStaff()" style="font-size:12px;padding:4px 10px">+ Add</button>
+            </div>
+            <div id="udm-staff-list" style="max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+              <!-- populated by JS -->
+            </div>
+            <!-- Inline add form -->
+            <div id="udm-add-staff-form" class="hidden mt-3 p-3 rounded-xl" style="background:var(--surface-raised);border:1px solid var(--border)">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+                <div><label style="font-size:12px;color:var(--text-secondary)">Full Name *</label><input id="udm-staff-name" class="input" type="text" placeholder="Jane Smith" style="font-size:13px"></div>
+                <div><label style="font-size:12px;color:var(--text-secondary)">Email *</label><input id="udm-staff-email" class="input" type="email" placeholder="jane@x.com" style="font-size:13px"></div>
+              </div>
+              <div style="margin-bottom:8px"><label style="font-size:12px;color:var(--text-secondary)">Role Title *</label><input id="udm-staff-role" class="input" type="text" placeholder="Receptionist" style="font-size:13px"></div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary" onclick="adminSubmitAddStaff()" style="flex:1;font-size:13px">Add Member</button>
+                <button class="btn" onclick="document.getElementById('udm-add-staff-form').classList.add('hidden')" style="flex:1;font-size:13px">Cancel</button>
+              </div>
+            </div>
+            <!-- Temp password reveal -->
+            <div id="udm-staff-pw-banner" class="hidden mt-2 p-3 rounded-xl" style="background:#f0fdf4;border:1px solid #86efac">
+              <p style="margin:0 0 6px;font-size:13px;color:#166534">Staff added. Temporary password (won't show again):</p>
+              <div style="display:flex;align-items:center;gap:8px">
+                <code id="udm-staff-pw-value" style="font-size:15px;letter-spacing:2px;flex:1"></code>
+                <button class="btn btn-sm" onclick="adminCopyStaffPw()" style="font-size:12px">Copy</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
