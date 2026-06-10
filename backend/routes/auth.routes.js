@@ -15,16 +15,35 @@ const jwt = require('jsonwebtoken');
 // Device-approval login gate: how long a pending approval stays valid.
 const LOGIN_APPROVAL_TTL_MS = 2 * 60 * 1000; // 2 minutes
 
+// Optional client-supplied device identifier. Lets a device that lost its
+// tokens replace its own stale session row on re-login instead of stacking a
+// new one (which would strand the old row and misfire the approval gate).
+function normalizeDeviceId(value) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, 128);
+}
+
 // Per-device session row. Replaces the single users.refresh_token_hash column so
 // each device keeps its own refresh token (no cross-device eviction on login).
-async function createSession(userId, refreshToken, req, fcmToken) {
+async function createSession(userId, refreshToken, req, fcmToken, deviceId) {
   const deviceLabel = (req && req.headers && req.headers['user-agent'])
     ? String(req.headers['user-agent']).slice(0, 255)
     : null;
+  if (deviceId) {
+    // Same physical device re-authenticating — replace its old row so a stale
+    // session never lingers for this device (no unique constraint on
+    // (user_id, device_id), so delete-then-insert).
+    await query(
+      'DELETE FROM user_sessions WHERE user_id = $1 AND device_id = $2',
+      [userId, deviceId]
+    );
+  }
   await query(
-    `INSERT INTO user_sessions (user_id, refresh_token_hash, device_label, fcm_token, expires_at)
-     VALUES ($1, $2, $3, $4, now() + INTERVAL '90 days')`,
-    [userId, hashToken(refreshToken), deviceLabel, fcmToken || null]
+    `INSERT INTO user_sessions (user_id, refresh_token_hash, device_label, fcm_token, device_id, expires_at)
+     VALUES ($1, $2, $3, $4, $5, now() + INTERVAL '90 days')`,
+    [userId, hashToken(refreshToken), deviceLabel, fcmToken || null, deviceId || null]
   );
 }
 
@@ -223,6 +242,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
 router.post('/login', authRateLimiter, validate(schemas.login), async (req, res, next) => {
   try {
     const { email, password } = req.body;
+    const deviceId = normalizeDeviceId(req.body.deviceId);
 
     const result = await query(
       `SELECT u.id, u.email, u.password_hash, u.role, u.is_active, u.failed_login_attempts, u.locked_until,
@@ -286,7 +306,7 @@ router.post('/login', authRateLimiter, validate(schemas.login), async (req, res,
 
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
-    await createSession(user.id, refreshToken, req);
+    await createSession(user.id, refreshToken, req, null, deviceId);
 
     const roles = [user.role];
     res.json({
@@ -438,6 +458,7 @@ router.post('/mfa/verify', async (req, res, next) => {
   try {
     const { mfaToken, totpCode } = req.body;
     if (!mfaToken || !totpCode) return res.status(400).json({ error: 'mfaToken and totpCode required' });
+    const deviceId = normalizeDeviceId(req.body.deviceId);
 
     let decoded;
     try {
@@ -467,13 +488,35 @@ router.post('/mfa/verify', async (req, res, next) => {
     // Device-approval second gate: if the user already has at least one LIVE
     // session, require an existing device to approve this new sign-in before
     // tokens are issued. If no live session exists, skip to avoid lockout.
-    const liveSession = await query(
-      `SELECT fcm_token FROM user_sessions
-       WHERE user_id = $1 AND expires_at > now()
-       ORDER BY last_used_at DESC NULLS LAST, created_at DESC
-       LIMIT 1`,
-      [user.id]
-    );
+    // Same-device skip: a deviceId that already owns a live session is this
+    // physical device re-authenticating — never gate it behind its own row.
+    let isSameDevice = false;
+    if (deviceId) {
+      const sameDevice = await query(
+        `SELECT 1 FROM user_sessions
+         WHERE user_id = $1 AND device_id = $2 AND expires_at > now()`,
+        [user.id, deviceId]
+      );
+      isSameDevice = sameDevice.rows.length > 0;
+    }
+    // Only OTHER devices count as live sessions for the gate — exclude rows
+    // carrying the incoming deviceId so a stale row for this same device can
+    // never push an approval request back to the device that is signing in.
+    const liveSession = isSameDevice
+      ? { rows: [] }
+      : await query(
+          deviceId
+            ? `SELECT fcm_token FROM user_sessions
+               WHERE user_id = $1 AND expires_at > now()
+                 AND (device_id IS DISTINCT FROM $2)
+               ORDER BY last_used_at DESC NULLS LAST, created_at DESC
+               LIMIT 1`
+            : `SELECT fcm_token FROM user_sessions
+               WHERE user_id = $1 AND expires_at > now()
+               ORDER BY last_used_at DESC NULLS LAST, created_at DESC
+               LIMIT 1`,
+          deviceId ? [user.id, deviceId] : [user.id]
+        );
     if (liveSession.rows.length) {
       const userAgent = req.headers['user-agent'] || null;
       const ip = req.ip || null;
@@ -503,7 +546,7 @@ router.post('/mfa/verify', async (req, res, next) => {
 
     const accessToken = generateAccessToken(user.id, user.role);
     const refreshToken = generateRefreshToken(user.id);
-    await createSession(user.id, refreshToken, req);
+    await createSession(user.id, refreshToken, req, null, deviceId);
     await query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
 
     const mfaRoles = [user.role];
@@ -645,17 +688,31 @@ router.post('/refresh', async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
     if (!refreshToken) return res.status(400).json({ error: 'Refresh token required' });
+    const deviceId = normalizeDeviceId(req.body.deviceId);
 
     jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const tokenHash = hashToken(refreshToken);
 
     // Match against per-device session rows, not the legacy users column.
-    const result = await query(
+    let result = await query(
       `SELECT s.id AS session_id, s.user_id, u.role, u.is_active
        FROM user_sessions s JOIN users u ON u.id = s.user_id
        WHERE s.refresh_token_hash = $1 AND s.expires_at > now()`,
       [tokenHash]
     );
+    if (result.rows.length === 0) {
+      // Rotation grace window: if the app was force-closed after the backend
+      // rotated but before it persisted the new token, the previous token is
+      // honoured for 60 seconds so the device can recover instead of 401ing.
+      result = await query(
+        `SELECT s.id AS session_id, s.user_id, u.role, u.is_active
+         FROM user_sessions s JOIN users u ON u.id = s.user_id
+         WHERE s.prev_refresh_token_hash = $1
+           AND s.prev_rotated_at > now() - INTERVAL '60 seconds'
+           AND s.expires_at > now()`,
+        [tokenHash]
+      );
+    }
     if (result.rows.length === 0) {
       return res.status(401).json({ error: 'Invalid refresh token' });
     }
@@ -667,11 +724,19 @@ router.post('/refresh', async (req, res, next) => {
     const newAccessToken = generateAccessToken(session.user_id, session.role);
     const newRefreshToken = generateRefreshToken(session.user_id);
     // Rotate this one session row only — other devices keep their tokens.
+    // The presented hash becomes the graced predecessor (works for both the
+    // normal path and a grace-window re-rotation: exactly one stale-but-graced
+    // predecessor stays valid at a time). Backfill device_id when supplied.
     await query(
       `UPDATE user_sessions
-       SET refresh_token_hash = $1, last_used_at = now(), expires_at = now() + INTERVAL '90 days'
-       WHERE id = $2`,
-      [hashToken(newRefreshToken), session.session_id]
+       SET refresh_token_hash = $1,
+           prev_refresh_token_hash = $2,
+           prev_rotated_at = now(),
+           device_id = COALESCE(device_id, $3),
+           last_used_at = now(),
+           expires_at = now() + INTERVAL '90 days'
+       WHERE id = $4`,
+      [hashToken(newRefreshToken), tokenHash, deviceId, session.session_id]
     );
 
     res.json({ accessToken: newAccessToken, refreshToken: newRefreshToken });

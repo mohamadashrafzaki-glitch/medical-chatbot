@@ -1,5 +1,6 @@
 ﻿import '../../core/cache/cache_reader.dart';
 import '../../core/network/api_client.dart';
+import '../../core/utils/device_id.dart';
 import '../models/appointment_dto.dart';
 import '../models/auth_response_dto.dart';
 import '../models/chat_response_dto.dart';
@@ -22,7 +23,13 @@ class AuthRepository {
   AuthRepository(this._api);
 
   Future<AuthResponseDto> login(String email, String password) async {
-    final response = await _api.post('/auth/login', data: {'email': email, 'password': password});
+    final response = await _api.post('/auth/login', data: {
+      'email': email,
+      'password': password,
+      // Stable device identity — lets the backend match an existing live
+      // session for this device and skip the device-approval gate.
+      'deviceId': await getDeviceId(),
+    });
     return AuthResponseDto.fromJson(response.data as Map<String, dynamic>);
   }
 
@@ -65,7 +72,11 @@ class AuthRepository {
   }
 
   Future<AuthResponseDto> verifyMfa(String mfaToken, String totpCode) async {
-    final r = await _api.post('/auth/mfa/verify', data: {'mfaToken': mfaToken, 'totpCode': totpCode});
+    final r = await _api.post('/auth/mfa/verify', data: {
+      'mfaToken': mfaToken,
+      'totpCode': totpCode,
+      'deviceId': await getDeviceId(),
+    });
     return AuthResponseDto.fromJson(r.data as Map<String, dynamic>);
   }
 

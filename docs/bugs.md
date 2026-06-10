@@ -76,6 +76,14 @@ paste terminal output here
 **Action:** "going to settings and clicking on theme"
 **Expected:** "it takes you to actual dark theme"
 **Actual:** "nothing changes but it say which one it is on and syncs with the phone"
+### [BUG-APP-019] Session lost on force-close/restart + same-device approval prompt
+**Status:** ✅ RESOLVED — ApiClient refresh mutex + network-error token retention (A), migration 043 (B1), same-device approval skip + 60s rotation grace (B2), stable device_id (B3)
+
+**Action:** "Force-close the app or restart the phone, then reopen the app"
+**Expected:** "App remembers the session and goes straight to the homepage without signing in again"
+**Actual:** "App asks to sign in again, then also asks to confirm the sign-in from the same device it just signed out of"
+**Root cause:** ApiClient refresh interceptor wipes tokens on network errors + no refresh mutex (concurrent 401 race) + backend rotation has no grace window; stale live user_sessions row triggers device-approval gate against the user's own device.
+
 ---
 
 ## Admin Portal

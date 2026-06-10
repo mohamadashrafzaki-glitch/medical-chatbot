@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:get_it/get_it.dart';
+import '../../../core/network/api_client.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/user_profile_dto.dart';
@@ -118,11 +121,14 @@ class AccountDeleted extends AuthState {}
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository _repo;
   final FlutterSecureStorage _storage;
+  final ApiClient? _apiClient;
 
-  // Storage is an optional positional so production callers use AuthBloc(repo)
-  // while tests inject a mock-backed FlutterSecureStorage.
-  AuthBloc(this._repo, [FlutterSecureStorage? storage])
+  // Storage/apiClient are optional positionals so production callers use
+  // AuthBloc(repo) while tests inject a mock-backed FlutterSecureStorage
+  // and (optionally) a test ApiClient.
+  AuthBloc(this._repo, [FlutterSecureStorage? storage, ApiClient? apiClient])
       : _storage = storage ?? const FlutterSecureStorage(),
+        _apiClient = apiClient,
         super(AuthInitial()) {
     on<CheckAuthStatus>(_onCheckAuthStatus);
     on<LoginRequested>(_onLoginRequested);
@@ -144,6 +150,22 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (token == null) {
       emit(Unauthenticated());
       return;
+    }
+    // Proactively refresh the session so a stale access token after a
+    // force-close or phone reboot doesn't depend on the 401-retry path.
+    // Network failures are non-fatal — getProfile's offline handling below
+    // keeps the user signed in with a stub profile.
+    final refreshToken = await _storage.read(key: 'refresh_token');
+    if (refreshToken != null) {
+      try {
+        final api = _apiClient ??
+            (GetIt.instance.isRegistered<ApiClient>()
+                ? GetIt.instance<ApiClient>()
+                : null);
+        await api?.refreshSession();
+      } catch (e) {
+        debugPrint('Proactive token refresh failed (continuing offline): $e');
+      }
     }
     try {
       final profile = await _repo.getProfile();
