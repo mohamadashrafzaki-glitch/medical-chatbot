@@ -1392,8 +1392,8 @@ QUESTION_BANK: dict[str, dict[str, str]] = {
         "ar": "هل يمكنك وصف العرض الرئيسي بمزيد من التفصيل؟",
     },
     "accompanying": {
-        "en": "Are there any other symptoms accompanying this?",
-        "ar": "هل هناك أعراض أخرى مصاحبة لذلك؟",
+        "en": "Are there any other symptoms accompanying this, and if so — how severe are they overall: mild, moderate, or severe?",
+        "ar": "هل هناك أعراض أخرى مصاحبة؟ وإن وجدت — كيف تقيّم شدتها: خفيفة أم متوسطة أم شديدة؟",
     },
 }
 
@@ -2004,8 +2004,14 @@ def intake_node(state: TriageState) -> dict:
 
     # Mark breadth phase complete when patient says "no more symptoms" AND
     # no new symptoms were extracted from this message.
+    # Also fires when patient gave a scalar-only answer (severity/duration newly
+    # extracted but no new symptoms) — they are clearly answering diagnostic
+    # questions now, not still listing symptoms.
     already_done = state.get("patient_said_no_more", False)
-    said_no_more = already_done or (not fresh and _detect_no_more(user_input))
+    newly_has_severity = bool(data.get("severity")) and not bool((prior or {}).get("severity"))
+    newly_has_duration = bool(data.get("duration")) and not bool((prior or {}).get("duration"))
+    scalar_answer = not fresh and (newly_has_severity or newly_has_duration)
+    said_no_more = already_done or (not fresh and _detect_no_more(user_input)) or scalar_answer
 
     return {
         "extracted": merged,
