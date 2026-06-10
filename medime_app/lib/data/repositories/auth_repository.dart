@@ -184,6 +184,7 @@ class UserRepository {
     required String appointmentDate,
     required String startTime,
     String? notes,
+    String? chatSessionId,
     String? appointmentType,
     String? locationId,
   }) async {
@@ -192,6 +193,7 @@ class UserRepository {
       'appointmentDate': appointmentDate,
       'startTime': startTime,
       if (notes != null && notes.isNotEmpty) 'notes': notes,
+      if (chatSessionId != null) 'chatSessionId': chatSessionId,
       if (appointmentType != null) 'appointmentType': appointmentType,
       if (locationId != null) 'locationId': locationId,
     });

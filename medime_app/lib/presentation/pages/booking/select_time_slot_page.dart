@@ -36,6 +36,7 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
   late final List<DateTime> _dates;
   late int _selectedDateIndex;
   late final TextEditingController _notesController;
+  String? _botSessionId;
 
   String get _selectedDateStr =>
       DateFormat('yyyy-MM-dd').format(_dates[_selectedDateIndex]);
@@ -43,13 +44,14 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
   @override
   void initState() {
     super.initState();
-    // Consume-once: BotPrefill.take() clears the DoctorBot summary as it is
+    // Consume-once: BotPrefill.take() clears the DoctorBot context as it is
     // read, so no later booking flow can ever receive it again. Always taken
     // (burning any pending value), but only seeded for new bookings —
     // reschedules never show bot notes.
-    final botNotes = BotPrefill.take();
+    final prefill = BotPrefill.take();
+    _botSessionId = prefill.sessionId;
     _notesController = TextEditingController(
-      text: widget.rescheduleAppointmentId == null ? (botNotes ?? '') : '',
+      text: widget.rescheduleAppointmentId == null ? (prefill.notes ?? '') : '',
     );
     final now = DateTime.now();
     _dates = List.generate(7, (i) => now.add(Duration(days: i)));
@@ -379,7 +381,10 @@ class _SelectTimeSlotPageState extends State<SelectTimeSlotPage> {
                     label: isSubmitting ? l10n.t('bookNow') : l10n.t('confirm'),
                     onTap: hasSlot && !isSubmitting
                         ? () => context.read<BookingBloc>().add(
-                              SubmitBooking(notes: _notesController.text),
+                              SubmitBooking(
+                                notes: _notesController.text,
+                                chatSessionId: _botSessionId,
+                              ),
                             )
                         : null,
                     height: 56,

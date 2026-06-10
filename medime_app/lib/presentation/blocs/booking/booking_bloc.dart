@@ -45,7 +45,8 @@ class SelectTimeSlot extends BookingEvent {
 
 class SubmitBooking extends BookingEvent {
   final String notes;
-  SubmitBooking({required this.notes});
+  final String? chatSessionId;
+  SubmitBooking({required this.notes, this.chatSessionId});
 }
 
 class ResetBooking extends BookingEvent {}
@@ -240,6 +241,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
         appointmentDate: _selectedDate!,
         startTime: _selectedSlot!,
         notes: event.notes.isNotEmpty ? event.notes : null,
+        chatSessionId: event.chatSessionId,
       );
       emit(BookingSuccess(appointment));
     } on DioException catch (e) {

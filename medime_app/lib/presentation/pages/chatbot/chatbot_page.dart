@@ -174,6 +174,7 @@ class _ChatViewState extends State<_ChatView> {
                         ? _BotBubble(
                             text: msg.text,
                             bookSpecialty: msg.bookSpecialty,
+                            sessionId: context.read<ChatBloc>().sessionId,
                           )
                         : _UserBubble(text: msg.text);
                   },
@@ -275,6 +276,11 @@ class _ChatHeader extends StatelessWidget {
   }
 }
 
+String _extractSymptoms(String botText) {
+  // Trim the full bot diagnostic paragraph to a reasonable note length.
+  return botText.length > 300 ? '${botText.substring(0, 297)}…' : botText;
+}
+
 class _BotBubble extends StatelessWidget {
   final String text;
 
@@ -283,7 +289,10 @@ class _BotBubble extends StatelessWidget {
   /// pass null so no booking CTA is rendered.
   final String? bookSpecialty;
 
-  const _BotBubble({required this.text, this.bookSpecialty});
+  /// Chat session ID forwarded to BotPrefill so the booking is linked.
+  final String? sessionId;
+
+  const _BotBubble({required this.text, this.bookSpecialty, this.sessionId});
 
   @override
   Widget build(BuildContext context) {
@@ -323,7 +332,7 @@ class _BotBubble extends StatelessWidget {
                     GestureDetector(
                       onTap: () {
                         // Consume-once: the slot page takes this exactly once.
-                        BotPrefill.prime(text);
+                        BotPrefill.prime(_extractSymptoms(text), sessionId: sessionId);
                         context.push('/booking', extra: {'specialty': bookSpecialty});
                       },
                       child: Container(
