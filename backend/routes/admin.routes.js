@@ -565,7 +565,17 @@ router.post('/entity-staff', async (req, res, next) => {
     // Notify entity owner
     sendPushToUser(entityUserId, 'New Staff Member', `${staffName} (${roleName}) has been added to your team`).catch(() => {});
 
-    res.status(201).json({ ...result.rows[0], tempPassword });
+    await sendMail({
+      to: staffEmail,
+      subject: 'Your MediMe Staff Account',
+      html: `<p>You have been added as a staff member on MediMe.</p>
+             <p><strong>Login:</strong> ${staffEmail}</p>
+             <p><strong>Temporary Password:</strong> ${tempPassword}</p>
+             <p>Please log in at <a href="https://provider.medime.dev/staff/dashboard">provider.medime.dev</a> and change your password immediately.</p>`,
+      text: `You have been added as a staff member on MediMe.\nLogin: ${staffEmail}\nTemporary Password: ${tempPassword}\nPlease log in and change your password immediately.`
+    }).catch(() => {}); // non-blocking
+
+    res.status(201).json(result.rows[0]);
   } catch (err) {
     if (err.code === '42P01') return res.status(503).json({ error: 'Run db:init to enable staff management' });
     next(err);

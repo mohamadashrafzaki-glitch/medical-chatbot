@@ -4,6 +4,7 @@ const { query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { hashPassword } = require('../utils/jwt');
+const { sendMail } = require('../utils/mailer');
 
 router.use(authenticate);
 
@@ -109,7 +110,17 @@ router.post('/team', authorize(...PROVIDER_ROLES), validate(schemas.staffCreate)
       [req.user.id, staffUserId, staffName, staffEmail, roleName, JSON.stringify(permissions || []), notes || null, req.user.id]
     );
 
-    res.status(201).json({ ...result.rows[0], tempPassword });
+    await sendMail({
+      to: staffEmail,
+      subject: 'Your MediMe Staff Account',
+      html: `<p>You have been added as a staff member on MediMe.</p>
+             <p><strong>Login:</strong> ${staffEmail}</p>
+             <p><strong>Temporary Password:</strong> ${tempPassword}</p>
+             <p>Please log in at <a href="https://provider.medime.dev/staff/dashboard">provider.medime.dev</a> and change your password immediately.</p>`,
+      text: `You have been added as a staff member on MediMe.\nLogin: ${staffEmail}\nTemporary Password: ${tempPassword}\nPlease log in and change your password immediately.`
+    }).catch(() => {}); // non-blocking
+
+    res.status(201).json(result.rows[0]);
   } catch (err) { next(err); }
 });
 

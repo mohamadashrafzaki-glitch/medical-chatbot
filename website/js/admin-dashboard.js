@@ -144,7 +144,6 @@ async function openUserModal(userId) {
       staffPanel.classList.add('hidden');
     }
     document.getElementById('udm-add-staff-form').classList.add('hidden');
-    document.getElementById('udm-staff-pw-banner').classList.add('hidden');
   } catch (e) { toast(e.message || 'Failed to load user', 'error'); }
 }
 
@@ -765,7 +764,6 @@ function adminOpenAddStaff() {
   document.getElementById('udm-staff-name').value = '';
   document.getElementById('udm-staff-email').value = '';
   document.getElementById('udm-staff-role').value = '';
-  document.getElementById('udm-staff-pw-banner').classList.add('hidden');
   document.getElementById('udm-add-staff-form').classList.remove('hidden');
 }
 
@@ -778,8 +776,7 @@ async function adminSubmitAddStaff() {
   try {
     const res = await api.post('/admin/entity-staff', { entityUserId: _currentUserId, staffName, staffEmail, roleName, permissions: [] });
     document.getElementById('udm-add-staff-form').classList.add('hidden');
-    document.getElementById('udm-staff-pw-value').textContent = res.tempPassword;
-    document.getElementById('udm-staff-pw-banner').classList.remove('hidden');
+    toast(`Staff account created. Login details sent to ${staffEmail}.`);
     const data = await api.get(`/admin/entity-profile/${_currentUserId}`);
     renderAdminStaff(data.staff || []);
     toast('Staff member added');
@@ -791,16 +788,11 @@ async function adminRemoveStaff(staffId) {
   try {
     await api.del(`/admin/entity-staff/${staffId}`);
     toast('Staff removed');
-    document.getElementById('udm-staff-pw-banner').classList.add('hidden');
     const data = await api.get(`/admin/entity-profile/${_currentUserId}`);
     renderAdminStaff(data.staff || []);
   } catch (e) { toast(e.message || 'Failed to remove staff', 'error'); }
 }
 
-function adminCopyStaffPw() {
-  const pw = document.getElementById('udm-staff-pw-value').textContent;
-  navigator.clipboard.writeText(pw).then(() => toast('Password copied'));
-}
 
 // Expose functions needed by inline HTML handlers
 window.switchTab = switchTab;
@@ -835,6 +827,5 @@ window.executeGdprDelete = executeGdprDelete;
 window.adminOpenAddStaff = adminOpenAddStaff;
 window.adminSubmitAddStaff = adminSubmitAddStaff;
 window.adminRemoveStaff = adminRemoveStaff;
-window.adminCopyStaffPw = adminCopyStaffPw;
 
 switchTab('overview');

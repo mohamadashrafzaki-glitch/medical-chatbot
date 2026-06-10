@@ -81,10 +81,9 @@ async function submitAddStaff() {
   const permissions = [...document.querySelectorAll('#staff-permissions input[type=checkbox]:checked')].map(c => c.value);
   if (!staffName || !staffEmail || !roleName) { showToast('Name, email, and role are required', 'error'); return; }
   try {
-    const res = await api.post('/staff/team', { staffName, staffEmail, roleName, permissions, notes: notes || null });
+    await api.post('/staff/team', { staffName, staffEmail, roleName, permissions, notes: notes || null });
     document.getElementById('add-staff-modal').style.display = 'none';
-    document.getElementById('staff-temp-pw').textContent = res.tempPassword;
-    document.getElementById('staff-created-modal').style.display = 'flex';
+    showToast(`Staff account created. Login details sent to ${staffEmail}.`);
     loadStaff();
   } catch (e) { showToast(e.message || 'Failed to add staff', 'error'); }
 }
@@ -98,10 +97,6 @@ async function removeStaff(staffId) {
   } catch (e) { showToast(e.message || 'Failed to remove staff', 'error'); }
 }
 
-function copyTempPw() {
-  const pw = document.getElementById('staff-temp-pw').textContent;
-  navigator.clipboard.writeText(pw).then(() => showToast('Password copied'));
-}
 
 document.querySelectorAll('.tab').forEach(t => {
   t.addEventListener('click', () => {
@@ -646,4 +641,3 @@ window.hideSummariesModal = hideSummariesModal;
 window.openAddStaffModal = openAddStaffModal;
 window.submitAddStaff = submitAddStaff;
 window.removeStaff = removeStaff;
-window.copyTempPw = copyTempPw;
