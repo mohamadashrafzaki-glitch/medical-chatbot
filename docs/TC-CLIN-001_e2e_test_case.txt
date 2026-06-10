@@ -1,0 +1,183 @@
+================================================================================
+E2E TEST CASE: TC-CLIN-001 — TYPE 2 DIABETES CLINICAL PATHWAY
+MediMe — symptoms -> triage -> booking -> visit -> lab referral -> result
+-> prescription -> pharmacy fulfillment
+Date authored: 2026-06-10
+================================================================================
+
+--------------------------------------------------------------------------------
+ACTORS / TEST ACCOUNTS
+--------------------------------------------------------------------------------
+Patient   : carol.white@medime-test.com        / Test1234!     (Flutter app / emulator)
+Doctor    : dr.priya.sharma@medime-test.com    / password123   (Endocrinology — provider portal, doctor.html)
+Lab       : quicktest.lab@medime-test.com      / password123   (provider portal, lab.html)
+Pharmacy  : medcare.pharmacy@medime-test.com   / password123   (provider portal, pharmacy.html)
+
+--------------------------------------------------------------------------------
+PRECONDITIONS
+--------------------------------------------------------------------------------
+[ ] Backend healthy:  curl https://medime.dev/api/health  ->  {"status":"ok"}
+[ ] Dr. Sharma availability: Mon-Fri 09:00-17:00, 30-min slots (migration 044)
+[ ] Patient logged in on app; FCM token registered (re-registers after every
+    login — commit 3f10fc75)
+[ ] Lab + pharmacy accounts verified and active
+
+================================================================================
+STEP 1 — SYMPTOMS -> DOCTORBOT TRIAGE
+================================================================================
+Action (Patient, mobile app — DoctorBot chat), enter exactly:
+
+  "For the past 3 weeks I've been extremely thirsty all the time, urinating
+   very frequently including at night, feeling tired, and my vision is
+   sometimes blurry. I've also lost about 4 kg without trying."
+
+Expected:
+  - Triage engine routes symptom cluster (polydipsia + polyuria + fatigue +
+    blurred vision + unintentional weight loss) -> ENDOCRINOLOGY
+  - Suggests booking with Dr. Priya Sharma
+
+Verify:
+  [ ] Routing response specialty == "Endocrinology" (NOT General Practice fallback)
+
+================================================================================
+STEP 2 — BOOKING
+================================================================================
+Action (Patient): book Dr. Priya Sharma, next available slot
+  (e.g., 2026-06-11 09:00)
+
+API: POST /api/appointments/book
+Expected:
+  - 201 Created, booking reference MED-XXXXXX, status "pending"
+
+Negative check (double-booking guard):
+  - Log in as bob.martinez@medime-test.com / password123
+  - Attempt to book SAME doctor / date / start_time
+  [ ] Expect 409 Conflict (partial unique index idx_appointments_no_double_book)
+
+Doctor confirms:
+API: PUT /api/appointments/:id/status   body: { "status": "confirmed" }
+Verify:
+  [ ] Appointment row exists, status = confirmed
+  [ ] Patient receives FCM push (booking confirmed)
+
+================================================================================
+STEP 3 — VISIT COMPLETION + LAB REFERRAL (DOCTOR)
+================================================================================
+Action (Doctor, provider portal -> Appointments -> "Complete Visit" modal)
+
+API: PUT /api/appointments/:id/complete-visit
+Payload:
+{
+  "diagnosis": "Suspected Type 2 Diabetes Mellitus (E11.9) — classic osmotic symptoms, unintentional weight loss",
+  "notes": "3-week history polyuria, polydipsia, fatigue, blurred vision, 4kg weight loss. Random capillary glucose elevated in clinic. Confirmatory labs ordered before initiating therapy.",
+  "nextAction": "lab",
+  "tests": "HbA1c, Fasting Plasma Glucose, Lipid Panel, Serum Creatinine + eGFR, Urine Albumin-Creatinine Ratio",
+  "labType": "lab"
+}
+
+Expected: 200 OK
+Verify:
+  [ ] Appointment status -> completed
+  [ ] referrals row created: status = pending, appointment_id linked
+  [ ] medical_histories row written, type = appointment
+  [ ] FCM + Socket.IO "new_notification" fired to patient
+
+================================================================================
+STEP 4 — LAB RESULT UPLOAD (LAB)
+================================================================================
+Action (Lab, provider portal -> Doctor Referrals tab -> Carol White's pending
+referral -> upload result file via drop zone)
+
+Result values to put in uploaded file (PDF or text):
+
+  Test                          Result        Reference         Flag
+  ----------------------------- ------------- ----------------- ------
+  HbA1c                         8.2 %         < 5.7 %           HIGH
+  Fasting Plasma Glucose        162 mg/dL     70-99 mg/dL       HIGH
+  LDL Cholesterol               138 mg/dL     < 100 mg/dL       HIGH
+  Triglycerides                 210 mg/dL     < 150 mg/dL       HIGH
+  Serum Creatinine              0.9 mg/dL     0.6-1.2 mg/dL     normal
+  eGFR                          94 mL/min     > 90              normal
+  Urine ACR                     18 mg/g       < 30 mg/g         normal
+
+API: PUT /api/appointments/referrals/:id/upload
+Expected: 200 OK
+Verify:
+  [ ] Referral status -> uploaded
+  [ ] results_payload_url set (R2 key; file AES-256-CBC encrypted by file-service)
+  [ ] medical_histories row written, type = lab_result
+  [ ] Patient FCM event "referral_result_ready" received
+  [ ] Patient app Medical History timeline shows BOTH appointment + lab_result events
+
+================================================================================
+STEP 5 — DIAGNOSIS CONFIRMATION + PRESCRIPTION (DOCTOR)
+================================================================================
+Clinical basis: HbA1c 8.2% + FPG 162 mg/dL -> Type 2 Diabetes CONFIRMED
+(diagnostic threshold: HbA1c >= 6.5% or FPG >= 126 mg/dL)
+
+Action (Doctor): create prescription for Carol White:
+
+  Medication                      Dose      Frequency               Duration  Instructions
+  ------------------------------- --------- ----------------------- --------- ----------------------------------------------
+  Metformin (Glucophage)          500 mg    Twice daily with meals  90 days   Titrate to 1000 mg BID after 2 weeks if GI-tolerated
+  Atorvastatin (Lipitor)          20 mg     Once nightly            90 days   For LDL 138 + diabetic cardiovascular risk
+  Glucose test strips + lancets   —         SMBG twice daily        90 days   Fasting + 2h post-dinner readings, keep log
+
+Follow-up (dispatcher second pass):
+  { "nextAction": "followup", "followupDate": "2026-09-10" }   (3-month HbA1c recheck)
+
+Verify:
+  [ ] Prescription rows created
+  [ ] medical_histories row written, type = prescription
+  [ ] followup_reminders row created: fire_at = 2026-09-10, fired = false
+  [ ] Patient FCM push received
+
+================================================================================
+STEP 6 — PHARMACY FULFILLMENT
+================================================================================
+Action (Pharmacy, provider portal): open pending prescriptions -> Carol White
+-> dispense Metformin + Atorvastatin + strips -> mark fulfilled
+
+Verify:
+  [ ] Prescription status updated to fulfilled
+  [ ] Patient FCM push (prescription ready)
+  [ ] Refill request from patient app fires "refill_update" Socket.IO event
+
+================================================================================
+FINAL VERIFICATION MATRIX
+================================================================================
+ #  Check                  Method                  Pass criterion
+ 1  Triage routing         DoctorBot response      Specialty = Endocrinology
+ 2  Booking                API 201 + DB            MED-* ref, status confirmed
+ 3  Double-book guard      Second booking          409 Conflict
+ 4  Complete-visit         DB                      referral pending + history row
+ 5  Lab upload             DB + R2                 referral uploaded, encrypted payload URL
+ 6  Patient timeline       Flutter app             appointment + lab_result + prescription events, no placeholders
+ 7  Followup reminder      DB                      followup_reminders row, fire_at = 2026-09-10
+ 8  Pharmacy               Portal                  prescription visible + fulfillable
+ 9  Audit log              DB                      rows for every mutation (HIPAA)
+10  FCM                    Device                  pushes at steps 2, 3, 4, 5, 6
+
+--------------------------------------------------------------------------------
+DB SPOT-CHECK QUERIES (run on server: docker compose exec -T db psql -U medime_user -d medime_db)
+--------------------------------------------------------------------------------
+-- appointment
+SELECT id, status, appointment_date, start_time FROM appointments
+ WHERE booking_reference = 'MED-XXXXXX';
+
+-- referral lifecycle
+SELECT id, status, results_payload_url IS NOT NULL AS has_result
+  FROM referrals WHERE appointment_id = '<appt_id>';
+
+-- patient timeline
+SELECT event_type, created_at FROM medical_histories
+ WHERE patient_id = (SELECT id FROM users WHERE email LIKE 'carol.white%')
+ ORDER BY created_at;
+
+-- followup reminder
+SELECT fire_at, fired FROM followup_reminders
+ WHERE patient_id = (SELECT id FROM users WHERE email LIKE 'carol.white%');
+
+================================================================================
+END OF TEST CASE TC-CLIN-001
+================================================================================
