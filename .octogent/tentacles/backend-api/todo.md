@@ -62,4 +62,6 @@
 
 - [x] [FEAT-PT-REF-API-001] DONE (34/34 Jest; PUT /medical-history/referrals/:id/destination live; grouped enriched; lab_orders.referral_id populated). (1) complete-visit + refer-lab lab_orders INSERTs populate referral_id; (2) medical-history grouped: referrals SELECT += r.to_lab_id, lab city, aggregated tests; prescriptions SELECT += json_agg prescription_items; (3) NEW PUT /api/medical-history/referrals/:id/destination — authorize(patient), ownership+pending-only guard, labId validated vs labs, txn updates referrals.to_lab_id + linked lab_orders.lab_id, audit log, notification. + Jest. DEPENDS_ON: database 046.
 
+- [x] [HARD-DELETE-API-001] Create backend/utils/deleteUser.js (hardDeleteUser). Fix DELETE /users/me (hard delete), DELETE /staff/team/:staffId (cascade), DELETE /gdpr/delete (immediate). DEPENDS_ON: database HARD-DELETE-DB-001.
+
 - [x] [BUG-RX-TIMELINE-001] DONE (medical_histories prescription event row on POST /reports/prescriptions; CURRENT_DATE per DATE column). reports.routes.js POST /prescriptions: INSERT medical_histories row (event_type prescription, doctor_name, diagnosis, notes) so patient timeline reflects prescriptions. + Jest.

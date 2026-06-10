@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
-const { query } = require('../config/database');
+const { pool, query } = require('../config/database');
+const { hardDeleteUser } = require('../utils/deleteUser');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { hashPassword } = require('../utils/jwt');
@@ -141,19 +142,28 @@ router.put('/team/:staffId', authorize(...PROVIDER_ROLES), validate(schemas.staf
 
 // DELETE /api/staff/team/:staffId — provider removes a staff member
 router.delete('/team/:staffId', authorize(...PROVIDER_ROLES), async (req, res, next) => {
+  const client = await pool.connect();
   try {
-    const check = await query(
+    const check = await client.query(
       'SELECT id, staff_user_id FROM entity_staff WHERE id = $1 AND entity_user_id = $2',
       [req.params.staffId, req.user.id]
     );
     if (!check.rows.length) return res.status(404).json({ error: 'Staff member not found' });
 
+    await client.query('BEGIN');
+    // entity_staff row first (staff_user_id becomes NULL via ON DELETE SET NULL when user deleted)
+    await client.query('DELETE FROM entity_staff WHERE id = $1', [req.params.staffId]);
     if (check.rows[0].staff_user_id) {
-      await query('DELETE FROM users WHERE id = $1', [check.rows[0].staff_user_id]);
+      await hardDeleteUser(client, check.rows[0].staff_user_id);
     }
-    await query('DELETE FROM entity_staff WHERE id = $1', [req.params.staffId]);
+    await client.query('COMMIT');
     res.json({ message: 'Staff member deleted' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 // GET /api/staff/me/tasks — entity's CRM tasks visible to this staff member

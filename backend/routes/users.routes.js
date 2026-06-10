@@ -1,7 +1,8 @@
 const router = require('express').Router();
 const crypto = require('crypto');
 const logger = require('../utils/logger');
-const { query } = require('../config/database');
+const { pool, query } = require('../config/database');
+const { hardDeleteUser } = require('../utils/deleteUser');
 const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
@@ -271,21 +272,21 @@ router.post('/verify-email-change', otpRateLimiter, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// DELETE /api/users/me — deactivate the authenticated user's account
-// Hard DELETE is avoided because non-cascading FK constraints on referrals,
-// medication_logs, chat_summaries, lab_results and data_deletion_requests cause
-// a 23503 FK violation for any patient with data, leaving the account intact and
-// re-authenticable. Soft-delete (is_active=false + token wipe) prevents all
-// re-authentication paths immediately and is safe regardless of data presence.
+// DELETE /api/users/me — permanently delete the authenticated user's account.
+// Appointments are preserved (patient_id SET NULL via FK). All other user data removed.
 router.delete('/me', async (req, res, next) => {
+  const client = await pool.connect();
   try {
-    const result = await query(
-      'UPDATE users SET is_active = false, refresh_token_hash = NULL, fcm_token = NULL WHERE id = $1',
-      [req.user.id]
-    );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'User not found' });
+    await client.query('BEGIN');
+    await hardDeleteUser(client, req.user.id);
+    await client.query('COMMIT');
     res.json({ message: 'Account deleted' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 // PUT /api/users/fcm-token

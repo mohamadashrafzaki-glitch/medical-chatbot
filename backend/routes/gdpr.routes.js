@@ -1,5 +1,6 @@
 const router = require('express').Router();
-const { query } = require('../config/database');
+const { pool, query } = require('../config/database');
+const { hardDeleteUser } = require('../utils/deleteUser');
 const { authenticate } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 
@@ -99,31 +100,21 @@ router.post('/cookie-consent', validate(schemas.cookieConsent), async (req, res,
 });
 
 // DELETE /api/gdpr/delete
-// GDPR Article 17 - Right to erasure: request account deletion
+// GDPR Article 17 - Right to erasure: immediately and permanently delete the account.
+// Appointments are preserved (patient_id SET NULL via FK). All other user data removed.
 router.delete('/delete', async (req, res, next) => {
+  const client = await pool.connect();
   try {
-    // Check if there's already a pending request
-    const existing = await query(
-      "SELECT id FROM data_deletion_requests WHERE user_id = $1 AND status = 'pending'",
-      [req.user.id]
-    );
-    if (existing.rows.length > 0) {
-      return res.status(409).json({ error: 'A deletion request is already pending for this account' });
-    }
-
-    // Insert deletion request — schedule wipe 30 days out (GDPR Art. 17 window)
-    await query(
-      "INSERT INTO data_deletion_requests (user_id, requested_by_ip, scheduled_wipe_at) VALUES ($1, $2, NOW() + INTERVAL '30 days')",
-      [req.user.id, req.ip]
-    );
-
-    // Immediately deactivate the account (can't log in anymore)
-    await query("UPDATE users SET is_active = false, refresh_token_hash = NULL, fcm_token = NULL WHERE id = $1", [req.user.id]);
-
-    res.json({
-      message: 'Account deletion requested. Your account has been deactivated. All personal data will be permanently deleted within 30 days per GDPR Article 17.'
-    });
-  } catch (err) { next(err); }
+    await client.query('BEGIN');
+    await hardDeleteUser(client, req.user.id);
+    await client.query('COMMIT');
+    res.json({ message: 'Your account and all associated personal data have been permanently deleted.' });
+  } catch (err) {
+    await client.query('ROLLBACK');
+    next(err);
+  } finally {
+    client.release();
+  }
 });
 
 module.exports = router;
