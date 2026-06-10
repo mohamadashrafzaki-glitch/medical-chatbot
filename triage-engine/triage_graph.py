@@ -1191,6 +1191,118 @@ LOCAL_KNOWLEDGE_BASE: dict[str, dict] = {
 
 DEFAULT_ROUTE: tuple[str, str] = ("General Practice", "routine")
 
+# ---------------------------------------------------------------------------
+# Arabic translation maps
+# ---------------------------------------------------------------------------
+
+SPECIALTY_AR: dict[str, str] = {
+    "General Practice": "الطب العام",
+    "Cardiology": "أمراض القلب",
+    "Neurology": "طب الأعصاب",
+    "Gastroenterology": "أمراض الجهاز الهضمي",
+    "Pulmonology": "أمراض الرئة",
+    "Orthopedics": "جراحة العظام",
+    "ENT": "الأنف والأذن والحنجرة",
+    "Dermatology": "الأمراض الجلدية",
+    "Ophthalmology": "طب العيون",
+    "Urology": "المسالك البولية",
+    "Nephrology": "أمراض الكلى",
+    "Endocrinology": "الغدد الصماء",
+    "Hematology": "أمراض الدم",
+    "Rheumatology": "أمراض الروماتيزم",
+    "Infectious Disease": "الأمراض المعدية",
+    "Psychiatry": "الطب النفسي",
+    "Oncology": "علم الأورام",
+    "Vascular Surgery": "جراحة الأوعية الدموية",
+    "Emergency Department": "قسم الطوارئ",
+    "Obstetrics & Gynecology": "أمراض النساء والتوليد",
+    "Pediatrics": "طب الأطفال",
+    "Allergy & Immunology": "الحساسية والمناعة",
+}
+
+DIFFERENTIAL_AR: dict[str, str] = {
+    "Migraine": "الصداع النصفي",
+    "Tension Headache": "صداع التوتر",
+    "Gastroenteritis": "التهاب المعدة والأمعاء",
+    "Gastroesophageal Reflux Disease": "ارتداد المريء",
+    "Viral Upper Respiratory Infection": "عدوى الجهاز التنفسي الفيروسية",
+    "Benign Paroxysmal Positional Vertigo": "الدوار الوضعي الانتيابي الحميد",
+    "Mechanical Back Strain": "إجهاد الظهر الميكانيكي",
+    "Hypertension": "ارتفاع ضغط الدم",
+    "Diabetes Mellitus": "مرض السكري",
+    "Anemia": "فقر الدم",
+    "Anxiety Disorder": "اضطراب القلق",
+    "Depression": "الاكتئاب",
+    "Urinary Tract Infection": "التهاب المسالك البولية",
+    "Pneumonia": "الالتهاب الرئوي",
+    "Asthma": "الربو",
+    "Appendicitis": "التهاب الزائدة الدودية",
+    "Peptic Ulcer Disease": "قرحة المعدة",
+    "Kidney Stones": "حصى الكلى",
+    "Gallstones": "حصى المرارة",
+    "Acute Coronary Syndrome": "متلازمة الشريان التاجي الحادة",
+    "Pulmonary Embolism": "الانصمام الرئوي",
+    "Stroke": "السكتة الدماغية",
+    "Hypoglycemia": "انخفاض سكر الدم",
+    "Hyperglycemia": "ارتفاع سكر الدم",
+    "Osteoarthritis": "هشاشة المفاصل",
+    "Rheumatoid Arthritis": "التهاب المفاصل الروماتويدي",
+    "Gout": "النقرس",
+    "Eczema": "الأكزيما",
+    "Psoriasis": "الصدفية",
+    "Contact Dermatitis": "التهاب الجلد التماسي",
+    "Sinusitis": "التهاب الجيوب الأنفية",
+    "Otitis Media": "التهاب الأذن الوسطى",
+    "Pharyngitis": "التهاب البلعوم",
+    "Bronchitis": "التهاب الشعب الهوائية",
+    "Influenza": "الإنفلونزا",
+    "COVID-19": "كوفيد-19",
+    "Allergic Rhinitis": "التهاب الأنف التحسسي",
+    "Conjunctivitis": "التهاب الملتحمة",
+    "Cervical Spondylosis": "الفقرات الرقبية التنكسية",
+    "Lumbar Disc Herniation": "انزلاق الغضروف القطني",
+    "Fibromyalgia": "الألم العضلي الليفي",
+    "Irritable Bowel Syndrome": "متلازمة القولون العصبي",
+    "Celiac Disease": "داء الاضطرابات الهضمية",
+    "Crohn's Disease": "مرض كرون",
+    "Ulcerative Colitis": "التهاب القولون التقرحي",
+    "Thyroid Disease": "أمراض الغدة الدرقية",
+    "Hypothyroidism": "قصور الغدة الدرقية",
+    "Hyperthyroidism": "فرط نشاط الغدة الدرقية",
+    "Polycystic Ovary Syndrome": "متلازمة المبيض المتعدد الكيسات",
+    "Endometriosis": "بطانة الرحم المهاجرة",
+    "Benign Prostatic Hyperplasia": "تضخم البروستاتا الحميد",
+    "Nephrolithiasis": "حصوات الكلى",
+    "Pyelonephritis": "التهاب الحويضة والكلية",
+    "Cystitis": "التهاب المثانة",
+    "Panic Disorder": "اضطراب الهلع",
+    "Post-Traumatic Stress Disorder": "اضطراب ما بعد الصدمة",
+    "Insomnia": "الأرق",
+    "Vertigo": "الدوار",
+    "Tinnitus": "طنين الأذن",
+    "Carpal Tunnel Syndrome": "متلازمة النفق الرسغي",
+    "Sciatica": "عرق النسا",
+    "Varicose Veins": "الدوالي",
+    "Deep Vein Thrombosis": "التخثر الوريدي العميق",
+    "Heart Failure": "قصور القلب",
+    "Atrial Fibrillation": "الرجفان الأذيني",
+    "Angina Pectoris": "الذبحة الصدرية",
+    "Myocardial Infarction": "احتشاء عضلة القلب",
+    "Intermittent Claudication": "العرج المتقطع",
+}
+
+
+def _translate_specialty(name: str, lang: str) -> str:
+    if lang != "ar":
+        return name
+    return SPECIALTY_AR.get(name, name)
+
+
+def _translate_differential(name: str, lang: str) -> str:
+    if lang != "ar":
+        return name
+    return DIFFERENTIAL_AR.get(name, name)
+
 # Specialty priority used to pick a single routing target when multiple matched
 # symptoms point to different specialties. Lower index = higher priority.
 _SPECIALTY_PRIORITY: tuple[str, ...] = (

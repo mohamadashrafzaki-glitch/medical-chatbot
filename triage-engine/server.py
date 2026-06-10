@@ -32,6 +32,8 @@ from triage_graph import (
     detect_transcript_language,
     _heuristic_summary,
     _SUMMARIZER,
+    _translate_specialty,
+    _translate_differential,
 )
 
 # ---------------------------------------------------------------------------
@@ -116,14 +118,16 @@ def _build_completion_text(
     top = differentials[:MAX_SUMMARY_DIFFERENTIALS]
 
     if lang == "ar":
-        if top:
-            dx = "، ".join(top)
+        top_translated = [_translate_differential(d, "ar") for d in top]
+        specialty_translated = _translate_specialty(specialty, "ar")
+        if top_translated:
+            dx = "، ".join(top_translated)
             lead = f"بناءً على ما وصفته، الاحتمالات الأكثر ترجيحًا هي: {dx}."
         else:
             lead = "بناءً على ما وصفته، لم أتمكن من تحديد حالة بعينها."
         return (
-            f"{lead} أنصح بمراجعة طبيب {specialty}. "
-            f"هل ترغب في حجز موعد مع طبيب {specialty}؟"
+            f"{lead} أنصح بمراجعة طبيب {specialty_translated}. "
+            f"هل ترغب في حجز موعد مع طبيب {specialty_translated}؟"
         )
 
     if top:
@@ -239,6 +243,11 @@ def process_triage_step(
         )[:MAX_SUMMARY_DIFFERENTIALS]
         specialty = data.get("specialty") or "General Practice"
         urgency = data.get("urgency") or "routine"
+
+        # Translate structured fields so Flutter displays Arabic names.
+        if lang == "ar":
+            differentials = [_translate_differential(d, "ar") for d in differentials]
+            specialty = _translate_specialty(specialty, "ar")
 
         return TriageResponse(
             status="complete",
