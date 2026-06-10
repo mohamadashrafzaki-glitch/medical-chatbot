@@ -642,3 +642,8 @@ window.saveAllAvailability = saveAllAvailability;
 window.removeAvailDay = removeAvailDay;
 window.openSummariesModal = openSummariesModal;
 window.hideSummariesModal = hideSummariesModal;
+
+window.openAddStaffModal = openAddStaffModal;
+window.submitAddStaff = submitAddStaff;
+window.removeStaff = removeStaff;
+window.copyTempPw = copyTempPw;

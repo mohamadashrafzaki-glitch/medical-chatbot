@@ -167,3 +167,8 @@ loadHospitalPatients();
 // Expose functions needed by inline HTML handlers
 window.saveHospitalProfile = saveHospitalProfile;
 window.addDepartment = addDepartment;
+
+window.openAddStaffModal = openAddStaffModal;
+window.submitAddStaff = submitAddStaff;
+window.removeStaff = removeStaff;
+window.copyTempPw = copyTempPw;

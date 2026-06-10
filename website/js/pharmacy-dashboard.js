@@ -360,3 +360,8 @@ if (typeof io !== 'undefined') {
 } else {
   console.warn('Socket.IO client unavailable — realtime order updates disabled');
 }
+
+window.openAddStaffModal = openAddStaffModal;
+window.submitAddStaff = submitAddStaff;
+window.removeStaff = removeStaff;
+window.copyTempPw = copyTempPw;

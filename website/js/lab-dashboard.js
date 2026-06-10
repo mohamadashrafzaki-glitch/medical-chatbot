@@ -519,3 +519,8 @@ window.submitTest = submitTest;
 window.openReferralUpload = openReferralUpload;
 window.saveProfile = saveProfile;
 window.saveServices = saveServices;
+
+window.openAddStaffModal = openAddStaffModal;
+window.submitAddStaff = submitAddStaff;
+window.removeStaff = removeStaff;
+window.copyTempPw = copyTempPw;
