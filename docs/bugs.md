@@ -83,6 +83,7 @@ paste terminal output here
 **Expected:** "App remembers the session and goes straight to the homepage without signing in again"
 **Actual:** "App asks to sign in again, then also asks to confirm the sign-in from the same device it just signed out of"
 **Root cause:** ApiClient refresh interceptor wipes tokens on network errors + no refresh mutex (concurrent 401 race) + backend rotation has no grace window; stale live user_sessions row triggers device-approval gate against the user's own device.
+**Root cause #2 (found via emulator repro):** `BlocProvider.create` is lazy — `CheckAuthStatus` was never dispatched at cold start, so the router stayed parked on `/login` (state `AuthInitial`) even with valid tokens in storage. Fixed with `lazy: false` in main.dart. Verified on release APK: login → force-stop → relaunch → homepage, no sign-in.
 
 ---
 

@@ -70,7 +70,12 @@ class MediMeApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
-        BlocProvider(create: (_) => getIt<AuthBloc>()..add(CheckAuthStatus())),
+        // lazy: false — BlocProvider.create is lazy by default, so CheckAuthStatus
+        // was never dispatched at cold start (the router reads the bloc via getIt,
+        // bypassing create). Auto-login depends on this firing immediately.
+        BlocProvider(
+            lazy: false,
+            create: (_) => getIt<AuthBloc>()..add(CheckAuthStatus())),
         BlocProvider(create: (_) => getIt<LocaleBloc>()),
         BlocProvider(create: (_) => getIt<ThemeCubit>()),
       ],
