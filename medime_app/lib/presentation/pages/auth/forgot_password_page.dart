@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -27,8 +28,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   }
 
   String? _validateEmail(String? v) {
-    if (v == null || v.isEmpty) return 'Email is required';
-    if (!v.contains('@') || !v.contains('.')) return 'Enter a valid email';
+    final l10n = AppLocalizations.of(context);
+    if (v == null || v.isEmpty) return l10n.t('emailRequired');
+    if (!v.contains('@') || !v.contains('.')) return l10n.t('enterValidEmail');
     return null;
   }
 
@@ -39,9 +41,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       final repo = GetIt.I<AuthRepository>();
       await repo.forgotPassword(_emailController.text.trim());
       if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
       setState(() { _sent = true; _loading = false; });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Reset link sent to ${_emailController.text.trim()}'),
+        content: Text(l10n.t('resetLinkSent')),
         backgroundColor: AppColors.success,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -63,6 +66,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
     return Scaffold(
       backgroundColor: AppColors.bgLight,
@@ -93,9 +97,9 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                       ),
                     ),
                     const Spacer(),
-                    const Text(
-                      'Forgot Password',
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                    Text(
+                      l10n.t('forgotPasswordTitle'),
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   ],
                 ),
@@ -115,20 +119,20 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                           border: Border.all(color: AppColors.borderLight),
                         ),
                         padding: const EdgeInsets.all(16),
-                        child: const Text(
-                          "Enter the email address associated with your account and we'll send you a link to reset your password.",
-                          style: TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
+                        child: Text(
+                          l10n.t('forgotPasswordInstruction'),
+                          style: const TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
                         ),
                       ),
                       const SizedBox(height: 20),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(bottom: 6),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
                             child: Text(
-                              'Email Address',
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
+                              l10n.t('email'),
+                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
                             ),
                           ),
                           TextFormField(
@@ -181,7 +185,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                               ),
                             )
                           : GradientButton(
-                              label: 'Send Reset Link',
+                              label: l10n.t('sendResetLink'),
                               onTap: _sendResetLink,
                               margin: EdgeInsets.zero,
                             ),
@@ -206,13 +210,13 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                               child: const Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 36),
                             ),
                             const SizedBox(height: 16),
-                            const Text(
-                              'Check Your Email',
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                            Text(
+                              l10n.t('checkYourEmail'),
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'We sent a password reset link to ${_emailController.text.trim()}. Redirecting to sign in…',
+                              l10n.t('resetLinkSentLong').replaceAll('{email}', _emailController.text.trim()),
                               textAlign: TextAlign.center,
                               style: const TextStyle(fontSize: 14, color: AppColors.textLight3, height: 1.6),
                             ),
@@ -223,10 +227,10 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     const SizedBox(height: 24),
                     GestureDetector(
                       onTap: () => context.go('/login'),
-                      child: const Center(
+                      child: Center(
                         child: Text(
-                          '← Back to Sign In',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary),
+                          '← ${l10n.t('backToSignIn')}',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary),
                         ),
                       ),
                     ),

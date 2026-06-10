@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/notification_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -25,6 +26,7 @@ class _NotificationsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<NotificationsBloc, NotificationsState>(
@@ -48,9 +50,9 @@ class _NotificationsView extends StatelessWidget {
                   child: AppErrorView(message: state.message),
                 )
               else if (state is NotificationsLoaded && state.notifications.isEmpty)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   child: Center(
-                    child: Text('No notifications', style: TextStyle(color: AppColors.textLight3)),
+                    child: Text(l10n.t('noNotifications'), style: const TextStyle(color: AppColors.textLight3)),
                   ),
                 )
               else if (state is NotificationsLoaded)
@@ -91,6 +93,7 @@ class _NotificationsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       decoration: const BoxDecoration(gradient: AppColors.gradientPrimary),
       padding: EdgeInsets.fromLTRB(20, MediaQuery.of(context).padding.top + 16, 20, 20),
@@ -107,13 +110,13 @@ class _NotificationsHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Notifications',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                Text(
+                  l10n.t('notificationsTitle'),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
                 ),
                 if (unreadCount > 0)
                   Text(
-                    '$unreadCount unread',
+                    '$unreadCount ${l10n.t('unread')}',
                     style: const TextStyle(fontSize: 13, color: Colors.white70),
                   ),
               ],
@@ -128,9 +131,9 @@ class _NotificationsHeader extends StatelessWidget {
                   color: Colors.white24,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'Mark all read',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
+                child: Text(
+                  l10n.t('markAllRead'),
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white),
                 ),
               ),
             ),
@@ -176,6 +179,7 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final isUnread = notification.isRead == false;
 
     return GestureDetector(
@@ -205,7 +209,7 @@ class _NotificationCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          notification.title ?? 'Notification',
+                          notification.title ?? l10n.t('notifications'),
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: isUnread ? FontWeight.w700 : FontWeight.w600,

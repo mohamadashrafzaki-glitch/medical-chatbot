@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/report_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -25,6 +26,7 @@ class _ReportsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<ReportsBloc, ReportsState>(
@@ -32,7 +34,7 @@ class _ReportsView extends StatelessWidget {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: GradientHeader(title: 'My Reports', bottomPadding: 20),
+                child: GradientHeader(title: l10n.t('myReportsTitle'), bottomPadding: 20),
               ),
               if (state is ReportsLoading)
                 const SliverFillRemaining(
@@ -46,9 +48,9 @@ class _ReportsView extends StatelessWidget {
                   ),
                 )
               else if (state is ReportsLoaded && state.reports.isEmpty)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   child: Center(
-                    child: Text('No reports yet', style: TextStyle(color: AppColors.textLight3)),
+                    child: Text(l10n.t('noReportsYet'), style: const TextStyle(color: AppColors.textLight3)),
                   ),
                 )
               else if (state is ReportsLoaded)
@@ -91,6 +93,7 @@ class _ReportDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return BlocBuilder<ReportsBloc, ReportsState>(
       builder: (context, state) {
         ReportDto? report;
@@ -106,7 +109,7 @@ class _ReportDetailView extends StatelessWidget {
             slivers: [
               SliverToBoxAdapter(
                 child: GradientHeader(
-                  title: report?.title ?? 'Report',
+                  title: report?.title ?? l10n.t('myReportsTitle'),
                   bottomPadding: 20,
                   leading: GestureDetector(
                     onTap: () => Navigator.of(context).maybePop(),
@@ -119,8 +122,8 @@ class _ReportDetailView extends StatelessWidget {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (report == null)
-                const SliverFillRemaining(
-                  child: Center(child: Text('Report not found', style: TextStyle(color: AppColors.textLight3))),
+                SliverFillRemaining(
+                  child: Center(child: Text(l10n.t('reportNotFound'), style: const TextStyle(color: AppColors.textLight3))),
                 )
               else
                 SliverPadding(
@@ -133,7 +136,7 @@ class _ReportDetailView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            report.title ?? 'Report',
+                            report.title ?? l10n.t('myReportsTitle'),
                             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textLight1),
                           ),
                           const SizedBox(height: 8),
@@ -146,13 +149,13 @@ class _ReportDetailView extends StatelessWidget {
                             ),
                           if (report.diagnosis != null) ...[
                             const SizedBox(height: 16),
-                            const Text('DIAGNOSIS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.6)),
+                            Text(l10n.t('diagnosisSection').toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.6)),
                             const SizedBox(height: 6),
                             Text(report.diagnosis!, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.6)),
                           ],
                           if (report.symptoms != null) ...[
                             const SizedBox(height: 12),
-                            const Text('SYMPTOMS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.6)),
+                            Text(l10n.t('symptomsSection').toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.6)),
                             const SizedBox(height: 6),
                             Text(report.symptoms!, style: const TextStyle(fontSize: 14, color: AppColors.textLight2, height: 1.6)),
                           ],
@@ -175,6 +178,7 @@ class _ReportCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
@@ -195,7 +199,7 @@ class _ReportCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  report.title ?? 'Report',
+                  report.title ?? l10n.t('myReportsTitle'),
                   style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
                 ),
                 const SizedBox(height: 3),

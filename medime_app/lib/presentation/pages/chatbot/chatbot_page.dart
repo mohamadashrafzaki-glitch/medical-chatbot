@@ -175,6 +175,11 @@ class _ChatViewState extends State<_ChatView> {
                             text: msg.text,
                             bookSpecialty: msg.bookSpecialty,
                             sessionId: context.read<ChatBloc>().sessionId,
+                            triageSpecialty: msg.triageSpecialty,
+                            triageUrgency: msg.triageUrgency,
+                            triadDifferentials: msg.triadDifferentials,
+                            isTriageComplete: msg.isTriageComplete,
+                            isEmergency: msg.isEmergency,
                           )
                         : _UserBubble(text: msg.text);
                   },
@@ -292,7 +297,22 @@ class _BotBubble extends StatelessWidget {
   /// Chat session ID forwarded to BotPrefill so the booking is linked.
   final String? sessionId;
 
-  const _BotBubble({required this.text, this.bookSpecialty, this.sessionId});
+  final String? triageSpecialty;
+  final String? triageUrgency;
+  final List<String> triadDifferentials;
+  final bool isTriageComplete;
+  final bool isEmergency;
+
+  const _BotBubble({
+    required this.text,
+    this.bookSpecialty,
+    this.sessionId,
+    this.triageSpecialty,
+    this.triageUrgency,
+    this.triadDifferentials = const [],
+    this.isTriageComplete = false,
+    this.isEmergency = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -327,6 +347,51 @@ class _BotBubble extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.5)),
+                  if (isEmergency) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.t('emergencyCallNow'),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.danger),
+                    ),
+                  ],
+                  if (isTriageComplete) ...[
+                    const SizedBox(height: 10),
+                    const Divider(height: 1, color: AppColors.borderLight),
+                    const SizedBox(height: 10),
+                    if (triageSpecialty != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '${l10n.t('suggestedSpecialty')}: $triageSpecialty',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textLight1),
+                        ),
+                      ),
+                    if (triageUrgency != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '${l10n.t('urgencyLabel')}: $triageUrgency',
+                          style: const TextStyle(fontSize: 13, color: AppColors.textLight2),
+                        ),
+                      ),
+                    if (triadDifferentials.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.t('possibleConsiderations'),
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textLight1),
+                      ),
+                      const SizedBox(height: 4),
+                      ...triadDifferentials.map((d) => Text(
+                        '• $d',
+                        style: const TextStyle(fontSize: 13, color: AppColors.textLight2),
+                      )),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.t('notADiagnosis'),
+                      style: const TextStyle(fontSize: 12, color: AppColors.textLight3, fontStyle: FontStyle.italic),
+                    ),
+                  ],
                   if (showBooking) ...[
                     const SizedBox(height: 12),
                     GestureDetector(

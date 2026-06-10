@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/chat_summary_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -25,6 +26,7 @@ class _SummaryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<SummaryBloc, SummaryState>(
@@ -32,7 +34,7 @@ class _SummaryView extends StatelessWidget {
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
-                child: GradientHeader(title: 'Health Summaries', bottomPadding: 20),
+                child: GradientHeader(title: l10n.t('healthSummaries'), bottomPadding: 20),
               ),
               if (state is SummaryLoading)
                 const SliverFillRemaining(
@@ -46,14 +48,14 @@ class _SummaryView extends StatelessWidget {
                   ),
                 )
               else if (state is SummaryLoaded && state.summaries.isEmpty)
-                const SliverFillRemaining(
+                SliverFillRemaining(
                   child: Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('No summaries yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textLight1)),
-                        SizedBox(height: 6),
-                        Text('Chat with DoctorBot to generate health summaries', style: TextStyle(fontSize: 13, color: AppColors.textLight3)),
+                        Text(l10n.t('noSummariesYet'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textLight1)),
+                        const SizedBox(height: 6),
+                        Text(l10n.t('chatToDoctorBotForSummaries'), style: const TextStyle(fontSize: 13, color: AppColors.textLight3)),
                       ],
                     ),
                   ),
@@ -91,17 +93,18 @@ class _SummaryCard extends StatelessWidget {
   }
 
   Future<void> _confirmDelete(BuildContext context, String id) async {
+    final l10n = AppLocalizations.of(context);
     final bloc = context.read<SummaryBloc>();
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete summary?'),
-        content: const Text('This health summary will be permanently removed.'),
+        title: Text(l10n.t('deleteSummaryTitle')),
+        content: Text(l10n.t('deleteSummaryContent')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.t('cancel'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: Color(0xFFDC2626))),
+            child: Text(l10n.t('delete'), style: const TextStyle(color: Color(0xFFDC2626))),
           ),
         ],
       ),
@@ -111,6 +114,7 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       margin: EdgeInsets.zero,
       padding: const EdgeInsets.all(16),
@@ -122,7 +126,7 @@ class _SummaryCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  summary.title ?? 'Health Summary',
+                  summary.title ?? l10n.t('healthSummaries'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textLight1),
                 ),
               ),
@@ -146,13 +150,13 @@ class _SummaryCard extends StatelessWidget {
           ],
           if (summary.symptoms != null) ...[
             const SizedBox(height: 10),
-            _SectionLabel(label: 'Symptoms'),
+            _SectionLabel(label: l10n.t('summarySymptoms')),
             const SizedBox(height: 4),
             Text(summary.symptoms!, style: const TextStyle(fontSize: 13, color: AppColors.textLight2, height: 1.5)),
           ],
           if (summary.recommendations != null) ...[
             const SizedBox(height: 10),
-            _SectionLabel(label: 'Recommendations'),
+            _SectionLabel(label: l10n.t('summaryRecommendations')),
             const SizedBox(height: 4),
             Text(summary.recommendations!, style: const TextStyle(fontSize: 13, color: AppColors.textLight2, height: 1.5)),
           ],

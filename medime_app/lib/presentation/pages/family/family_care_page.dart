@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/family_invitation_dto.dart';
 import '../../../data/models/family_member_dto.dart';
@@ -27,6 +28,7 @@ class _FamilyCareView extends StatelessWidget {
   const _FamilyCareView();
 
   void _showInviteDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final contactCtrl = TextEditingController();
     final relationCtrl = TextEditingController();
     showDialog<void>(
@@ -35,9 +37,9 @@ class _FamilyCareView extends StatelessWidget {
         backgroundColor: AppColors.surfaceLight,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Invite Family Member',
-          style: TextStyle(
+        title: Text(
+          l10n.t('inviteFamilyTitle'),
+          style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
               color: AppColors.textLight1),
@@ -45,9 +47,9 @@ class _FamilyCareView extends StatelessWidget {
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Enter the email or phone of the person you want to invite.',
-              style: TextStyle(
+            Text(
+              l10n.t('inviteFamilyHint'),
+              style: const TextStyle(
                   fontSize: 14, color: AppColors.textLight2),
             ),
             const SizedBox(height: 16),
@@ -56,7 +58,7 @@ class _FamilyCareView extends StatelessWidget {
               keyboardType: TextInputType.emailAddress,
               style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
               decoration: InputDecoration(
-                hintText: 'Email or phone',
+                hintText: l10n.t('emailOrPhone'),
                 hintStyle: const TextStyle(color: AppColors.textLight3),
                 filled: true,
                 fillColor: AppColors.bgLight,
@@ -79,7 +81,7 @@ class _FamilyCareView extends StatelessWidget {
               controller: relationCtrl,
               style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
               decoration: InputDecoration(
-                hintText: 'Relationship (e.g. Spouse, Child)',
+                hintText: l10n.t('relationshipHint'),
                 hintStyle: const TextStyle(color: AppColors.textLight3),
                 filled: true,
                 fillColor: AppColors.bgLight,
@@ -102,8 +104,8 @@ class _FamilyCareView extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel',
-                style: TextStyle(color: AppColors.textLight3)),
+            child: Text(l10n.t('cancel'),
+                style: const TextStyle(color: AppColors.textLight3)),
           ),
           GestureDetector(
             onTap: () {
@@ -122,9 +124,9 @@ class _FamilyCareView extends StatelessWidget {
                 gradient: AppColors.gradientPrimary,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text(
-                'Send Invite',
-                style: TextStyle(
+              child: Text(
+                l10n.t('sendInvite'),
+                style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                     fontSize: 14),
@@ -138,6 +140,7 @@ class _FamilyCareView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Stack(
@@ -148,7 +151,7 @@ class _FamilyCareView extends StatelessWidget {
                 slivers: [
                   SliverToBoxAdapter(
                     child: GradientHeader(
-                        title: 'Family Care', bottomPadding: 20),
+                        title: l10n.t('familyCare'), bottomPadding: 20),
                   ),
                   if (state is FamilyLoading)
                     const SliverFillRemaining(
@@ -210,6 +213,7 @@ class _FamilyCareView extends StatelessWidget {
 
   List<Widget> _buildContent(
       BuildContext context, FamilyLoaded state) {
+    final l10n = AppLocalizations.of(context);
     final authState = GetIt.I<AuthBloc>().state;
     final user =
         authState is Authenticated ? authState.user : null;
@@ -218,7 +222,7 @@ class _FamilyCareView extends StatelessWidget {
       if (state.pendingInvitations.isNotEmpty) ...[
         _SectionLabel(
             label:
-                'PENDING INVITATIONS (${state.pendingInvitations.length})'),
+                '${l10n.t('pendingInvitations')} (${state.pendingInvitations.length})'),
         const SizedBox(height: 10),
         ...state.pendingInvitations.map(
           (inv) => Padding(
@@ -236,22 +240,22 @@ class _FamilyCareView extends StatelessWidget {
         ),
         const SizedBox(height: 14),
       ],
-      _SectionLabel(label: 'MY PROFILE'),
+      _SectionLabel(label: l10n.t('myProfile').toUpperCase()),
       const SizedBox(height: 10),
       _MyProfileCard(user: user),
       const SizedBox(height: 24),
       _SectionLabel(
           label:
-              'FAMILY MEMBERS (${state.members.length})'),
+              '${l10n.t('familyMembersSection')} (${state.members.length})'),
       const SizedBox(height: 10),
       if (state.members.isEmpty)
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 20),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 20),
           child: Center(
             child: Text(
-              'No family members yet.\nTap + to invite someone.',
+              l10n.t('noFamilyMembers'),
               textAlign: TextAlign.center,
-              style: TextStyle(
+              style: const TextStyle(
                   fontSize: 14, color: AppColors.textLight3),
             ),
           ),
@@ -298,6 +302,7 @@ class _InvitationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final name = [
       invitation.firstName ?? '',
       invitation.lastName ?? '',
@@ -344,7 +349,7 @@ class _InvitationCard extends StatelessWidget {
                         color: AppColors.textLight1)),
                 const SizedBox(height: 2),
                 Text(
-                  '${invitation.relationship ?? 'Family'} · Invited you',
+                  '${invitation.relationship ?? l10n.t('family')} · ${l10n.t('invitedYou')}',
                   style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textLight3),
@@ -362,8 +367,8 @@ class _InvitationCard extends StatelessWidget {
                 color: AppColors.danger.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text('Decline',
-                  style: TextStyle(
+              child: Text(l10n.t('declineInvite'),
+                  style: const TextStyle(
                       color: AppColors.danger,
                       fontWeight: FontWeight.w700,
                       fontSize: 13)),
@@ -379,8 +384,8 @@ class _InvitationCard extends StatelessWidget {
                 gradient: AppColors.gradientPrimary,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text('Accept',
-                  style: TextStyle(
+              child: Text(l10n.t('acceptInvite'),
+                  style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w700,
                       fontSize: 13)),
@@ -398,6 +403,7 @@ class _MyProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final firstName = user?.firstName as String? ?? '';
     final lastName = user?.lastName as String? ?? '';
     final displayName = [firstName, lastName]
@@ -447,17 +453,17 @@ class _MyProfileCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                displayName.isNotEmpty ? displayName : 'You',
+                displayName.isNotEmpty ? displayName : l10n.t('you'),
                 style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
                     color: Colors.white),
               ),
               const SizedBox(height: 3),
-              const Text(
-                'You · Account owner',
+              Text(
+                l10n.t('youAccountOwner'),
                 style:
-                    TextStyle(fontSize: 13, color: Colors.white70),
+                    const TextStyle(fontSize: 13, color: Colors.white70),
               ),
             ],
           ),
@@ -473,7 +479,8 @@ class _FamilyMemberCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = member.name ?? 'Family Member';
+    final l10n = AppLocalizations.of(context);
+    final name = member.name ?? l10n.t('familyMemberTitle');
     final relation = member.relationship ?? '';
     final initials = name.isNotEmpty
         ? name
@@ -536,7 +543,7 @@ class _FamilyMemberCard extends StatelessWidget {
                           color: AppColors.textLight1)),
                   const SizedBox(height: 2),
                   Text(
-                    relation.isNotEmpty ? relation : 'Member',
+                    relation.isNotEmpty ? relation : l10n.t('familyMembersSection'),
                     style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textLight3),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../widgets/widgets.dart';
 
@@ -34,13 +35,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     return score;
   }
 
-  String _strengthLabel(int s) {
+  String _strengthLabel(int s, AppLocalizations l10n) {
     switch (s) {
-      case 0: return 'Too weak';
-      case 1: return 'Weak';
-      case 2: return 'Fair';
-      case 3: return 'Good';
-      case 4: return 'Strong password';
+      case 0: return l10n.t('passwordTooWeak');
+      case 1: return l10n.t('passwordWeak2');
+      case 2: return l10n.t('passwordFair2');
+      case 3: return l10n.t('passwordGood2');
+      case 4: return l10n.t('passwordStrong2');
       default: return '';
     }
   }
@@ -61,16 +62,17 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       _newPassController.text == _confirmController.text;
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     if (_newPassController.text.isEmpty || _confirmController.text.isEmpty) {
-      _showError('Please fill in all fields.');
+      _showError(l10n.t('fillAllFields'));
       return;
     }
     if (!_matching) {
-      _showError('Passwords do not match.');
+      _showError(l10n.t('passwordsDoNotMatch'));
       return;
     }
     if (_strength < 2) {
-      _showError('Please choose a stronger password.');
+      _showError(l10n.t('chooseStrongerPassword'));
       return;
     }
     setState(() => _loading = true);
@@ -80,7 +82,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Password reset successfully!'),
+          content: Text(l10n.t('passwordReset')),
           backgroundColor: AppColors.success,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -103,6 +105,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final topPad = MediaQuery.of(context).padding.top;
     final strengthColor = _strengthColor(_strength);
     return Scaffold(
@@ -132,9 +135,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ),
                   ),
                   const Spacer(),
-                  const Text(
-                    'Set New Password',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
+                  Text(
+                    l10n.t('newPasswordTitle'),
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Colors.white),
                   ),
                 ],
               ),
@@ -154,9 +157,9 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                       border: Border.all(color: AppColors.borderLight),
                     ),
                     padding: const EdgeInsets.all(16),
-                    child: const Text(
-                      'Your new password must be at least 8 characters and include an uppercase letter, a number, and a symbol for maximum security.',
-                      style: TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
+                    child: Text(
+                      l10n.t('passwordRequirements'),
+                      style: const TextStyle(fontSize: 15, color: AppColors.textLight3, height: 1.6),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -164,11 +167,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
-                          'New Password',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
+                          l10n.t('newPassword'),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
                         ),
                       ),
                       _PasswordField(
@@ -198,7 +201,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   if (_strength > 0) ...[
                     const SizedBox(height: 6),
                     Text(
-                      _strengthLabel(_strength),
+                      _strengthLabel(_strength, l10n),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
@@ -211,11 +214,11 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
                         child: Text(
-                          'Confirm Password',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
+                          l10n.t('confirmPassword'),
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2),
                         ),
                       ),
                       _PasswordField(
@@ -228,13 +231,13 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                   ),
                   if (_matching) ...[
                     const SizedBox(height: 6),
-                    const Row(
+                    Row(
                       children: [
-                        Icon(Icons.check_circle_rounded, color: AppColors.success, size: 16),
-                        SizedBox(width: 4),
+                        const Icon(Icons.check_circle_rounded, color: AppColors.success, size: 16),
+                        const SizedBox(width: 4),
                         Text(
-                          'Passwords match',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.success),
+                          l10n.t('passwordsMatch'),
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.success),
                         ),
                       ],
                     ),
@@ -252,7 +255,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                           ),
                         )
                       : GradientButton(
-                          label: 'Reset Password',
+                          label: l10n.t('resetPassword'),
                           onTap: _submit,
                           margin: EdgeInsets.zero,
                         ),

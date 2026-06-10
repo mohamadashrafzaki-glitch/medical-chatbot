@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/family_member_dto.dart';
 import '../../widgets/widgets.dart';
@@ -16,8 +17,9 @@ class FamilyMemberDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final member = FamilyMemberDto.fromJson(data);
-    final name = member.name ?? 'Family Member';
+    final name = member.name ?? l10n.t('familyMemberTitle');
     final relation = member.relationship ?? '';
     final dob = member.dateOfBirth ?? '';
     final bloodType = member.bloodType ?? '—';
@@ -55,12 +57,12 @@ class FamilyMemberDetailPage extends StatelessWidget {
                     children: [
                       GestureDetector(
                         onTap: () => context.pop(),
-                        child: const Row(children: [
-                          Icon(Icons.arrow_back_ios,
+                        child: Row(children: [
+                          const Icon(Icons.arrow_back_ios,
                               color: Colors.white, size: 18),
-                          SizedBox(width: 4),
-                          Text('Family Member',
-                              style: TextStyle(
+                          const SizedBox(width: 4),
+                          Text(l10n.t('familyMemberTitle'),
+                              style: const TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                   color: Colors.white)),
@@ -140,14 +142,14 @@ class FamilyMemberDetailPage extends StatelessWidget {
                   children: [
                     _QuickStat(
                         value: bloodType,
-                        label: 'Blood Type',
+                        label: l10n.t('bloodTypeLabel'),
                         valueColor: AppColors.textLight1),
                     const SizedBox(width: 12),
                     _QuickStat(
                         value: doctor.length > 12
                             ? '${doctor.substring(0, 12)}…'
                             : doctor,
-                        label: 'Primary Doctor',
+                        label: l10n.t('primaryDoctorLabel'),
                         valueColor: AppColors.primary),
                   ],
                 ),
@@ -174,7 +176,7 @@ class FamilyMemberDetailPage extends StatelessWidget {
                           color: AppColors.textLight3, size: 40),
                       const SizedBox(height: 12),
                       Text(
-                        'Connect ${name.split(' ').first}\'s health to see data',
+                        l10n.t('connectHealthData').replaceAll('{name}', name.split(' ').first),
                         style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -182,9 +184,9 @@ class FamilyMemberDetailPage extends StatelessWidget {
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'Appointments and medications will appear here once linked.',
-                        style: TextStyle(
+                      Text(
+                        l10n.t('healthDataWillAppear'),
+                        style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.textLight3,
                             height: 1.4),
@@ -199,7 +201,7 @@ class FamilyMemberDetailPage extends StatelessWidget {
                   children: [
                     Expanded(
                       child: GradientButton(
-                        label: 'Book Appointment',
+                        label: l10n.t('bookAppointment'),
                         onTap: () => context.push('/booking'),
                         height: 48,
                         margin: EdgeInsets.zero,
@@ -209,7 +211,7 @@ class FamilyMemberDetailPage extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlineButtonWidget(
-                        label: 'View Reports',
+                        label: l10n.t('viewReports'),
                         onTap: () => context.push('/reports'),
                         height: 48,
                         margin: EdgeInsets.zero,

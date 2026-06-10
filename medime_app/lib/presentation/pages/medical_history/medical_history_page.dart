@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/medical_history/medical_history_bloc.dart';
@@ -10,10 +11,10 @@ import 'medical_history_detail_sheets.dart';
 enum MedHistoryCategory { prescriptions, labResults, pendingReferrals }
 
 extension on MedHistoryCategory {
-  String get label => switch (this) {
-        MedHistoryCategory.prescriptions => 'Prescriptions',
-        MedHistoryCategory.labResults => 'Lab Results',
-        MedHistoryCategory.pendingReferrals => 'Pending Referrals',
+  String label(AppLocalizations l10n) => switch (this) {
+        MedHistoryCategory.prescriptions => l10n.t('prescriptions'),
+        MedHistoryCategory.labResults => l10n.t('labResults'),
+        MedHistoryCategory.pendingReferrals => l10n.t('pendingReferrals'),
       };
 
   IconData get icon => switch (this) {
@@ -61,13 +62,14 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Column(
         children: [
-          const GradientHeader(
-            title: 'Medical History',
-            subtitle: 'Your complete health timeline',
+          GradientHeader(
+            title: l10n.t('medicalHistoryFull'),
+            subtitle: l10n.t('healthTimeline'),
           ),
           Expanded(
             child: BlocBuilder<MedHistoryBloc, MedHistoryState>(
@@ -86,8 +88,8 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
                 if (state is MedHistoryLoaded) {
                   return Column(
                     children: [
-                      _categoryMenu(),
-                      Expanded(child: _categoryList(state.bundle)),
+                      _categoryMenu(l10n),
+                      Expanded(child: _categoryList(state.bundle, l10n)),
                     ],
                   );
                 }
@@ -101,7 +103,7 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
     );
   }
 
-  Widget _categoryMenu() {
+  Widget _categoryMenu(AppLocalizations l10n) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -127,7 +129,7 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
                     Icon(c.icon, size: 18, color: active ? Colors.white : c.color),
                     const SizedBox(width: 6),
                     Text(
-                      c.label,
+                      c.label(l10n),
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -144,38 +146,38 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
     );
   }
 
-  Widget _categoryList(MedicalHistoryBundle bundle) {
+  Widget _categoryList(MedicalHistoryBundle bundle, AppLocalizations l10n) {
     final (items, empty) = switch (_selected) {
-      MedHistoryCategory.prescriptions => (bundle.prescriptions, 'No prescriptions yet'),
-      MedHistoryCategory.labResults => (bundle.labResults, 'No lab results yet'),
-      MedHistoryCategory.pendingReferrals => (bundle.pendingReferrals, 'No pending referrals'),
+      MedHistoryCategory.prescriptions => (bundle.prescriptions, l10n.t('noPrescriptionsYet')),
+      MedHistoryCategory.labResults => (bundle.labResults, l10n.t('noLabResultsHistory')),
+      MedHistoryCategory.pendingReferrals => (bundle.pendingReferrals, l10n.t('noPendingReferrals')),
     };
 
-    if (items.isEmpty) return _emptyState(empty);
+    if (items.isEmpty) return _emptyState(empty, l10n);
 
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, i) => _card(items[i]),
+      itemBuilder: (_, i) => _card(items[i], l10n),
     );
   }
 
-  Widget _card(Map<String, dynamic> e) {
+  Widget _card(Map<String, dynamic> e, AppLocalizations l10n) {
     final (title, subtitle, meta) = switch (_selected) {
       MedHistoryCategory.prescriptions => (
-          _str(e, ['diagnosis'], fallback: 'Prescription'),
+          _str(e, ['diagnosis'], fallback: l10n.t('prescription')),
           _str(e, ['symptoms', 'notes']),
           _str(e, ['doctor_name']),
         ),
       MedHistoryCategory.labResults => (
-          _str(e, ['title'], fallback: 'Lab Result'),
+          _str(e, ['title'], fallback: l10n.t('labResult')),
           _str(e, ['notes']),
           _str(e, ['doctor_name']),
         ),
       MedHistoryCategory.pendingReferrals => (
-          _str(e, ['reason'], fallback: 'Lab Referral'),
-          _str(e, ['lab_name'], fallback: 'Awaiting results'),
+          _str(e, ['reason'], fallback: l10n.t('labReferral')),
+          _str(e, ['lab_name'], fallback: l10n.t('awaitingResults')),
           _str(e, ['doctor_name']),
         ),
     };
@@ -268,7 +270,7 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
     }
   }
 
-  Widget _emptyState(String message) {
+  Widget _emptyState(String message, AppLocalizations l10n) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -284,9 +286,9 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Records will appear here',
-            style: TextStyle(fontSize: 14, color: AppColors.textLight3),
+          Text(
+            l10n.t('recordsWillAppearHere'),
+            style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
           ),
         ],
       ),

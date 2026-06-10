@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/report_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -25,11 +26,12 @@ class _LabResultsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       body: Column(
         children: [
-          const GradientHeader(title: 'Lab Results'),
+          GradientHeader(title: l10n.t('labResults')),
           Expanded(
             child: BlocBuilder<LabResultsBloc, LabState>(
               builder: (context, state) {
@@ -49,12 +51,12 @@ class _LabResultsView extends StatelessWidget {
                       physics: const BouncingScrollPhysics(),
                       padding: const EdgeInsets.only(top: 16, bottom: 32),
                       children: [
-                        const Center(
+                        Center(
                           child: Padding(
-                            padding: EdgeInsets.all(32),
+                            padding: const EdgeInsets.all(32),
                             child: Text(
-                              'No lab results yet.',
-                              style: TextStyle(fontSize: 15, color: AppColors.textLight2),
+                              l10n.t('noLabResultsYet'),
+                              style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
                             ),
                           ),
                         ),
@@ -66,11 +68,11 @@ class _LabResultsView extends StatelessWidget {
                     physics: const BouncingScrollPhysics(),
                     padding: const EdgeInsets.only(top: 16, bottom: 32),
                     children: [
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                         child: Text(
-                          'All Results',
-                          style: TextStyle(
+                          l10n.t('allResults'),
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w700,
                             color: AppColors.textLight1,
@@ -96,19 +98,20 @@ class _LabResultsView extends StatelessWidget {
 class _DoctorBotHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       variant: AppCardVariant.success,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       padding: const EdgeInsets.all(14),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('🤖', style: TextStyle(fontSize: 20)),
-          SizedBox(width: 10),
+          const Text('🤖', style: TextStyle(fontSize: 20)),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Ask DoctorBot to explain your results in plain language',
-              style: TextStyle(
+              l10n.t('askDoctorBotExplain'),
+              style: const TextStyle(
                 fontSize: 13,
                 color: Color(0xFF065F46),
                 height: 1.5,
@@ -127,6 +130,7 @@ class _LabResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AppCard(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
       padding: const EdgeInsets.all(16),
@@ -137,7 +141,7 @@ class _LabResultCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  result.title ?? 'Lab Result',
+                  result.title ?? l10n.t('labResult'),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -168,9 +172,9 @@ class _LabResultCard extends StatelessWidget {
             onTap: () {
               if (result.id != null) context.push('/report/${result.id}');
             },
-            child: const Text(
-              'View Full Report →',
-              style: TextStyle(
+            child: Text(
+              l10n.t('viewFullReport'),
+              style: const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: AppColors.primary,
