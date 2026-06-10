@@ -32,6 +32,8 @@ _$UserProfileDtoImpl _$$UserProfileDtoImplFromJson(Map<String, dynamic> json) =>
           (json['roles'] as List<dynamic>?)?.map((e) => e as String).toList(),
       isEmailVerified: json['is_email_verified'] as bool?,
       mfaEnabled: json['mfa_enabled'] as bool?,
+      nationalIdLast4: json['national_id_last4'] as String?,
+      idType: json['id_type'] as String?,
     );
 
 Map<String, dynamic> _$$UserProfileDtoImplToJson(
@@ -59,4 +61,6 @@ Map<String, dynamic> _$$UserProfileDtoImplToJson(
       'roles': instance.roles,
       'is_email_verified': instance.isEmailVerified,
       'mfa_enabled': instance.mfaEnabled,
+      'national_id_last4': instance.nationalIdLast4,
+      'id_type': instance.idType,
     };

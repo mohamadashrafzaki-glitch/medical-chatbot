@@ -56,6 +56,10 @@ mixin _$UserProfileDto {
   bool? get isEmailVerified => throw _privateConstructorUsedError;
   @JsonKey(name: 'mfa_enabled')
   bool? get mfaEnabled => throw _privateConstructorUsedError;
+  @JsonKey(name: 'national_id_last4')
+  String? get nationalIdLast4 => throw _privateConstructorUsedError;
+  @JsonKey(name: 'id_type')
+  String? get idType => throw _privateConstructorUsedError;
 
   /// Serializes this UserProfileDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -96,7 +100,9 @@ abstract class $UserProfileDtoCopyWith<$Res> {
       String? role,
       List<String>? roles,
       @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
-      @JsonKey(name: 'mfa_enabled') bool? mfaEnabled});
+      @JsonKey(name: 'mfa_enabled') bool? mfaEnabled,
+      @JsonKey(name: 'national_id_last4') String? nationalIdLast4,
+      @JsonKey(name: 'id_type') String? idType});
 }
 
 /// @nodoc
@@ -136,6 +142,8 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
     Object? roles = freezed,
     Object? isEmailVerified = freezed,
     Object? mfaEnabled = freezed,
+    Object? nationalIdLast4 = freezed,
+    Object? idType = freezed,
   }) {
     return _then(_value.copyWith(
       id: freezed == id
@@ -226,6 +234,14 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
           ? _value.mfaEnabled
           : mfaEnabled // ignore: cast_nullable_to_non_nullable
               as bool?,
+      nationalIdLast4: freezed == nationalIdLast4
+          ? _value.nationalIdLast4
+          : nationalIdLast4 // ignore: cast_nullable_to_non_nullable
+              as String?,
+      idType: freezed == idType
+          ? _value.idType
+          : idType // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -261,7 +277,9 @@ abstract class _$$UserProfileDtoImplCopyWith<$Res>
       String? role,
       List<String>? roles,
       @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
-      @JsonKey(name: 'mfa_enabled') bool? mfaEnabled});
+      @JsonKey(name: 'mfa_enabled') bool? mfaEnabled,
+      @JsonKey(name: 'national_id_last4') String? nationalIdLast4,
+      @JsonKey(name: 'id_type') String? idType});
 }
 
 /// @nodoc
@@ -299,6 +317,8 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
     Object? roles = freezed,
     Object? isEmailVerified = freezed,
     Object? mfaEnabled = freezed,
+    Object? nationalIdLast4 = freezed,
+    Object? idType = freezed,
   }) {
     return _then(_$UserProfileDtoImpl(
       id: freezed == id
@@ -389,6 +409,14 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
           ? _value.mfaEnabled
           : mfaEnabled // ignore: cast_nullable_to_non_nullable
               as bool?,
+      nationalIdLast4: freezed == nationalIdLast4
+          ? _value.nationalIdLast4
+          : nationalIdLast4 // ignore: cast_nullable_to_non_nullable
+              as String?,
+      idType: freezed == idType
+          ? _value.idType
+          : idType // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -419,7 +447,9 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
       this.role,
       final List<String>? roles,
       @JsonKey(name: 'is_email_verified') this.isEmailVerified,
-      @JsonKey(name: 'mfa_enabled') this.mfaEnabled})
+      @JsonKey(name: 'mfa_enabled') this.mfaEnabled,
+      @JsonKey(name: 'national_id_last4') this.nationalIdLast4,
+      @JsonKey(name: 'id_type') this.idType})
       : _roles = roles;
 
   factory _$UserProfileDtoImpl.fromJson(Map<String, dynamic> json) =>
@@ -490,10 +520,16 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
   @override
   @JsonKey(name: 'mfa_enabled')
   final bool? mfaEnabled;
+  @override
+  @JsonKey(name: 'national_id_last4')
+  final String? nationalIdLast4;
+  @override
+  @JsonKey(name: 'id_type')
+  final String? idType;
 
   @override
   String toString() {
-    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified, mfaEnabled: $mfaEnabled)';
+    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified, mfaEnabled: $mfaEnabled, nationalIdLast4: $nationalIdLast4, idType: $idType)';
   }
 
   @override
@@ -538,7 +574,10 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
             (identical(other.isEmailVerified, isEmailVerified) ||
                 other.isEmailVerified == isEmailVerified) &&
             (identical(other.mfaEnabled, mfaEnabled) ||
-                other.mfaEnabled == mfaEnabled));
+                other.mfaEnabled == mfaEnabled) &&
+            (identical(other.nationalIdLast4, nationalIdLast4) ||
+                other.nationalIdLast4 == nationalIdLast4) &&
+            (identical(other.idType, idType) || other.idType == idType));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -566,7 +605,9 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
         role,
         const DeepCollectionEquality().hash(_roles),
         isEmailVerified,
-        mfaEnabled
+        mfaEnabled,
+        nationalIdLast4,
+        idType
       ]);
 
   /// Create a copy of UserProfileDto
@@ -612,8 +653,9 @@ abstract class _UserProfileDto implements UserProfileDto {
       final String? role,
       final List<String>? roles,
       @JsonKey(name: 'is_email_verified') final bool? isEmailVerified,
-      @JsonKey(name: 'mfa_enabled')
-      final bool? mfaEnabled}) = _$UserProfileDtoImpl;
+      @JsonKey(name: 'mfa_enabled') final bool? mfaEnabled,
+      @JsonKey(name: 'national_id_last4') final String? nationalIdLast4,
+      @JsonKey(name: 'id_type') final String? idType}) = _$UserProfileDtoImpl;
 
   factory _UserProfileDto.fromJson(Map<String, dynamic> json) =
       _$UserProfileDtoImpl.fromJson;
@@ -675,6 +717,12 @@ abstract class _UserProfileDto implements UserProfileDto {
   @override
   @JsonKey(name: 'mfa_enabled')
   bool? get mfaEnabled;
+  @override
+  @JsonKey(name: 'national_id_last4')
+  String? get nationalIdLast4;
+  @override
+  @JsonKey(name: 'id_type')
+  String? get idType;
 
   /// Create a copy of UserProfileDto
   /// with the given fields replaced by the non-null parameter values.
