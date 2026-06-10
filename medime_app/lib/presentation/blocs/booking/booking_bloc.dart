@@ -4,6 +4,7 @@ import '../../../data/models/doctor_dto.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import 'package:medime_app/core/utils/error_parser.dart';
+import '../../../core/services/location_service.dart';
 
 // ── Events ────────────────────────────────────────────────────────────────────
 
@@ -13,13 +14,20 @@ class LoadSpecialties extends BookingEvent {
   /// When set (e.g. from DoctorBot final diagnosis), pre-filter the doctor
   /// list to this specialty and pre-select its chip on first load.
   final String? initialSpecialty;
-  LoadSpecialties({this.initialSpecialty});
+  final String? city;
+  LoadSpecialties({this.initialSpecialty, this.city});
 }
 
 class SearchDoctors extends BookingEvent {
   final String? specialty;
   final String? query;
-  SearchDoctors({this.specialty, this.query});
+  final String? city;
+  SearchDoctors({this.specialty, this.query, this.city});
+}
+
+class ChangeCity extends BookingEvent {
+  final String city;
+  ChangeCity(this.city);
 }
 
 class SelectDoctor extends BookingEvent {
@@ -63,7 +71,8 @@ class SpecialtiesLoaded extends BookingState {
   final List<String> specialties;
   final List<DoctorDto> doctors;
   final String? selectedSpecialty;
-  SpecialtiesLoaded(this.specialties, this.doctors, this.selectedSpecialty);
+  final String? city;
+  SpecialtiesLoaded(this.specialties, this.doctors, this.selectedSpecialty, {this.city});
 }
 
 class DoctorSelected extends BookingState {
@@ -120,6 +129,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   String? _selectedDate;
   String? _selectedSlot;
   List<String> _cachedSpecialties = [];
+  String? _cachedCity;
 
   BookingBloc(
     this._doctorRepo,
@@ -128,6 +138,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   }) : super(BookingInitial()) {
     on<LoadSpecialties>(_onLoadSpecialties);
     on<SearchDoctors>(_onSearchDoctors);
+    on<ChangeCity>(_onChangeCity);
     on<SelectDoctor>(_onSelectDoctor);
     on<LoadAvailability>(_onLoadAvailability);
     on<SelectDate>(_onSelectDate);
@@ -140,9 +151,10 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
     emit(BookingLoading());
     try {
       final pre = event.initialSpecialty;
+      _cachedCity = event.city ?? await LocationService.getCity();
       final results = await Future.wait([
         _doctorRepo.getSpecialties(),
-        _doctorRepo.searchDoctors(specialty: pre),
+        _doctorRepo.searchDoctors(specialty: pre, city: _cachedCity),
       ]);
       _cachedSpecialties = results[0] as List<String>;
       final doctors = results[1] as List<DoctorDto>;
@@ -155,7 +167,7 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
           orElse: () => pre,
         );
       }
-      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, selected));
+      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, selected, city: _cachedCity));
     } catch (e) {
       emit(BookingError(parseApiError(e)));
     }
@@ -164,8 +176,26 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   Future<void> _onSearchDoctors(SearchDoctors event, Emitter<BookingState> emit) async {
     emit(BookingLoading());
     try {
-      final doctors = await _doctorRepo.searchDoctors(specialty: event.specialty);
-      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, event.specialty));
+      final city = event.city ?? _cachedCity;
+      final doctors = await _doctorRepo.searchDoctors(specialty: event.specialty, city: city);
+      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, event.specialty, city: city));
+    } catch (e) {
+      emit(BookingError(parseApiError(e)));
+    }
+  }
+
+  Future<void> _onChangeCity(ChangeCity event, Emitter<BookingState> emit) async {
+    _cachedCity = event.city.isEmpty ? null : event.city;
+    final currentSpecialty = state is SpecialtiesLoaded
+        ? (state as SpecialtiesLoaded).selectedSpecialty
+        : null;
+    emit(BookingLoading());
+    try {
+      final doctors = await _doctorRepo.searchDoctors(
+        specialty: currentSpecialty,
+        city: _cachedCity,
+      );
+      emit(SpecialtiesLoaded(_cachedSpecialties, doctors, currentSpecialty, city: _cachedCity));
     } catch (e) {
       emit(BookingError(parseApiError(e)));
     }

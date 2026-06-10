@@ -75,6 +75,19 @@ class _BookAppointmentView extends StatelessWidget {
               return const SizedBox(height: 56);
             },
           ),
+          BlocBuilder<BookingBloc, BookingState>(
+            buildWhen: (_, c) => c is SpecialtiesLoaded || c is BookingLoading,
+            builder: (context, state) {
+              if (state is SpecialtiesLoaded) {
+                return _CityFilterRow(
+                  city: state.city,
+                  onChangeCity: (city) =>
+                      context.read<BookingBloc>().add(ChangeCity(city)),
+                );
+              }
+              return const SizedBox.shrink();
+            },
+          ),
           Expanded(
             child: BlocBuilder<BookingBloc, BookingState>(
               builder: (context, state) {
@@ -127,6 +140,130 @@ class _BookAppointmentView extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// City filter row
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _CityFilterRow extends StatelessWidget {
+  final String? city;
+  final ValueChanged<String> onChangeCity;
+
+  const _CityFilterRow({required this.city, required this.onChangeCity});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: const BoxDecoration(
+        color: AppColors.surfaceLight,
+        border: Border(bottom: BorderSide(color: AppColors.borderLight)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.location_on_outlined, size: 15, color: AppColors.primary),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              (city != null && city!.isNotEmpty) ? city! : 'All locations',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textLight2,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          GestureDetector(
+            onTap: () => _showCityPicker(context),
+            child: const Text(
+              'Change',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showCityPicker(BuildContext context) {
+    final controller = TextEditingController(text: city ?? '');
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surfaceLight,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Change Location',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textLight1,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'Enter city name',
+                prefixIcon: Icon(Icons.search, color: AppColors.textLight3),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextButton(
+                    onPressed: () {
+                      Navigator.of(sheetCtx).pop();
+                      onChangeCity('');
+                    },
+                    child: const Text('All Locations'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () {
+                      final entered = controller.text.trim();
+                      Navigator.of(sheetCtx).pop();
+                      onChangeCity(entered);
+                    },
+                    child: const Text(
+                      'Apply',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

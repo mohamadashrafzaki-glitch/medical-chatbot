@@ -52,6 +52,10 @@ dependencies:
   url_launcher: ^6.3.0
   qr_flutter: ^4.1.0
 
+  # Location
+  geolocator: ^13.0.2
+  geocoding: ^3.0.0
+
   # Offline cache
   sqflite: ^2.3.0
   path: ^1.9.0
@@ -66,6 +70,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_lints: ^3.0.1
+  crypto: ^3.0.3
   build_runner: ^2.4.9
   freezed: ^2.5.2
   json_serializable: ^6.7.1

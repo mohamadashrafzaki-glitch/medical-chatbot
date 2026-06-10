@@ -33,7 +33,9 @@
 			<string>fetch</string>
 			<string>remote-notification</string>
 		</array>
-		<key>NSMicrophoneUsageDescription</key>
+		<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MediMe uses your location to show doctors available in your city.</string>
+	<key>NSMicrophoneUsageDescription</key>
 		<string>MediMe uses the microphone for voice commands with the DoctorBot AI assistant.</string>
 		<key>NSCameraUsageDescription</key>
 		<string>MediMe uses the camera to capture lab referrals, prescriptions, and medical documents for upload.</string>
