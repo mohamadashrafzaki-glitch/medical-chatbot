@@ -579,10 +579,12 @@ _INTENT_KEYWORDS_MED_AR: tuple[str, ...] = (
 _INTENT_KEYWORDS_TRIAGE_EN: tuple[str, ...] = (
     "symptom", "pain", "feel", "fever", "ache", "hurt", "sick", "nausea",
     "cough", "headache", "dizzy", "vomit", "rash", "sore",
+    "thirst", "thirsty", "urinat", "tired", "vision", "weight loss", "losing weight",
 )
 _INTENT_KEYWORDS_TRIAGE_AR: tuple[str, ...] = (
     "عرض", "أعراض", "ألم", "أشعر", "حمى", "وجع", "مريض", "غثيان", "سعال",
     "صداع", "دوخة", "قيء", "طفح", "تعب",
+    "عطش", "تبول", "إرهاق", "رؤية", "فقدان الوزن",
 )
 
 
@@ -1187,6 +1189,46 @@ LOCAL_KNOWLEDGE_BASE: dict[str, dict] = {
         "specialty": "Orthopedics",
         "urgency": "routine",
     },
+    "polydipsia": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Diabetes Insipidus"],
+        "specialty": "Endocrinology",
+        "urgency": "semi-urgent",
+    },
+    "polyuria": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Diabetes Insipidus"],
+        "specialty": "Endocrinology",
+        "urgency": "semi-urgent",
+    },
+    "thirst": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Diabetes Insipidus"],
+        "specialty": "Endocrinology",
+        "urgency": "semi-urgent",
+    },
+    "frequent urination": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Urinary Tract Infection"],
+        "specialty": "Endocrinology",
+        "urgency": "semi-urgent",
+    },
+    "nocturia": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Urinary Tract Infection"],
+        "specialty": "Endocrinology",
+        "urgency": "semi-urgent",
+    },
+    "blurry vision": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Hypertension"],
+        "specialty": "Ophthalmology",
+        "urgency": "semi-urgent",
+    },
+    "unexplained weight loss": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Hyperthyroidism"],
+        "specialty": "Endocrinology",
+        "urgency": "semi-urgent",
+    },
+    "fatigue": {
+        "differentials": ["Type 2 Diabetes Mellitus", "Anemia", "Hypothyroidism"],
+        "specialty": "General Practice",
+        "urgency": "routine",
+    },
 }
 
 DEFAULT_ROUTE: tuple[str, str] = ("General Practice", "routine")
@@ -1289,6 +1331,8 @@ DIFFERENTIAL_AR: dict[str, str] = {
     "Angina Pectoris": "الذبحة الصدرية",
     "Myocardial Infarction": "احتشاء عضلة القلب",
     "Intermittent Claudication": "العرج المتقطع",
+    "Type 2 Diabetes Mellitus": "داء السكري من النوع الثاني",
+    "Diabetes Insipidus": "مرض السكري الكاذب",
 }
 
 
