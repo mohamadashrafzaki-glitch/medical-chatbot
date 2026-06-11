@@ -30,6 +30,7 @@ class UserProfileDto with _$UserProfileDto {
     @JsonKey(name: 'mfa_enabled') bool? mfaEnabled,
     @JsonKey(name: 'national_id_last4') String? nationalIdLast4,
     @JsonKey(name: 'id_type') String? idType,
+    @JsonKey(name: 'require_join_now') bool? requireJoinNow,
   }) = _UserProfileDto;
 
   factory UserProfileDto.fromJson(Map<String, dynamic> json) =>

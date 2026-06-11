@@ -34,6 +34,7 @@ _$UserProfileDtoImpl _$$UserProfileDtoImplFromJson(Map<String, dynamic> json) =>
       mfaEnabled: json['mfa_enabled'] as bool?,
       nationalIdLast4: json['national_id_last4'] as String?,
       idType: json['id_type'] as String?,
+      requireJoinNow: json['require_join_now'] as bool?,
     );
 
 Map<String, dynamic> _$$UserProfileDtoImplToJson(
@@ -63,4 +64,5 @@ Map<String, dynamic> _$$UserProfileDtoImplToJson(
       'mfa_enabled': instance.mfaEnabled,
       'national_id_last4': instance.nationalIdLast4,
       'id_type': instance.idType,
+      'require_join_now': instance.requireJoinNow,
     };

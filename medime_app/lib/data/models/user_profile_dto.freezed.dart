@@ -60,6 +60,8 @@ mixin _$UserProfileDto {
   String? get nationalIdLast4 => throw _privateConstructorUsedError;
   @JsonKey(name: 'id_type')
   String? get idType => throw _privateConstructorUsedError;
+  @JsonKey(name: 'require_join_now')
+  bool? get requireJoinNow => throw _privateConstructorUsedError;
 
   /// Serializes this UserProfileDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -102,7 +104,8 @@ abstract class $UserProfileDtoCopyWith<$Res> {
       @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
       @JsonKey(name: 'mfa_enabled') bool? mfaEnabled,
       @JsonKey(name: 'national_id_last4') String? nationalIdLast4,
-      @JsonKey(name: 'id_type') String? idType});
+      @JsonKey(name: 'id_type') String? idType,
+      @JsonKey(name: 'require_join_now') bool? requireJoinNow});
 }
 
 /// @nodoc
@@ -144,6 +147,7 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
     Object? mfaEnabled = freezed,
     Object? nationalIdLast4 = freezed,
     Object? idType = freezed,
+    Object? requireJoinNow = freezed,
   }) {
     return _then(_value.copyWith(
       id: freezed == id
@@ -242,6 +246,10 @@ class _$UserProfileDtoCopyWithImpl<$Res, $Val extends UserProfileDto>
           ? _value.idType
           : idType // ignore: cast_nullable_to_non_nullable
               as String?,
+      requireJoinNow: freezed == requireJoinNow
+          ? _value.requireJoinNow
+          : requireJoinNow // ignore: cast_nullable_to_non_nullable
+              as bool?,
     ) as $Val);
   }
 }
@@ -279,7 +287,8 @@ abstract class _$$UserProfileDtoImplCopyWith<$Res>
       @JsonKey(name: 'is_email_verified') bool? isEmailVerified,
       @JsonKey(name: 'mfa_enabled') bool? mfaEnabled,
       @JsonKey(name: 'national_id_last4') String? nationalIdLast4,
-      @JsonKey(name: 'id_type') String? idType});
+      @JsonKey(name: 'id_type') String? idType,
+      @JsonKey(name: 'require_join_now') bool? requireJoinNow});
 }
 
 /// @nodoc
@@ -319,6 +328,7 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
     Object? mfaEnabled = freezed,
     Object? nationalIdLast4 = freezed,
     Object? idType = freezed,
+    Object? requireJoinNow = freezed,
   }) {
     return _then(_$UserProfileDtoImpl(
       id: freezed == id
@@ -417,6 +427,10 @@ class __$$UserProfileDtoImplCopyWithImpl<$Res>
           ? _value.idType
           : idType // ignore: cast_nullable_to_non_nullable
               as String?,
+      requireJoinNow: freezed == requireJoinNow
+          ? _value.requireJoinNow
+          : requireJoinNow // ignore: cast_nullable_to_non_nullable
+              as bool?,
     ));
   }
 }
@@ -449,7 +463,8 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
       @JsonKey(name: 'is_email_verified') this.isEmailVerified,
       @JsonKey(name: 'mfa_enabled') this.mfaEnabled,
       @JsonKey(name: 'national_id_last4') this.nationalIdLast4,
-      @JsonKey(name: 'id_type') this.idType})
+      @JsonKey(name: 'id_type') this.idType,
+      @JsonKey(name: 'require_join_now') this.requireJoinNow})
       : _roles = roles;
 
   factory _$UserProfileDtoImpl.fromJson(Map<String, dynamic> json) =>
@@ -526,10 +541,13 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
   @override
   @JsonKey(name: 'id_type')
   final String? idType;
+  @override
+  @JsonKey(name: 'require_join_now')
+  final bool? requireJoinNow;
 
   @override
   String toString() {
-    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified, mfaEnabled: $mfaEnabled, nationalIdLast4: $nationalIdLast4, idType: $idType)';
+    return 'UserProfileDto(id: $id, firstName: $firstName, lastName: $lastName, email: $email, phone: $phone, city: $city, country: $country, gender: $gender, bloodType: $bloodType, dateOfBirth: $dateOfBirth, chronicDiseases: $chronicDiseases, previousOperations: $previousOperations, transplants: $transplants, organDonor: $organDonor, emergencyContactName: $emergencyContactName, emergencyContactRelationship: $emergencyContactRelationship, emergencyContactPhone: $emergencyContactPhone, maritalStatus: $maritalStatus, role: $role, roles: $roles, isEmailVerified: $isEmailVerified, mfaEnabled: $mfaEnabled, nationalIdLast4: $nationalIdLast4, idType: $idType, requireJoinNow: $requireJoinNow)';
   }
 
   @override
@@ -577,7 +595,9 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
                 other.mfaEnabled == mfaEnabled) &&
             (identical(other.nationalIdLast4, nationalIdLast4) ||
                 other.nationalIdLast4 == nationalIdLast4) &&
-            (identical(other.idType, idType) || other.idType == idType));
+            (identical(other.idType, idType) || other.idType == idType) &&
+            (identical(other.requireJoinNow, requireJoinNow) ||
+                other.requireJoinNow == requireJoinNow));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -607,7 +627,8 @@ class _$UserProfileDtoImpl implements _UserProfileDto {
         isEmailVerified,
         mfaEnabled,
         nationalIdLast4,
-        idType
+        idType,
+        requireJoinNow
       ]);
 
   /// Create a copy of UserProfileDto
@@ -655,7 +676,8 @@ abstract class _UserProfileDto implements UserProfileDto {
       @JsonKey(name: 'is_email_verified') final bool? isEmailVerified,
       @JsonKey(name: 'mfa_enabled') final bool? mfaEnabled,
       @JsonKey(name: 'national_id_last4') final String? nationalIdLast4,
-      @JsonKey(name: 'id_type') final String? idType}) = _$UserProfileDtoImpl;
+      @JsonKey(name: 'id_type') final String? idType,
+      @JsonKey(name: 'require_join_now') final bool? requireJoinNow}) = _$UserProfileDtoImpl;
 
   factory _UserProfileDto.fromJson(Map<String, dynamic> json) =
       _$UserProfileDtoImpl.fromJson;
@@ -723,6 +745,9 @@ abstract class _UserProfileDto implements UserProfileDto {
   @override
   @JsonKey(name: 'id_type')
   String? get idType;
+  @override
+  @JsonKey(name: 'require_join_now')
+  bool? get requireJoinNow;
 
   /// Create a copy of UserProfileDto
   /// with the given fields replaced by the non-null parameter values.
