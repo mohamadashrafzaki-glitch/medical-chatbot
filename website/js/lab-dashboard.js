@@ -45,8 +45,8 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
@@ -151,11 +151,11 @@ async function loadTests() {
     tbody.innerHTML = data.length === 0
       ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary)">No tests in catalog yet.</td></tr>'
       : data.map(t => `<tr>
-          <td><strong>${t.test_name}</strong></td>
-          <td>${t.test_code || '—'}</td>
-          <td style="font-size:12px;color:var(--text-secondary)">${t.description || '—'}</td>
+          <td><strong>${htmlEscape(t.test_name)}</strong></td>
+          <td>${htmlEscape(t.test_code) || '—'}</td>
+          <td style="font-size:12px;color:var(--text-secondary)">${htmlEscape(t.description) || '—'}</td>
           <td>$${parseFloat(t.price || 0).toFixed(2)}</td>
-          <td>${t.turnaround_hours}h</td>
+          <td>${htmlEscape(t.turnaround_hours)}h</td>
           <td><span class="badge badge-${t.is_available ? 'success' : 'error'}">${t.is_available ? 'Yes' : 'No'}</span></td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
@@ -226,14 +226,14 @@ async function loadOrders(status = '') {
           const doctor = o.doctor_first ? `Dr. ${o.doctor_first} ${o.doctor_last || ''}` : 'Walk-in';
           const actions = [];
           if (o.status === 'pending') {
-            actions.push(`<button class="btn btn-sm btn-primary" onclick="advanceOrder('${o.id}','sample_collected')">Collect Samples</button>`);
-            actions.push(`<button class="btn btn-sm btn-outline" onclick="advanceOrder('${o.id}','cancelled')">Cancel</button>`);
+            actions.push(`<button class="btn btn-sm btn-primary" onclick="advanceOrder('${htmlEscape(o.id)}','sample_collected')">Collect Samples</button>`);
+            actions.push(`<button class="btn btn-sm btn-outline" onclick="advanceOrder('${htmlEscape(o.id)}','cancelled')">Cancel</button>`);
           }
           if (o.status === 'sample_collected') {
-            actions.push(`<button class="btn btn-sm btn-primary" onclick="advanceOrder('${o.id}','processing')">Start Processing</button>`);
+            actions.push(`<button class="btn btn-sm btn-primary" onclick="advanceOrder('${htmlEscape(o.id)}','processing')">Start Processing</button>`);
           }
           if (o.status === 'processing') {
-            actions.push(`<button class="btn btn-sm btn-primary" onclick="showUploadResultsModal('${o.id}')">Upload Results</button>`);
+            actions.push(`<button class="btn btn-sm btn-primary" onclick="showUploadResultsModal('${htmlEscape(o.id)}')">Upload Results</button>`);
           }
           return `<tr>
             <td><strong>${htmlEscape(o.order_number)}</strong><br><span style="font-size:11px;color:var(--text-secondary)">${htmlEscape((o.source || '').replace(/_/g,' '))}</span></td>
@@ -271,7 +271,7 @@ function showUploadResultsModal(orderId) {
 
 function addResultRow(testName = '') {
   const tr = document.createElement('tr');
-  const escaped = testName.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  const escaped = htmlEscape(testName);
   tr.innerHTML = `
     <td><input class="input" style="padding:4px 8px;font-size:12px;min-width:120px" placeholder="Test name" value="${escaped}"></td>
     <td><input class="input" style="padding:4px 8px;font-size:12px;width:70px" placeholder="Value"></td>
@@ -360,7 +360,7 @@ async function loadResults() {
             <td style="font-size:12px;max-width:200px">${htmlEscape(tests)}</td>
             <td><span class="badge badge-${r.is_released ? 'success' : 'warning'}">${r.is_released ? 'Released' : 'Pending'}</span></td>
             <td>${!r.is_released
-              ? `<button class="btn btn-sm btn-primary" onclick="releaseResult('${r.id}')">Release to Patient</button>`
+              ? `<button class="btn btn-sm btn-primary" onclick="releaseResult('${htmlEscape(r.id)}')">Release to Patient</button>`
               : `<span style="font-size:11px;color:var(--text-secondary)">${releasedDate}</span>`}
             </td>
           </tr>`;

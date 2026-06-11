@@ -36,8 +36,8 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
@@ -139,11 +139,11 @@ async function loadHospitalPatients() {
     const data = await api.get('/hospital/patients');
     document.getElementById('stat-patients').textContent = data.length;
     document.getElementById('patients-tbody').innerHTML = data.map(p => `<tr>
-      <td>${p.first_name || ''} ${p.last_name || ''}</td>
-      <td>${p.phone || '—'}</td>
+      <td>${htmlEscape(p.first_name) || ''} ${htmlEscape(p.last_name) || ''}</td>
+      <td>${htmlEscape(p.phone) || '—'}</td>
       <td>${formatDate(p.appointment_date)}</td>
-      <td>${p.appointment_type || 'Consultation'}</td>
-      <td><span class="badge badge-info">${p.status}</span></td>
+      <td>${htmlEscape(p.appointment_type) || 'Consultation'}</td>
+      <td><span class="badge badge-info">${htmlEscape(p.status)}</span></td>
     </tr>`).join('');
   } catch (e) { console.error(e); }
 }

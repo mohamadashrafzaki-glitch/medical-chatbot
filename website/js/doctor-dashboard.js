@@ -60,8 +60,8 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
@@ -184,25 +184,25 @@ async function loadAppointments(status = '') {
     tbody.innerHTML = data.map(a => {
       const actions = [];
       if (a.status === 'pending') {
-        actions.push(`<button class="btn btn-sm btn-primary" onclick="updateApptStatus(this,'${a.id}','confirmed')">Confirm</button>`);
+        actions.push(`<button class="btn btn-sm btn-primary" onclick="updateApptStatus(this,'${htmlEscape(a.id)}','confirmed')">Confirm</button>`);
       }
       if (a.status === 'confirmed') {
         // TODO: move to addEventListener — render is a map().join('') HTML string build
-        actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${a.id}','${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}')">Complete</button>`);
+        actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${htmlEscape(a.id)}','${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}')">Complete</button>`);
         const profileUnlocked = a.patient_joined_at || !a.require_join_now;
         const pNameEsc = `${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}`.trim();
         if (profileUnlocked) {
-          actions.push(`<button class="btn btn-sm btn-outline" onclick="openPatientProfileModal('${a.id}','${pNameEsc}')">View Profile</button>`);
+          actions.push(`<button class="btn btn-sm btn-outline" onclick="openPatientProfileModal('${htmlEscape(a.id)}','${pNameEsc}')">View Profile</button>`);
         } else {
           actions.push(`<button class="btn btn-sm btn-outline" disabled title="Waiting for patient to join" style="opacity:0.45;cursor:not-allowed">View Profile</button>`);
         }
       }
       if (a.status !== 'cancelled' && a.status !== 'completed') {
-        actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button>`);
+        actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${htmlEscape(a.id)}')">Cancel</button>`);
       }
       if (a.patient_id) {
         const pName = `${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}`.trim();
-        actions.push(`<button class="btn btn-sm btn-outline" onclick="openSummariesModal('${a.patient_id}','${pName}','${a.id}')">Chat Summaries</button>`);
+        actions.push(`<button class="btn btn-sm btn-outline" onclick="openSummariesModal('${htmlEscape(a.patient_id)}','${pName}','${htmlEscape(a.id)}')">Chat Summaries</button>`);
       }
       return `<tr>
         <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
@@ -278,11 +278,11 @@ async function loadLabReferrals() {
     document.getElementById('referrals-tbody').innerHTML = data.length === 0
       ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-secondary)">No lab referrals yet.</td></tr>'
       : data.map(r => `<tr>
-          <td><strong>${r.order_number}</strong></td>
-          <td>${r.patient_first || ''} ${r.patient_last || ''}</td>
-          <td>${r.lab_name}${r.lab_city ? ` (${r.lab_city})` : ''}</td>
-          <td style="font-size:12px">${(r.tests || []).join(', ') || '—'}</td>
-          <td><span class="badge badge-${r.status === 'results_ready' ? 'success' : r.status === 'pending' ? 'warning' : 'info'}">${r.status}</span></td>
+          <td><strong>${htmlEscape(r.order_number)}</strong></td>
+          <td>${htmlEscape(r.patient_first) || ''} ${htmlEscape(r.patient_last) || ''}</td>
+          <td>${htmlEscape(r.lab_name)}${r.lab_city ? ` (${htmlEscape(r.lab_city)})` : ''}</td>
+          <td style="font-size:12px">${htmlEscape((r.tests || []).join(', ')) || '—'}</td>
+          <td><span class="badge badge-${r.status === 'results_ready' ? 'success' : r.status === 'pending' ? 'warning' : 'info'}">${htmlEscape(r.status)}</span></td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
 }
@@ -299,7 +299,7 @@ async function ensureLabDirectory() {
 
 function labOptionsHtml(placeholder) {
   return `<option value="">${placeholder}</option>` +
-    labDirectory.map(l => `<option value="${l.id}">${htmlEscape(l.name)}${l.city ? ` (${htmlEscape(l.city)})` : ''}</option>`).join('');
+    labDirectory.map(l => `<option value="${htmlEscape(l.id)}">${htmlEscape(l.name)}${l.city ? ` (${htmlEscape(l.city)})` : ''}</option>`).join('');
 }
 
 async function showPrescriptionModal() {
@@ -319,7 +319,7 @@ async function showPrescriptionModal() {
   }
 
   document.getElementById('rx-patient').innerHTML = allPatients.length > 0
-    ? `<option value="">— Select Patient —</option>${allPatients.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}`
+    ? `<option value="">— Select Patient —</option>${allPatients.map(p => `<option value="${htmlEscape(p.id)}">${htmlEscape(p.name)}</option>`).join('')}`
     : `<option value="">No patients found</option>`;
 
   document.getElementById('rx-lab').innerHTML = labOptionsHtml('— Choose Lab Later —');
@@ -656,7 +656,7 @@ async function openPatientProfileModal(appointmentId, patientName) {
       <div style="font-weight:700;font-size:13px;margin-bottom:8px">MEDICAL HISTORY</div>
       ${histHtml}`;
   } catch (e) {
-    document.getElementById('pp-modal-body').innerHTML = `<p style="color:var(--danger);text-align:center;padding:24px">${e.message || 'Failed to load profile'}</p>`;
+    document.getElementById('pp-modal-body').innerHTML = `<p style="color:var(--danger);text-align:center;padding:24px">${htmlEscape(e.message) || 'Failed to load profile'}</p>`;
   }
 }
 

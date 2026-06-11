@@ -34,8 +34,8 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${s.id}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
@@ -127,11 +127,11 @@ async function loadInventory() {
     tbody.innerHTML = data.length === 0
       ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-secondary)">No inventory items yet.</td></tr>'
       : data.map(i => `<tr>
-          <td>${i.medication_name}</td>
-          <td>${i.dosage || '—'}</td>
-          <td><span class="badge ${i.quantity_in_stock <= i.reorder_level ? 'badge-warning' : 'badge-success'}">${i.quantity_in_stock}</span></td>
+          <td>${htmlEscape(i.medication_name)}</td>
+          <td>${htmlEscape(i.dosage) || '—'}</td>
+          <td><span class="badge ${i.quantity_in_stock <= i.reorder_level ? 'badge-warning' : 'badge-success'}">${htmlEscape(i.quantity_in_stock)}</span></td>
           <td>$${parseFloat(i.unit_price || 0).toFixed(2)}</td>
-          <td>${i.reorder_level}</td>
+          <td>${htmlEscape(i.reorder_level)}</td>
           <td>${i.expiry_date ? new Date(i.expiry_date).toLocaleDateString() : '—'}</td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
@@ -212,10 +212,10 @@ async function loadSales() {
           const d = new Date(s.sale_date || s.created_at).toLocaleDateString();
           return `<tr>
             <td>${d}</td>
-            <td>${s.customer_name || '—'}</td>
-            <td>${items.map(i => i.name).join(', ') || '—'}</td>
+            <td>${htmlEscape(s.customer_name) || '—'}</td>
+            <td>${htmlEscape(items.map(i => i.name).join(', ')) || '—'}</td>
             <td>$${parseFloat(s.total || 0).toFixed(2)}</td>
-            <td>${s.payment_type || '—'}</td>
+            <td>${htmlEscape(s.payment_type) || '—'}</td>
           </tr>`;
         }).join('');
   } catch (e) { console.error(e); }
@@ -306,8 +306,8 @@ async function loadOrders() {
         <td>$${(parseFloat(o.total) || 0).toFixed(2)}</td>
         <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${htmlEscape(o.status)}</span></td>
         <td>
-          ${o.status === 'pending' || o.status === 'confirmed' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','processing')">Process</button>` : ''}
-          ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${o.id}','delivered')">Mark Delivered</button>` : ''}
+          ${o.status === 'pending' || o.status === 'confirmed' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${htmlEscape(o.id)}','processing')">Process</button>` : ''}
+          ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${htmlEscape(o.id)}','delivered')">Mark Delivered</button>` : ''}
         </td>
       </tr>`;
     }).join('');
