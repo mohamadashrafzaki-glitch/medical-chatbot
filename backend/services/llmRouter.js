@@ -196,6 +196,11 @@ class LLMRouter {
       }
 
       const bucket = pool[0];
+
+      // Concurrent chat() calls share these buckets, so an interleaved await may
+      // have cooled this bucket between selection and dispatch — re-check now.
+      if (bucket.cooldownUntil > Date.now()) continue;
+
       attempts += 1;
 
       try {

@@ -430,7 +430,8 @@ const schemas = {
 
   // PUT /api/appointments/referrals/:id/upload
   referralUpload: Joi.object({
-    resultsPayloadUrl: Joi.string().max(2048).required()
+    resultsPayloadUrl: Joi.string().max(2048).required(),
+    notes: Joi.string().max(2000).allow(null, '')
   }),
 
   // PUT /api/appointments/:id/status

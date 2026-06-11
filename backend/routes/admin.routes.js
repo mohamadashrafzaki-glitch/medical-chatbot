@@ -1,5 +1,6 @@
 ﻿const router = require('express').Router();
 const crypto = require('crypto');
+const logger = require('../utils/logger');
 const { pool, query } = require('../config/database');
 const { encrypt, decrypt } = require('../utils/crypto');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -8,6 +9,30 @@ const { sendPushToUser } = require('../utils/fcm');
 const { hashPassword } = require('../utils/jwt');
 const { sendMail } = require('../utils/mailer');
 const PROVIDER_ROLES = ['doctor', 'hospital', 'pharmacy', 'lab'];
+
+// Canonical admin dashboard tab modules (mirrors ACM_TABS in website/js/admin-dashboard.js).
+const ADMIN_PERMISSION_TABS = ['overview', 'users', 'subscriptions', 'licenses', 'appointments', 'lab-orders', 'audit', 'analytics', 'settings'];
+
+// HIPAA-style audit of sensitive admin mutations. Metadata only — never PHI.
+// Best-effort: an audit write failure must never fail the admin action itself.
+async function auditAdminAction(req, action, resourceType, resourceId, details = {}) {
+  try {
+    await query(
+      `INSERT INTO audit_logs (user_id, action, resource_type, resource_id, details, ip_address)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [
+        req.user?.id || null,
+        action,
+        resourceType,
+        resourceId || null,
+        JSON.stringify({ method: req.method, path: req.path, ...details }),
+        req.ip,
+      ]
+    );
+  } catch (auditErr) {
+    logger.error({ err: { message: auditErr.message }, action, userId: req.user?.id || null }, 'Audit log write failed');
+  }
+}
 
 router.use(authenticate);
 
@@ -254,7 +279,9 @@ router.put('/users/:id/profile', validate(schemas.adminUpdateProfile), async (re
 // ─── PUT /api/admin/users/:id/toggle-active ───────────────────────────────────
 router.put('/users/:id/toggle-active', async (req, res, next) => {
   try {
-    await query('UPDATE users SET is_active = NOT is_active WHERE id = $1', [req.params.id]);
+    const result = await query('UPDATE users SET is_active = NOT is_active WHERE id = $1 RETURNING is_active', [req.params.id]);
+    if (!result.rows.length) return res.status(404).json({ error: 'User not found' });
+    await auditAdminAction(req, 'toggle_user_active', 'users', req.params.id, { is_active: result.rows[0].is_active });
     res.json({ message: 'User status toggled' });
   } catch (err) { next(err); }
 });
@@ -269,6 +296,7 @@ router.put('/users/:id/disable-mfa', async (req, res, next) => {
       `UPDATE users SET mfa_enabled = false, mfa_secret_encrypted = NULL, mfa_preference = 'none' WHERE id = $1`,
       [req.params.id]
     );
+    await auditAdminAction(req, 'disable_user_mfa', 'users', req.params.id);
     res.json({ message: 'MFA disabled' });
   } catch (err) { next(err); }
 });
@@ -300,6 +328,7 @@ router.post('/users/:id/send-password-reset', async (req, res, next) => {
       </div>`,
       text: `MediMe Password Reset\n\nAdmin reset password for ${recipientEmail}.\nTemporary Password: ${tempPassword}\n\nSign in at https://provider.medime.dev/login.html\n\nYou must change your password after your first login.`,
     }).catch(() => {});
+    await auditAdminAction(req, 'send_password_reset', 'users', req.params.id);
     res.json({ message: 'Password reset and email sent' });
   } catch (err) { next(err); }
 });
@@ -387,6 +416,7 @@ router.put('/verify-license/:userId', validate(schemas.verifyLicense), async (re
       [req.params.userId, `Your license has been ${statusLabel} by MediMe admin`]
     );
     sendPushToUser(req.params.userId, 'License Verification Update', `Your license has been ${statusLabel}`).catch(() => {});
+    await auditAdminAction(req, 'verify_license', tableMap[entityType], req.params.userId, { status, entityType });
     res.json({ message: `License ${status}` });
   } catch (err) { next(err); }
 });
@@ -534,6 +564,11 @@ router.post('/entity-staff', async (req, res, next) => {
     const { entityUserId, staffName, staffEmail, roleName, permissions, notes } = req.body;
     if (!entityUserId || !staffName || !roleName) return res.status(400).json({ error: 'entityUserId, staffName, roleName required' });
     if (!staffEmail) return res.status(400).json({ error: 'Email is required to create a staff account' });
+
+    // Only the super admin or the entity owner itself may add staff to an entity.
+    if (req.user.is_super_admin !== true && req.user.id !== entityUserId) {
+      return res.status(403).json({ error: 'Not authorized to add staff for this entity' });
+    }
 
     // Check email not already taken
     const emailCheck = await query('SELECT id FROM users WHERE email = $1', [staffEmail]);
@@ -704,13 +739,16 @@ router.get('/audit-logs', async (req, res, next) => {
 // ─── GET /api/admin/labs ──────────────────────────────────────────────────────
 router.get('/labs', async (req, res, next) => {
   try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
     const result = await query(
       `SELECT l.*, l.license_verified AS verification_status,
               p.first_name, p.last_name, u.email, u.is_active, u.id AS user_id
        FROM labs l
        JOIN users u ON u.id = l.user_id
        LEFT JOIN user_profiles p ON p.user_id = u.id
-       ORDER BY l.created_at DESC`
+       ORDER BY l.created_at DESC LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
     res.json(result.rows);
   } catch (err) { next(err); }
@@ -719,9 +757,12 @@ router.get('/labs', async (req, res, next) => {
 // ─── GET /api/admin/deletion-requests ────────────────────────────────────────
 router.get('/deletion-requests', async (req, res, next) => {
   try {
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
     const result = await query(
       `SELECT dr.*, u.email FROM data_deletion_requests dr
-       JOIN users u ON u.id = dr.user_id ORDER BY dr.requested_at DESC`
+       JOIN users u ON u.id = dr.user_id ORDER BY dr.requested_at DESC LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
     res.json(result.rows);
   } catch (err) { next(err); }
@@ -817,13 +858,15 @@ router.delete('/reviews/:id', async (req, res, next) => {
 // Super admin only: toggle a sub-admin permission for a given tab module
 router.put('/users/:id/permissions', validate(schemas.adminPermission), async (req, res, next) => {
   try {
+    if (req.user.is_super_admin !== true) return res.status(403).json({ error: 'Super admin required' });
     const { tab, enabled } = req.body;
+    if (!ADMIN_PERMISSION_TABS.includes(tab)) return res.status(400).json({ error: 'Unknown permission tab' });
     // Fetch current permissions
     const existing = await query('SELECT admin_permissions FROM users WHERE id = $1', [req.params.id]);
     if (existing.rows.length === 0) return res.status(404).json({ error: 'User not found' });
     let perms = {};
     try { perms = JSON.parse(existing.rows[0].admin_permissions || '{}'); } catch (parseErr) {
-      console.error('[admin] Failed to parse admin_permissions for user', req.params.id, parseErr);
+      logger.error({ err: { message: parseErr.message }, userId: req.params.id }, '[admin] Failed to parse admin_permissions');
     }
     perms[tab] = enabled;
     await query('UPDATE users SET admin_permissions = $1 WHERE id = $2', [JSON.stringify(perms), req.params.id]);

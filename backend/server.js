@@ -29,6 +29,15 @@ const openApiSpec = require('./openapi');
 const { buildAllowedOrigins } = require('./utils/cors');
 const logger = require('./utils/logger');
 
+// Fail fast when security-critical env vars are missing. R2/Gemini-style
+// integrations degrade gracefully and are intentionally NOT required here.
+const REQUIRED_ENV = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'AES_ENCRYPTION_KEY', 'DATABASE_URL'];
+const missingEnv = REQUIRED_ENV.filter((name) => !process.env[name]);
+if (missingEnv.length > 0) {
+  logger.error({ missing: missingEnv }, 'Missing required environment variables — refusing to start');
+  process.exit(1);
+}
+
 // Validate and build CORS allowlist at startup — throws if any origin is malformed.
 const _allowedOrigins = buildAllowedOrigins();
 

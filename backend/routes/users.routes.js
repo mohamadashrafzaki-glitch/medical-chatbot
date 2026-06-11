@@ -217,7 +217,7 @@ router.patch('/email', otpRateLimiter, async (req, res, next) => {
     if (conflict.rows.length > 0) return res.status(409).json({ error: 'Email already in use by another account.' });
 
     // Store pending email + OTP
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const expires = new Date(Date.now() + 15 * 60 * 1000);
     await query(
       'UPDATE users SET pending_email=$1, pending_email_code=$2, pending_email_expires_at=$3, pending_email_attempts=0 WHERE id=$4',

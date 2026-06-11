@@ -181,6 +181,7 @@ async function callTriageEngine({ currentSessionId, message, userId }) {
   if (!TRIAGE_URL) {
     const err = new Error('Triage engine not configured.');
     err.code = 'TRIAGE_UNCONFIGURED';
+    err.statusCode = 503;
     throw err;
   }
   const context = await fetchContext(userId);
@@ -208,11 +209,26 @@ router.post('/message', chatRateLimiter, validate(schemas.chatMessage), async (r
     const data = await callTriageEngine({ currentSessionId, message, userId: req.user.id });
     const text = data.response_text || '';
     await logAssistant(currentSessionId, text);
-    return res.json({ sessionId: currentSessionId, response: text, response_text: text, ...data });
+    // Explicit whitelist of the TriageResponse fields the clients consume
+    // (see triage-engine/server.py + ChatResponseDto/TriageResponseDto) —
+    // never spread the raw engine payload into the API response.
+    return res.json({
+      sessionId: currentSessionId,
+      response: text,
+      response_text: text,
+      status: data.status,
+      differentials: data.differentials,
+      specialty: data.specialty,
+      urgency: data.urgency,
+      book: data.book,
+      book_specialty: data.book_specialty,
+    });
   } catch (err) {
     logger.error({ err: { message: err.message, code: err.code, status: err.response?.status } }, 'Chat error');
     try { if (currentSessionId) await logAssistant(currentSessionId, SAFE_FALLBACK); } catch (_) { /* best effort */ }
-    return res.json({ sessionId: currentSessionId, response: SAFE_FALLBACK, response_text: SAFE_FALLBACK, status: 'error' });
+    // 503 when the engine is unconfigured/unreachable; 500 for anything else.
+    const unavailable = err.code === 'TRIAGE_UNCONFIGURED' || err.code === 'ECONNREFUSED';
+    return res.status(unavailable ? 503 : 500).json({ sessionId: currentSessionId, response: SAFE_FALLBACK, response_text: SAFE_FALLBACK, status: 'error' });
   }
 });
 

@@ -136,9 +136,11 @@ router.get('/', validateQuery(schemas.listAppointments), async (req, res, next) 
       sql += ' ORDER BY a.appointment_date DESC, a.start_time DESC';
     }
 
-    // limit=N support (used by homepage to fetch the single next appointment)
+    // limit=N support (used by homepage to fetch the single next appointment);
+    // defaults to 200 so the list is never unbounded.
     const lim = parseInt(req.query.limit, 10);
-    if (!isNaN(lim) && lim > 0) { sql += ` LIMIT $${params.length + 1}`; params.push(lim); }
+    sql += ` LIMIT $${params.length + 1}`;
+    params.push(!isNaN(lim) && lim > 0 ? lim : 200);
 
     const result = await query(sql, params);
     res.json(result.rows);
@@ -148,12 +150,13 @@ router.get('/', validateQuery(schemas.listAppointments), async (req, res, next) 
 // PUT /api/appointments/referrals/:id/upload — lab/radiology uploads result
 router.put('/referrals/:id/upload', authorize('lab', 'hospital'), validate(schemas.referralUpload), async (req, res, next) => {
   try {
-    const { resultsPayloadUrl } = req.body;
+    const { resultsPayloadUrl, notes } = req.body;
 
     const ref = await query(
-      `UPDATE referrals SET results_payload_url = $1, results_uploaded_at = NOW(), status = 'uploaded'
+      `UPDATE referrals SET results_payload_url = $1, results_uploaded_at = NOW(), status = 'uploaded',
+       notes = COALESCE($3, notes)
        WHERE id = $2 RETURNING patient_id, type`,
-      [resultsPayloadUrl, req.params.id]
+      [resultsPayloadUrl, req.params.id, notes || null]
     );
     if (ref.rows.length === 0) return res.status(404).json({ error: 'Referral not found' });
 
@@ -167,8 +170,8 @@ router.put('/referrals/:id/upload', authorize('lab', 'hospital'), validate(schem
 
     await query(
       `INSERT INTO medical_histories (patient_id, event_type, event_date, referral_id, notes, document_url)
-       VALUES ($1, 'lab_result', CURRENT_DATE, $2, 'Results uploaded', $3)`,
-      [patient_id, req.params.id, resultsPayloadUrl]
+       VALUES ($1, 'lab_result', CURRENT_DATE, $2, $3, $4)`,
+      [patient_id, req.params.id, notes || 'Results uploaded', resultsPayloadUrl]
     );
 
     emitToUser(req.app, patient_id, 'referral_result_ready', { referralId: req.params.id });

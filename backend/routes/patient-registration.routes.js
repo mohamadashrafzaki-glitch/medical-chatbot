@@ -44,7 +44,7 @@ function generateSessionToken() {
 
 /** Generate a 6-digit numeric OTP */
 function generateOtp() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return crypto.randomInt(100000, 1000000).toString();
 }
 
 /**

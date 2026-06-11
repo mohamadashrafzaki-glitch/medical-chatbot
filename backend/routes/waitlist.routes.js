@@ -49,8 +49,11 @@ router.get('/', authenticate, authorize('admin'), async (req, res, next) => {
     if (req.user.is_super_admin !== true) {
       return res.status(403).json({ error: 'Super admin access required.' });
     }
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
+    const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
     const { rows } = await query(
-      `SELECT email, subscribed_at, notified FROM waitlist ORDER BY subscribed_at DESC`
+      `SELECT email, subscribed_at, notified FROM waitlist ORDER BY subscribed_at DESC LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
     res.json({ count: rows.length, entries: rows });
   } catch (err) { next(err); }

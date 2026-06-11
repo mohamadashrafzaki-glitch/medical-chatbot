@@ -132,7 +132,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       }
 
       // Not yet verified — re-send OTP
-      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const verificationCode = crypto.randomInt(100000, 1000000).toString();
       const verificationExpires = new Date(Date.now() + 15 * 60 * 1000);
       await query(
         'UPDATE users SET email_verification_code=$1, email_verification_expires_at=$2 WHERE id=$3',
@@ -206,7 +206,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
     }
 
     // Send email verification code
-    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const verificationCode = crypto.randomInt(100000, 1000000).toString();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 min
     await query(
       'UPDATE users SET email_verification_code = $1, email_verification_expires_at = $2 WHERE id = $3',
@@ -332,7 +332,7 @@ router.post('/send-verification', authRateLimiter, async (req, res, next) => {
     const user = result.rows[0];
     if (user.is_email_verified) return res.json({ message: 'Email already verified.' });
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const expires = new Date(Date.now() + 15 * 60 * 1000);
     await query(
       'UPDATE users SET email_verification_code = $1, email_verification_expires_at = $2 WHERE id = $3',
