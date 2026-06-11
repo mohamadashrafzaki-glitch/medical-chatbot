@@ -275,7 +275,25 @@ function addResultRow(testName = '') {
   tr.innerHTML = `
     <td><input class="input" style="padding:4px 8px;font-size:12px;min-width:120px" placeholder="Test name" value="${escaped}"></td>
     <td><input class="input" style="padding:4px 8px;font-size:12px;width:70px" placeholder="Value"></td>
-    <td><input class="input" style="padding:4px 8px;font-size:12px;width:55px" placeholder="Unit"></td>
+    <td><select class="input" style="padding:4px 8px;font-size:12px;width:75px">
+      <option value="">—</option>
+      <option value="g/L">g/L</option>
+      <option value="mg/dL">mg/dL</option>
+      <option value="mmol/L">mmol/L</option>
+      <option value="μmol/L">μmol/L</option>
+      <option value="IU/L">IU/L</option>
+      <option value="U/L">U/L</option>
+      <option value="mEq/L">mEq/L</option>
+      <option value="%">%</option>
+      <option value="x10³/μL">x10³/μL</option>
+      <option value="x10⁶/μL">x10⁶/μL</option>
+      <option value="sec">sec</option>
+      <option value="pg">pg</option>
+      <option value="fL">fL</option>
+      <option value="ng/mL">ng/mL</option>
+      <option value="mIU/mL">mIU/mL</option>
+      <option value="other">other</option>
+    </select></td>
     <td><input class="input" style="padding:4px 8px;font-size:12px;width:90px" placeholder="4.0–5.5"></td>
     <td><select class="input" style="padding:4px 8px;font-size:12px;width:80px">
       <option value="normal">Normal</option>
@@ -296,7 +314,7 @@ async function submitResults() {
   const resultDate = document.getElementById('res-date').value;
   const notes = document.getElementById('res-notes').value.trim();
 
-  const items = Array.from(document.querySelectorAll('#result-rows tr')).map(tr => {
+  const allRows = Array.from(document.querySelectorAll('#result-rows tr')).map(tr => {
     const inputs = tr.querySelectorAll('input, select');
     return {
       testName: inputs[0].value.trim(),
@@ -305,8 +323,14 @@ async function submitResults() {
       referenceRange: inputs[3].value.trim(),
       flag: inputs[4].value,
     };
-  }).filter(i => i.testName && i.value);
+  });
 
+  const incomplete = allRows.filter(i => i.testName && !i.value);
+  if (incomplete.length > 0) {
+    showToast(`Fill value for: ${incomplete.map(i => i.testName).join(', ')}`, 'error');
+    return;
+  }
+  const items = allRows.filter(i => i.testName && i.value);
   if (items.length === 0) { showToast('Add at least one result row with a test name and value', 'error'); return; }
 
   const btn = document.querySelector('#results-modal .btn-primary');
@@ -488,7 +512,7 @@ async function submitReferralUpload() {
       results_payload_url = `pending:${_refUploadFile.name}`;
     }
 
-    await api.put(`/appointments/referrals/${refId}/upload`, { results_payload_url, notes });
+    await api.put(`/appointments/referrals/${refId}/upload`, { resultsPayloadUrl: results_payload_url, notes });
     hideReferralUpload();
     showToast('Result uploaded — patient notified');
     loadDoctorReferrals();
