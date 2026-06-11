@@ -100,6 +100,7 @@ class SummaryResponse(BaseModel):
     key_topics: str     # what the patient discussed / asked about
     advice_given: str   # what the bot advised / explained (non-diagnostic)
     red_flags: str      # any emergency/red-flag mentions, else ""
+    doctor_notes: str   # clinical HPI-style note for the treating doctor (always English)
     language: str       # 'en' | 'ar'
 
 
@@ -288,6 +289,7 @@ def summarize_chat(
             key_topics="",
             advice_given="",
             red_flags="",
+            doctor_notes="",
             language=lang,
         )
 
@@ -311,6 +313,7 @@ def summarize_chat(
         key_topics=summary.key_topics,
         advice_given=summary.advice_given,
         red_flags=summary.red_flags,
+        doctor_notes=summary.doctor_notes,
         language=lang,
     )
 

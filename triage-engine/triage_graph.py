@@ -959,15 +959,30 @@ class SummaryPayload(BaseModel):
             "the patient's language. Empty string if none were mentioned."
         ),
     )
+    doctor_notes: str = Field(
+        default="",
+        description=(
+            "A structured clinical intake note FOR THE TREATING DOCTOR. "
+            "ALWAYS written in English regardless of the patient's language. "
+            "Format exactly as: "
+            "CC: <chief complaint in one clause>. "
+            "HPI: <history of present illness — onset, duration, severity, location, triggers, 1-2 sentences>. "
+            "ROS: <relevant positives and negatives extracted from the transcript>. "
+            "Red Flags: <red-flag symptoms present; 'None identified' if absent>. "
+            "Recommended Specialty: <specialty the assistant suggested>."
+        ),
+    )
 
 
 SUMMARY_SYSTEM_PROMPT = """\
 You are a medical-records summarization module. You are summarizing a COMPLETED
-chat between a patient and an educational health assistant, for the patient's
-OWN records. Produce a concise, factual, NON-DIAGNOSTIC summary.
+chat between a patient and an educational health assistant.
 
-LANGUAGE: Write EVERY field in the SAME language as the patient. If the patient
-wrote in Arabic, write the summary entirely in Arabic; otherwise in English.
+LANGUAGE RULES:
+- title, key_topics, advice_given, red_flags: write in the SAME language as the
+  patient (Arabic if the patient wrote in Arabic, otherwise English).
+- doctor_notes: ALWAYS write in English, clinical register, regardless of the
+  patient's language.
 
 ABSOLUTE CONSTRAINTS:
 1. This is a RECORD, not a diagnosis. Do NOT diagnose, do NOT recommend a
@@ -977,10 +992,12 @@ ABSOLUTE CONSTRAINTS:
    patient context. Do not fabricate values, results, or prescriptions.
 
 FIELDS TO PRODUCE:
-- title        : a short topic title (<= ~80 characters).
-- key_topics   : what the patient discussed / asked about.
-- advice_given : what the assistant explained or advised (general, non-diagnostic).
-- red_flags    : any emergency / red-flag symptoms mentioned; empty string if none.
+- title        : a short topic title (<= ~80 characters), in the patient's language.
+- key_topics   : what the patient discussed / asked about, in the patient's language.
+- advice_given : what the assistant explained or advised (general, non-diagnostic), in the patient's language.
+- red_flags    : any emergency / red-flag symptoms mentioned, in the patient's language; empty string if none.
+- doctor_notes : structured clinical intake note FOR THE DOCTOR, always in English.
+                 Format: "CC: ... HPI: ... ROS: ... Red Flags: ... Recommended Specialty: ..."
 
 Output ONLY the structured object. No prose, no preamble, no commentary.
 """
@@ -1047,11 +1064,21 @@ def _heuristic_summary(transcript: list[dict], lang: str) -> SummaryPayload:
     key_topics = " ".join(users)[:SUMMARY_FIELD_CHARS]
     advice_given = (assistants[-1] if assistants else "")[:SUMMARY_FIELD_CHARS]
 
+    first_user = users[0] if users else ""
+    last_bot = assistants[-1] if assistants else ""
+    heuristic_doctor_notes = (
+        f"CC: {first_user[:120]}. "
+        f"HPI: Patient reported the following: {key_topics[:300]}. "
+        f"ROS: See transcript. "
+        f"Red Flags: None identified. "
+        f"Recommended Specialty: {last_bot[:80] if last_bot else 'General Practice'}."
+    )
     return SummaryPayload(
         title=title,
         key_topics=key_topics,
         advice_given=advice_given,
         red_flags="",
+        doctor_notes=heuristic_doctor_notes,
     )
 
 

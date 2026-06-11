@@ -296,6 +296,7 @@ router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) =
         symptoms: data.key_topics || '',
         recommendations: data.advice_given || '',
         alert: data.red_flags || '',
+        doctorNotes: data.doctor_notes || '',
       };
     } catch (engineErr) {
       // Graceful fallback: never hard-fail summarize. Mirror /message.
@@ -311,15 +312,16 @@ router.post('/sessions/:id/summarize', chatRateLimiter, async (req, res, next) =
         symptoms: userMsgs.join(' | ').substring(0, 1000),
         recommendations: (botMsgs[botMsgs.length - 1] || '').substring(0, 1000),
         alert: '',
+        doctorNotes: '',
       };
     }
 
     // Replace-per-session: only one current summary per session.
     await query('DELETE FROM chat_summaries WHERE session_id = $1', [req.params.id]);
     const inserted = await query(
-      `INSERT INTO chat_summaries (session_id, patient_id, title, symptoms, recommendations, alert_message)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-      [req.params.id, req.user.id, summary.title, summary.symptoms, summary.recommendations, summary.alert]
+      `INSERT INTO chat_summaries (session_id, patient_id, title, symptoms, recommendations, alert_message, doctor_notes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [req.params.id, req.user.id, summary.title, summary.symptoms, summary.recommendations, summary.alert, summary.doctorNotes]
     );
 
     res.json(inserted.rows[0]);
