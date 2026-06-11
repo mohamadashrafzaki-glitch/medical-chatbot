@@ -143,6 +143,14 @@ async function openUserModal(userId) {
       }
       idRow.classList.remove('hidden');
     }
+    const phoneRow = document.getElementById('udm-phone-row');
+    if (phoneRow) {
+      phoneRow.innerHTML = u.phone
+        ? `<span class="text-xs font-medium" style="color:var(--text-secondary)">Phone:</span>
+           <span class="text-xs font-mono ml-1" style="color:var(--text)">${htmlEscape(u.phone)}</span>`
+        : `<span class="text-xs font-medium" style="color:var(--text-secondary)">Phone:</span>
+           <span class="text-xs ml-1" style="color:var(--text-tertiary)">Not added</span>`;
+    }
     document.getElementById('udm-reset-panel').classList.add('hidden');
     document.getElementById('udm-reset-email').value = '';
     document.getElementById('user-detail-modal').classList.remove('hidden');
