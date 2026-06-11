@@ -286,7 +286,7 @@ async function crmLoadAnalytics() {
 
 function escHtml(s) { if (!s) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function relativeDate(iso) { if (!iso) return '—'; const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000); return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? d + 'd ago' : formatDate(iso); }
-function formatDate(iso) { if (!iso) return '—'; return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function formatDate(iso) { if (!iso) return '—'; const [y, mo, day] = iso.split('T')[0].split('-').map(Number); return new Date(y, mo - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
 
 // Route CRM calls through the shared ApiClient so they get the 12s timeout,
 // JWT auto-refresh, and network-error modal for free.

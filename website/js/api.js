@@ -187,7 +187,8 @@ function showToast(message, type = 'success') {
 // Format date
 function formatDate(d) {
   if (!d) return '—';
-  return new Date(d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  const [y, mo, day] = d.split('T')[0].split('-').map(Number);
+  return new Date(y, mo - 1, day).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 // Format time — accepts "HH:MM:SS" or "HH:MM"
