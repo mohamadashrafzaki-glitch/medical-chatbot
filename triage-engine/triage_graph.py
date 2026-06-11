@@ -65,6 +65,7 @@ extraction — and is explicitly forbidden from producing medical advice.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from typing import Any, Literal, Optional, TypedDict
@@ -74,6 +75,8 @@ from pydantic import BaseModel, Field
 from langgraph.graph import StateGraph, START, END
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.types import interrupt
+
+logger = logging.getLogger("medime.triage.graph")
 
 # ---------------------------------------------------------------------------
 # Configuration constants
@@ -128,7 +131,11 @@ def _build_openai_llm(structured_schema=None, temperature: float = 0.0):
         return None
     try:
         from langchain_openai import ChatOpenAI
-    except ImportError:
+    except ImportError as exc:
+        logger.warning(
+            "OpenAI-compatible fallback unavailable (langchain-openai not installed): %s",
+            exc,
+        )
         return None
     try:
         llm = ChatOpenAI(
@@ -139,17 +146,22 @@ def _build_openai_llm(structured_schema=None, temperature: float = 0.0):
             timeout=30,
             max_retries=1,
         )
-    except Exception:
+    except Exception as exc:
+        logger.warning("OpenAI-compatible fallback construction failed: %s", exc)
         return None
     if structured_schema is None:
         return llm
     try:
         return llm.with_structured_output(structured_schema, method="json_schema")
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning(
+            "json_schema structured binding rejected; retrying default binding: %s",
+            exc,
+        )
     try:
         return llm.with_structured_output(structured_schema)
-    except Exception:
+    except Exception as exc:
+        logger.warning("Structured-output binding failed; fallback disabled: %s", exc)
         return None
 
 # Arabic Unicode block — used for cheap, deterministic language detection in
@@ -401,7 +413,8 @@ def _build_extractor():
     """
     try:
         from langchain_ollama import ChatOllama
-    except ImportError:
+    except ImportError as exc:
+        logger.warning("Extractor: langchain-ollama not installed: %s", exc)
         ollama_llm = None
     else:
         try:
@@ -411,7 +424,8 @@ def _build_extractor():
                 temperature=0,
                 format="json",
             ).with_structured_output(SymptomPayload)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Extractor: Ollama LLM construction failed: %s", exc)
             ollama_llm = None
 
     def _extract_llm(patient_text: str, prior: dict) -> SymptomPayload:
@@ -629,7 +643,8 @@ def _build_classifier():
     """
     try:
         from langchain_ollama import ChatOllama
-    except ImportError:
+    except ImportError as exc:
+        logger.warning("Classifier: langchain-ollama not installed: %s", exc)
         ollama_llm = None
     else:
         try:
@@ -639,7 +654,8 @@ def _build_classifier():
                 temperature=0,
                 format="json",
             ).with_structured_output(IntentPayload)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Classifier: Ollama LLM construction failed: %s", exc)
             ollama_llm = None
 
     def _classify_llm(patient_text: str) -> IntentPayload:
@@ -1734,7 +1750,8 @@ def _build_reasoner():
     """
     try:
         from langchain_ollama import ChatOllama
-    except ImportError:
+    except ImportError as exc:
+        logger.warning("Reasoner: langchain-ollama not installed: %s", exc)
         ollama_llm = None
     else:
         try:
@@ -1744,7 +1761,8 @@ def _build_reasoner():
                 temperature=0,
                 format="json",
             ).with_structured_output(ReasoningPayload)
-        except Exception:
+        except Exception as exc:
+            logger.warning("Reasoner: Ollama LLM construction failed: %s", exc)
             ollama_llm = None
 
     # When neither provider can ever be configured, return None so the engine
@@ -2127,6 +2145,10 @@ def triage_routing_node(state: TriageState) -> dict:
     urgency = state.get("urgency")
     if not specialty or not urgency:
         specialty, urgency = _route_specialty(symptoms)
+
+    # Hard guarantee: the final response never carries a None specialty/urgency.
+    specialty = specialty or DEFAULT_ROUTE[0]
+    urgency = urgency or DEFAULT_ROUTE[1]
 
     return {
         "outcome": "triaged",

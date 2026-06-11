@@ -55,6 +55,10 @@ tools/infra-mcp/.env
 
 triage-engine/*.log
 
+# Python bytecode
+__pycache__/
+*.pyc
+
 hm/
 ss/
 dps/
