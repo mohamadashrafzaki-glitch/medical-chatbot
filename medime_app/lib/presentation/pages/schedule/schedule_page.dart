@@ -72,11 +72,19 @@ class _ScheduleViewState extends State<_ScheduleView> {
       backgroundColor: AppColors.bgLight,
       body: Stack(
         children: [
-          CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: GradientHeader(title: l10n.t('mySchedule'), bottomPadding: 20),
-              ),
+          RefreshIndicator(
+            onRefresh: () async {
+              final refreshDays = _buildDays(l10n);
+              context.read<ScheduleBloc>().add(LoadSchedule(date: refreshDays[_selectedDay].date));
+              await context.read<ScheduleBloc>().stream
+                  .firstWhere((s) => s is! ScheduleLoading);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: GradientHeader(title: l10n.t('mySchedule'), bottomPadding: 20),
+                ),
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -232,6 +240,7 @@ class _ScheduleViewState extends State<_ScheduleView> {
                 ),
               ),
             ],
+            ),
           ),
           PositionedDirectional(
             bottom: 28,

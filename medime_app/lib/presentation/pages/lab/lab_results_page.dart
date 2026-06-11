@@ -46,43 +46,49 @@ class _LabResultsView extends StatelessWidget {
                 }
                 if (state is LabLoaded) {
                   final results = state.results;
-                  if (results.isEmpty) {
-                    return ListView(
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.only(top: 16, bottom: 32),
-                      children: [
-                        Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: Text(
-                              l10n.t('noLabResultsYet'),
-                              style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
-                            ),
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      context.read<LabResultsBloc>().add(LoadLabResults());
+                      await context.read<LabResultsBloc>().stream
+                          .firstWhere((s) => s is! LabLoading);
+                    },
+                    child: results.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.only(top: 16, bottom: 32),
+                            children: [
+                              Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(32),
+                                  child: Text(
+                                    l10n.t('noLabResultsYet'),
+                                    style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
+                                  ),
+                                ),
+                              ),
+                              _DoctorBotHint(),
+                            ],
+                          )
+                        : ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.only(top: 16, bottom: 32),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                                child: Text(
+                                  l10n.t('allResults'),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textLight1,
+                                  ),
+                                ),
+                              ),
+                              for (final result in results)
+                                _LabResultCard(result: result),
+                              _DoctorBotHint(),
+                            ],
                           ),
-                        ),
-                        _DoctorBotHint(),
-                      ],
-                    );
-                  }
-                  return ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.only(top: 16, bottom: 32),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                        child: Text(
-                          l10n.t('allResults'),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textLight1,
-                          ),
-                        ),
-                      ),
-                      for (final result in results)
-                        _LabResultCard(result: result),
-                      _DoctorBotHint(),
-                    ],
                   );
                 }
                 return const SizedBox.shrink();

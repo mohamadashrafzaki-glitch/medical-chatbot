@@ -89,9 +89,16 @@ class _HomeViewState extends State<_HomeView> {
                     onRetry: () => context.read<HomeBloc>().add(LoadHome()),
                   );
                 }
-                return ListView(
-                  padding: const EdgeInsets.only(top: 8, bottom: 32),
-                  children: [
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    context.read<HomeBloc>().add(LoadHome());
+                    await context.read<HomeBloc>().stream
+                        .firstWhere((s) => s is! HomeLoading);
+                  },
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.only(top: 8, bottom: 32),
+                    children: [
                     // Medication reminder
                     _buildMedCard(state),
 
@@ -220,6 +227,7 @@ class _HomeViewState extends State<_HomeView> {
                       ),
                     ),
                   ],
+                  ),
                 );
               },
             ),

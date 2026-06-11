@@ -31,11 +31,18 @@ class _ReportsView extends StatelessWidget {
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<ReportsBloc, ReportsState>(
         builder: (context, state) {
-          return CustomScrollView(
-            slivers: [
-              SliverToBoxAdapter(
-                child: GradientHeader(title: l10n.t('myReportsTitle'), bottomPadding: 20),
-              ),
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<ReportsBloc>().add(LoadReports());
+              await context.read<ReportsBloc>().stream
+                  .firstWhere((s) => s is! ReportsLoading);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: GradientHeader(title: l10n.t('myReportsTitle'), bottomPadding: 20),
+                ),
               if (state is ReportsLoading)
                 const SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator()),
@@ -67,6 +74,7 @@ class _ReportsView extends StatelessWidget {
                   ),
                 ),
             ],
+            ),
           );
         },
       ),

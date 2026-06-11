@@ -147,8 +147,15 @@ class _FamilyCareView extends StatelessWidget {
         children: [
           BlocBuilder<FamilyBloc, FamilyState>(
             builder: (context, state) {
-              return CustomScrollView(
-                slivers: [
+              return RefreshIndicator(
+                onRefresh: () async {
+                  context.read<FamilyBloc>().add(LoadFamily());
+                  await context.read<FamilyBloc>().stream
+                      .firstWhere((s) => s is! FamilyLoading);
+                },
+                child: CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
                   SliverToBoxAdapter(
                     child: GradientHeader(
                         title: l10n.t('familyCare'), bottomPadding: 20),
@@ -179,6 +186,7 @@ class _FamilyCareView extends StatelessWidget {
                     const SliverToBoxAdapter(
                         child: SizedBox.shrink()),
                 ],
+                ),
               );
             },
           ),

@@ -31,8 +31,15 @@ class _SummaryView extends StatelessWidget {
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<SummaryBloc, SummaryState>(
         builder: (context, state) {
-          return CustomScrollView(
-            slivers: [
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<SummaryBloc>().add(LoadSummaries());
+              await context.read<SummaryBloc>().stream
+                  .firstWhere((s) => s is! SummaryLoading);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
               SliverToBoxAdapter(
                 child: GradientHeader(title: l10n.t('healthSummaries'), bottomPadding: 20),
               ),
@@ -74,6 +81,7 @@ class _SummaryView extends StatelessWidget {
                   ),
                 ),
             ],
+            ),
           );
         },
       ),

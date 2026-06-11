@@ -71,101 +71,115 @@ class _MedicationsView extends StatelessWidget {
                 }
                 if (state is MedsLoaded) {
                   final meds = state.meds;
-                  if (meds.isEmpty) {
-                    return Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          l10n.t('noMedications'),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
-                        ),
-                      ),
-                    );
-                  }
                   final lowStockMeds = meds
                       .where((m) => m.stockDoses != null && m.stockDoses! < 5)
                       .toList();
-                  return ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.only(top: 16, bottom: 32),
-                    children: [
-                      if (lowStockMeds.isNotEmpty)
-                        AppCard(
-                          variant: AppCardVariant.warn,
-                          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
+                  return RefreshIndicator(
+                    onRefresh: () async {
+                      context.read<MedicationsBloc>().add(LoadMedications());
+                      await context.read<MedicationsBloc>().stream
+                          .firstWhere((s) => s is! MedsLoading);
+                    },
+                    child: meds.isEmpty
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
                             children: [
-                              const Text('⚠️', style: TextStyle(fontSize: 20)),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      l10n.t('refillNeededSoon'),
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: Color(0xFF78350F),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${lowStockMeds.first.name ?? 'Medication'} — ${lowStockMeds.first.stockDoses ?? 0} ${l10n.t('dosesRemaining')}',
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Color(0xFF92400E),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              GestureDetector(
-                                onTap: () => context.go(
-                                  '/medication-refill/${lowStockMeds.first.id ?? ''}',
-                                  extra: {
-                                    'medicationName': lowStockMeds.first.name ?? 'Medication',
-                                    'dosage': lowStockMeds.first.dosage ?? '',
-                                    'daysRemaining': lowStockMeds.first.stockDoses ?? 0,
-                                  },
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF59E0B),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    l10n.t('refill'),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                              SizedBox(
+                                height: 400,
+                                child: Center(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(32),
+                                    child: Text(
+                                      l10n.t('noMedications'),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
                                     ),
                                   ),
                                 ),
                               ),
                             ],
+                          )
+                        : ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.only(top: 16, bottom: 32),
+                            children: [
+                              if (lowStockMeds.isNotEmpty)
+                                AppCard(
+                                  variant: AppCardVariant.warn,
+                                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.center,
+                                    children: [
+                                      const Text('⚠️', style: TextStyle(fontSize: 20)),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              l10n.t('refillNeededSoon'),
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF78350F),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              '${lowStockMeds.first.name ?? 'Medication'} — ${lowStockMeds.first.stockDoses ?? 0} ${l10n.t('dosesRemaining')}',
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                                color: Color(0xFF92400E),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      GestureDetector(
+                                        onTap: () => context.go(
+                                          '/medication-refill/${lowStockMeds.first.id ?? ''}',
+                                          extra: {
+                                            'medicationName': lowStockMeds.first.name ?? 'Medication',
+                                            'dosage': lowStockMeds.first.dosage ?? '',
+                                            'daysRemaining': lowStockMeds.first.stockDoses ?? 0,
+                                          },
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF59E0B),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: Text(
+                                            l10n.t('refill'),
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                                child: Text(
+                                  l10n.t('activePrescriptions'),
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.textLight1,
+                                  ),
+                                ),
+                              ),
+                              for (final med in meds)
+                                _MedicationCard(med: med),
+                            ],
                           ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                        child: Text(
-                          l10n.t('activePrescriptions'),
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textLight1,
-                          ),
-                        ),
-                      ),
-                      for (final med in meds)
-                        _MedicationCard(med: med),
-                    ],
                   );
                 }
                 return const SizedBox.shrink();

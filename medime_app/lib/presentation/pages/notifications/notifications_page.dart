@@ -31,8 +31,15 @@ class _NotificationsView extends StatelessWidget {
       backgroundColor: AppColors.bgLight,
       body: BlocBuilder<NotificationsBloc, NotificationsState>(
         builder: (context, state) {
-          return CustomScrollView(
-            slivers: [
+          return RefreshIndicator(
+            onRefresh: () async {
+              context.read<NotificationsBloc>().add(LoadNotifications());
+              await context.read<NotificationsBloc>().stream
+                  .firstWhere((s) => s is! NotificationsLoading);
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
               SliverToBoxAdapter(
                 child: _NotificationsHeader(
                   unreadCount: state is NotificationsLoaded ? state.unreadCount : 0,
@@ -78,6 +85,7 @@ class _NotificationsView extends StatelessWidget {
                   ),
                 ),
             ],
+            ),
           );
         },
       ),

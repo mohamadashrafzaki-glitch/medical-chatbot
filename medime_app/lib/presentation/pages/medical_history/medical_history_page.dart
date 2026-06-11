@@ -89,7 +89,16 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
                   return Column(
                     children: [
                       _categoryMenu(l10n),
-                      Expanded(child: _categoryList(state.bundle, l10n)),
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: () async {
+                            context.read<MedHistoryBloc>().add(LoadMedicalHistory());
+                            await context.read<MedHistoryBloc>().stream
+                                .firstWhere((s) => s is! MedHistoryLoading);
+                          },
+                          child: _categoryList(state.bundle, l10n),
+                        ),
+                      ),
                     ],
                   );
                 }
@@ -271,27 +280,35 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
   }
 
   Widget _emptyState(String message, AppLocalizations l10n) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('🏥', style: TextStyle(fontSize: 48)),
-          const SizedBox(height: 16),
-          Text(
-            message,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textLight1,
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(
+          height: 400,
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('🏥', style: TextStyle(fontSize: 48)),
+                const SizedBox(height: 16),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textLight1,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l10n.t('recordsWillAppearHere'),
+                  style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            l10n.t('recordsWillAppearHere'),
-            style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

@@ -171,37 +171,51 @@ class _AppointmentsViewState extends State<_AppointmentsView>
   }
 
   Widget _buildList(BuildContext context, List<AppointmentDto> items) {
-    if (items.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('📋', style: TextStyle(fontSize: 48)),
-            const SizedBox(height: 16),
-            Text(
-              AppLocalizations.of(context).t('noAppointmentsYet'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+    return RefreshIndicator(
+      onRefresh: () async {
+        context.read<AppointmentsBloc>().add(LoadAppointments());
+        await context.read<AppointmentsBloc>().stream
+            .firstWhere((s) => s is! AppointmentsLoading);
+      },
+      child: items.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                SizedBox(
+                  height: 400,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('📋', style: TextStyle(fontSize: 48)),
+                        const SizedBox(height: 16),
+                        Text(
+                          AppLocalizations.of(context).t('noAppointmentsYet'),
+                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          AppLocalizations.of(context).t('recordsWillAppear'),
+                          style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+              itemCount: items.length,
+              itemBuilder: (_, i) => _AppointmentCard(
+                apt: items[i],
+                onTap: () => context.push('/appointment/${items[i].id}', extra: items[i]),
+                onCancel: () => _showCancelDialog(context, items[i]),
+                onReschedule: () => _openReschedule(context, items[i]),
+                onJoin: () {},
+              ),
             ),
-            const SizedBox(height: 4),
-            Text(
-              AppLocalizations.of(context).t('recordsWillAppear'),
-              style: const TextStyle(fontSize: 14, color: AppColors.textLight3),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-      itemCount: items.length,
-      itemBuilder: (_, i) => _AppointmentCard(
-        apt: items[i],
-        onTap: () => context.push('/appointment/${items[i].id}', extra: items[i]),
-        onCancel: () => _showCancelDialog(context, items[i]),
-        onReschedule: () => _openReschedule(context, items[i]),
-        onJoin: () {},
-      ),
     );
   }
 }

@@ -1,5 +1,13 @@
 # Mobile App — Open Items
 
+- [ ] [FEAT-JOIN-GATE-APP-001] Join Now gate + privacy toggle.
+  appointment_dto.dart: add patientJoinedAt, requireJoinNow fields.
+  auth_repository.dart: joinAppointment(id) + updateRequireJoinNow(bool).
+  appointments_page.dart: onJoin→joinAppointment+reload; show Join Now only when confirmed+not joined+requireJoinNow; show "Joined ✓" chip when joined.
+  settings_page.dart: PRIVACY section + requireJoinNow toggle (load from profile, save via repo).
+  app_localizations.dart: privacySection, requireJoinNow, requireJoinNowDesc, joinedLabel EN+AR.
+  Rebuild APK + deploy. DEPENDS_ON: backend-api FEAT-JOIN-GATE-API-001 deployed.
+
 - [x] [BUG-LOGO-001] In-app EkgLogo painter path mismatched real brand mark. Rewrote _EkgPainter.paint() (ekg_logo.dart) to MediMe_Logo_White.svg icon geometry — down R-spike, edge verticals, QRS nodes (normalized box 82.214x62.216).
 
 - [x] [BUG-DARKMODE-001] App auto-switches to dark + black fields when device dark mode on. Fixed `main.dart:86` `themeMode: themeState.mode` → `themeMode: ThemeMode.light` (force light, ignore OS). APK rebuilt (60.9MB) → releases/MediMe.apk.
@@ -88,13 +96,17 @@
 
 - [x] [FEAT] DoctorBot tab in bottom nav (middle of 5). app_shell.dart: 5th _TabItem icon smart_toy route /chatbot. app_localizations.dart: doctorBot EN+AR label.
 
+- [x] [BUG-CHAT-SUM-001] Fix summary silently skipped after triage completes.
+  chat_bloc.dart: add `String? _lastCompletedSessionId`; assign `_lastCompletedSessionId = _sessionId` before `_sessionId = null` on isComplete; expose via `String? get lastCompletedSessionId`.
+  chatbot_page.dart _fireSummaryOnExit L64: change `bloc.sessionId` → `bloc.lastCompletedSessionId ?? bloc.sessionId`.
+
 - [ ] [VERIFY-ENGINE-001] After backend FEAT-ENGINE-ONLY-001 deploy: E2E verify /chat/triage renders <=3 diagnoses + Book button → schedule in bookSpecialty. Client already built (FEAT-BOT-BOOK-001, TriageResponseDto, chat_bloc._renderTriage) — verify only, patch chat_bloc/chatbot_page only if gap surfaces. No APK change expected.
 
 - [x] [FE-OTP-FIELD-001] 2FA single field. DONE. Rewrite OtpInputRow widget (otp_input_row.dart): one TextField (maxLength=length, digitsOnly, centered, letter-spaced) replacing 6-box Row. Keep API (length/onCompleted/onChanged) unchanged — no caller edits (mfa_verification, security_settings, mfa_setup, verify_email). Rebuild APK + deploy.
 
 - [x] [BUG-APP-018] DONE (analyze clean, 4/4 tests). Next Appointment card: raw ISO date + shows passed appointment. FIX: home_page.dart `_formatAppointmentDate()` parses ISO → `DateFormat('EEE, MMM d, yyyy')`, guards null/unparseable (fallback raw). home_bloc.dart `_build()` filters appointmentDate date-part < today before sorted.first (unparseable kept); `_parseDateOnly()` helper. New test home_bloc_test.dart (4 cases). NOT YET: APK rebuild + deploy. (1) `home_page.dart:327-329` — `dateStr = apt.appointmentDate` renders raw `2026-06-07T00:00:00.000Z`; parse ISO → readable date (e.g. DateFormat('EEE, MMM d, yyyy') via intl), guard null/unparseable (fallback to raw). (2) `home_bloc.dart:79-90` `_build()` — sorts ascending + `sorted.first` with NO past filter, so passed appointments surface as "next"; filter out rows where appointmentDate (date part) < today before selecting first. Add/adjust home_bloc unit test for past-exclusion. Rebuild APK + deploy.
 
-- [ ] [FEAT-LOC-001] GPS city filter for doctor booking.
+- [x] [FEAT-LOC-001] GPS city filter for doctor booking.
   (1) pubspec.yaml: add `geolocator: ^13.0.2` + `geocoding: ^3.0.0`.
   (2) AndroidManifest.xml: add ACCESS_FINE_LOCATION + ACCESS_COARSE_LOCATION uses-permission.
   (3) ios/Runner/Info.plist: add NSLocationWhenInUseUsageDescription.
@@ -121,3 +133,9 @@
 - [x] [FEAT-MH-DETAIL-001] DONE (detail sheets file + tappable cards + change-lab picker; 17/17 tests, analyze clean; APK rebuild pending). medical_history_page: all category cards tappable → per-category detail sheets (rx items list, lab result + document open, referral detail). Referral sheet hosts Change-lab picker (GET /lab/directory → PUT /medical-history/referrals/:id/destination). Repo+bloc+tests. DEPENDS_ON: backend-api FEAT-PT-REF-API-001.
 
 - [x] [FEAT-ID-LAST4-APP-001] (1) user_profile_dto.dart: add @JsonKey(name:'national_id_last4') String? nationalIdLast4 and @JsonKey(name:'id_type') String? idType fields; run dart run build_runner build --delete-conflicting-outputs. (2) personal_info_page.dart: add read-only info tile displaying ****${nationalIdLast4} with label "National ID" or "SSN" per idType; hide tile when nationalIdLast4 is null. DEPENDS_ON: backend-api FEAT-ID-LAST4-API-001 deployed.
+
+- [ ] [FEAT-PTR-001] Pull-to-refresh on all time-sensitive pages.
+  10 pages: summary, appointments, medical_history, lab_results, notifications, schedule, home, reports, medications, family_care.
+  Pattern: RefreshIndicator(onRefresh: () async { bloc.add(LoadX()); await bloc.stream.firstWhere((s) => s is! XLoading); }, child: scrollWidget).
+  CustomScrollView pages also add physics: AlwaysScrollableScrollPhysics().
+  schedule_page passes current selected date to LoadSchedule(). No BLoC/repo changes. Rebuild APK + deploy.
