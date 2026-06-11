@@ -85,7 +85,15 @@ class AppRouter {
           state.matchedLocation == '/login-approval' ||
           state.matchedLocation == '/reset-password';
       if (pending) return null;
-      if (!loggedIn && !onAuthPage) return '/login';
+      if (!loggedIn && !onAuthPage) {
+        // Intermediate auth states have dedicated flow pages — don't punt
+        // them back to /login. Their builders fall back to the AuthBloc
+        // state for page arguments since redirects can't carry `extra`.
+        if (auth is MfaRequired) return '/mfa-verify';
+        if (auth is EmailVerificationRequired) return '/verify-email';
+        if (auth is LoginApprovalRequired) return '/login-approval';
+        return '/login';
+      }
       if (loggedIn && onAuthPage && !state.matchedLocation.startsWith('/register/')) return '/';
       return null;
     },
@@ -133,22 +141,38 @@ class AppRouter {
       ),
       GoRoute(
         path: '/verify-email',
-        builder: (_, state) => EmailVerificationPage(email: (state.extra as String?) ?? ''),
+        builder: (_, state) {
+          final auth = getIt<AuthBloc>().state;
+          return EmailVerificationPage(
+            email: (state.extra as String?) ??
+                (auth is EmailVerificationRequired ? auth.email : ''),
+          );
+        },
       ),
       GoRoute(
         path: '/mfa-verify',
         builder: (_, state) {
           final extra = (state.extra as Map<String, dynamic>?) ?? {};
+          final auth = getIt<AuthBloc>().state;
+          final fromState = auth is MfaRequired ? auth : null;
           return MfaVerificationPage(
-            mfaToken: (extra['mfaToken'] as String?) ?? '',
-            mfaPreference: (extra['mfaPreference'] as String?) ?? '',
+            mfaToken:
+                (extra['mfaToken'] as String?) ?? fromState?.mfaToken ?? '',
+            mfaPreference: (extra['mfaPreference'] as String?) ??
+                fromState?.mfaPreference ??
+                '',
           );
         },
       ),
       GoRoute(
         path: '/login-approval',
-        builder: (_, state) =>
-            LoginApprovalWaitingPage(approvalId: (state.extra as String?) ?? ''),
+        builder: (_, state) {
+          final auth = getIt<AuthBloc>().state;
+          return LoginApprovalWaitingPage(
+            approvalId: (state.extra as String?) ??
+                (auth is LoginApprovalRequired ? auth.approvalId : ''),
+          );
+        },
       ),
       ShellRoute(
         builder: (_, state, child) => AppShell(child: child),

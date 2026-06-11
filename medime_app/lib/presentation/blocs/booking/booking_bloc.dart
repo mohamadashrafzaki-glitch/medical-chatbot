@@ -75,11 +75,6 @@ class SpecialtiesLoaded extends BookingState {
   SpecialtiesLoaded(this.specialties, this.doctors, this.selectedSpecialty, {this.city});
 }
 
-class DoctorSelected extends BookingState {
-  final DoctorDto doctor;
-  DoctorSelected(this.doctor);
-}
-
 class AvailabilityLoaded extends BookingState {
   final DoctorDto doctor;
   final String selectedDate;
@@ -202,10 +197,9 @@ class BookingBloc extends Bloc<BookingEvent, BookingState> {
   }
 
   void _onSelectDoctor(SelectDoctor event, Emitter<BookingState> emit) {
+    // No state emission: nothing listens for a "doctor selected" state.
+    // The selection is cached for LoadAvailability/SubmitBooking.
     _selectedDoctor = event.doctor;
-    // TODO: DoctorSelected state is emitted but no page currently handles it;
-    // wire up a booking page transition or merge into AvailabilityLoaded flow.
-    emit(DoctorSelected(event.doctor));
   }
 
   Future<void> _onLoadAvailability(LoadAvailability event, Emitter<BookingState> emit) async {
