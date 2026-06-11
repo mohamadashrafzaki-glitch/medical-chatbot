@@ -60,12 +60,21 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" data-action="edit-staff" data-staff-id="${htmlEscape(s.id)}" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" data-action="remove-staff" data-staff-id="${htmlEscape(s.id)}" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
 }
+
+// Delegated click — rows are re-rendered on every loadStaff(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('staff-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action][data-staff-id]');
+  if (!btn) return;
+  if (btn.dataset.action === 'edit-staff') openEditStaff(btn.dataset.staffId);
+  else if (btn.dataset.action === 'remove-staff') removeStaff(btn.dataset.staffId);
+});
 
 function openAddStaffModal() {
   document.getElementById('staff-name').value = '';
@@ -183,26 +192,25 @@ async function loadAppointments(status = '') {
     const tbody = document.getElementById('appts-tbody');
     tbody.innerHTML = data.map(a => {
       const actions = [];
+      const idAttr = htmlEscape(String(a.id));
+      const nameAttr = htmlEscape(`${a.patient_first || ''} ${a.patient_last || ''}`.trim());
       if (a.status === 'pending') {
-        actions.push(`<button class="btn btn-sm btn-primary" onclick="updateApptStatus(this,'${htmlEscape(a.id)}','confirmed')">Confirm</button>`);
+        actions.push(`<button class="btn btn-sm btn-primary" data-action="confirm" data-appt-id="${idAttr}">Confirm</button>`);
       }
       if (a.status === 'confirmed') {
-        // TODO: move to addEventListener — render is a map().join('') HTML string build
-        actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${htmlEscape(a.id)}','${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}')">Complete</button>`);
+        actions.push(`<button class="btn btn-sm btn-primary" data-action="complete" data-appt-id="${idAttr}" data-patient-name="${nameAttr}">Complete</button>`);
         const profileUnlocked = a.patient_joined_at || !a.require_join_now;
-        const pNameEsc = `${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}`.trim();
         if (profileUnlocked) {
-          actions.push(`<button class="btn btn-sm btn-outline" onclick="openPatientProfileModal('${htmlEscape(a.id)}','${pNameEsc}')">View Profile</button>`);
+          actions.push(`<button class="btn btn-sm btn-outline" data-action="view-profile" data-appt-id="${idAttr}" data-patient-name="${nameAttr}">View Profile</button>`);
         } else {
           actions.push(`<button class="btn btn-sm btn-outline" disabled title="Waiting for patient to join" style="opacity:0.45;cursor:not-allowed">View Profile</button>`);
         }
       }
       if (a.status !== 'cancelled' && a.status !== 'completed') {
-        actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${htmlEscape(a.id)}')">Cancel</button>`);
+        actions.push(`<button class="btn btn-sm btn-outline" data-action="cancel" data-appt-id="${idAttr}">Cancel</button>`);
       }
       if (a.patient_id) {
-        const pName = `${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}`.trim();
-        actions.push(`<button class="btn btn-sm btn-outline" onclick="openSummariesModal('${htmlEscape(a.patient_id)}','${pName}','${htmlEscape(a.id)}')">Chat Summaries</button>`);
+        actions.push(`<button class="btn btn-sm btn-outline" data-action="summaries" data-appt-id="${idAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" data-patient-name="${nameAttr}">Chat Summaries</button>`);
       }
       return `<tr>
         <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
@@ -220,6 +228,20 @@ async function loadAppointments(status = '') {
       : '<p style="color:var(--text-secondary)">No appointments today.</p>';
   } catch (e) { console.error(e); }
 }
+
+// Delegated click — appointment rows are re-rendered on every loadAppointments(),
+// so one listener on the static tbody replaces per-row inline onclick handlers
+// (XSS hardening: no API data flows into inline JS strings).
+document.getElementById('appts-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn || btn.disabled) return;
+  const { action, apptId, patientId, patientName } = btn.dataset;
+  if (action === 'confirm') updateApptStatus(btn, apptId, 'confirmed');
+  else if (action === 'complete') openCompleteVisitModal(apptId, patientName || '');
+  else if (action === 'view-profile') openPatientProfileModal(apptId, patientName || '');
+  else if (action === 'cancel') cancelAppt(apptId);
+  else if (action === 'summaries') openSummariesModal(patientId, patientName || '', apptId);
+});
 
 async function updateApptStatus(btn, id, status) {
   const tr = btn.closest('tr');

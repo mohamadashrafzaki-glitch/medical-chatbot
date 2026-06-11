@@ -45,12 +45,21 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" data-action="edit-staff" data-staff-id="${htmlEscape(s.id)}" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" data-action="remove-staff" data-staff-id="${htmlEscape(s.id)}" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
 }
+
+// Delegated click — rows are re-rendered on every loadStaff(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('staff-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action][data-staff-id]');
+  if (!btn) return;
+  if (btn.dataset.action === 'edit-staff') openEditStaff(btn.dataset.staffId);
+  else if (btn.dataset.action === 'remove-staff') removeStaff(btn.dataset.staffId);
+});
 
 function openAddStaffModal() {
   document.getElementById('staff-name').value = '';
@@ -225,15 +234,16 @@ async function loadOrders(status = '') {
           const tests = (o.items || []).map(i => i.test_name).filter(Boolean).join(', ') || '—';
           const doctor = o.doctor_first ? `Dr. ${o.doctor_first} ${o.doctor_last || ''}` : 'Walk-in';
           const actions = [];
+          const idAttr = htmlEscape(String(o.id));
           if (o.status === 'pending') {
-            actions.push(`<button class="btn btn-sm btn-primary" onclick="advanceOrder('${htmlEscape(o.id)}','sample_collected')">Collect Samples</button>`);
-            actions.push(`<button class="btn btn-sm btn-outline" onclick="advanceOrder('${htmlEscape(o.id)}','cancelled')">Cancel</button>`);
+            actions.push(`<button class="btn btn-sm btn-primary" data-action="advance" data-order-id="${idAttr}" data-status="sample_collected">Collect Samples</button>`);
+            actions.push(`<button class="btn btn-sm btn-outline" data-action="advance" data-order-id="${idAttr}" data-status="cancelled">Cancel</button>`);
           }
           if (o.status === 'sample_collected') {
-            actions.push(`<button class="btn btn-sm btn-primary" onclick="advanceOrder('${htmlEscape(o.id)}','processing')">Start Processing</button>`);
+            actions.push(`<button class="btn btn-sm btn-primary" data-action="advance" data-order-id="${idAttr}" data-status="processing">Start Processing</button>`);
           }
           if (o.status === 'processing') {
-            actions.push(`<button class="btn btn-sm btn-primary" onclick="showUploadResultsModal('${htmlEscape(o.id)}')">Upload Results</button>`);
+            actions.push(`<button class="btn btn-sm btn-primary" data-action="upload-results" data-order-id="${idAttr}">Upload Results</button>`);
           }
           return `<tr>
             <td><strong>${htmlEscape(o.order_number)}</strong><br><span style="font-size:11px;color:var(--text-secondary)">${htmlEscape((o.source || '').replace(/_/g,' '))}</span></td>
@@ -246,6 +256,15 @@ async function loadOrders(status = '') {
         }).join('');
   } catch (e) { console.error(e); }
 }
+
+// Delegated click — order rows are re-rendered on every loadOrders(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('orders-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action][data-order-id]');
+  if (!btn) return;
+  if (btn.dataset.action === 'advance') advanceOrder(btn.dataset.orderId, btn.dataset.status);
+  else if (btn.dataset.action === 'upload-results') showUploadResultsModal(btn.dataset.orderId);
+});
 
 async function advanceOrder(id, status) {
   try {
@@ -360,13 +379,20 @@ async function loadResults() {
             <td style="font-size:12px;max-width:200px">${htmlEscape(tests)}</td>
             <td><span class="badge badge-${r.is_released ? 'success' : 'warning'}">${r.is_released ? 'Released' : 'Pending'}</span></td>
             <td>${!r.is_released
-              ? `<button class="btn btn-sm btn-primary" onclick="releaseResult('${htmlEscape(r.id)}')">Release to Patient</button>`
+              ? `<button class="btn btn-sm btn-primary" data-action="release" data-result-id="${htmlEscape(String(r.id))}">Release to Patient</button>`
               : `<span style="font-size:11px;color:var(--text-secondary)">${releasedDate}</span>`}
             </td>
           </tr>`;
         }).join('');
   } catch (e) { console.error(e); }
 }
+
+// Delegated click — result rows are re-rendered on every loadResults(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('results-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action="release"][data-result-id]');
+  if (btn) releaseResult(btn.dataset.resultId);
+});
 
 async function releaseResult(id) {
   try {
@@ -435,7 +461,7 @@ async function loadDoctorReferrals() {
             <td style="font-size:12px;color:var(--text-secondary)">${r.created_at ? formatDate(r.created_at) : '—'}</td>
             <td><span class="badge ${bCls}">${htmlEscape(r.status) || 'pending'}</span></td>
             <td>${isPending
-              ? `<button class="btn btn-sm btn-primary" onclick="openReferralUploadById('${htmlEscape(String(r.id))}')">Upload</button>`
+              ? `<button class="btn btn-sm btn-primary" data-action="upload-referral" data-referral-id="${htmlEscape(String(r.id))}">Upload</button>`
               : `<span style="font-size:12px;color:var(--text-secondary)">Done</span>`
             }</td>
           </tr>`;
@@ -444,6 +470,13 @@ async function loadDoctorReferrals() {
     tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">Failed to load referrals.</td></tr>`;
   }
 }
+
+// Delegated click — referral rows are re-rendered on every loadDoctorReferrals(),
+// so one listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('referrals-pending-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action="upload-referral"][data-referral-id]');
+  if (btn) openReferralUploadById(btn.dataset.referralId);
+});
 
 function openReferralUploadById(id) {
   const r = _refMap.get(String(id));

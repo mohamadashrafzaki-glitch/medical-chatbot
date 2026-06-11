@@ -34,12 +34,21 @@ async function loadStaff() {
         <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
-          <button class="btn btn-sm" onclick="openEditStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
-          ${s.is_active ? `<button class="btn btn-sm" onclick="removeStaff('${htmlEscape(s.id)}')" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
+          <button class="btn btn-sm" data-action="edit-staff" data-staff-id="${htmlEscape(s.id)}" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
+          ${s.is_active ? `<button class="btn btn-sm" data-action="remove-staff" data-staff-id="${htmlEscape(s.id)}" style="font-size:12px;padding:2px 8px;color:var(--danger,#ef4444)">Remove</button>` : ''}
         </td>
       </tr>`).join('');
   } catch (e) { console.error('loadStaff', e); }
 }
+
+// Delegated click — rows are re-rendered on every loadStaff(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('staff-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action][data-staff-id]');
+  if (!btn) return;
+  if (btn.dataset.action === 'edit-staff') openEditStaff(btn.dataset.staffId);
+  else if (btn.dataset.action === 'remove-staff') removeStaff(btn.dataset.staffId);
+});
 
 function openAddStaffModal() {
   document.getElementById('staff-name').value = '';
@@ -306,13 +315,20 @@ async function loadOrders() {
         <td>$${(parseFloat(o.total) || 0).toFixed(2)}</td>
         <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${htmlEscape(o.status)}</span></td>
         <td>
-          ${o.status === 'pending' || o.status === 'confirmed' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${htmlEscape(o.id)}','processing')">Process</button>` : ''}
-          ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" onclick="fulfillOrder('${htmlEscape(o.id)}','delivered')">Mark Delivered</button>` : ''}
+          ${o.status === 'pending' || o.status === 'confirmed' ? `<button class="btn btn-sm btn-primary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="processing">Process</button>` : ''}
+          ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="delivered">Mark Delivered</button>` : ''}
         </td>
       </tr>`;
     }).join('');
   } catch (e) { console.error(e); }
 }
+
+// Delegated click — order rows are re-rendered on every loadOrders(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('orders-tbody')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action="fulfill"][data-order-id]');
+  if (btn) fulfillOrder(btn.dataset.orderId, btn.dataset.status);
+});
 
 async function fulfillOrder(id, status) {
   try {
