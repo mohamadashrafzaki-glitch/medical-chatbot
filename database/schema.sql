@@ -1,4 +1,8 @@
 -- MediMe Database Schema - PostgreSQL 15+
+-- ============================================================================
+-- NOTE: snapshot reference only — fresh installs MUST apply database/migrations/
+-- sequentially; this file lags migrations (26+ tables live only in migrations).
+-- ============================================================================
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
@@ -581,6 +585,10 @@ CREATE INDEX idx_users_role ON users(role);
 CREATE INDEX idx_appointments_patient ON appointments(patient_id);
 CREATE INDEX idx_appointments_doctor ON appointments(doctor_id);
 CREATE INDEX idx_appointments_date ON appointments(appointment_date);
+-- Double-booking guard (from migration 007): one active appointment per doctor/date/time
+CREATE UNIQUE INDEX idx_appointments_no_double_book
+    ON appointments (doctor_id, appointment_date, start_time)
+    WHERE status NOT IN ('cancelled', 'no_show');
 CREATE INDEX idx_medications_patient ON medications(patient_id);
 CREATE INDEX idx_refill_orders_patient ON refill_orders(patient_id);
 CREATE INDEX idx_reports_patient ON reports(patient_id);
