@@ -61,7 +61,7 @@ class _ChatViewState extends State<_ChatView> {
   void _fireSummaryOnExit() {
     final bloc = _chatBloc;
     if (bloc == null) return;
-    final sessionId = bloc.sessionId;
+    final sessionId = bloc.lastCompletedSessionId ?? bloc.sessionId;
     if (sessionId == null) return; // no completed exchange yet
     final state = bloc.state;
     final hasUserMessage =

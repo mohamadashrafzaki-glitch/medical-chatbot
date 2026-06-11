@@ -59,9 +59,14 @@ class ChatMessage {
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   final ChatRepository _repo;
   String? _sessionId;
+  String? _lastCompletedSessionId;
 
   /// Current chat session id, or null before the first exchange.
   String? get sessionId => _sessionId;
+
+  /// Session id of the most recently completed triage, preserved after
+  /// _sessionId is cleared so the summary call can still reference it.
+  String? get lastCompletedSessionId => _lastCompletedSessionId;
 
   static const _welcome = ChatMessage(
     role: 'bot',
@@ -106,7 +111,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(ChatReady(messages: [...withUser, botMsg]));
       // Reset session after triage completes so the next patient message
       // starts a fresh session instead of re-seeding the same engine thread.
-      if (r.isComplete) _sessionId = null;
+      if (r.isComplete) { _lastCompletedSessionId = _sessionId; _sessionId = null; }
     } catch (e) {
       final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
       emit(ChatReady(messages: [...withUser, errMsg]));
