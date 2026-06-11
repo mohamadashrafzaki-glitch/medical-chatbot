@@ -139,3 +139,14 @@
   Pattern: RefreshIndicator(onRefresh: () async { bloc.add(LoadX()); await bloc.stream.firstWhere((s) => s is! XLoading); }, child: scrollWidget).
   CustomScrollView pages also add physics: AlwaysScrollableScrollPhysics().
   schedule_page passes current selected date to LoadSchedule(). No BLoC/repo changes. Rebuild APK + deploy.
+
+- [x] [BUG-CHAT-SUM-002] Summary fires only when booking. chat_bloc.dart _onSend line 114:
+  after `_lastCompletedSessionId = _sessionId; _sessionId = null;` add
+  `_repo.summarizeSession(_lastCompletedSessionId!).ignore();` fire-and-forget on triage
+  complete, no dispose dependency. Dispose fallback path unchanged.
+
+- [x] [BUG-CHAT-SCROLL-001] Keyboard covers last message. chatbot_page.dart _ChatViewState:
+  (1) add `final FocusNode _inputFocusNode = FocusNode();` field;
+  (2) initState: `_inputFocusNode.addListener(() { if (_inputFocusNode.hasFocus) _scrollToBottom(); });`
+  (3) dispose: `_inputFocusNode.dispose();` before `_scrollController.dispose();`
+  (4) TextField: add `focusNode: _inputFocusNode,`. flutter analyze clean. Rebuild APK + deploy.

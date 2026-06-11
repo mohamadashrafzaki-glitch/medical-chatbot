@@ -30,7 +30,16 @@ class _ChatView extends StatefulWidget {
 class _ChatViewState extends State<_ChatView> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final FocusNode _inputFocusNode = FocusNode();
   ChatBloc? _chatBloc;
+
+  @override
+  void initState() {
+    super.initState();
+    _inputFocusNode.addListener(() {
+      if (_inputFocusNode.hasFocus) _scrollToBottom();
+    });
+  }
 
   @override
   void didChangeDependencies() {
@@ -49,6 +58,7 @@ class _ChatViewState extends State<_ChatView> {
   @override
   void dispose() {
     _fireSummaryOnExit();
+    _inputFocusNode.dispose();
     _inputController.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -202,6 +212,7 @@ class _ChatViewState extends State<_ChatView> {
                         ),
                         child: TextField(
                           controller: _inputController,
+                          focusNode: _inputFocusNode,
                           minLines: 1,
                           maxLines: 4,
                           textCapitalization: TextCapitalization.sentences,

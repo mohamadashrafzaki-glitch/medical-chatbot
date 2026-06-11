@@ -1,7 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
-import '../../../data/models/chat_response_dto.dart';
 
 abstract class ChatEvent {}
 class SendChatMessage extends ChatEvent {
@@ -111,7 +110,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       emit(ChatReady(messages: [...withUser, botMsg]));
       // Reset session after triage completes so the next patient message
       // starts a fresh session instead of re-seeding the same engine thread.
-      if (r.isComplete) { _lastCompletedSessionId = _sessionId; _sessionId = null; }
+      if (r.isComplete) {
+        _lastCompletedSessionId = _sessionId;
+        _sessionId = null;
+        _repo.summarizeSession(_lastCompletedSessionId!).ignore();
+      }
     } catch (e) {
       final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
       emit(ChatReady(messages: [...withUser, errMsg]));
