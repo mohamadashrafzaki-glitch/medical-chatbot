@@ -51,33 +51,7 @@ class ApiClient {
 
     // Auto-refresh on 401 — singleton promise prevents concurrent refresh race
     if (res.status === 401 && this.refreshToken) {
-      if (!this._refreshPromise) {
-        this._refreshPromise = (async () => {
-          try {
-            const ctrl2 = new AbortController();
-            const tid2 = setTimeout(() => ctrl2.abort(), 12_000);
-            const r = await fetch(`${API_BASE}/auth/refresh`, {
-              signal: ctrl2.signal,
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ refreshToken: this.refreshToken }),
-            });
-            clearTimeout(tid2);
-            if (r.ok) {
-              const tokens = await r.json();
-              this.token = tokens.accessToken;
-              this.refreshToken = tokens.refreshToken;
-              localStorage.setItem('access_token', this.token);
-              localStorage.setItem('refresh_token', this.refreshToken);
-              return true;
-            }
-            this.logout();
-            return false;
-          } finally {
-            this._refreshPromise = null;
-          }
-        })();
-      }
-      const refreshed = await this._refreshPromise;
+      const refreshed = await this.ensureFreshToken();
       if (refreshed) {
         opts.headers['Authorization'] = `Bearer ${this.token}`;
         try {
@@ -101,6 +75,40 @@ class ApiClient {
       throw new Error(msg);
     }
     return res.json();
+  }
+
+  // Refresh the access token via the shared singleton promise — same path the
+  // 401 auto-refresh in request() uses. Public so raw fetch() callers
+  // (multipart uploads) can retry once after a 401. Resolves true on success.
+  ensureFreshToken() {
+    if (!this.refreshToken) return Promise.resolve(false);
+    if (!this._refreshPromise) {
+      this._refreshPromise = (async () => {
+        try {
+          const ctrl2 = new AbortController();
+          const tid2 = setTimeout(() => ctrl2.abort(), 12_000);
+          const r = await fetch(`${API_BASE}/auth/refresh`, {
+            signal: ctrl2.signal,
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: this.refreshToken }),
+          });
+          clearTimeout(tid2);
+          if (r.ok) {
+            const tokens = await r.json();
+            this.token = tokens.accessToken;
+            this.refreshToken = tokens.refreshToken;
+            localStorage.setItem('access_token', this.token);
+            localStorage.setItem('refresh_token', this.refreshToken);
+            return true;
+          }
+          this.logout();
+          return false;
+        } finally {
+          this._refreshPromise = null;
+        }
+      })();
+    }
+    return this._refreshPromise;
   }
 
   get(path, { bust = false } = {}) {

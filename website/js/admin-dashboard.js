@@ -97,7 +97,7 @@ async function loadUsers() {
     document.getElementById('users-tbody').innerHTML = users.length === 0
       ? `<tr><td colspan="${isProvider ? 6 : 5}" class="px-6 py-10 text-center text-sm text-slate-400">No users found.</td></tr>`
       : users.map(u => `
-        <tr data-user-id="${u.id}" class="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer" onclick="openUserModal('${u.id}')">
+        <tr data-user-id="${u.id}" class="border-b border-slate-50 hover:bg-slate-50 transition-colors cursor-pointer">
           <td class="px-6 py-4 text-sm font-medium" style="color:var(--text)">${htmlEscape(u.first_name) || ''} ${htmlEscape(u.last_name) || ''}</td>
           <td class="px-6 py-4 text-sm" style="color:var(--text-secondary)">${htmlEscape(u.email)}</td>
           ${isProvider ? `<td class="px-6 py-4">${roleBadge(u.role)}</td>` : ''}
@@ -109,6 +109,13 @@ async function loadUsers() {
         </tr>`).join('');
   } catch (e) { console.error(e); }
 }
+
+// Delegated click — rows are re-rendered on every loadUsers(), so one
+// listener on the static tbody replaces per-row inline onclick handlers.
+document.getElementById('users-tbody')?.addEventListener('click', (e) => {
+  const row = e.target.closest('tr[data-user-id]');
+  if (row) openUserModal(row.dataset.userId);
+});
 
 // ── User Detail Modal ──────────────────────────────────────────────
 async function openUserModal(userId) {
@@ -662,7 +669,7 @@ async function loadAccessControl() {
         const perms = u.admin_permissions || {};
         return `<tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
           <td class="px-6 py-3 font-medium text-slate-800">${htmlEscape(u.first_name) || ''} ${htmlEscape(u.last_name) || ''}<br><span class="text-xs text-slate-400 font-normal">${htmlEscape(u.email)}</span></td>
-          ${ACM_TABS.map(t => `<td class="px-3 py-3 text-center"><input type="checkbox" ${perms[t] !== false ? 'checked' : ''} onchange="setPermission('${u.id}','${t}',this.checked)" class="w-4 h-4 accent-teal-600 cursor-pointer"></td>`).join('')}
+          ${ACM_TABS.map(t => `<td class="px-3 py-3 text-center"><input type="checkbox" ${perms[t] !== false ? 'checked' : ''} data-user-id="${u.id}" data-tab="${t}" class="w-4 h-4 accent-teal-600 cursor-pointer"></td>`).join('')}
         </tr>`;
       }).join('')}</tbody></table></div>`;
   } catch (e) { container.innerHTML = '<div class="px-6 py-10 text-center text-sm text-red-400">Failed to load permissions.</div>'; }
@@ -673,6 +680,13 @@ async function setPermission(userId, tab, enabled) {
     await api.put(`/admin/users/${userId}/permissions`, { tab, enabled });
   } catch (e) { toast(e.message || 'Failed to update permission', 'error'); }
 }
+
+// Delegated change — checkboxes are re-rendered on every loadAccessControl(),
+// so one listener on the static container replaces per-input inline onchange.
+document.getElementById('acm-container')?.addEventListener('change', (e) => {
+  const cb = e.target.closest('input[type="checkbox"][data-user-id][data-tab]');
+  if (cb) setPermission(cb.dataset.userId, cb.dataset.tab, cb.checked);
+});
 
 // ── Waitlist (super admin only) ────────────────────────────────────
 let _waitlistEntries = [];

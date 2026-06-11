@@ -54,10 +54,10 @@ async function loadStaff() {
     rows.forEach(s => _staffCache.set(s.id, s));
     tbody.innerHTML = rows.map(s => `
       <tr>
-        <td>${s.staff_name}</td>
-        <td>${s.staff_email || s.user_email || '—'}</td>
-        <td>${s.role_name}</td>
-        <td style="font-size:12px">${(Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ') || '—'}</td>
+        <td>${htmlEscape(s.staff_name)}</td>
+        <td>${htmlEscape(s.staff_email || s.user_email) || '—'}</td>
+        <td>${htmlEscape(s.role_name)}</td>
+        <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
           <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>

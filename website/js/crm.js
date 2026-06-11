@@ -181,12 +181,16 @@ async function crmSubmitImportCsv() {
   const fd = new FormData(); fd.append('file', file);
   try {
     // Multipart upload — must use raw fetch; ApiClient only handles JSON.
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 12000);
-    let res;
-    try {
-      res = await fetch('/api/crm/contacts/import', { method: 'POST', headers: { Authorization: 'Bearer ' + api.getToken() }, body: fd, signal: ctrl.signal });
-    } finally { clearTimeout(tid); }
+    const doImport = async () => {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        return await fetch('/api/crm/contacts/import', { method: 'POST', headers: { Authorization: 'Bearer ' + api.getToken() }, body: fd, signal: ctrl.signal });
+      } finally { clearTimeout(tid); }
+    };
+    let res = await doImport();
+    // Raw fetch bypasses ApiClient's 401 auto-refresh — retry once after refresh
+    if (res.status === 401 && await api.ensureFreshToken()) res = await doImport();
     const data = await res.json();
     if (!res.ok) { document.getElementById('csv-result').innerHTML = '<span style="color:#ef4444">' + escHtml(data.error || 'Import failed') + '</span>'; return; }
     const errHtml = data.errors?.length ? '<br>Errors: ' + data.errors.map(e => 'Row ' + e.row + ': ' + escHtml(e.reason)).join(', ') : '';

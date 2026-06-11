@@ -39,10 +39,10 @@ async function loadStaff() {
     rows.forEach(s => _staffCache.set(s.id, s));
     tbody.innerHTML = rows.map(s => `
       <tr>
-        <td>${s.staff_name}</td>
-        <td>${s.staff_email || s.user_email || '—'}</td>
-        <td>${s.role_name}</td>
-        <td style="font-size:12px">${(Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ') || '—'}</td>
+        <td>${htmlEscape(s.staff_name)}</td>
+        <td>${htmlEscape(s.staff_email || s.user_email) || '—'}</td>
+        <td>${htmlEscape(s.role_name)}</td>
+        <td style="font-size:12px">${htmlEscape((Array.isArray(s.permissions) ? s.permissions : JSON.parse(s.permissions || '[]')).join(', ')) || '—'}</td>
         <td>${s.is_active ? '<span style="color:var(--primary)">Active</span>' : '<span style="color:var(--danger,#ef4444)">Inactive</span>'}</td>
         <td>
           <button class="btn btn-sm" onclick="openEditStaff('${s.id}')" style="font-size:12px;padding:2px 8px;margin-right:4px">Edit</button>
@@ -499,12 +499,17 @@ async function submitReferralUpload() {
   try {
     const fd = new FormData();
     fd.append('file', _refUploadFile);
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 12000);
-    let uploadRes;
-    try {
-      uploadRes = await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${api.getToken()}` }, body: fd, signal: ctrl.signal });
-    } finally { clearTimeout(tid); }
+    // Multipart upload — must use raw fetch; ApiClient only handles JSON.
+    const doUpload = async () => {
+      const ctrl = new AbortController();
+      const tid = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        return await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${api.getToken()}` }, body: fd, signal: ctrl.signal });
+      } finally { clearTimeout(tid); }
+    };
+    let uploadRes = await doUpload();
+    // Raw fetch bypasses ApiClient's 401 auto-refresh — retry once after refresh
+    if (uploadRes.status === 401 && await api.ensureFreshToken()) uploadRes = await doUpload();
     if (uploadRes.ok) {
       const uploadData = await uploadRes.json();
       results_payload_url = uploadData.url || uploadData.key || '';

@@ -35,11 +35,11 @@ async function loadAppointments() {
     document.getElementById('appts-tbody').innerHTML = data.length === 0
       ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-secondary)">No appointments.</td></tr>'
       : data.map(a => `<tr>
-          <td>${a.patient_first || ''} ${a.patient_last || ''}</td>
+          <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
           <td>${formatDate(a.appointment_date)}</td>
-          <td>${a.start_time || ''}</td>
-          <td>${a.appointment_type || 'Consultation'}</td>
-          <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : 'info'}">${a.status}</span></td>
+          <td>${htmlEscape(a.start_time) || ''}</td>
+          <td>${htmlEscape(a.appointment_type) || 'Consultation'}</td>
+          <td><span class="badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : 'info'}">${htmlEscape(a.status)}</span></td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
 }
