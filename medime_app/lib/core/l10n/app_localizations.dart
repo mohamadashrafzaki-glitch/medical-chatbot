@@ -449,6 +449,11 @@ class AppLocalizations {
     'reportNotFound': 'Report not found',
     'diagnosisSection': 'DIAGNOSIS',
     'symptomsSection': 'SYMPTOMS',
+    // Privacy / Join Gate
+    'privacySection': 'PRIVACY',
+    'requireJoinNow': 'Require Join Now to share profile',
+    'requireJoinNowDesc': 'Doctor can only view your profile after you tap Join Now',
+    'joinedLabel': 'Joined ✓',
   };
 
   static const _ar = {
@@ -883,6 +888,11 @@ class AppLocalizations {
     'reportNotFound': 'التقرير غير موجود',
     'diagnosisSection': 'التشخيص',
     'symptomsSection': 'الأعراض',
+    // Privacy / Join Gate
+    'privacySection': 'الخصوصية',
+    'requireJoinNow': 'طلب الانضمام قبل مشاركة الملف الشخصي',
+    'requireJoinNowDesc': 'يمكن للطبيب رؤية ملفك الشخصي فقط بعد الضغط على انضم الآن',
+    'joinedLabel': 'انضممت ✓',
   };
 
   String t(String key) {

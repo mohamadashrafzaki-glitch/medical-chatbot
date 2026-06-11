@@ -1,5 +1,10 @@
 # Web Portals — Open Items
 
+- [x] [FEAT-JOIN-GATE-WEB-001] Doctor portal patient profile access.
+  doctor.html: add #patient-profile-modal (name, DOB, blood type, allergies, conditions, last-10 history events).
+  doctor-dashboard.js: confirmed apt row — "View Profile" btn enabled if patient_joined_at||!require_join_now, else disabled+gray tooltip; on click GET /api/appointments/:id/patient-profile → populate + show modal.
+  Deploy website. DEPENDS_ON: backend-api FEAT-JOIN-GATE-API-001 deployed.
+
 - [x] [BUG-ADMIN-LOAD-001] Admin portal overview data never auto-loaded — added `switchTab('overview');` at end of `website/js/admin-dashboard.js` (module deferred = DOM ready at exec time). Committed bba26043, SCPd to /opt/medime/website/js/.
 
 - [x] [BUG-ADMIN-001] 2FA badge visibility — `website/js/admin-dashboard.js` loadUsers() lines 81-83: change `mfaBadge` to return `''` when off (currently emits gray 'slate 2FA Off' for every user, drowning out green 'teal 2FA On'). Fix: `const mfaBadge = on => on ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700">2FA On</span>' : '';`. Deploy website via SCP.

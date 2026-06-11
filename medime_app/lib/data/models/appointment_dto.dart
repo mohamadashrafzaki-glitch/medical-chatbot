@@ -15,6 +15,8 @@ class AppointmentDto {
   final num? totalDue;
   final String? confirmationId;
   final String? notes;
+  final String? patientJoinedAt;
+  final bool? requireJoinNow;
 
   const AppointmentDto({
     this.id,
@@ -31,6 +33,8 @@ class AppointmentDto {
     this.totalDue,
     this.confirmationId,
     this.notes,
+    this.patientJoinedAt,
+    this.requireJoinNow,
   });
 
   factory AppointmentDto.fromJson(Map<String, dynamic> json) => AppointmentDto(
@@ -48,6 +52,8 @@ class AppointmentDto {
         totalDue: _parseNum(json['total_due'] ?? json['totalDue']),
         confirmationId: (json['confirmation_id'] ?? json['confirmationId']) as String?,
         notes: json['notes'] as String?,
+        patientJoinedAt: (json['patient_joined_at'] ?? json['patientJoinedAt']) as String?,
+        requireJoinNow: (json['require_join_now'] ?? json['requireJoinNow']) as bool?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -65,6 +71,8 @@ class AppointmentDto {
         'total_due': totalDue,
         'confirmation_id': confirmationId,
         'notes': notes,
+        'patient_joined_at': patientJoinedAt,
+        'require_join_now': requireJoinNow,
       };
 }
 

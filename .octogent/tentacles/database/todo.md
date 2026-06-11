@@ -1,5 +1,10 @@
 # Database — Open Items
 
+- [x] [FEAT-JOIN-GATE-DB-001] Migration 051_appointment_join_gate.sql.
+  ALTER TABLE appointments ADD COLUMN IF NOT EXISTS patient_joined_at TIMESTAMPTZ;
+  ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS require_join_now BOOLEAN NOT NULL DEFAULT true;
+  Idempotent guards throughout. PREREQUISITE for backend-api FEAT-JOIN-GATE-API-001.
+
 - [x] [APT-REMIND-001] Create migration 011_appointment_reminders.sql: TABLE appointment_reminders (id UUID PK, appointment_id UUID FK appointments ON DELETE CASCADE, patient_id UUID FK users, remind_at TIMESTAMPTZ NOT NULL, stage VARCHAR(10) CHECK(stage IN ('24h','2h','30min')), sent_at TIMESTAMPTZ, is_cancelled BOOLEAN DEFAULT false); CREATE INDEX idx_appt_reminders_due ON appointment_reminders(remind_at) WHERE sent_at IS NULL AND is_cancelled = false; IF NOT EXISTS guards throughout; add run_migration line to deploy workflow
 
 - [x] [PRO-SaaS] Migrations 026–030: create all Pro-feature tables.

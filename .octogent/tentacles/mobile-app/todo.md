@@ -1,6 +1,6 @@
 # Mobile App — Open Items
 
-- [ ] [FEAT-JOIN-GATE-APP-001] Join Now gate + privacy toggle.
+- [x] [FEAT-JOIN-GATE-APP-001] Join Now gate + privacy toggle.
   appointment_dto.dart: add patientJoinedAt, requireJoinNow fields.
   auth_repository.dart: joinAppointment(id) + updateRequireJoinNow(bool).
   appointments_page.dart: onJoin→joinAppointment+reload; show Join Now only when confirmed+not joined+requireJoinNow; show "Joined ✓" chip when joined.
@@ -134,7 +134,7 @@
 
 - [x] [FEAT-ID-LAST4-APP-001] (1) user_profile_dto.dart: add @JsonKey(name:'national_id_last4') String? nationalIdLast4 and @JsonKey(name:'id_type') String? idType fields; run dart run build_runner build --delete-conflicting-outputs. (2) personal_info_page.dart: add read-only info tile displaying ****${nationalIdLast4} with label "National ID" or "SSN" per idType; hide tile when nationalIdLast4 is null. DEPENDS_ON: backend-api FEAT-ID-LAST4-API-001 deployed.
 
-- [ ] [FEAT-PTR-001] Pull-to-refresh on all time-sensitive pages.
+- [x] [FEAT-PTR-001] Pull-to-refresh on all time-sensitive pages.
   10 pages: summary, appointments, medical_history, lab_results, notifications, schedule, home, reports, medications, family_care.
   Pattern: RefreshIndicator(onRefresh: () async { bloc.add(LoadX()); await bloc.stream.firstWhere((s) => s is! XLoading); }, child: scrollWidget).
   CustomScrollView pages also add physics: AlwaysScrollableScrollPhysics().

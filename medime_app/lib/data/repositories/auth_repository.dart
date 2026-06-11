@@ -205,6 +205,14 @@ class UserRepository {
     await _api.put('/appointments/$id/cancel');
   }
 
+  Future<void> joinAppointment(String id) async {
+    await _api.put('/appointments/$id/patient-join');
+  }
+
+  Future<void> updateRequireJoinNow(bool value) async {
+    await _api.put('/users/profile', data: {'requireJoinNow': value});
+  }
+
   /// Move an existing appointment to a new date/time.
   /// Backend looks up the doctor from the appointment row, so only the new
   /// slot is sent. Throws DioException(409) when the slot is already taken.

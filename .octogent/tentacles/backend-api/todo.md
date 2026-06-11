@@ -1,5 +1,12 @@
 # Backend API — Open Items
 
+- [x] [FEAT-JOIN-GATE-API-001] Join-Now gate endpoints. appointments.routes.js:
+  (1) PUT /:id/patient-join (patient JWT) — UPDATE patient_joined_at=NOW() where confirmed+patient_id match, 404 if not found.
+  (2) GET /:id/patient-profile (doctor JWT) — verify doctor owns apt; 403 if patient_joined_at IS NULL AND require_join_now=true; else return profile+last 10 medical_histories.
+  (3) existing doctor GET /: add patient_joined_at + require_join_now to SELECT.
+  users.routes.js: GET /profile add p.require_join_now; PUT /profile accept requireJoinNow.
+  DEPENDS_ON: database FEAT-JOIN-GATE-DB-001 deployed.
+
 - [x] [BOT-FALLBACK-URL-001] Home-PC emergency tier. chat.routes.js callTriageEngine + /summarize: on primary TRIAGE_URL failure (network/5xx/timeout) retry ONCE against process.env.TRIAGE_FALLBACK_URL (same /triage|/summarize path, same X-Triage-Key, same payload); both fail -> throw -> SAFE_FALLBACK. No free-form LLM diagnostic fallback (engine-only intentional). NOTE: deployed image (built 09:15) is STALE pre-engine-only; running container still calls callRouter first = source of free-form paragraphs. Redeploy required.
 
 - [x] [BUG-MFA-STATUS-001] auth.routes.js login + mfa/verify responses missing mfa_enabled — added mfa_enabled: user.mfa_enabled to login response (line 275) and mfa_enabled: true to mfa/verify response. Committed eb31c1ee, deployed.

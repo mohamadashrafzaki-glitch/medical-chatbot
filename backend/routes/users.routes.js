@@ -28,7 +28,7 @@ router.get('/profile', async (req, res, next) => {
               p.marital_status,
               p.previous_operations, p.transplants, p.organ_donor,
               p.emergency_contact_name, p.emergency_contact_relationship, p.emergency_contact_phone,
-              p.national_id_last4, p.id_type
+              p.national_id_last4, p.id_type, p.require_join_now
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
       [req.user.id]
     );
@@ -70,7 +70,7 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
       allergies, chronicDiseases, maritalStatus,
       previousOperations, transplants, organDonor,
       emergencyContactName, emergencyContactRelationship, emergencyContactPhone,
-      nationalIdNumber, idType,
+      nationalIdNumber, idType, requireJoinNow,
     } = req.body;
 
     const nationalIdEncrypted = nationalIdNumber ? encrypt(nationalIdNumber) : undefined;
@@ -97,7 +97,8 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          emergency_contact_phone        = COALESCE($17, emergency_contact_phone),
          national_id_encrypted          = COALESCE($19, national_id_encrypted),
          national_id_last4              = COALESCE($20, national_id_last4),
-         id_type                        = COALESCE($21, id_type)
+         id_type                        = COALESCE($21, id_type),
+         require_join_now               = CASE WHEN $22::boolean IS NOT NULL THEN $22 ELSE require_join_now END
        WHERE user_id = $18`,
       [
         firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
@@ -114,6 +115,7 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
         nationalIdEncrypted || null,
         nationalIdLast4 || null,
         idType || null,
+        requireJoinNow !== undefined ? requireJoinNow : null,
       ]
     );
     if (language) {

@@ -109,7 +109,8 @@ router.get('/', validateQuery(schemas.listAppointments), async (req, res, next) 
     if (req.user.role === 'doctor' && req.query.view !== 'patient') {
       const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
       if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
-      sql = `SELECT a.*, pp.first_name as patient_first, pp.last_name as patient_last
+      sql = `SELECT a.*, pp.first_name as patient_first, pp.last_name as patient_last,
+                    pp.require_join_now
              FROM appointments a JOIN user_profiles pp ON pp.user_id = a.patient_id
              WHERE a.doctor_id = $1`;
       params = [doc.rows[0].id];
@@ -441,6 +442,67 @@ router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
   } finally {
     client.release();
   }
+});
+
+// PUT /api/appointments/:id/patient-join — patient signals they are ready; unlocks doctor profile view
+router.put('/:id/patient-join', authorize('patient'), async (req, res, next) => {
+  try {
+    const result = await query(
+      `UPDATE appointments SET patient_joined_at = NOW()
+       WHERE id = $1 AND patient_id = $2 AND status = 'confirmed'
+       RETURNING id, patient_joined_at`,
+      [req.params.id, req.user.id]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Confirmed appointment not found' });
+    res.json({ joined: true, patientJoinedAt: result.rows[0].patient_joined_at });
+  } catch (err) { next(err); }
+});
+
+// GET /api/appointments/:id/patient-profile — doctor fetches patient profile for an appointment
+// Access gate: patient_joined_at IS NOT NULL, OR patient's require_join_now = false
+router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) => {
+  try {
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+
+    const apt = await query(
+      `SELECT a.patient_id, a.patient_joined_at, pp.require_join_now
+       FROM appointments a
+       JOIN user_profiles pp ON pp.user_id = a.patient_id
+       WHERE a.id = $1 AND a.doctor_id = $2`,
+      [req.params.id, doc.rows[0].id]
+    );
+    if (apt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+
+    const { patient_id, patient_joined_at, require_join_now } = apt.rows[0];
+    if (!patient_joined_at && require_join_now) {
+      return res.status(403).json({ error: 'Patient has not joined yet' });
+    }
+
+    const [profileResult, historyResult] = await Promise.all([
+      query(
+        `SELECT p.first_name, p.last_name, p.date_of_birth, p.gender, p.blood_type,
+                p.allergies_encrypted AS allergies, p.chronic_diseases, p.previous_operations,
+                p.transplants, p.organ_donor, p.emergency_contact_name, p.emergency_contact_phone
+         FROM user_profiles p WHERE p.user_id = $1`,
+        [patient_id]
+      ),
+      query(
+        `SELECT event_type, TO_CHAR(event_date, 'DD Mon YYYY') AS event_date, doctor_name, diagnosis, notes
+         FROM medical_histories WHERE patient_id = $1
+         ORDER BY event_date DESC, created_at DESC LIMIT 10`,
+        [patient_id]
+      ),
+    ]);
+
+    if (profileResult.rows.length === 0) return res.status(404).json({ error: 'Patient profile not found' });
+
+    const profile = profileResult.rows[0];
+    const { decrypt } = require('../utils/crypto');
+    profile.allergies = decrypt(profile.allergies);
+
+    res.json({ profile, medicalHistory: historyResult.rows });
+  } catch (err) { next(err); }
 });
 
 // POST /api/appointments/:id/review — patient submits rating for a completed appointment

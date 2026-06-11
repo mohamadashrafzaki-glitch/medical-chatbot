@@ -189,6 +189,13 @@ async function loadAppointments(status = '') {
       if (a.status === 'confirmed') {
         // TODO: move to addEventListener — render is a map().join('') HTML string build
         actions.push(`<button class="btn btn-sm btn-primary" onclick="openCompleteVisitModal('${a.id}','${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}')">Complete</button>`);
+        const profileUnlocked = a.patient_joined_at || !a.require_join_now;
+        const pNameEsc = `${htmlEscape((a.patient_first||'').replace(/'/g,"\\'"))} ${htmlEscape((a.patient_last||'').replace(/'/g,"\\'"))}`.trim();
+        if (profileUnlocked) {
+          actions.push(`<button class="btn btn-sm btn-outline" onclick="openPatientProfileModal('${a.id}','${pNameEsc}')">View Profile</button>`);
+        } else {
+          actions.push(`<button class="btn btn-sm btn-outline" disabled title="Waiting for patient to join" style="opacity:0.45;cursor:not-allowed">View Profile</button>`);
+        }
       }
       if (a.status !== 'cancelled' && a.status !== 'completed') {
         actions.push(`<button class="btn btn-sm btn-outline" onclick="cancelAppt('${a.id}')">Cancel</button>`);
@@ -622,6 +629,41 @@ async function removeAvailDay(dow, availId) {
   }
 }
 
+async function openPatientProfileModal(appointmentId, patientName) {
+  document.getElementById('pp-modal-title').textContent = patientName ? `${patientName} — Profile` : 'Patient Profile';
+  document.getElementById('pp-modal-body').innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:24px">Loading…</p>';
+  document.getElementById('patient-profile-modal').style.display = 'flex';
+  try {
+    const data = await api.get(`/appointments/${appointmentId}/patient-profile`);
+    const p = data.profile;
+    const hist = data.medicalHistory || [];
+    const row = (label, value) => value
+      ? `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-secondary);font-size:13px">${label}</span><span style="font-size:13px;font-weight:600">${htmlEscape(String(value))}</span></div>`
+      : '';
+    const histHtml = hist.length === 0
+      ? '<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:12px">No history on record</p>'
+      : hist.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_date||'')} · ${htmlEscape(h.event_type||'')}</div>${h.doctor_name?`<div style="font-size:13px;font-weight:600">${htmlEscape(h.doctor_name)}</div>`:''} ${h.diagnosis?`<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>`:''} ${h.notes?`<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.notes)}</div>`:''}</div>`).join('');
+    document.getElementById('pp-modal-body').innerHTML = `
+      <div style="margin-bottom:16px">
+        ${row('Date of Birth', p.date_of_birth)}
+        ${row('Gender', p.gender)}
+        ${row('Blood Type', p.blood_type)}
+        ${row('Allergies', p.allergies)}
+        ${row('Chronic Diseases', p.chronic_diseases)}
+        ${row('Previous Operations', p.previous_operations)}
+        ${row('Emergency Contact', p.emergency_contact_name ? p.emergency_contact_name + (p.emergency_contact_phone ? ' · ' + p.emergency_contact_phone : '') : null)}
+      </div>
+      <div style="font-weight:700;font-size:13px;margin-bottom:8px">MEDICAL HISTORY</div>
+      ${histHtml}`;
+  } catch (e) {
+    document.getElementById('pp-modal-body').innerHTML = `<p style="color:var(--danger);text-align:center;padding:24px">${e.message || 'Failed to load profile'}</p>`;
+  }
+}
+
+function closePatientProfileModal() {
+  document.getElementById('patient-profile-modal').style.display = 'none';
+}
+
 loadProfile();
 loadAppointments();
 
@@ -672,6 +714,8 @@ async function submitEditStaff() {
   } catch (e) { showToast(e.message || 'Failed to update staff', 'error'); }
 }
 
+window.openPatientProfileModal = openPatientProfileModal;
+window.closePatientProfileModal = closePatientProfileModal;
 window.openAddStaffModal = openAddStaffModal;
 window.submitAddStaff = submitAddStaff;
 window.removeStaff = removeStaff;

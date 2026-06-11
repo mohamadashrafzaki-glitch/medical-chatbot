@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/locale/locale_bloc.dart';
 import '../../widgets/widgets.dart';
@@ -18,6 +19,24 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   bool _pushEnabled = true;
+  bool _requireJoinNow = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPrivacySettings();
+  }
+
+  Future<void> _loadPrivacySettings() async {
+    try {
+      final profile = await GetIt.I<UserRepository>().getProfile();
+      if (mounted) {
+        setState(() {
+          _requireJoinNow = profile.requireJoinNow ?? true;
+        });
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +64,29 @@ class _SettingsPageState extends State<SettingsPage> {
                       label: l10n.t('pushNotifications'),
                       value: _pushEnabled,
                       onChanged: (v) => setState(() => _pushEnabled = v),
+                      cs: cs,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                // ── PRIVACY ───────────────────────────────────────────────
+                _SectionLabel(label: l10n.t('privacySection'), cs: cs),
+                const SizedBox(height: 10),
+                _SettingsCard(
+                  cs: cs,
+                  children: [
+                    _ToggleRow(
+                      label: l10n.t('requireJoinNow'),
+                      value: _requireJoinNow,
+                      onChanged: (v) async {
+                        setState(() => _requireJoinNow = v);
+                        try {
+                          await GetIt.I<UserRepository>().updateRequireJoinNow(v);
+                        } catch (_) {
+                          if (mounted) setState(() => _requireJoinNow = !v);
+                        }
+                      },
                       cs: cs,
                     ),
                   ],

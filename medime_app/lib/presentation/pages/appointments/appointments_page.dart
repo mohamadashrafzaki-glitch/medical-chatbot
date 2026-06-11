@@ -213,7 +213,14 @@ class _AppointmentsViewState extends State<_AppointmentsView>
                 onTap: () => context.push('/appointment/${items[i].id}', extra: items[i]),
                 onCancel: () => _showCancelDialog(context, items[i]),
                 onReschedule: () => _openReschedule(context, items[i]),
-                onJoin: () {},
+                onJoin: () async {
+                  if (items[i].id != null) {
+                    try {
+                      await GetIt.I<UserRepository>().joinAppointment(items[i].id!);
+                    } catch (_) {}
+                    if (context.mounted) context.read<AppointmentsBloc>().add(LoadAppointments());
+                  }
+                },
               ),
             ),
     );
@@ -315,39 +322,64 @@ class _AppointmentCard extends StatelessWidget {
                 fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textLight2,
               ),
             ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionBtn(
-                    label: l10n.t('joinNow'),
-                    bg: AppColors.gradientPrimary,
-                    fg: Colors.white,
-                    onTap: onJoin,
+            if (apt.status != 'cancelled' &&
+                apt.status != 'completed' &&
+                apt.status != 'no_show') ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  if (apt.status == 'confirmed' && apt.patientJoinedAt != null) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.primary),
+                      ),
+                      child: Text(
+                        l10n.t('joinedLabel'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else if (apt.status == 'confirmed' &&
+                      apt.patientJoinedAt == null &&
+                      apt.requireJoinNow != false) ...[
+                    Expanded(
+                      child: _ActionBtn(
+                        label: l10n.t('joinNow'),
+                        bg: AppColors.gradientPrimary,
+                        fg: Colors.white,
+                        onTap: onJoin,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: _ActionBtn(
+                      label: l10n.t('reschedule'),
+                      bg: null,
+                      fg: AppColors.textLight2,
+                      borderColor: AppColors.borderLight,
+                      onTap: onReschedule,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ActionBtn(
-                    label: l10n.t('reschedule'),
-                    bg: null,
-                    fg: AppColors.textLight2,
-                    borderColor: AppColors.borderLight,
-                    onTap: onReschedule,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _ActionBtn(
+                      label: l10n.t('cancel'),
+                      bg: null,
+                      fg: AppColors.danger,
+                      borderColor: AppColors.danger,
+                      onTap: onCancel,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _ActionBtn(
-                    label: l10n.t('cancel'),
-                    bg: null,
-                    fg: AppColors.danger,
-                    borderColor: AppColors.danger,
-                    onTap: onCancel,
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
