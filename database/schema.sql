@@ -641,7 +641,7 @@ CREATE TABLE user_consents (
 -- original NOT NULL was never dropped by any migration.
 CREATE TABLE data_deletion_requests (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID NOT NULL REFERENCES users(id) ON DELETE SET NULL,
+    user_id UUID REFERENCES users(id) ON DELETE SET NULL, -- nullable since 053 (SET NULL target)
     requested_at TIMESTAMPTZ DEFAULT NOW(),
     completed_at TIMESTAMPTZ,
     status VARCHAR(20) DEFAULT 'pending',
