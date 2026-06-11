@@ -340,7 +340,16 @@ router.post('/triage', authorize('patient'), chatRateLimiter, validate(schemas.c
     // LLM fallback on the diagnostic path — the patient retries if it is down.
     const data = await callTriageEngine({ currentSessionId, message, userId: req.user.id });
     await logAssistant(currentSessionId, data.response_text || '');
-    return res.json({ sessionId: currentSessionId, ...data });
+    return res.json({
+      sessionId: currentSessionId,
+      status: data.status,
+      response_text: data.response_text,
+      differentials: data.differentials,
+      specialty: data.specialty,
+      urgency: data.urgency,
+      book: data.book,
+      book_specialty: data.book_specialty,
+    });
   } catch (err) {
     // Graceful fallback: never leak 500 to the patient chat UI.
     logger.error({ err: { message: err.message, code: err.code, status: err.response?.status, data: err.response?.data } }, 'Triage error');
