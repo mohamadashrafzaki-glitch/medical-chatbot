@@ -1356,6 +1356,7 @@ _SPECIALTY_PRIORITY: tuple[str, ...] = (
     "Orthopedics",
     "Vascular Surgery",
     "Cardiology",
+    "Endocrinology",
     "General Practice",
 )
 
@@ -1389,6 +1390,14 @@ CURATED_OVERRIDES: dict[str, tuple[str, str]] = {
     "pedal edema": ("Cardiology", "semi-urgent"),
     "cold feet": ("Vascular Surgery", "semi-urgent"),
     "cold toes": ("Vascular Surgery", "semi-urgent"),
+    # Endocrine cluster — prevent fused-index mis-votes (weight loss→Oncology,
+    # nocturia→Neurology) from overriding the correct metabolic routing.
+    "polydipsia": ("Endocrinology", "semi-urgent"),
+    "polyuria": ("Endocrinology", "semi-urgent"),
+    "frequent urination": ("Endocrinology", "semi-urgent"),
+    "nocturia": ("Endocrinology", "semi-urgent"),
+    "weight loss": ("Endocrinology", "semi-urgent"),
+    "excessive thirst": ("Endocrinology", "semi-urgent"),
 }
 
 
@@ -1555,9 +1564,17 @@ def _route_specialty(symptoms: list[str]) -> tuple[str, str]:
 
     for phrase in phrases:
         # 1. Curated overrides — collect every match (whole-phrase or substring).
+        # When a curated override fires, skip the fused index for this phrase so
+        # dataset mis-votes (e.g. weight loss→Oncology, nocturia→Neurology) cannot
+        # override the pinned routing.
+        curated_hit = False
         for term, (specialty, urgency) in CURATED_OVERRIDES.items():
             if term == phrase or term in phrase or phrase in term:
                 candidates.append((specialty, urgency))
+                curated_hit = True
+
+        if curated_hit:
+            continue
 
         # 2. Fused index — case-insensitive match in either direction. An exact
         # (atomic) key match is the strongest signal: when one exists for this
