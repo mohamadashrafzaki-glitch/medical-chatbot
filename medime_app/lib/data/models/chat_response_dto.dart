@@ -24,6 +24,7 @@ class TriageResponseDto {
   final String? sessionId;
   final String status; // "looping" | "complete" | "emergency" | "assistant"
   final String responseText;
+  final List<String> symptoms;
   final List<String> differentials;
   final String? specialty;
   final String? urgency;
@@ -34,6 +35,7 @@ class TriageResponseDto {
     this.sessionId,
     required this.status,
     required this.responseText,
+    this.symptoms = const [],
     this.differentials = const [],
     this.specialty,
     this.urgency,
@@ -49,11 +51,13 @@ class TriageResponseDto {
   bool get shouldOfferBooking => book && bookSpecialty != null;
 
   factory TriageResponseDto.fromJson(Map<String, dynamic> json) {
+    final syms = json['symptoms'];
     final diffs = json['differentials'];
     return TriageResponseDto(
       sessionId: json['sessionId'] as String?,
       status: (json['status'] as String?) ?? 'looping',
       responseText: (json['response_text'] as String?) ?? '...',
+      symptoms: syms is List ? syms.map((e) => e.toString()).toList() : const [],
       differentials: diffs is List
           ? diffs.map((e) => e.toString()).toList()
           : const [],

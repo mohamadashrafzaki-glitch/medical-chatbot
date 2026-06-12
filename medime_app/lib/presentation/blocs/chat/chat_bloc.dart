@@ -37,6 +37,7 @@ class ChatMessage {
   // Structured triage result fields (only set on isComplete bot messages)
   final String? triageSpecialty;
   final String? triageUrgency;
+  final List<String> triageSymptoms;
   final List<String> triadDifferentials;
   final bool isTriageComplete;
   final bool isEmergency;
@@ -47,6 +48,7 @@ class ChatMessage {
     this.bookSpecialty,
     this.triageSpecialty,
     this.triageUrgency,
+    this.triageSymptoms = const [],
     this.triadDifferentials = const [],
     this.isTriageComplete = false,
     this.isEmergency = false,
@@ -103,6 +105,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         bookSpecialty: r.shouldOfferBooking ? r.bookSpecialty : null,
         triageSpecialty: r.isComplete ? r.specialty : null,
         triageUrgency: r.isComplete ? r.urgency : null,
+        triageSymptoms: r.isComplete ? r.symptoms : const [],
         triadDifferentials: r.isComplete ? r.differentials : const [],
         isTriageComplete: r.isComplete,
         isEmergency: r.isEmergency,

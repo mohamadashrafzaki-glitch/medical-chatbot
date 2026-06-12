@@ -187,6 +187,7 @@ class _ChatViewState extends State<_ChatView> {
                             sessionId: context.read<ChatBloc>().sessionId,
                             triageSpecialty: msg.triageSpecialty,
                             triageUrgency: msg.triageUrgency,
+                            triageSymptoms: msg.triageSymptoms,
                             triadDifferentials: msg.triadDifferentials,
                             isTriageComplete: msg.isTriageComplete,
                             isEmergency: msg.isEmergency,
@@ -292,9 +293,16 @@ class _ChatHeader extends StatelessWidget {
   }
 }
 
-String _extractSymptoms(String botText) {
-  // Trim the full bot diagnostic paragraph to a reasonable note length.
-  return botText.length > 300 ? '${botText.substring(0, 297)}…' : botText;
+String _buildDoctorNotes({
+  required List<String> symptoms,
+  required String? urgency,
+  required List<String> differentials,
+}) {
+  final parts = <String>[];
+  if (symptoms.isNotEmpty) parts.add('Symptoms: ${symptoms.join(', ')}');
+  if (urgency != null && urgency.isNotEmpty) parts.add('Severity: $urgency');
+  if (differentials.isNotEmpty) parts.add('Diagnoses: ${differentials.join(', ')}');
+  return parts.map((p) => '• $p').join('\n');
 }
 
 class _BotBubble extends StatelessWidget {
@@ -310,6 +318,7 @@ class _BotBubble extends StatelessWidget {
 
   final String? triageSpecialty;
   final String? triageUrgency;
+  final List<String> triageSymptoms;
   final List<String> triadDifferentials;
   final bool isTriageComplete;
   final bool isEmergency;
@@ -320,6 +329,7 @@ class _BotBubble extends StatelessWidget {
     this.sessionId,
     this.triageSpecialty,
     this.triageUrgency,
+    this.triageSymptoms = const [],
     this.triadDifferentials = const [],
     this.isTriageComplete = false,
     this.isEmergency = false,
@@ -408,7 +418,14 @@ class _BotBubble extends StatelessWidget {
                     GestureDetector(
                       onTap: () {
                         // Consume-once: the slot page takes this exactly once.
-                        BotPrefill.prime(_extractSymptoms(text), sessionId: sessionId);
+                        BotPrefill.prime(
+                          _buildDoctorNotes(
+                            symptoms: triageSymptoms,
+                            urgency: triageUrgency,
+                            differentials: triadDifferentials,
+                          ),
+                          sessionId: sessionId,
+                        );
                         context.push('/booking', extra: {'specialty': bookSpecialty});
                       },
                       child: Container(

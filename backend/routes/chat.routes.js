@@ -346,6 +346,7 @@ router.post('/triage', authorize('patient'), chatRateLimiter, validate(schemas.c
       sessionId: currentSessionId,
       status: data.status,
       response_text: data.response_text,
+      symptoms: data.extracted_context?.symptoms || [],
       differentials: data.differentials,
       specialty: data.specialty,
       urgency: data.urgency,
