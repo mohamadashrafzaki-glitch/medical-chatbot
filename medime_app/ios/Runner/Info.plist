@@ -31,7 +31,12 @@
 		<key>UIBackgroundModes</key>
 		<array>
 			<string>fetch</string>
+			<string>processing</string>
 			<string>remote-notification</string>
+		</array>
+		<key>BGTaskSchedulerPermittedIdentifiers</key>
+		<array>
+			<string>medime.periodic_sync</string>
 		</array>
 		<key>NSLocationWhenInUseUsageDescription</key>
 	<string>MediMe uses your location to show doctors available in your city.</string>
