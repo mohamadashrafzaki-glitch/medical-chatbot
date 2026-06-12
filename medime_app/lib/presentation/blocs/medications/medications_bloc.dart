@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../core/notifications/notification_scheduler.dart';
+import '../../../core/offline/secure_store.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -61,10 +63,22 @@ class MedicationsBloc extends Bloc<MedsEvent, MedsState> {
         },
       );
       emit(MedsLoaded(meds));
+      // Persist to encrypted store so background isolates and notification
+      // scheduler always have up-to-date medication list without network.
+      _persistAndReschedule(meds);
     } catch (e) {
       // Keep cached data on screen if it was already painted.
       if (state is! MedsLoaded) emit(MedsError(parseApiError(e)));
     }
+  }
+
+  void _persistAndReschedule(List<MedicationDto> meds) {
+    SecureStore.getInstance().then((store) async {
+      await store.saveMedications(
+        meds.map((m) => m.toJson()).toList(),
+      );
+      await NotificationScheduler.instance.rescheduleFromStore();
+    });
   }
 
   Future<void> _onToggle(ToggleMedicationTaken event, Emitter<MedsState> emit) async {

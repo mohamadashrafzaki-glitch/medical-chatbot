@@ -74,6 +74,16 @@ void main() async {
   // fence + a 4s timeout. Silently no-ops if Firebase is not configured.
   // Integration tests pass --dart-define=SKIP_FCM=true to avoid the
   // POST_NOTIFICATIONS runtime permission dialog blocking the test.
+  // Reschedule medication alarms after every cold start (covers device reboots
+  // where AlarmManager alarms are cleared but SecureStore data survives).
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      await NotificationScheduler.instance.rescheduleFromStore();
+    } catch (e) {
+      log.w('Notification reschedule skipped', error: e);
+    }
+  });
+
   const skipFcm = bool.fromEnvironment('SKIP_FCM', defaultValue: false);
   if (!skipFcm) {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
