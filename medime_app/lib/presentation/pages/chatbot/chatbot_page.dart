@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/bot_prefill.dart';
+import '../../../data/models/chat_response_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/chat/chat_bloc.dart';
 
@@ -296,12 +298,14 @@ class _ChatHeader extends StatelessWidget {
 String _buildDoctorNotes({
   required List<String> symptoms,
   required String? urgency,
-  required List<String> differentials,
+  required List<DifferentialDto> differentials,
 }) {
   final parts = <String>[];
   if (symptoms.isNotEmpty) parts.add('Symptoms: ${symptoms.join(', ')}');
   if (urgency != null && urgency.isNotEmpty) parts.add('Severity: $urgency');
-  if (differentials.isNotEmpty) parts.add('Diagnoses: ${differentials.join(', ')}');
+  if (differentials.isNotEmpty) {
+    parts.add('Diagnoses: ${differentials.map((d) => d.displayLabel).join(', ')}');
+  }
   return parts.map((p) => '• $p').join('\n');
 }
 
@@ -319,7 +323,7 @@ class _BotBubble extends StatelessWidget {
   final String? triageSpecialty;
   final String? triageUrgency;
   final List<String> triageSymptoms;
-  final List<String> triadDifferentials;
+  final List<DifferentialDto> triadDifferentials;
   final bool isTriageComplete;
   final bool isEmergency;
 
@@ -369,10 +373,26 @@ class _BotBubble extends StatelessWidget {
                 children: [
                   Text(text, style: const TextStyle(fontSize: 14, color: AppColors.textLight1, height: 1.5)),
                   if (isEmergency) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n.t('emergencyCallNow'),
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.danger),
+                    const SizedBox(height: 10),
+                    const Divider(height: 1, color: AppColors.danger),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          final uri = Uri(scheme: 'tel', path: '911');
+                          if (await canLaunchUrl(uri)) await launchUrl(uri);
+                        },
+                        icon: const Icon(Icons.phone, size: 18),
+                        label: Text(l10n.t('emergencyCallNow')),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.danger,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                        ),
+                      ),
                     ),
                   ],
                   if (isTriageComplete) ...[
@@ -402,9 +422,19 @@ class _BotBubble extends StatelessWidget {
                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textLight1),
                       ),
                       const SizedBox(height: 4),
-                      ...triadDifferentials.map((d) => Text(
-                        '• $d',
-                        style: const TextStyle(fontSize: 13, color: AppColors.textLight2),
+                      ...triadDifferentials.map((d) => Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Row(
+                          children: [
+                            const Text('• ', style: TextStyle(fontSize: 13, color: AppColors.textLight2)),
+                            Expanded(
+                              child: Text(
+                                d.displayLabel,
+                                style: const TextStyle(fontSize: 13, color: AppColors.textLight2),
+                              ),
+                            ),
+                          ],
+                        ),
                       )),
                     ],
                     const SizedBox(height: 8),

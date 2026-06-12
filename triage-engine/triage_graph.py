@@ -91,6 +91,13 @@ MAX_DIFFERENTIALS: int = 3
 # breadth before this many turns even if the model is confident.
 BREADTH_LOOPS: int = 1
 
+# Phase 2/3: hard cap on targeted YES/NO questions across the entire session.
+MAX_TARGET_QUESTIONS: int = 5
+
+# Minimum weight for a symptom to qualify as a targeted differentiating question.
+# Symptoms below this threshold are noise, not discriminators.
+MIN_DIFFERENTIATOR_WEIGHT: float = 0.35
+
 # Negation signals that end the symptom-collection phase (patient says "no more").
 NO_MORE_EN: tuple[str, ...] = (
     "no", "nope", "none", "nothing", "no more", "not really", "that's all",
@@ -233,6 +240,131 @@ RED_FLAG_TRIGGERS_AR: tuple[str, ...] = (
 
 
 # ---------------------------------------------------------------------------
+# Conditional Red Flag Dictionary
+# ---------------------------------------------------------------------------
+# immediate=True  → abort instantly, no clarification needed.
+# immediate=False → emit a clarifying question first; if the patient's response
+#                   contains any confirmation_triggers_en (EN) or
+#                   confirmation_triggers_ar (AR) substring, THEN abort.
+# Both en/ar keys hold the clarifying question text in that language.
+# ---------------------------------------------------------------------------
+
+from typing import NamedTuple
+
+
+class _RedFlagEntry(NamedTuple):
+    immediate: bool
+    en: Optional[str]                        # clarifying question (English)
+    ar: Optional[str]                        # clarifying question (Arabic)
+    confirmation_triggers_en: tuple[str, ...]
+    confirmation_triggers_ar: tuple[str, ...]
+
+
+CONDITIONAL_RED_FLAG_DICTIONARY: dict[str, _RedFlagEntry] = {
+    # ── Immediate (no context needed) ─────────────────────────────────────
+    "seizure": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "suicidal": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "anaphylaxis": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "blue lips": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "face drooping": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "slurred speech": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "sudden numbness": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "loss of consciousness": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "vomiting blood": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "coughing up blood": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "blood in vomit": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "blood in stool": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "severe bleeding": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    "uncontrolled bleeding": _RedFlagEntry(
+        immediate=True, en=None, ar=None,
+        confirmation_triggers_en=(), confirmation_triggers_ar=(),
+    ),
+    # ── Conditional (context-dependent — ask before deciding) ─────────────
+    "chest pain": _RedFlagEntry(
+        immediate=False,
+        en="Did this chest pain start suddenly and feel crushing or squeezing? Does it radiate to your arm or jaw?",
+        ar="هل بدأ ألم الصدر فجأة وتشعر أنه ضغط أو عصر؟ هل ينتشر إلى ذراعك أو فكّك؟",
+        confirmation_triggers_en=("crushing", "squeezing", "sudden", "radiating", "arm", "jaw", "left side", "cannot breathe", "can't breathe"),
+        confirmation_triggers_ar=("ضغط", "عصر", "فجأة", "ينتشر", "الذراع", "الفك", "الجانب الأيسر"),
+    ),
+    "shortness of breath": _RedFlagEntry(
+        immediate=False,
+        en="Are you having trouble breathing right now even while sitting still, or only during physical effort?",
+        ar="هل تعاني من صعوبة في التنفس الآن حتى وأنت جالس، أم فقط عند المجهود؟",
+        confirmation_triggers_en=("at rest", "right now", "can't breathe", "cannot breathe", "sudden", "getting worse", "sitting", "lying"),
+        confirmation_triggers_ar=("الآن", "جالس", "مستلقٍ", "لا أستطيع", "يزداد سوءًا", "مفاجئ"),
+    ),
+    "difficulty breathing": _RedFlagEntry(
+        immediate=False,
+        en="Are you having trouble breathing right now even while sitting still, or only during physical effort?",
+        ar="هل تعاني من صعوبة في التنفس الآن حتى وأنت جالس، أم فقط عند المجهود؟",
+        confirmation_triggers_en=("at rest", "right now", "can't breathe", "cannot breathe", "sudden", "getting worse", "sitting", "lying"),
+        confirmation_triggers_ar=("الآن", "جالس", "مستلقٍ", "لا أستطيع", "يزداد سوءًا", "مفاجئ"),
+    ),
+    "fainting": _RedFlagEntry(
+        immediate=False,
+        en="Did you fully lose consciousness and fall, or did you just feel faint or lightheaded for a moment?",
+        ar="هل فقدت الوعي تمامًا وسقطت، أم شعرت فقط بالدوخة للحظة؟",
+        confirmation_triggers_en=("lost consciousness", "blacked out", "fell", "fell down", "completely", "unconscious", "couldn't get up"),
+        confirmation_triggers_ar=("فقدت الوعي", "سقطت", "تمامًا", "لم أستطع النهوض"),
+    ),
+    "unilateral weakness": _RedFlagEntry(
+        immediate=False,
+        en="Is this weakness on one side new and sudden — did it start within the last few hours?",
+        ar="هل هذا الضعف في جانب واحد جديد ومفاجئ — هل بدأ خلال الساعات القليلة الماضية؟",
+        confirmation_triggers_en=("sudden", "just now", "this morning", "hours", "can't move", "new", "minutes", "tonight"),
+        confirmation_triggers_ar=("فجأة", "الآن", "هذا الصباح", "ساعات", "لا أستطيع تحريك", "جديد"),
+    ),
+    "one-sided weakness": _RedFlagEntry(
+        immediate=False,
+        en="Is this weakness on one side new and sudden — did it start within the last few hours?",
+        ar="هل هذا الضعف في جانب واحد جديد ومفاجئ — هل بدأ خلال الساعات القليلة الماضية؟",
+        confirmation_triggers_en=("sudden", "just now", "this morning", "hours", "can't move", "new", "minutes", "tonight"),
+        confirmation_triggers_ar=("فجأة", "الآن", "هذا الصباح", "ساعات", "لا أستطيع تحريك", "جديد"),
+    ),
+}
+
+
+# ---------------------------------------------------------------------------
 # Typed extraction payload (NLP intake contract)
 # ---------------------------------------------------------------------------
 
@@ -322,10 +454,21 @@ class TriageState(TypedDict, total=False):
     next_question: Optional[str]
     loop_count: int
     terminate: bool               # set by inference engine
-    differentials: list[dict]     # [{diagnosis}], max 3
+    differentials: list[dict]     # [{diagnosis, score?}], max 3
     specialty: Optional[str]
     urgency: Optional[str]
     outcome: str                  # 'emergency' | 'triaged' | 'assistant'
+    # ── Phase 2/3: weighted scoring & targeted questioning ─────────────────
+    phase: str                    # 'collection' | 'questioning' | 'terminal'
+    questions_asked: int          # targeted YES/NO count; hard cap = MAX_TARGET_QUESTIONS
+    confirmed_symptoms: list[str] # symptoms confirmed via targeted YES answers
+    denied_symptoms: list[str]    # symptoms denied via targeted NO answers
+    score_map: dict               # {condition: float 0.0-1.0} from weighted scoring
+    top_conditions: list[str]     # top 6 conditions by score (3 primary + 3 rollover)
+    asked_questions: list[str]    # targeted symptom keys already asked (prevents repeats)
+    current_question_symptom: str # symptom key the current YES/NO question is about
+    pending_clarification: Optional[dict]  # set during conditional red-flag interrupt
+    rollover_active: bool         # True when exhausted Top 3, rolling over to 4-6
 
 
 # ---------------------------------------------------------------------------
@@ -1276,6 +1419,201 @@ LOCAL_KNOWLEDGE_BASE: dict[str, dict] = {
 
 DEFAULT_ROUTE: tuple[str, str] = ("General Practice", "routine")
 
+
+# ---------------------------------------------------------------------------
+# Weighted Symptom Matrix
+# ---------------------------------------------------------------------------
+# Per-condition: {symptom_key: weight}.
+# weight 0.0 = negligible contribution; 1.0 = near-pathognomonic.
+# Scoring formula (Phase 2/3, max-achievable denominator):
+#   numerator   = Σ weight(s) for confirmed symptoms s present in matrix
+#   denominator = Σ weight(s) for explored symptoms (confirmed ∪ denied ∪ asked_targeted)
+#                 that are also in this condition's matrix
+#   score = numerator / denominator  →  0.0–1.0  (×100 = display %)
+#
+# During initial evaluation (no targeted questions asked yet) the denominator
+# equals the weights of collection-phase symptoms that appear in the matrix,
+# so conditions match 100% of what's been "explored" for them at that point.
+# Targeted questions grow the denominator, separating competing conditions.
+# ---------------------------------------------------------------------------
+
+WEIGHTED_SYMPTOM_MATRIX: dict[str, dict[str, float]] = {
+    "Migraine": {
+        "headache":                   0.60,
+        "aura":                       0.90,
+        "light sensitivity":          0.85,
+        "nausea":                     0.55,
+        "vomiting":                   0.45,
+        "unilateral headache":        0.80,
+        "pulsating pain":             0.75,
+        "worsened by activity":       0.65,
+        "sound sensitivity":          0.70,
+    },
+    "Tension Headache": {
+        "headache":                   0.75,
+        "band-like pressure":         0.90,
+        "neck stiffness":             0.65,
+        "bilateral headache":         0.70,
+        "stress":                     0.50,
+        "fatigue":                    0.30,
+        "no nausea":                  0.55,
+        "no aura":                    0.65,
+    },
+    "Streptococcal Pharyngitis": {
+        "sore throat":                0.70,
+        "swollen tonsils":            0.80,
+        "fever":                      0.75,
+        "white patches on tonsils":   0.90,
+        "difficulty swallowing":      0.65,
+        "no cough":                   0.70,
+        "neck lymph nodes":           0.75,
+        "headache":                   0.20,
+    },
+    "Viral Upper Respiratory Infection": {
+        "cough":                      0.70,
+        "sore throat":                0.55,
+        "congestion":                 0.70,
+        "runny nose":                 0.75,
+        "fever":                      0.50,
+        "fatigue":                    0.40,
+        "body aches":                 0.50,
+        "sneezing":                   0.60,
+    },
+    "Influenza": {
+        "fever":                      0.80,
+        "body aches":                 0.85,
+        "fatigue":                    0.75,
+        "headache":                   0.60,
+        "cough":                      0.60,
+        "sudden onset":               0.85,
+        "chills":                     0.70,
+        "sore throat":                0.40,
+    },
+    "Gastroenteritis": {
+        "nausea":                     0.70,
+        "vomiting":                   0.80,
+        "diarrhea":                   0.85,
+        "abdominal pain":             0.65,
+        "cramping":                   0.65,
+        "fever":                      0.35,
+        "recent food exposure":       0.60,
+    },
+    "Gastroesophageal Reflux Disease": {
+        "heartburn":                  0.85,
+        "regurgitation":              0.80,
+        "worse after meals":          0.80,
+        "worse when lying down":      0.75,
+        "sour taste":                 0.70,
+        "abdominal pain":             0.40,
+        "chronic cough":              0.45,
+    },
+    "Irritable Bowel Syndrome": {
+        "abdominal pain":             0.75,
+        "bloating":                   0.70,
+        "diarrhea":                   0.65,
+        "constipation":               0.65,
+        "relieved by bowel movement": 0.85,
+        "mucus in stool":             0.70,
+        "stress triggered":           0.55,
+    },
+    "Benign Paroxysmal Positional Vertigo": {
+        "dizziness":                  0.70,
+        "triggered by head movement": 0.90,
+        "brief episodes":             0.80,
+        "nausea":                     0.40,
+        "no hearing loss":            0.55,
+        "spinning sensation":         0.75,
+    },
+    "Mechanical Back Strain": {
+        "back pain":                  0.75,
+        "after physical activity":    0.80,
+        "after lifting":              0.85,
+        "muscle tenderness":          0.65,
+        "no radiating leg pain":      0.60,
+        "worsens with movement":      0.65,
+    },
+    "Sciatica": {
+        "back pain":                  0.55,
+        "radiating leg pain":         0.90,
+        "numbness in leg":            0.80,
+        "tingling in leg":            0.75,
+        "worsens with sitting":       0.65,
+        "one-sided pain":             0.70,
+    },
+    "Type 2 Diabetes Mellitus": {
+        "thirst":                     0.75,
+        "polydipsia":                 0.85,
+        "polyuria":                   0.85,
+        "frequent urination":         0.80,
+        "fatigue":                    0.50,
+        "blurry vision":              0.65,
+        "unexplained weight loss":    0.70,
+        "nocturia":                   0.65,
+        "slow healing wounds":        0.70,
+    },
+    "Hypothyroidism": {
+        "fatigue":                    0.70,
+        "weight gain":                0.75,
+        "cold intolerance":           0.80,
+        "constipation":               0.60,
+        "dry skin":                   0.65,
+        "hair loss":                  0.60,
+        "depression":                 0.50,
+        "slow heart rate":            0.55,
+        "puffiness":                  0.60,
+    },
+    "Hyperthyroidism": {
+        "weight loss":                0.75,
+        "palpitations":               0.80,
+        "heat intolerance":           0.80,
+        "sweating":                   0.65,
+        "tremor":                     0.70,
+        "anxiety":                    0.55,
+        "diarrhea":                   0.50,
+        "fatigue":                    0.40,
+    },
+    "Anemia": {
+        "fatigue":                    0.70,
+        "pallor":                     0.75,
+        "shortness of breath on exertion": 0.65,
+        "dizziness":                  0.55,
+        "palpitations":               0.55,
+        "headache":                   0.35,
+        "cold extremities":           0.50,
+        "weakness":                   0.60,
+    },
+    "Urinary Tract Infection": {
+        "burning urination":          0.90,
+        "frequent urination":         0.80,
+        "urgency":                    0.80,
+        "pelvic pain":                0.65,
+        "cloudy urine":               0.70,
+        "fever":                      0.40,
+        "back pain":                  0.35,
+        "foul-smelling urine":        0.65,
+    },
+    "Anxiety Disorder": {
+        "anxiety":                    0.80,
+        "palpitations":               0.65,
+        "shortness of breath":        0.55,
+        "chest tightness":            0.60,
+        "dizziness":                  0.50,
+        "sweating":                   0.55,
+        "tremor":                     0.50,
+        "sleep disturbance":          0.60,
+    },
+    "Allergic Rhinitis": {
+        "sneezing":                   0.75,
+        "runny nose":                 0.70,
+        "nasal congestion":           0.70,
+        "itchy eyes":                 0.80,
+        "watery eyes":                0.75,
+        "seasonal pattern":           0.70,
+        "itchy throat":               0.65,
+        "no fever":                   0.50,
+    },
+}
+
 # ---------------------------------------------------------------------------
 # Arabic translation maps
 # ---------------------------------------------------------------------------
@@ -1377,6 +1715,246 @@ DIFFERENTIAL_AR: dict[str, str] = {
     "Type 2 Diabetes Mellitus": "داء السكري من النوع الثاني",
     "Diabetes Insipidus": "مرض السكري الكاذب",
 }
+
+
+# ---------------------------------------------------------------------------
+# Weighted scoring functions (Phase 2/3)
+# ---------------------------------------------------------------------------
+
+def _weighted_score(
+    confirmed: list[str],
+    denied: list[str],
+    asked_targeted: list[str],
+    condition: str,
+) -> float:
+    """Max-achievable denominator scoring.
+    denominator = sum of weights for symptoms in this condition's matrix that
+    have been explored (confirmed ∪ denied ∪ asked_targeted).
+    This lets a condition reach 100% when all explored symptoms are confirmed,
+    and rewards confirming high-weight differentiating symptoms.
+    """
+    matrix = WEIGHTED_SYMPTOM_MATRIX.get(condition)
+    if not matrix:
+        return 0.0
+    explored = set(confirmed) | set(denied) | set(asked_targeted)
+    denominator = sum(w for s, w in matrix.items() if s in explored)
+    if denominator < 0.001:
+        return 0.0
+    numerator = sum(matrix[s] for s in confirmed if s in matrix)
+    return min(numerator / denominator, 1.0)
+
+
+def _score_all_conditions(
+    confirmed: list[str],
+    denied: list[str],
+    asked_targeted: list[str],
+) -> dict[str, float]:
+    """Score every condition in WEIGHTED_SYMPTOM_MATRIX. Returns dict sorted
+    descending by score. Conditions with 0.0 score are included so callers
+    can always slice Top N without index errors."""
+    scores = {
+        cond: _weighted_score(confirmed, denied, asked_targeted, cond)
+        for cond in WEIGHTED_SYMPTOM_MATRIX
+    }
+    return dict(sorted(scores.items(), key=lambda kv: kv[1], reverse=True))
+
+
+def _get_differentiating_question(
+    conditions: list[str],
+    confirmed: list[str],
+    denied: list[str],
+    asked: list[str],
+) -> Optional[tuple[str, str]]:
+    """Return (symptom_key, condition) for the highest-weight symptom not yet
+    explored across the given condition pool. Returns None when all
+    qualifying differentiating symptoms have been asked."""
+    for condition in conditions:
+        matrix = WEIGHTED_SYMPTOM_MATRIX.get(condition, {})
+        candidates = [
+            (sym, w) for sym, w in matrix.items()
+            if sym not in confirmed
+            and sym not in denied
+            and sym not in asked
+            and w >= MIN_DIFFERENTIATOR_WEIGHT
+        ]
+        if candidates:
+            best_sym = max(candidates, key=lambda t: t[1])[0]
+            return best_sym, condition
+    return None
+
+
+# YES/NO question templates (bilingual). Fills in the symptom name.
+_YN_TEMPLATE_EN = "Do you also experience {symptom}?"
+_YN_TEMPLATE_AR = "هل تعاني أيضًا من {symptom}؟"
+
+# Symptom key → human-readable phrase (English). Fallback: use key as-is.
+_SYMPTOM_DISPLAY_EN: dict[str, str] = {
+    "aura":                       "visual disturbances or aura before symptoms",
+    "light sensitivity":          "sensitivity to light",
+    "sound sensitivity":          "sensitivity to sound",
+    "band-like pressure":         "a tight, band-like pressure around your head",
+    "bilateral headache":         "pain on both sides of your head",
+    "unilateral headache":        "pain on one side of your head",
+    "pulsating pain":             "a throbbing or pulsating pain",
+    "neck stiffness":             "stiffness in your neck",
+    "no nausea":                  "an absence of nausea",
+    "no aura":                    "no visual disturbances before the headache",
+    "worsened by activity":       "worsening pain with physical activity",
+    "white patches on tonsils":   "white patches on your tonsils",
+    "swollen tonsils":            "swollen or enlarged tonsils",
+    "difficulty swallowing":      "difficulty swallowing",
+    "no cough":                   "an absence of cough",
+    "neck lymph nodes":           "swollen or tender lymph nodes in your neck",
+    "body aches":                 "muscle or body aches",
+    "sneezing":                   "frequent sneezing",
+    "runny nose":                 "a runny nose",
+    "sudden onset":               "symptoms that came on very suddenly",
+    "chills":                     "chills or shivering",
+    "cramping":                   "abdominal cramping",
+    "recent food exposure":       "recent consumption of undercooked or suspect food",
+    "regurgitation":              "food or acid coming back up into your throat",
+    "worse after meals":          "symptoms that worsen after eating",
+    "worse when lying down":      "symptoms that worsen when lying down",
+    "sour taste":                 "a sour or acidic taste in your mouth",
+    "chronic cough":              "a persistent or chronic cough",
+    "bloating":                   "abdominal bloating",
+    "relieved by bowel movement": "symptoms that improve after a bowel movement",
+    "mucus in stool":             "mucus in your stool",
+    "stress triggered":           "symptoms that worsen with stress",
+    "triggered by head movement": "dizziness triggered by changes in head position",
+    "brief episodes":             "brief episodes (seconds to minutes) of dizziness",
+    "spinning sensation":         "a spinning or rotational sensation",
+    "no hearing loss":            "no hearing loss alongside the dizziness",
+    "after physical activity":    "symptoms that started after physical activity",
+    "after lifting":              "symptoms that started after lifting something heavy",
+    "muscle tenderness":          "tenderness or soreness in the muscles",
+    "no radiating leg pain":      "no pain radiating down your leg",
+    "worsens with movement":      "pain that worsens with movement",
+    "radiating leg pain":         "pain that radiates down your leg",
+    "numbness in leg":            "numbness in your leg or foot",
+    "tingling in leg":            "tingling or pins and needles in your leg",
+    "worsens with sitting":       "pain that worsens when sitting",
+    "one-sided pain":             "pain on one side only",
+    "polydipsia":                 "excessive or extreme thirst",
+    "polyuria":                   "unusually large amounts of urine",
+    "nocturia":                   "waking up at night to urinate",
+    "blurry vision":              "blurry or impaired vision",
+    "slow healing wounds":        "wounds or cuts that heal slowly",
+    "cold intolerance":           "sensitivity to cold temperatures",
+    "dry skin":                   "unusually dry or flaky skin",
+    "hair loss":                  "unusual hair thinning or loss",
+    "slow heart rate":            "a noticeably slow heartbeat",
+    "puffiness":                  "puffiness or swelling in your face or body",
+    "heat intolerance":           "sensitivity to heat",
+    "tremor":                     "shaking or trembling hands",
+    "pallor":                     "unusual paleness of skin or gums",
+    "shortness of breath on exertion": "shortness of breath during physical activity",
+    "cold extremities":           "cold hands or feet",
+    "weakness":                   "general weakness or loss of strength",
+    "burning urination":          "a burning sensation when urinating",
+    "urgency":                    "a sudden urgent need to urinate",
+    "pelvic pain":                "pain in your lower abdomen or pelvis",
+    "cloudy urine":               "cloudy or discolored urine",
+    "foul-smelling urine":        "foul-smelling urine",
+    "chest tightness":            "tightness or pressure in your chest",
+    "sleep disturbance":          "difficulty sleeping or staying asleep",
+    "itchy eyes":                 "itchy or irritated eyes",
+    "watery eyes":                "watery or teary eyes",
+    "seasonal pattern":           "symptoms that follow a seasonal pattern",
+    "itchy throat":               "an itchy throat",
+    "no fever":                   "an absence of fever",
+    "nasal congestion":           "nasal congestion or a blocked nose",
+}
+
+_SYMPTOM_DISPLAY_AR: dict[str, str] = {
+    "aura":                       "اضطرابات بصرية أو هالة قبل الأعراض",
+    "light sensitivity":          "حساسية للضوء",
+    "sound sensitivity":          "حساسية للصوت",
+    "band-like pressure":         "ضغط مشدود يشبه الشريط حول الرأس",
+    "bilateral headache":         "ألم في كلا جانبي الرأس",
+    "unilateral headache":        "ألم في جانب واحد من الرأس",
+    "pulsating pain":             "ألم نابض",
+    "neck stiffness":             "تيبس في الرقبة",
+    "worsened by activity":       "تفاقم الألم عند النشاط البدني",
+    "white patches on tonsils":   "بقع بيضاء على اللوزتين",
+    "swollen tonsils":            "تضخم اللوزتين",
+    "difficulty swallowing":      "صعوبة في البلع",
+    "neck lymph nodes":           "تضخم الغدد الليمفاوية في الرقبة",
+    "body aches":                 "آلام في العضلات أو الجسم",
+    "sneezing":                   "عطس متكرر",
+    "runny nose":                 "سيلان الأنف",
+    "sudden onset":               "أعراض بدأت فجأة",
+    "chills":                     "قشعريرة أو برودة",
+    "cramping":                   "تقلصات في البطن",
+    "regurgitation":              "ارتداد الطعام أو الحمض إلى الحلق",
+    "worse after meals":          "تفاقم الأعراض بعد تناول الطعام",
+    "worse when lying down":      "تفاقم الأعراض عند الاستلقاء",
+    "sour taste":                 "طعم حامض أو حارق في الفم",
+    "bloating":                   "انتفاخ في البطن",
+    "triggered by head movement": "دوار يُستثار بتغيير وضعية الرأس",
+    "spinning sensation":         "إحساس بالدوران",
+    "after lifting":              "أعراض بدأت بعد رفع شيء ثقيل",
+    "radiating leg pain":         "ألم ينتشر إلى ساقك",
+    "numbness in leg":            "خدر في الساق أو القدم",
+    "tingling in leg":            "وخز أو تنميل في الساق",
+    "polydipsia":                 "عطش مفرط",
+    "polyuria":                   "كميات كبيرة غير معتادة من البول",
+    "nocturia":                   "الاستيقاظ ليلاً للتبول",
+    "blurry vision":              "ضبابية أو ضعف في الرؤية",
+    "slow healing wounds":        "جروح أو جروح تتأخر في الشفاء",
+    "cold intolerance":           "حساسية للبرد",
+    "dry skin":                   "جفاف غير طبيعي في الجلد",
+    "hair loss":                  "تساقط أو ترقق الشعر",
+    "heat intolerance":           "حساسية للحرارة",
+    "tremor":                     "رجفة أو ارتجاف في اليدين",
+    "pallor":                     "شحوب غير طبيعي في البشرة أو اللثة",
+    "burning urination":          "حرقة عند التبول",
+    "urgency":                    "رغبة ملحّة ومفاجئة في التبول",
+    "pelvic pain":                "ألم في أسفل البطن أو الحوض",
+    "cloudy urine":               "بول عكر أو متغير اللون",
+    "chest tightness":            "شعور بالضيق أو الضغط في الصدر",
+    "itchy eyes":                 "حكة أو تهيج في العينين",
+    "watery eyes":                "دموع أو إفراز مائي من العينين",
+    "seasonal pattern":           "أعراض تتبع نمطاً موسمياً",
+}
+
+
+def _format_yn_question(symptom_key: str, lang: str) -> str:
+    """Format a YES/NO targeted question for a symptom key in the patient's language."""
+    if lang == "ar":
+        display = _SYMPTOM_DISPLAY_AR.get(symptom_key, symptom_key)
+        return _YN_TEMPLATE_AR.format(symptom=display)
+    display = _SYMPTOM_DISPLAY_EN.get(symptom_key, symptom_key)
+    return _YN_TEMPLATE_EN.format(symptom=display)
+
+
+_YES_SIGNALS_EN: frozenset[str] = frozenset({
+    "yes", "yeah", "yep", "yup", "correct", "right", "affirmative",
+    "i do", "i have", "i've had", "i've been", "definitely", "absolutely",
+    "that's right", "exactly", "indeed", "sure", "of course",
+})
+_YES_SIGNALS_AR: frozenset[str] = frozenset({
+    "نعم", "آه", "أجل", "صحيح", "أعاني", "لدي", "بالتأكيد", "طبعاً",
+})
+_NO_SIGNALS_EN: frozenset[str] = frozenset({
+    "no", "nope", "nah", "not really", "i don't", "i haven't", "i don't have",
+    "negative", "none", "never", "not that", "no i don't",
+})
+_NO_SIGNALS_AR: frozenset[str] = frozenset({
+    "لا", "لأ", "لا أعاني", "ليس لدي", "لم أعاني", "أبداً",
+})
+
+
+def _parse_yes_no(text: str, lang: str) -> Optional[bool]:
+    """Return True (yes), False (no), or None (unclear) from a patient response."""
+    clean = (text or "").lower().strip()
+    yes_set = _YES_SIGNALS_AR if lang == "ar" else _YES_SIGNALS_EN
+    no_set  = _NO_SIGNALS_AR  if lang == "ar" else _NO_SIGNALS_EN
+    if any(sig in clean for sig in yes_set):
+        return True
+    if any(sig in clean for sig in no_set):
+        return False
+    return None
 
 
 def _translate_specialty(name: str, lang: str) -> str:
@@ -1971,21 +2549,87 @@ def local_inference_engine(
 # Graph nodes
 # ---------------------------------------------------------------------------
 
-def red_flag_node(state: TriageState) -> dict:
-    """Deterministic bilingual emergency gate. Scans the latest utterance for
-    any English (word-boundary) or Arabic (substring) red-flag trigger."""
+def conditional_red_flag_gate_node(state: TriageState) -> dict:
+    """Deterministic bilingual emergency gate with conditional interrupt support.
+
+    Two-tier check:
+    1. CONDITIONAL_RED_FLAG_DICTIONARY (English, word-boundary):
+       - immediate=True  → set red_flag immediately.
+       - immediate=False → stash pending_clarification (node stays green; the
+         conditional_clarify node will emit the question and evaluate the answer).
+    2. RED_FLAG_TRIGGERS_AR (Arabic substring) → always immediate.
+
+    If a prior pending_clarification has NOT been cleared by conditional_clarify,
+    the gate is re-entered from an assistant turn — skip and let it pass.
+    """
     raw = state.get("user_input") or ""
     text = raw.lower()
+    lang = state.get("detected_language", "en")
 
-    for trigger in RED_FLAG_TRIGGERS_EN:
+    for trigger, entry in CONDITIONAL_RED_FLAG_DICTIONARY.items():
         if re.search(r"\b" + re.escape(trigger) + r"\b", text):
-            return {"red_flag": True, "red_flag_reason": trigger}
+            if entry.immediate:
+                return {"red_flag": True, "red_flag_reason": trigger, "pending_clarification": None}
+            # Conditional: stash the clarification data; gate stays green.
+            q = entry.ar if lang == "ar" else entry.en
+            triggers_en = entry.confirmation_triggers_en
+            triggers_ar = entry.confirmation_triggers_ar
+            return {
+                "red_flag": False,
+                "red_flag_reason": None,
+                "pending_clarification": {
+                    "trigger": trigger,
+                    "question": q,
+                    "confirmation_triggers_en": triggers_en,
+                    "confirmation_triggers_ar": triggers_ar,
+                },
+            }
 
     for trigger in RED_FLAG_TRIGGERS_AR:
         if trigger in raw:
-            return {"red_flag": True, "red_flag_reason": trigger}
+            return {"red_flag": True, "red_flag_reason": trigger, "pending_clarification": None}
 
-    return {"red_flag": False, "red_flag_reason": None}
+    return {"red_flag": False, "red_flag_reason": None, "pending_clarification": state.get("pending_clarification")}
+
+
+def conditional_clarify_node(state: TriageState) -> dict:
+    """Human-in-the-loop node for context-dependent red flags.
+
+    Emits the clarifying question via interrupt and evaluates the patient's
+    response inline (all within one node so the graph topology stays simple).
+    - If response confirms emergency: sets red_flag=True → safety_router halts.
+    - If not confirmed: clears pending_clarification → normal flow continues.
+    """
+    pending = state.get("pending_clarification") or {}
+    question = pending.get("question") or "Can you describe the symptom in more detail?"
+    lang = state.get("detected_language", "en")
+
+    answer = interrupt({"clarifying_question": question})
+    answer_lower = (answer or "").lower()
+
+    triggers_en = pending.get("confirmation_triggers_en", ())
+    triggers_ar = pending.get("confirmation_triggers_ar", ())
+    confirmed = (
+        any(t in answer_lower for t in triggers_en)
+        or any(t in (answer or "") for t in triggers_ar)
+    )
+
+    convo = state.get("conversation", [])
+    if confirmed:
+        return {
+            "red_flag": True,
+            "red_flag_reason": pending.get("trigger"),
+            "pending_clarification": None,
+            "user_input": answer,
+            "conversation": convo + [answer],
+        }
+    return {
+        "red_flag": False,
+        "red_flag_reason": None,
+        "pending_clarification": None,
+        "user_input": answer,
+        "conversation": convo + [answer],
+    }
 
 
 def emergency_halt_node(state: TriageState) -> dict:
@@ -2162,27 +2806,178 @@ def collect_input_node(state: TriageState) -> dict:
     }
 
 
-def triage_routing_node(state: TriageState) -> dict:
-    """Final triage. Emits up to MAX_DIFFERENTIALS differentials and the routed
-    specialty/urgency computed by the local engine."""
-    differentials = state.get("differentials", [])[:MAX_DIFFERENTIALS]
-    symptoms = state.get("extracted", {}).get("symptoms", [])
+def weighted_evaluator_node(state: TriageState) -> dict:
+    """Phase 2 entry: score all conditions using the weighted matrix against
+    all confirmed symptoms (collection + targeted YES answers).
 
-    specialty = state.get("specialty")
-    urgency = state.get("urgency")
-    if not specialty or not urgency:
-        specialty, urgency = _route_specialty(symptoms)
+    On the first evaluation (no targeted questions yet) the denominator equals
+    only the weights of collection-phase symptoms present in each condition's
+    matrix. Subsequent evaluations (after each targeted answer) use the
+    max-achievable denominator (confirmed ∪ denied ∪ asked_targeted).
 
-    # Hard guarantee: the final response never carries a None specialty/urgency.
-    specialty = specialty or DEFAULT_ROUTE[0]
-    urgency = urgency or DEFAULT_ROUTE[1]
+    The 90% fast-path is guarded by questions_asked >= 1 so a single symptom
+    can't trigger an immediate halt before any differentiating question is asked.
+    """
+    base_syms    = state.get("extracted", {}).get("symptoms", [])
+    confirmed    = state.get("confirmed_symptoms", [])
+    denied       = state.get("denied_symptoms", [])
+    asked        = state.get("asked_questions", [])
+    q_asked      = state.get("questions_asked", 0)
+    all_confirmed = list(dict.fromkeys(base_syms + confirmed))  # dedup, order-stable
+
+    score_map    = _score_all_conditions(all_confirmed, denied, asked)
+    top_all      = list(score_map.keys())
+    top_score    = list(score_map.values())[0] if score_map else 0.0
+    top_dx       = top_all[0] if top_all else None
+
+    # 90% fast-path: only fire after ≥1 targeted question so the system always
+    # asks at least one differentiating question before concluding.
+    if q_asked >= 1 and top_score >= 0.90 and top_dx:
+        return {
+            "score_map": score_map,
+            "top_conditions": top_all[:6],
+            "terminate": True,
+            "phase": "terminal",
+            "in_triage_loop": False,
+            "differentials": [{"diagnosis": top_dx, "score": round(top_score, 4)}],
+        }
 
     return {
-        "outcome": "triaged",
+        "score_map": score_map,
+        "top_conditions": top_all[:6],
+        "terminate": False,
+        "phase": "questioning",
+        "in_triage_loop": True,
+    }
+
+
+def differential_targeting_node(state: TriageState) -> dict:
+    """Select the next targeted YES/NO question from the highest-weight
+    unasked differentiating symptom across the active condition pool.
+
+    Pool is Top 3 by default; rolls over to conditions 4-6 when Top 3 is
+    exhausted and questions budget remains. Terminates when budget is
+    exhausted or no differentiating symptoms remain.
+    """
+    q_asked  = state.get("questions_asked", 0)
+    if q_asked >= MAX_TARGET_QUESTIONS:
+        return {"terminate": True, "phase": "terminal", "in_triage_loop": False}
+
+    rollover  = state.get("rollover_active", False)
+    top_all   = state.get("top_conditions", [])
+    pool      = top_all[3:6] if rollover else top_all[:3]
+
+    confirmed = state.get("confirmed_symptoms", [])
+    denied    = state.get("denied_symptoms", [])
+    asked     = state.get("asked_questions", [])
+    lang      = state.get("detected_language", "en")
+
+    result = _get_differentiating_question(pool, confirmed, denied, asked)
+
+    if result is None:
+        if not rollover and len(top_all) > 3:
+            # Primary pool exhausted with budget left — roll over to 4-6.
+            return {"rollover_active": True, "terminate": False}
+        # Nothing left to ask → conclude.
+        return {"terminate": True, "phase": "terminal", "in_triage_loop": False}
+
+    symptom_key, _ = result
+    question_text  = _format_yn_question(symptom_key, lang)
+    return {
+        "next_question":           question_text,
+        "current_question_symptom": symptom_key,
+        "terminate":               False,
+        "in_triage_loop":          True,
+    }
+
+
+def targeted_evaluate_node(state: TriageState) -> dict:
+    """Parse YES/NO from the patient's answer, update confirmed/denied lists,
+    increment questions_asked, and re-score all conditions.
+
+    Patient may also volunteer NEW symptoms in the same answer (Decision 1);
+    those are handled by the intake node which runs BEFORE this node.
+    """
+    symptom  = state.get("current_question_symptom", "")
+    lang     = state.get("detected_language", "en")
+
+    confirmed = list(state.get("confirmed_symptoms", []))
+    denied    = list(state.get("denied_symptoms", []))
+    asked     = list(state.get("asked_questions", []))
+
+    if symptom and symptom not in asked:
+        asked.append(symptom)
+        answer = state.get("user_input", "")
+        verdict = _parse_yes_no(answer, lang)
+        if verdict is True and symptom not in confirmed:
+            confirmed.append(symptom)
+        elif verdict is False and symptom not in denied:
+            denied.append(symptom)
+        # verdict is None → unclear; symptom stays in asked (won't be re-asked)
+
+    q_asked = state.get("questions_asked", 0) + 1
+
+    # Re-score with updated confirmed/denied sets.
+    base_syms     = state.get("extracted", {}).get("symptoms", [])
+    all_confirmed = list(dict.fromkeys(base_syms + confirmed))
+    score_map     = _score_all_conditions(all_confirmed, denied, asked)
+    top_all       = list(score_map.keys())
+    top_score     = list(score_map.values())[0] if score_map else 0.0
+    top_dx        = top_all[0] if top_all else None
+
+    terminate = (q_asked >= MAX_TARGET_QUESTIONS) or (top_score >= 0.90 and bool(top_dx))
+
+    return {
+        "confirmed_symptoms": confirmed,
+        "denied_symptoms":    denied,
+        "asked_questions":    asked,
+        "questions_asked":    q_asked,
+        "score_map":          score_map,
+        "top_conditions":     top_all[:6],
+        "terminate":          terminate,
+        "phase":              "terminal" if terminate else "questioning",
+        "in_triage_loop":     not terminate,
+    }
+
+
+def triage_routing_node(state: TriageState) -> dict:
+    """Final triage. Emits up to MAX_DIFFERENTIALS differentials (with weighted
+    match scores attached), the routed specialty/urgency, and the full score_map
+    for the frontend's per-diagnosis percentage display."""
+    score_map    = state.get("score_map", {})
+    base_syms    = state.get("extracted", {}).get("symptoms", [])
+    confirmed    = state.get("confirmed_symptoms", [])
+    denied       = state.get("denied_symptoms", [])
+    asked        = state.get("asked_questions", [])
+    all_confirmed = list(dict.fromkeys(base_syms + confirmed))
+
+    # Re-score if score_map is empty (e.g. terminated from collection phase).
+    if not score_map:
+        score_map = _score_all_conditions(all_confirmed, denied, asked)
+
+    top_dx_names = list(score_map.keys())[:MAX_DIFFERENTIALS]
+    differentials = [
+        {"diagnosis": dx, "score": round(score_map[dx], 4)}
+        for dx in top_dx_names
+    ]
+
+    all_syms_for_routing = all_confirmed
+    specialty = state.get("specialty")
+    urgency   = state.get("urgency")
+    if not specialty or not urgency:
+        specialty, urgency = _route_specialty(all_syms_for_routing)
+
+    specialty = specialty or DEFAULT_ROUTE[0]
+    urgency   = urgency   or DEFAULT_ROUTE[1]
+
+    return {
+        "outcome":       "triaged",
         "differentials": differentials,
-        "specialty": specialty,
-        "urgency": urgency,
+        "score_map":     score_map,
+        "specialty":     specialty,
+        "urgency":       urgency,
         "next_question": None,
+        "in_triage_loop": False,
     }
 
 
@@ -2191,7 +2986,41 @@ def triage_routing_node(state: TriageState) -> dict:
 # ---------------------------------------------------------------------------
 
 def safety_router(state: TriageState) -> str:
-    return "halt" if state.get("red_flag") else "continue"
+    if state.get("red_flag"):
+        return "halt"
+    if state.get("pending_clarification"):
+        return "clarify"
+    return "continue"
+
+
+def intake_router(state: TriageState) -> str:
+    """After intake: route to the correct downstream node based on phase.
+    - 'questioning' phase  → targeted_evaluate (parse YES/NO from this answer)
+    - patient_said_no_more → weighted_evaluator (first weighted scoring pass)
+    - otherwise            → inference (existing collection-phase questioning)
+    """
+    if state.get("phase") == "questioning":
+        return "targeted_evaluate"
+    if state.get("patient_said_no_more"):
+        return "weighted_evaluator"
+    return "inference"
+
+
+def evaluator_router(state: TriageState) -> str:
+    """After weighted_evaluator or targeted_evaluate re-score: terminate or target."""
+    if state.get("terminate"):
+        return "triage"
+    return "target"
+
+
+def targeting_router(state: TriageState) -> str:
+    """After differential_targeting: terminate (no questions left) or ask."""
+    if state.get("terminate"):
+        return "triage"
+    if state.get("rollover_active") and not state.get("next_question"):
+        # Rolled over flag set but no question yet — loop back to re-select from 4-6.
+        return "target"
+    return "ask"
 
 
 def intent_branch(state: TriageState) -> str:
@@ -2214,9 +3043,9 @@ def intent_branch(state: TriageState) -> str:
 
 
 def loop_router(state: TriageState) -> str:
-    """Stop the diagnostic loop when the engine signals termination (3-iteration
-    cap or severe severity) or when no further question is required; otherwise
-    solicit another answer."""
+    """Collection-phase loop router (inference → collect_input | triage_routing).
+    Only reached while phase == 'collection'. Once patient_said_no_more fires,
+    intake_router routes to weighted_evaluator instead."""
     if state.get("terminate"):
         return "triage"
     if state.get("next_question") is None:
@@ -2231,52 +3060,113 @@ def loop_router(state: TriageState) -> str:
 def build_triage_graph(checkpointer=None):
     g = StateGraph(TriageState)
 
-    g.add_node("red_flag", red_flag_node)
-    g.add_node("emergency_halt", emergency_halt_node)
-    g.add_node("intent_router", intent_router_node)
-    g.add_node("lab_explain", lab_explain_node)
-    g.add_node("medication_qa", medication_qa_node)
-    g.add_node("general_qa", general_qa_node)
-    g.add_node("assistant_collect", assistant_collect_node)
-    g.add_node("intake", intake_node)
-    g.add_node("inference", inference_node)
-    g.add_node("collect_input", collect_input_node)
-    g.add_node("triage_routing", triage_routing_node)
+    # ── Nodes ──────────────────────────────────────────────────────────────
+    g.add_node("red_flag",              conditional_red_flag_gate_node)
+    g.add_node("conditional_clarify",   conditional_clarify_node)
+    g.add_node("emergency_halt",        emergency_halt_node)
+    g.add_node("intent_router",         intent_router_node)
+    g.add_node("lab_explain",           lab_explain_node)
+    g.add_node("medication_qa",         medication_qa_node)
+    g.add_node("general_qa",            general_qa_node)
+    g.add_node("assistant_collect",     assistant_collect_node)
+    g.add_node("intake",                intake_node)
+    g.add_node("inference",             inference_node)
+    g.add_node("collect_input",         collect_input_node)
+    g.add_node("weighted_evaluator",    weighted_evaluator_node)
+    g.add_node("differential_targeting", differential_targeting_node)
+    g.add_node("targeted_evaluate",     targeted_evaluate_node)
+    g.add_node("triage_routing",        triage_routing_node)
 
+    # ── Entry ──────────────────────────────────────────────────────────────
     g.add_edge(START, "red_flag")
+
+    # ── Red-flag gate (3-way) ──────────────────────────────────────────────
+    # halt    → immediate emergency
+    # clarify → context-dependent red flag; node emits question + evaluates inline
+    # continue→ normal triage / assistant flow
     g.add_conditional_edges(
         "red_flag",
         safety_router,
-        {"halt": "emergency_halt", "continue": "intent_router"},
+        {"halt": "emergency_halt", "clarify": "conditional_clarify", "continue": "intent_router"},
+    )
+    # After conditional clarify: re-check red_flag flag (set inline by the node).
+    g.add_conditional_edges(
+        "conditional_clarify",
+        safety_router,
+        # pending_clarification is always None here (cleared by the node);
+        # only halt vs continue matters.
+        {"halt": "emergency_halt", "clarify": "emergency_halt", "continue": "intent_router"},
     )
     g.add_edge("emergency_halt", END)
-    # Intent fan-out: only 'triage' enters the symptom pipeline; the assistant
-    # lanes answer directly and terminate.
+
+    # ── Intent fan-out ─────────────────────────────────────────────────────
     g.add_conditional_edges(
         "intent_router",
         intent_branch,
         {
-            "triage": "intake",
-            "lab_explain": "lab_explain",
-            "medication_qa": "medication_qa",
-            "general_qa": "general_qa",
+            "triage":       "intake",
+            "lab_explain":  "lab_explain",
+            "medication_qa":"medication_qa",
+            "general_qa":   "general_qa",
         },
     )
-    # Assistant lanes are now conversational: after replying they pause at
-    # assistant_collect for the next patient message, then re-gate safety and
-    # re-classify intent — so the session persists instead of terminating at END.
-    g.add_edge("lab_explain", "assistant_collect")
-    g.add_edge("medication_qa", "assistant_collect")
-    g.add_edge("general_qa", "assistant_collect")
+
+    # ── Assistant lanes (conversational; re-gate on each reply) ───────────
+    g.add_edge("lab_explain",       "assistant_collect")
+    g.add_edge("medication_qa",     "assistant_collect")
+    g.add_edge("general_qa",        "assistant_collect")
     g.add_edge("assistant_collect", "red_flag")
-    g.add_edge("intake", "inference")
+
+    # ── Intake → phase router ──────────────────────────────────────────────
+    # questioning → targeted_evaluate (parse YES/NO from this answer, also carries new syms)
+    # patient_said_no_more → weighted_evaluator (first weighted scoring pass)
+    # else → inference (collection-phase questioning)
+    g.add_conditional_edges(
+        "intake",
+        intake_router,
+        {
+            "targeted_evaluate": "targeted_evaluate",
+            "weighted_evaluator":"weighted_evaluator",
+            "inference":         "inference",
+        },
+    )
+
+    # ── Collection-phase loop (inference ↔ collect_input) ─────────────────
     g.add_conditional_edges(
         "inference",
         loop_router,
         {"ask": "collect_input", "triage": "triage_routing"},
     )
-    # Re-gate safety on every new patient answer.
-    g.add_edge("collect_input", "red_flag")
+    g.add_edge("collect_input", "red_flag")  # safety gate on every new answer
+
+    # ── Phase 2: weighted scoring ──────────────────────────────────────────
+    # terminate (≥90% after ≥1 Q) → triage_routing
+    # else → differential_targeting
+    g.add_conditional_edges(
+        "weighted_evaluator",
+        evaluator_router,
+        {"triage": "triage_routing", "target": "differential_targeting"},
+    )
+
+    # ── Phase 3: targeted questioning loop ────────────────────────────────
+    # no questions left / budget gone → triage_routing
+    # question selected → collect_input (reuses existing interrupt pattern)
+    g.add_conditional_edges(
+        "differential_targeting",
+        targeting_router,
+        {"triage": "triage_routing", "ask": "collect_input", "target": "differential_targeting"},
+    )
+
+    # After targeted_evaluate re-scores:
+    # terminate (≥90% OR q==5) → triage_routing
+    # else → differential_targeting (select next question)
+    g.add_conditional_edges(
+        "targeted_evaluate",
+        evaluator_router,
+        {"triage": "triage_routing", "target": "differential_targeting"},
+    )
+
+    # ── Terminal ───────────────────────────────────────────────────────────
     g.add_edge("triage_routing", END)
 
     return g.compile(checkpointer=checkpointer or MemorySaver())

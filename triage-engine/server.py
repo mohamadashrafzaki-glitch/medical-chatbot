@@ -77,7 +77,11 @@ class TriageResponse(BaseModel):
     status: str                       # "looping", "complete", "emergency", or "assistant"
     response_text: str                # The next question or final instructions
     extracted_context: Dict[str, Any] # Current parsed clinical values
-    differentials: Optional[List[str]] = None
+    # differentials: [{diagnosis: str, score: float}] on complete; plain strings on emergency.
+    differentials: Optional[List[Any]] = None
+    # match_scores: {condition_name: 0.0-1.0} — top 10 scored conditions.
+    # Frontend multiplies by 100 to display "Migraine — 84% Match".
+    match_scores: Optional[Dict[str, float]] = None
     specialty: Optional[str] = None
     urgency: Optional[str] = None
     # Booking signal. On a completed triage `book` is True and `book_specialty`
@@ -234,31 +238,51 @@ def process_triage_step(
                 extracted_context=data.get("extracted", {}),
             )
 
-        # Case C: loop completed / threshold hit — triage routed. Always emit
-        # the top differentials, the routed specialty + urgency, and a booking
-        # signal so the client can offer to book a doctor in that specialty.
-        extracted = data.get("extracted", {})
-        lang = extracted.get("detected_language", "en")
-        differentials = _differentials_to_strings(
-            data.get("differentials", [])
-        )[:MAX_SUMMARY_DIFFERENTIALS]
-        specialty = data.get("specialty") or "General Practice"
-        urgency = data.get("urgency") or "routine"
+        # Case C: loop completed / threshold hit — triage routed. Emit the top
+        # differentials WITH match scores, the routed specialty + urgency, the
+        # full score_map (top 10) for the frontend percentage display, and a
+        # booking signal so the client can offer to book a doctor.
+        extracted  = data.get("extracted", {})
+        lang       = extracted.get("detected_language", "en")
+        raw_diffs  = data.get("differentials", [])
+        specialty  = data.get("specialty") or "General Practice"
+        urgency    = data.get("urgency") or "routine"
+        raw_scores = data.get("score_map", {})
 
-        # Translate structured fields so Flutter displays Arabic names.
-        if lang == "ar":
-            differentials = [_translate_differential(d, "ar") for d in differentials]
-            specialty = _translate_specialty(specialty, "ar")
+        # Build [{diagnosis, score}] list for the response (max 3).
+        diff_objects: List[Dict[str, Any]] = []
+        for entry in raw_diffs[:MAX_SUMMARY_DIFFERENTIALS]:
+            if isinstance(entry, dict):
+                dx    = entry.get("diagnosis", "")
+                score = entry.get("score", 0.0)
+            else:
+                dx    = str(entry)
+                score = raw_scores.get(dx, 0.0)
+            if not dx:
+                continue
+            translated_dx = _translate_differential(dx, lang) if lang == "ar" else dx
+            diff_objects.append({"diagnosis": translated_dx, "score": round(float(score), 4)})
+
+        # Top-10 match_scores map (translated condition names for Arabic).
+        top_scores: Dict[str, float] = {}
+        for cond, sc in list(raw_scores.items())[:10]:
+            key = _translate_differential(cond, lang) if lang == "ar" else cond
+            top_scores[key] = round(float(sc), 4)
+
+        # Flat diagnosis name list for the completion text builder.
+        diff_names = [d["diagnosis"] for d in diff_objects]
+        translated_specialty = _translate_specialty(specialty, lang) if lang == "ar" else specialty
 
         return TriageResponse(
             status="complete",
-            response_text=_build_completion_text(differentials, specialty, lang),
+            response_text=_build_completion_text(diff_names, translated_specialty, lang),
             extracted_context=extracted,
-            differentials=differentials,
-            specialty=specialty,
+            differentials=diff_objects,
+            match_scores=top_scores if top_scores else None,
+            specialty=translated_specialty,
             urgency=urgency,
             book=True,
-            book_specialty=specialty,
+            book_specialty=translated_specialty,
         )
 
     except HTTPException:

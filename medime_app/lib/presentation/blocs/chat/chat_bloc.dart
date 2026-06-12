@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
+import '../../../data/models/chat_response_dto.dart';
 
 abstract class ChatEvent {}
 class SendChatMessage extends ChatEvent {
@@ -38,7 +39,8 @@ class ChatMessage {
   final String? triageSpecialty;
   final String? triageUrgency;
   final List<String> triageSymptoms;
-  final List<String> triadDifferentials;
+  /// Scored differentials. Use [DifferentialDto.displayLabel] for "Migraine — 84% Match".
+  final List<DifferentialDto> triadDifferentials;
   final bool isTriageComplete;
   final bool isEmergency;
 
@@ -106,7 +108,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         triageSpecialty: r.isComplete ? r.specialty : null,
         triageUrgency: r.isComplete ? r.urgency : null,
         triageSymptoms: r.isComplete ? r.symptoms : const [],
-        triadDifferentials: r.isComplete ? r.differentials : const [],
+        triadDifferentials: r.isComplete ? r.differentials : const <DifferentialDto>[],
         isTriageComplete: r.isComplete,
         isEmergency: r.isEmergency,
       );
