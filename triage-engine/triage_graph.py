@@ -113,6 +113,9 @@ NO_MORE_AR: tuple[str, ...] = (
 # Local Ollama model configuration.
 OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "llama3.1")
 OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+# When True, skip Ollama entirely and go straight to the OpenAI-compatible
+# provider (Cerebras). Set TRIAGE_SKIP_OLLAMA=true for cloud-first fast mode.
+TRIAGE_SKIP_OLLAMA: bool = os.getenv("TRIAGE_SKIP_OLLAMA", "").lower() in ("1", "true", "yes")
 
 # Free OpenAI-compatible fallback provider (e.g. Cerebras / Groq). When local
 # Ollama is unavailable OR a per-call invoke fails, the SAME structured workflow
@@ -573,7 +576,7 @@ def _build_extractor():
 
     def _extract_llm(patient_text: str, prior: dict) -> SymptomPayload:
         # (1) local Ollama
-        if ollama_llm is not None:
+        if ollama_llm is not None and not TRIAGE_SKIP_OLLAMA:
             try:
                 payload = ollama_llm.invoke(_extraction_messages(patient_text, prior))
                 return _normalize_extraction_lang(payload, patient_text)
@@ -825,7 +828,7 @@ def _build_classifier():
 
     def _classify_llm(patient_text: str) -> IntentPayload:
         # (1) local Ollama
-        if ollama_llm is not None:
+        if ollama_llm is not None and not TRIAGE_SKIP_OLLAMA:
             try:
                 payload = ollama_llm.invoke(_intent_messages(patient_text))
                 if payload is not None and payload.intent in _VALID_INTENTS:
@@ -1027,7 +1030,7 @@ def _build_assistant():
         disclaimer = ASSISTANT_DISCLAIMER.get(lang, ASSISTANT_DISCLAIMER["en"])
         msgs = _assistant_messages(lane, patient_text, ctx, lang, history, disclaimer)
         # (1) local Ollama
-        if ollama_llm is not None:
+        if ollama_llm is not None and not TRIAGE_SKIP_OLLAMA:
             try:
                 reply = _finalize_assistant_reply(
                     ollama_llm.invoke(msgs), lane, ctx, lang, disclaimer
@@ -1289,7 +1292,7 @@ def _build_summarizer():
     ) -> SummaryPayload:
         msgs = _summary_messages(transcript, ctx, lang)
         # (1) local Ollama
-        if ollama_llm is not None:
+        if ollama_llm is not None and not TRIAGE_SKIP_OLLAMA:
             try:
                 payload = ollama_llm.invoke(msgs)
                 if payload is not None:
@@ -2479,7 +2482,7 @@ def _build_reasoner():
     ) -> Optional[ReasoningPayload]:
         msgs = _reasoning_messages(payload, conversation, loop_count, lang)
         # (1) local Ollama
-        if ollama_llm is not None:
+        if ollama_llm is not None and not TRIAGE_SKIP_OLLAMA:
             try:
                 result = ollama_llm.invoke(msgs)
                 if result is not None:
