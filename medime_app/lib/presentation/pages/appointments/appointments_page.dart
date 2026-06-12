@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/appointment_dto.dart';
@@ -259,6 +260,29 @@ class _AppointmentCard extends StatelessWidget {
     _            => AppColors.borderLight,
   };
 
+  String _formatDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(raw).toLocal();
+      return DateFormat('MMM d, yyyy').format(dt);
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  String _formatTime(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    try {
+      final parts = raw.split(':');
+      final h = int.parse(parts[0]);
+      final m = int.parse(parts[1]);
+      final dt = DateTime(2000, 1, 1, h, m);
+      return DateFormat('h:mm a').format(dt);
+    } catch (_) {
+      return raw;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -269,8 +293,8 @@ class _AppointmentCard extends StatelessWidget {
         ? 'Dr. ${apt.doctorFirst} ${apt.doctorLast ?? ''}'.trim()
         : 'Doctor';
     final specialty = apt.specialization ?? 'Specialty';
-    final dateStr = apt.appointmentDate ?? '';
-    final timeStr = apt.startTime ?? '';
+    final dateStr = _formatDate(apt.appointmentDate);
+    final timeStr = _formatTime(apt.startTime);
     final dateLine = '📅  $dateStr${timeStr.isNotEmpty ? ' · $timeStr' : ''}';
     final statusLabel = apt.status != null
         ? apt.status![0].toUpperCase() + apt.status!.substring(1)
