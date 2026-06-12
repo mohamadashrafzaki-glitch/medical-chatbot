@@ -97,8 +97,7 @@ async function loadProfile() {
     document.getElementById('prof-email').value = info.email || '';
     document.getElementById('prof-phone').value = info.phone || '';
     document.getElementById('prof-address').value = info.address || '';
-    document.getElementById('prof-city').value = info.city || '';
-    document.getElementById('prof-country').value = info.country || '';
+    initGeoSelects('prof-country', 'prof-city', info.country || '', info.city || '');
     if (info.created_at) document.getElementById('prof-joined').textContent = formatDate(info.created_at);
 
     renderInventorySection();

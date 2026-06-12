@@ -212,8 +212,12 @@
             <label class="flex flex-col gap-1.5 text-sm font-medium">Phone<input id="prof-phone" class="input" type="tel"></label>
             <label class="flex flex-col gap-1.5 text-sm font-medium">Address<input id="prof-address" class="input" type="text"></label>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <label class="flex flex-col gap-1.5 text-sm font-medium">City<input id="prof-city" class="input"></label>
-              <label class="flex flex-col gap-1.5 text-sm font-medium">Country<input id="prof-country" class="input"></label>
+              <label class="flex flex-col gap-1.5 text-sm font-medium">Country
+  <select id="prof-country" class="input"><option value="">— Country —</option></select>
+</label>
+              <label class="flex flex-col gap-1.5 text-sm font-medium">City
+  <select id="prof-city" class="input"><option value="">— City —</option></select>
+</label>
             </div>
             <label class="flex flex-col gap-1.5 text-sm font-medium">Description<textarea id="prof-desc" class="input" rows="3" style="resize:vertical"></textarea></label>
           </div>
@@ -316,6 +320,7 @@
 <script src="../js/cookie-banner.js?v=8073df7"></script>
 <script src="../js/theme.js?v=8073df7"></script>
 <script src="../js/api.js?v=8073df7"></script>
+<script src="../js/vendor/geo-data.js"></script>
 <script src="../js/billing.js?v=8073df7"></script>
 <script src="../js/pro-lab.js?v=8073df7"></script>
 <script type="module" src="../js/lab-dashboard.js?v=8073df7"></script>

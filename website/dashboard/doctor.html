@@ -246,7 +246,11 @@
             <label class="flex flex-col gap-1.5 text-sm font-medium">Phone<input id="prof-phone" class="input" type="tel"></label>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label class="flex flex-col gap-1.5 text-sm font-medium">Specialization<input id="prof-spec" class="input" type="text"></label>
+            <label class="flex flex-col gap-1.5 text-sm font-medium">Specialization
+  <select id="prof-spec" class="input">
+    <option value="">Loading specialties…</option>
+  </select>
+</label>
             <label class="flex flex-col gap-1.5 text-sm font-medium">Experience (years)<input id="prof-exp" class="input" type="number" min="0"></label>
           </div>
           <label class="flex flex-col gap-1.5 text-sm font-medium">Consultation Price ($)<input id="prof-price" class="input" type="number" min="0"></label>
@@ -412,6 +416,7 @@
 <script src="../js/cookie-banner.js?v=8073df7"></script>
 <script src="../js/theme.js?v=8073df7"></script>
 <script src="../js/api.js?v=8073df7"></script>
+<script src="../js/vendor/geo-data.js"></script>
 <script src="../js/billing.js"></script>
 <script src="../js/pro-doctor.js"></script>
 <script type="module" src="../js/doctor-dashboard.js?v=8073df7"></script>

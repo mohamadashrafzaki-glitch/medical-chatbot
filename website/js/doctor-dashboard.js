@@ -5,6 +5,22 @@ let allPatients = [];
 let labDirectory = [];
 const _staffCache = new Map();
 
+async function loadSpecialties(currentSpec) {
+  try {
+    const specialties = await api.get('/doctors/specialties');
+    const sel = document.getElementById('prof-spec');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Select specialization</option>' +
+      specialties.map(s =>
+        `<option value="${s}"${s === currentSpec ? ' selected' : ''}>${s}</option>`
+      ).join('');
+  } catch {
+    // fallback: keep existing text input behavior by converting back
+    const sel = document.getElementById('prof-spec');
+    if (sel) sel.outerHTML = `<input id="prof-spec" class="input" type="text" value="${sel.value || ''}">`;
+  }
+}
+
 function _apptSkeleton() {
   return Array.from({ length: 5 }, () => `
     <tr class="sk-row">
@@ -129,7 +145,7 @@ async function loadProfile() {
     document.getElementById('prof-email').value = info.email || '';
     document.getElementById('prof-phone').value = info.phone || '';
     document.getElementById('prof-bio').value = info.bio || '';
-    document.getElementById('prof-spec').value = info.specialization || '';
+    await loadSpecialties(info.specialization || '');
     document.getElementById('prof-price').value = info.consultation_price || '';
     document.getElementById('prof-exp').value = info.experience_years || '';
     if (info.created_at) document.getElementById('prof-joined').textContent = formatDate(info.created_at);

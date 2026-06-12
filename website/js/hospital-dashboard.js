@@ -101,8 +101,7 @@ async function loadHospitalInfo() {
       document.getElementById('prof-phone').value = data.phone || '';
       document.getElementById('prof-email').value = api.getUser()?.email || '';
       document.getElementById('prof-address').value = data.address || '';
-      document.getElementById('prof-city').value = data.city || '';
-      document.getElementById('prof-country').value = data.country || '';
+      initGeoSelects('prof-country', 'prof-city', data.country || '', data.city || '');
     }
   } catch (e) { console.error(e); }
 }
