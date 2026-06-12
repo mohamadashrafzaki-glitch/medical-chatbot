@@ -25,6 +25,22 @@
       candidate and `continue` (skip fused loop for that phrase).
   (3) _SPECIALTY_PRIORITY: insert "Endocrinology" before "General Practice".
 
+- [ ] [BUG-TRIAGE-SCORE-001] Fix weighted scoring phrase normalization + zero-score fallback (Migraine 0% bug).
+  triage_graph.py FOUR changes:
+  (1) _extract_stub: add stem_triggers dict for endocrine symptoms — maps "thirst*","urinat*","blurry",
+      "tired","weight loss","losing weight","lost.*kg","nocturia","polydipsia","polyuria" to canonical
+      matrix keys. Also fix "fatigue" miss ("tired" → "fatigue").
+  (2) Add _ALL_MATRIX_KEYS + _normalize_to_matrix_key(phrase) after WEIGHTED_SYMPTOM_MATRIX: word-boundary
+      substring match of extracted phrase against all matrix keys → returns matching canonical keys.
+      Modify _weighted_score to normalize confirmed/denied/asked_targeted through this helper before
+      scoring — fixes 0% when LLM outputs "excessive thirst" instead of "thirst".
+  (3) intake_node scalar_answer: guard with state.get("loop_count",0) >= 1 so a first-message
+      containing duration ("3 weeks") with no extracted symptoms does not prematurely jump to Phase 3.
+  (4) weighted_evaluator_node: when top_score==0.0, reorder score_map keys by _rank_differentials(base_syms)
+      so top_conditions reflects clinical relevance not WEIGHTED_SYMPTOM_MATRIX insertion order.
+      triage_routing_node: re-score when max(score_map.values())==0.0 (not just empty); apply same
+      _rank_differentials reorder fallback so patient never sees "Migraine — 0% Match".
+
 - [x] [BUG-TRIAGE-DX-001] No differentials + wrong intent fallback for endocrine symptom cluster.
   triage_graph.py TWO changes:
   (1) LOCAL_KNOWLEDGE_BASE: add entries for "polydipsia", "polyuria", "thirst", "frequent urination",

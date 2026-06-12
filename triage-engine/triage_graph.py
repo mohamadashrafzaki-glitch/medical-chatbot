@@ -642,6 +642,28 @@ def _extract_stub(patient_text: str, prior: dict) -> SymptomPayload:
         if ar_term in raw:
             found.add(en_term)
 
+    # Stem/phrase triggers for symptoms the lexicon misses (endocrine cluster + common terms).
+    # Checked via regex substring so "thirsty" matches "thirst", "urinating" matches "urinat", etc.
+    stem_triggers_en: dict[str, str] = {
+        r"thirst":              "thirst",
+        r"urinat":              "frequent urination",
+        r"polyuria":            "polyuria",
+        r"polydips":            "polydipsia",
+        r"blurry":              "blurry vision",
+        r"vision.*blurry|blurry.*vision|blurred": "blurry vision",
+        r"tired|exhausted":     "fatigue",
+        r"weight\s+loss|losing\s+weight|lost\s+\d+\s*kg": "unexplained weight loss",
+        r"nocturia|at\s+night.*urinat|urinat.*at\s+night|wake.*urinat|night.*bathroom":
+            "nocturia",
+        r"slow\s+heal":         "slow healing wounds",
+        r"palpit":              "palpitations",
+        r"sweat":               "sweating",
+        r"tremor|trembl|shak": "tremor",
+    }
+    for pattern, en_term in stem_triggers_en.items():
+        if re.search(pattern, text):
+            found.add(en_term)
+
     # Severity (English + Arabic cues), standardized to English.
     severity = None
     if any(w in text for w in ("severe", "unbearable", "worst", "10/10")) or \
@@ -1618,6 +1640,38 @@ WEIGHTED_SYMPTOM_MATRIX: dict[str, dict[str, float]] = {
 # Arabic translation maps
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# Scoring phrase normalizer
+# ---------------------------------------------------------------------------
+# Flat sorted tuple of every canonical key that appears in WEIGHTED_SYMPTOM_MATRIX.
+# Built once at module load; used by _normalize_to_matrix_key.
+_ALL_MATRIX_KEYS: tuple[str, ...] = tuple(sorted({
+    key
+    for matrix in WEIGHTED_SYMPTOM_MATRIX.values()
+    for key in matrix
+}))
+
+
+def _normalize_to_matrix_key(phrase: str) -> list[str]:
+    """Map a free-form extracted symptom phrase to matching WEIGHTED_SYMPTOM_MATRIX
+    canonical keys via word-boundary substring matching (key appears inside phrase).
+
+    Example: "excessive thirst" → ["thirst"]
+             "visual disturbances" → []  (no canonical key matches)
+             "blurry vision sometimes" → ["blurry vision"]
+
+    Returns the list of matching canonical keys; empty list when nothing matches.
+    The caller falls back to using the raw phrase (contributing 0 to scoring) so
+    unrecognized extractions are ignored rather than crashing.
+    """
+    p = phrase.lower().strip()
+    matched = []
+    for key in _ALL_MATRIX_KEYS:
+        if re.search(r"\b" + re.escape(key) + r"\b", p):
+            matched.append(key)
+    return matched
+
+
 SPECIALTY_AR: dict[str, str] = {
     "General Practice": "الطب العام",
     "Cardiology": "أمراض القلب",
@@ -1732,15 +1786,30 @@ def _weighted_score(
     have been explored (confirmed ∪ denied ∪ asked_targeted).
     This lets a condition reach 100% when all explored symptoms are confirmed,
     and rewards confirming high-weight differentiating symptoms.
+
+    Phrases are normalized to canonical matrix keys before scoring so that
+    LLM-extracted terms like "excessive thirst" correctly map to "thirst".
     """
     matrix = WEIGHTED_SYMPTOM_MATRIX.get(condition)
     if not matrix:
         return 0.0
-    explored = set(confirmed) | set(denied) | set(asked_targeted)
+
+    def _norm(phrases: list[str]) -> list[str]:
+        keys: list[str] = []
+        for p in phrases:
+            mapped = _normalize_to_matrix_key(p)
+            keys.extend(mapped if mapped else [p])  # keep original if no canonical match
+        return list(dict.fromkeys(keys))  # dedup, order-stable
+
+    norm_confirmed = _norm(confirmed)
+    norm_denied    = _norm(denied)
+    norm_asked     = _norm(asked_targeted)
+
+    explored = set(norm_confirmed) | set(norm_denied) | set(norm_asked)
     denominator = sum(w for s, w in matrix.items() if s in explored)
     if denominator < 0.001:
         return 0.0
-    numerator = sum(matrix[s] for s in confirmed if s in matrix)
+    numerator = sum(matrix[s] for s in norm_confirmed if s in matrix)
     return min(numerator / denominator, 1.0)
 
 
@@ -2760,7 +2829,16 @@ def intake_node(state: TriageState) -> dict:
     already_done = state.get("patient_said_no_more", False)
     newly_has_severity = bool(data.get("severity")) and not bool((prior or {}).get("severity"))
     newly_has_duration = bool(data.get("duration")) and not bool((prior or {}).get("duration"))
-    scalar_answer = not fresh and (newly_has_severity or newly_has_duration)
+    # scalar_answer fires when the patient gives a scalar-only answer (severity or
+    # duration) with no new symptoms — they are responding to a diagnostic question.
+    # Guard: loop_count >= 1 so a first-turn message that contains a duration phrase
+    # ("For the past 3 weeks...") but whose symptoms failed to extract does NOT
+    # prematurely skip the collection phase and jump straight to Phase 3.
+    scalar_answer = (
+        not fresh
+        and (newly_has_severity or newly_has_duration)
+        and state.get("loop_count", 0) >= 1
+    )
     said_no_more = already_done or (not fresh and _detect_no_more(user_input)) or scalar_answer
 
     return {
@@ -2829,6 +2907,20 @@ def weighted_evaluator_node(state: TriageState) -> dict:
     top_all      = list(score_map.keys())
     top_score    = list(score_map.values())[0] if score_map else 0.0
     top_dx       = top_all[0] if top_all else None
+
+    # Zero-score fallback: when normalization still yields all-zero scores (stub
+    # failed to extract recognized symptoms), reorder score_map by _rank_differentials
+    # so top_conditions reflects actual clinical relevance, not WEIGHTED_SYMPTOM_MATRIX
+    # insertion order (which would put Migraine first for every unrecognized cluster).
+    if top_score == 0.0 and base_syms:
+        fallback_names = [d["diagnosis"] for d in _rank_differentials(base_syms)[:6]]
+        if fallback_names:
+            reordered: dict[str, float] = {k: score_map.get(k, 0.0) for k in fallback_names}
+            reordered.update({k: v for k, v in score_map.items() if k not in reordered})
+            score_map = reordered
+            top_all   = list(score_map.keys())
+            top_score = list(score_map.values())[0] if top_all else 0.0
+            top_dx    = top_all[0] if top_all else None
 
     # 90% fast-path: only fire after ≥1 targeted question so the system always
     # asks at least one differentiating question before concluding.
@@ -2951,9 +3043,18 @@ def triage_routing_node(state: TriageState) -> dict:
     asked        = state.get("asked_questions", [])
     all_confirmed = list(dict.fromkeys(base_syms + confirmed))
 
-    # Re-score if score_map is empty (e.g. terminated from collection phase).
-    if not score_map:
+    # Re-score if score_map is empty OR all scores are zero (stale/failed extraction).
+    # Never display "Condition — 0% Match" caused by an insertion-order artifact.
+    if not score_map or max(score_map.values(), default=0.0) == 0.0:
         score_map = _score_all_conditions(all_confirmed, denied, asked)
+        if max(score_map.values(), default=0.0) == 0.0 and all_confirmed:
+            # Still all-zero after re-score — reorder by clinical rank so output
+            # reflects actual symptom evidence rather than matrix insertion order.
+            fallback_names = [d["diagnosis"] for d in _rank_differentials(all_confirmed)[:MAX_DIFFERENTIALS]]
+            if fallback_names:
+                reordered: dict[str, float] = {k: 0.0 for k in fallback_names}
+                reordered.update({k: v for k, v in score_map.items() if k not in reordered})
+                score_map = reordered
 
     top_dx_names = list(score_map.keys())[:MAX_DIFFERENTIALS]
     differentials = [
