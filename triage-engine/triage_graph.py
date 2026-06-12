@@ -3043,13 +3043,12 @@ def intent_branch(state: TriageState) -> str:
 
 
 def loop_router(state: TriageState) -> str:
-    """Collection-phase loop router (inference → collect_input | triage_routing).
-    Only reached while phase == 'collection'. Once patient_said_no_more fires,
-    intake_router routes to weighted_evaluator instead."""
+    """Collection-phase loop router. All termination paths go through
+    weighted_evaluator so Phase 2/3 targeted questioning always runs."""
     if state.get("terminate"):
-        return "triage"
+        return "weighted_evaluator"
     if state.get("next_question") is None:
-        return "triage"
+        return "weighted_evaluator"
     return "ask"
 
 
@@ -3135,7 +3134,7 @@ def build_triage_graph(checkpointer=None):
     g.add_conditional_edges(
         "inference",
         loop_router,
-        {"ask": "collect_input", "triage": "triage_routing"},
+        {"ask": "collect_input", "weighted_evaluator": "weighted_evaluator"},
     )
     g.add_edge("collect_input", "red_flag")  # safety gate on every new answer
 
