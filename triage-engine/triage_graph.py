@@ -2135,8 +2135,8 @@ QUESTION_BANK: dict[str, dict[str, str]] = {
         "ar": "هل يمكنك وصف العرض الرئيسي بمزيد من التفصيل؟",
     },
     "accompanying": {
-        "en": "Are there any other symptoms accompanying this, and if so — how severe are they overall: mild, moderate, or severe?",
-        "ar": "هل هناك أعراض أخرى مصاحبة؟ وإن وجدت — كيف تقيّم شدتها: خفيفة أم متوسطة أم شديدة؟",
+        "en": "Are there any other symptoms you're experiencing?",
+        "ar": "هل هناك أعراض أخرى تعاني منها؟",
     },
 }
 
@@ -3096,14 +3096,19 @@ def safety_router(state: TriageState) -> str:
 
 def intake_router(state: TriageState) -> str:
     """After intake: route to the correct downstream node based on phase.
-    - 'questioning' phase  → targeted_evaluate (parse YES/NO from this answer)
-    - patient_said_no_more → weighted_evaluator (first weighted scoring pass)
-    - otherwise            → inference (existing collection-phase questioning)
+    - 'questioning' phase                        → targeted_evaluate
+    - patient_said_no_more AND severity captured → weighted_evaluator
+    - patient_said_no_more, severity missing     → inference (ask severity first)
+    - otherwise                                  → inference (collection)
     """
     if state.get("phase") == "questioning":
         return "targeted_evaluate"
     if state.get("patient_said_no_more"):
-        return "weighted_evaluator"
+        # Require severity before entering Phase 2 so it is asked as a
+        # separate, clean question rather than bundled with symptom collection.
+        if state.get("extracted", {}).get("severity"):
+            return "weighted_evaluator"
+        return "inference"
     return "inference"
 
 
