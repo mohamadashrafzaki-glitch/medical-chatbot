@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/data/countries_cities.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/bot_prefill.dart';
@@ -195,7 +196,6 @@ class _CityFilterRow extends StatelessWidget {
   }
 
   void _showCityPicker(BuildContext context) {
-    final controller = TextEditingController(text: city ?? '');
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -220,47 +220,60 @@ class _CityFilterRow extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Enter city name',
-                prefixIcon: Icon(Icons.search, color: AppColors.textLight3),
+            Autocomplete<String>(
+              optionsBuilder: (textEditingValue) {
+                if (textEditingValue.text.isEmpty) return const [];
+                final query = textEditingValue.text.toLowerCase();
+                return countryCities.values
+                    .expand((cities) => cities)
+                    .where((city) => city.toLowerCase().contains(query))
+                    .take(20)
+                    .toList();
+              },
+              onSelected: (city) {
+                Navigator.of(sheetCtx).pop();
+                onChangeCity(city);
+              },
+              fieldViewBuilder: (context, textCtrl, focusNode, onSubmit) => TextField(
+                controller: textCtrl,
+                focusNode: focusNode,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Type city name…',
+                  prefixIcon: Icon(Icons.search, color: AppColors.textLight3),
+                ),
+                onSubmitted: (_) => onSubmit(),
+              ),
+              optionsViewBuilder: (context, onSelected, options) => Align(
+                alignment: Alignment.topLeft,
+                child: Material(
+                  elevation: 4,
+                  borderRadius: BorderRadius.circular(10),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: options.length,
+                      itemBuilder: (_, i) {
+                        final city = options.elementAt(i);
+                        return ListTile(
+                          dense: true,
+                          title: Text(city, style: const TextStyle(fontSize: 14)),
+                          onTap: () => onSelected(city),
+                        );
+                      },
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextButton(
-                    onPressed: () {
-                      Navigator.of(sheetCtx).pop();
-                      onChangeCity('');
-                    },
-                    child: const Text('All Locations'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    onPressed: () {
-                      final entered = controller.text.trim();
-                      Navigator.of(sheetCtx).pop();
-                      onChangeCity(entered);
-                    },
-                    child: const Text(
-                      'Apply',
-                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                ),
-              ],
+            TextButton(
+              onPressed: () {
+                Navigator.of(sheetCtx).pop();
+                onChangeCity('');
+              },
+              child: const Text('All Locations'),
             ),
           ],
         ),

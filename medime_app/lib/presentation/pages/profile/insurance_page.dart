@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/insurance_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/error_handler.dart';
@@ -312,14 +313,26 @@ class _InsuranceEditSheetState extends State<_InsuranceEditSheet> {
   late final TextEditingController _providerCtrl;
   late final TextEditingController _memberIdCtrl;
   late final TextEditingController _coverageCtrl;
+  String? _selectedProvider;
+  bool _isOtherProvider = false;
   bool _saving = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _providerCtrl =
-        TextEditingController(text: widget.policy.provider ?? '');
+    _providerCtrl = TextEditingController();
+    final currentProvider = widget.policy.provider;
+    if (currentProvider != null && currentProvider.isNotEmpty) {
+      if (kInsuranceProviders.contains(currentProvider)) {
+        _selectedProvider = currentProvider;
+        _isOtherProvider = false;
+      } else {
+        _selectedProvider = 'Other';
+        _isOtherProvider = true;
+        _providerCtrl.text = currentProvider;
+      }
+    }
     _memberIdCtrl =
         TextEditingController(text: widget.policy.policyNumber ?? '');
     _coverageCtrl =
@@ -345,8 +358,8 @@ class _InsuranceEditSheetState extends State<_InsuranceEditSheet> {
     });
     try {
       await widget.repo.updateInsurance(widget.policy.id!, {
-        if (_providerCtrl.text.trim().isNotEmpty)
-          'provider': _providerCtrl.text.trim(),
+        if (_isOtherProvider ? _providerCtrl.text.trim().isNotEmpty : _selectedProvider != null)
+          'provider': _isOtherProvider ? _providerCtrl.text.trim() : (_selectedProvider ?? ''),
         if (_memberIdCtrl.text.trim().isNotEmpty)
           'memberId': _memberIdCtrl.text.trim(),
         if (_coverageCtrl.text.trim().isNotEmpty)
@@ -394,10 +407,59 @@ class _InsuranceEditSheetState extends State<_InsuranceEditSheet> {
             ],
           ),
           const SizedBox(height: 20),
-          _SheetField(
-            label: AppLocalizations.of(context).t('provider'),
-            controller: _providerCtrl,
-            hint: 'e.g. BlueCross',
+          StatefulBuilder(
+            builder: (context, setFieldState) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  AppLocalizations.of(context).t('provider'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textLight3,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String>(
+                  value: _selectedProvider,
+                  hint: const Text('Select provider'),
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.bgLight,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: AppColors.borderLight)),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: AppColors.borderLight)),
+                    focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    constraints: const BoxConstraints(minHeight: 48),
+                  ),
+                  items: kInsuranceProviders
+                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                      .toList(),
+                  onChanged: (v) {
+                    setFieldState(() {
+                      _selectedProvider = v;
+                      _isOtherProvider = v == 'Other';
+                      if (!_isOtherProvider) _providerCtrl.clear();
+                    });
+                  },
+                ),
+                if (_isOtherProvider) ...[
+                  const SizedBox(height: 8),
+                  _SheetField(
+                    label: 'Provider name',
+                    controller: _providerCtrl,
+                    hint: 'Enter provider name',
+                  ),
+                ],
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           _SheetField(

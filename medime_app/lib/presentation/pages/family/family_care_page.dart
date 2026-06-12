@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/profile_constants.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/family_invitation_dto.dart';
@@ -30,7 +31,7 @@ class _FamilyCareView extends StatelessWidget {
   void _showInviteDialog(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final contactCtrl = TextEditingController();
-    final relationCtrl = TextEditingController();
+    String? selectedRelation;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -77,26 +78,30 @@ class _FamilyCareView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: relationCtrl,
-              style: const TextStyle(fontSize: 15, color: AppColors.textLight1),
-              decoration: InputDecoration(
-                hintText: l10n.t('relationshipHint'),
-                hintStyle: const TextStyle(color: AppColors.textLight3),
-                filled: true,
-                fillColor: AppColors.bgLight,
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                        color: AppColors.borderLight)),
-                enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                        color: AppColors.borderLight)),
-                focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(
-                        color: AppColors.primary, width: 2)),
+            StatefulBuilder(
+              builder: (ctx2, setDialogState) => DropdownButtonFormField<String>(
+                value: selectedRelation,
+                hint: Text(l10n.t('relationshipHint')),
+                isExpanded: true,
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppColors.bgLight,
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.borderLight)),
+                  enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.borderLight)),
+                  focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                  constraints: const BoxConstraints(minHeight: 52),
+                ),
+                items: kRelationshipTypes
+                    .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                    .toList(),
+                onChanged: (v) => setDialogState(() => selectedRelation = v),
               ),
             ),
           ],
@@ -110,10 +115,9 @@ class _FamilyCareView extends StatelessWidget {
           GestureDetector(
             onTap: () {
               final contact = contactCtrl.text.trim();
-              final relation = relationCtrl.text.trim();
               if (contact.isNotEmpty) {
                 context.read<FamilyBloc>().add(
-                    InviteMember(contact, relation));
+                    InviteMember(contact, selectedRelation ?? ''));
               }
               Navigator.of(ctx).pop();
             },
