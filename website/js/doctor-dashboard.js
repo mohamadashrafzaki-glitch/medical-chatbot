@@ -433,8 +433,12 @@ function openCompleteVisitModal(apptId, patientName) {
   document.getElementById('cv-patient-label').textContent = `Patient: ${patientName.trim()}`;
   document.getElementById('cv-diagnosis').value = '';
   document.getElementById('cv-notes').value = '';
-  document.querySelector('input[name="cv-action"][value="none"]').checked = true;
-  cvActionChange('none');
+  ['none','followup','lab','medication'].forEach(k => {
+    const cb = document.getElementById(`cv-cb-${k}`);
+    if (cb) cb.checked = k === 'none';
+  });
+  _cvUpdateSections();
+  _cvUpdateStyles();
   const today = new Date();
   const max = new Date(today); max.setDate(max.getDate() + 7);
   const toISO = d => d.toISOString().split('T')[0];
@@ -458,12 +462,32 @@ function hideCompleteVisitModal() {
   _cvApptId = null;
 }
 
-function cvActionChange(val) {
-  document.getElementById('cv-followup-section').style.display = val === 'followup' ? 'block' : 'none';
-  document.getElementById('cv-lab-section').style.display = val === 'lab' ? 'block' : 'none';
-  ['none','followup','lab'].forEach(k => {
+function cvCheckChange(val, checked) {
+  if (val === 'none' && checked) {
+    ['followup','lab','medication'].forEach(k => {
+      const cb = document.getElementById(`cv-cb-${k}`);
+      if (cb) cb.checked = false;
+    });
+  } else if (val !== 'none' && checked) {
+    const noneCb = document.getElementById('cv-cb-none');
+    if (noneCb) noneCb.checked = false;
+  }
+  _cvUpdateSections();
+  _cvUpdateStyles();
+}
+
+function _cvUpdateSections() {
+  const followupChecked = document.getElementById('cv-cb-followup')?.checked;
+  const labChecked = document.getElementById('cv-cb-lab')?.checked;
+  document.getElementById('cv-followup-section').style.display = followupChecked ? 'block' : 'none';
+  document.getElementById('cv-lab-section').style.display = labChecked ? 'block' : 'none';
+}
+
+function _cvUpdateStyles() {
+  ['none','followup','lab','medication'].forEach(k => {
     const el = document.getElementById(`cv-opt-${k}`);
-    if (el) el.style.borderColor = val === k ? 'var(--primary)' : 'var(--border)';
+    const cb = document.getElementById(`cv-cb-${k}`);
+    if (el && cb) el.style.borderColor = cb.checked ? 'var(--primary)' : 'var(--border)';
   });
 }
 
@@ -471,9 +495,12 @@ async function submitCompleteVisit() {
   if (!_cvApptId) return;
   const diagnosis = document.getElementById('cv-diagnosis').value.trim();
   const notes = document.getElementById('cv-notes').value.trim();
-  const nextAction = document.querySelector('input[name="cv-action"]:checked').value;
+  const checkedActions = ['followup','lab','medication','none']
+    .filter(k => document.getElementById(`cv-cb-${k}`)?.checked);
+  const nextAction = checkedActions.find(k => k !== 'medication') || 'none';
+  const prescribeMedication = checkedActions.includes('medication');
   if (!diagnosis) { showToast('Diagnosis is required', 'error'); return; }
-  const payload = { diagnosis, referralNotes: notes, nextAction };
+  const payload = { diagnosis, referralNotes: notes, nextAction, prescribeMedication };
   if (nextAction === 'followup') {
     payload.followupDate = document.getElementById('cv-followup-date').value;
   }
@@ -490,7 +517,11 @@ async function submitCompleteVisit() {
   try {
     await api.put(`/appointments/${_cvApptId}/complete-visit`, payload);
     hideCompleteVisitModal();
-    showToast('Visit completed' + (nextAction === 'followup' ? ' — follow-up scheduled' : nextAction === 'lab' ? ' — lab referral created' : ''));
+    const extras = [];
+    if (nextAction === 'followup') extras.push('follow-up scheduled');
+    if (nextAction === 'lab') extras.push('lab referral created');
+    if (prescribeMedication) extras.push('prescription noted');
+    showToast('Visit completed' + (extras.length ? ' — ' + extras.join(', ') : ''));
     loadAppointments();
   } catch (e) {
     showToast(e.message || 'Failed to complete visit', 'error');
@@ -694,7 +725,7 @@ window.showPrescriptionModal = showPrescriptionModal;
 window.hideModal = hideModal;
 window.submitPrescription = submitPrescription;
 window.hideCompleteVisitModal = hideCompleteVisitModal;
-window.cvActionChange = cvActionChange;
+window.cvCheckChange = cvCheckChange;
 window.submitCompleteVisit = submitCompleteVisit;
 window.saveProfile = saveProfile;
 window.updateApptStatus = updateApptStatus;
