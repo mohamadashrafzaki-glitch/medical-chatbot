@@ -1813,6 +1813,33 @@ def _weighted_score(
     return min(numerator / denominator, 1.0)
 
 
+def _coverage_score(confirmed: list[str], condition: str) -> float:
+    """Display-only score: confirmed_weight / total_condition_weight.
+
+    Unlike the max-achievable internal score, this penalizes conditions that
+    only match a single confirmed symptom out of many defining symptoms.
+    Example: VURI has 8 symptoms; confirming only 'fatigue' → 0.40/4.70 = 8%,
+    not 100%. Used exclusively for the patient-facing percentage display.
+    """
+    matrix = WEIGHTED_SYMPTOM_MATRIX.get(condition, {})
+    if not matrix:
+        return 0.0
+    total = sum(matrix.values())
+    if total < 0.001:
+        return 0.0
+
+    def _norm(phrases: list[str]) -> list[str]:
+        keys: list[str] = []
+        for p in phrases:
+            mapped = _normalize_to_matrix_key(p)
+            keys.extend(mapped if mapped else [p])
+        return list(dict.fromkeys(keys))
+
+    norm_confirmed = _norm(confirmed)
+    numerator = sum(matrix[s] for s in norm_confirmed if s in matrix)
+    return min(numerator / total, 1.0)
+
+
 def _score_all_conditions(
     confirmed: list[str],
     denied: list[str],
@@ -2088,6 +2115,9 @@ CURATED_OVERRIDES: dict[str, tuple[str, str]] = {
     "nocturia": ("Endocrinology", "semi-urgent"),
     "weight loss": ("Endocrinology", "semi-urgent"),
     "excessive thirst": ("Endocrinology", "semi-urgent"),
+    "thirst": ("Endocrinology", "semi-urgent"),
+    "blurry vision": ("Endocrinology", "semi-urgent"),
+    "unexplained weight loss": ("Endocrinology", "semi-urgent"),
 }
 
 
@@ -3057,8 +3087,10 @@ def triage_routing_node(state: TriageState) -> dict:
                 score_map = reordered
 
     top_dx_names = list(score_map.keys())[:MAX_DIFFERENTIALS]
+    # Use coverage score (confirmed / total_condition_weight) for display so
+    # conditions that share only one confirmed symptom don't show 100%.
     differentials = [
-        {"diagnosis": dx, "score": round(score_map[dx], 4)}
+        {"diagnosis": dx, "score": round(_coverage_score(all_confirmed, dx), 4)}
         for dx in top_dx_names
     ]
 
