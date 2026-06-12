@@ -4,6 +4,7 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/profile_constants.dart';
 import '../../../blocs/auth/auth_bloc.dart';
 import '../../../widgets/widgets.dart';
 
@@ -31,7 +32,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
 
   final _heightController = TextEditingController();
   final _weightController = TextEditingController();
-  final _occupationController = TextEditingController();
+  String? _selectedOccupation;
   String _heightUnit = 'cm';
   String _weightUnit = 'kg';
 
@@ -39,7 +40,6 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
   void dispose() {
     _heightController.dispose();
     _weightController.dispose();
-    _occupationController.dispose();
     super.dispose();
   }
 
@@ -63,7 +63,7 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
         'heightUnit': _heightUnit,
         'weight': _weightController.text.trim(),
         'weightUnit': _weightUnit,
-        'occupation': _occupationController.text.trim(),
+        'occupation': _selectedOccupation ?? '',
       });
 
     GetIt.I<AuthBloc>().add(RegisterRequested(data));
@@ -617,10 +617,41 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
                           const Divider(
                               color: AppColors.borderLight, height: 1, indent: 20, endIndent: 20),
                           const SizedBox(height: 16),
-                          FieldBox(
-                            label: l10n.t('occupation'),
-                            placeholder: 'e.g. Engineer, Teacher, Student',
-                            controller: _occupationController,
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(l10n.t('occupation'),
+                                    style: TextStyle(
+                                        fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1)),
+                                const SizedBox(height: 8),
+                                DropdownButtonFormField<String>(
+                                  value: _selectedOccupation,
+                                  hint: const Text('Select occupation category'),
+                                  isExpanded: true,
+                                  decoration: InputDecoration(
+                                    filled: true,
+                                    fillColor: AppColors.surfaceLight,
+                                    border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5)),
+                                    enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5)),
+                                    focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                    constraints: const BoxConstraints(minHeight: 56),
+                                  ),
+                                  items: kOccupationCategories
+                                      .map((o) => DropdownMenuItem(value: o, child: Text(o)))
+                                      .toList(),
+                                  onChanged: (v) => setState(() => _selectedOccupation = v),
+                                ),
+                              ],
+                            ),
                           ),
 
                           const Divider(

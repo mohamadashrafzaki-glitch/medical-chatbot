@@ -4,6 +4,8 @@ import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../widgets/widgets.dart';
+import '../../../../core/constants/profile_constants.dart';
+import '../../../../core/data/countries_cities.dart';
 
 class RegisterAddressPage extends StatefulWidget {
   final Map<String, dynamic> registrationData;
@@ -17,20 +19,17 @@ class RegisterAddressPage extends StatefulWidget {
 class _RegisterAddressPageState extends State<RegisterAddressPage> {
   final _formKey = GlobalKey<FormState>();
   final _streetController = TextEditingController();
-  final _cityController = TextEditingController();
-  final _stateController = TextEditingController();
+  String? _selectedCountry;
+  String? _selectedCity;
+  String? _selectedRelationship;
   final _emergencyNameController = TextEditingController();
-  final _emergencyRelController = TextEditingController();
   final _emergencyPhoneController = TextEditingController();
   bool _showEmergency = false;
 
   @override
   void dispose() {
     _streetController.dispose();
-    _cityController.dispose();
-    _stateController.dispose();
     _emergencyNameController.dispose();
-    _emergencyRelController.dispose();
     _emergencyPhoneController.dispose();
     super.dispose();
   }
@@ -47,13 +46,14 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
       ..addAll({
         'address': {
           'street': _streetController.text.trim(),
-          'city': _cityController.text.trim(),
-          'state': _stateController.text.trim(),
+          'city': _selectedCity ?? '',
+          'state': _selectedCity ?? '',
+          'country': _selectedCountry ?? '',
         },
         if (_showEmergency)
           'emergencyContact': {
             'name': _emergencyNameController.text.trim(),
-            'relationship': _emergencyRelController.text.trim(),
+            'relationship': _selectedRelationship ?? '',
             'phone': _emergencyPhoneController.text.trim(),
           },
       });
@@ -223,51 +223,76 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                         controller: _streetController,
                         validator: (v) => _validateRequired(v, 'Street address'),
                       ),
-                      // City + State row
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                        child: Row(
+                        child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(l10n.t('city'),
-                                      style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textLight2)),
-                                  const SizedBox(height: 6),
-                                  TextFormField(
-                                    controller: _cityController,
-                                    validator: (v) => _validateRequired(v, 'City'),
-                                    style: const TextStyle(
-                                        fontSize: 16, color: AppColors.textLight1),
-                                    decoration: _inputDec('New York'),
-                                  ),
-                                ],
+                            Text(l10n.t('country'),
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2)),
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              value: _selectedCountry,
+                              hint: const Text('Select country'),
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: AppColors.surfaceLight,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                constraints: const BoxConstraints(minHeight: 56),
                               ),
+                              items: sortedCountries
+                                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                                  .toList(),
+                              onChanged: (v) => setState(() {
+                                _selectedCountry = v;
+                                _selectedCity = null;
+                              }),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(l10n.t('stateGovernorate'),
-                                      style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.textLight2)),
-                                  const SizedBox(height: 6),
-                                  TextFormField(
-                                    controller: _stateController,
-                                    style: const TextStyle(
-                                        fontSize: 16, color: AppColors.textLight1),
-                                    decoration: _inputDec('NY'),
-                                  ),
-                                ],
+                            const SizedBox(height: 14),
+                            Text(l10n.t('city'),
+                                style: const TextStyle(
+                                    fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2)),
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              value: _selectedCity,
+                              hint: Text(_selectedCountry == null ? 'Select country first' : 'Select city'),
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                filled: true,
+                                fillColor: AppColors.surfaceLight,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                constraints: const BoxConstraints(minHeight: 56),
                               ),
+                              items: (_selectedCountry != null ? (countryCities[_selectedCountry] ?? []) : <String>[])
+                                  .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                                  .toList(),
+                              onChanged: _selectedCountry == null ? null : (v) => setState(() => _selectedCity = v),
                             ),
                           ],
                         ),
@@ -299,10 +324,41 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                           placeholder: 'Jane Doe',
                           controller: _emergencyNameController,
                         ),
-                        _rawField(
-                          label: l10n.t('relationship'),
-                          placeholder: 'Spouse, Parent, Sibling…',
-                          controller: _emergencyRelController,
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l10n.t('relationship'),
+                                  style: const TextStyle(
+                                      fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.textLight2)),
+                              const SizedBox(height: 6),
+                              DropdownButtonFormField<String>(
+                                value: _selectedRelationship,
+                                hint: const Text('Select relationship'),
+                                isExpanded: true,
+                                decoration: InputDecoration(
+                                  filled: true,
+                                  fillColor: AppColors.surfaceLight,
+                                  border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5)),
+                                  enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(color: AppColors.borderLight, width: 1.5)),
+                                  focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                      borderSide: const BorderSide(color: AppColors.primary, width: 2)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+                                  constraints: const BoxConstraints(minHeight: 56),
+                                ),
+                                items: kRelationshipTypes
+                                    .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                                    .toList(),
+                                onChanged: (v) => setState(() => _selectedRelationship = v),
+                              ),
+                            ],
+                          ),
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
