@@ -7,10 +7,8 @@ import '../di/service_locator.dart';
 import '../network/api_client.dart';
 import '../utils/app_logger.dart';
 import '../utils/device_id.dart';
+import '../../background/entry_points.dart';
 import '../../presentation/pages/auth/login_approval_prompt.dart';
-
-@pragma('vm:entry-point')
-Future<void> _onBackgroundMessage(RemoteMessage message) async {}
 
 class FcmService {
   static final _messaging = FirebaseMessaging.instance;
@@ -36,13 +34,15 @@ class FcmService {
         );
       }
 
-      FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
+      // Route silent (data-only) FCM pushes to the sync service.
+      // firebaseMessagingBgHandler is defined in background/entry_points.dart
+      // and registered with @pragma('vm:entry-point').
+      FirebaseMessaging.onBackgroundMessage(firebaseMessagingBgHandler);
 
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
-      const iosInit = DarwinInitializationSettings();
-      await _localNotifications.initialize(
-        const InitializationSettings(android: androidInit, iOS: iosInit),
-      );
+      // NotificationScheduler.initialize() (called from main.dart before
+      // FcmService.initialize) already called _localNotifications.initialize()
+      // with interactive callbacks. Skip re-initialisation here to preserve
+      // those callbacks — calling initialize() twice would clear them.
 
       if (!kIsWeb && Platform.isAndroid) {
         const channel = AndroidNotificationChannel(

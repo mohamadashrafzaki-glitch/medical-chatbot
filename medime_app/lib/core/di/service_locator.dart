@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../network/api_client.dart';
 import '../network/socket_service.dart';
+import '../offline/offline_sync_service.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/user_repository.dart';
 import '../../data/repositories/doctor_repository.dart';
@@ -34,6 +35,9 @@ Future<void> setupServiceLocator() async {
   getIt.registerLazySingleton(() => FamilyRepository(getIt()));
   getIt.registerLazySingleton(() => ReportRepository(getIt()));
   getIt.registerLazySingleton(() => NotificationRepository(getIt()));
+
+  // Offline sync — wire ApiClient after DI is set up
+  OfflineSyncService.instance.configure(getIt<ApiClient>());
 
   // BLoCs
   getIt.registerLazySingleton(() => AuthBloc(getIt()));

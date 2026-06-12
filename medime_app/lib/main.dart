@@ -3,11 +3,14 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:workmanager/workmanager.dart';
 import 'firebase_options.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'background/entry_points.dart';
 import 'core/di/service_locator.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/network/api_client.dart';
+import 'core/notifications/notification_scheduler.dart';
 import 'core/router/app_router.dart';
 import 'core/services/fcm_service.dart';
 import 'core/theme/app_theme.dart';
@@ -31,6 +34,30 @@ void main() async {
     };
   } catch (e) {
     log.w('Firebase init skipped', error: e);
+  }
+
+  // Interactive local notification setup (medication reminders + action buttons).
+  // Must run before runApp so the background action callback is registered
+  // before FcmService.initialize() runs in the post-frame callback.
+  try {
+    await NotificationScheduler.initialize();
+  } catch (e) {
+    log.w('NotificationScheduler init skipped', error: e);
+  }
+
+  // WorkManager periodic background sync (15 min on Android; BGAppRefresh on iOS).
+  // callbackDispatcher is defined in background/entry_points.dart.
+  try {
+    await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
+    await Workmanager().registerPeriodicTask(
+      kPeriodicSyncTask,
+      kPeriodicSyncTask,
+      frequency: const Duration(minutes: 15),
+      constraints: Constraints(networkType: NetworkType.connected),
+      existingWorkPolicy: ExistingWorkPolicy.keep,
+    );
+  } catch (e) {
+    log.w('WorkManager init skipped', error: e);
   }
 
   try {

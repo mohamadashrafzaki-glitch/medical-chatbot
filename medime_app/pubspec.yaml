@@ -60,6 +60,19 @@ dependencies:
   sqflite: ^2.3.0
   path: ^1.9.0
 
+  # Encrypted local store for PHI data (profile, medications, triage)
+  hive_flutter: ^1.1.0
+
+  # Background sync scheduler (WorkManager on Android, BGTaskScheduler on iOS)
+  workmanager: ^0.5.2
+
+  # TZ-aware local notification scheduling
+  timezone: ^0.9.4
+  flutter_timezone: ^1.0.4
+
+  # Network state detection for offline→online reconnect trigger
+  connectivity_plus: ^6.0.5
+
   # Type-safe models
   freezed_annotation: ^2.4.4
   json_annotation: ^4.8.1

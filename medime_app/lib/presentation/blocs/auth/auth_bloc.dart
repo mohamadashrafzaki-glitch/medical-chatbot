@@ -1,15 +1,20 @@
+import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
+import '../../../core/auth/jwt_inspector.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/offline/secure_store.dart';
 import '../../../core/services/fcm_service.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/user_profile_dto.dart';
 
 // ── Events ────────────────────────────────────────────────────────────────────
+
 abstract class AuthEvent {}
 
 class CheckAuthStatus extends AuthEvent {}
@@ -43,8 +48,6 @@ class MfaVerifyRequested extends AuthEvent {
 }
 
 /// Fired by the waiting screen once the other device approves the sign-in.
-/// Carries the tokens + user the approval endpoint returned, so the normal
-/// auth-success path (store tokens → emit Authenticated) is reused.
 class LoginApprovalGranted extends AuthEvent {
   final String accessToken;
   final String refreshToken;
@@ -70,6 +73,7 @@ class LogoutRequested extends AuthEvent {}
 class DeleteAccountRequested extends AuthEvent {}
 
 // ── States ────────────────────────────────────────────────────────────────────
+
 abstract class AuthState {}
 
 class AuthInitial extends AuthState {}
@@ -78,7 +82,14 @@ class AuthLoading extends AuthState {}
 
 class Authenticated extends AuthState {
   final UserProfileDto user;
-  Authenticated(this.user);
+
+  /// True when the access token was expired at cold start but the refresh
+  /// token was still valid. The user is shown the home screen immediately
+  /// from cached data; the next API call will trigger the Dio interceptor's
+  /// automatic 401 → refresh → retry path, so this flag is informational only.
+  final bool pendingRefresh;
+
+  Authenticated(this.user, {this.pendingRefresh = false});
 }
 
 class Unauthenticated extends AuthState {}
@@ -100,7 +111,6 @@ class MfaRequired extends AuthState {
 }
 
 /// MFA passed but this is a new device — an existing device must approve.
-/// The waiting screen polls the approval endpoint using [approvalId].
 class LoginApprovalRequired extends AuthState {
   final String approvalId;
   LoginApprovalRequired(this.approvalId);
@@ -119,14 +129,17 @@ class MfaDisabled extends AuthState {}
 class AccountDeleted extends AuthState {}
 
 // ── BLoC ──────────────────────────────────────────────────────────────────────
+
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final AuthRepository _repo;
   final FlutterSecureStorage _storage;
   final ApiClient? _apiClient;
 
-  // Storage/apiClient are optional positionals so production callers use
-  // AuthBloc(repo) while tests inject a mock-backed FlutterSecureStorage
-  // and (optionally) a test ApiClient.
+  /// Connectivity subscription created when the user reaches the home screen
+  /// in [pendingRefresh] mode. Cancelled on the first successful reconnect or
+  /// on [LogoutRequested], whichever comes first.
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
+
   AuthBloc(this._repo, [FlutterSecureStorage? storage, ApiClient? apiClient])
       : _storage = storage ?? const FlutterSecureStorage(),
         _apiClient = apiClient,
@@ -145,45 +158,82 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<DeleteAccountRequested>(_onDeleteAccountRequested);
   }
 
-  /// Fire-and-forget FCM token registration after a successful auth event.
-  /// FcmService.initialize only registers at app start — which 401s on a
-  /// logged-out cold start, so every login must re-register (approval pushes
-  /// are lost otherwise).
+  @override
+  Future<void> close() {
+    _connectivitySub?.cancel();
+    return super.close();
+  }
+
+  // ── FCM ────────────────────────────────────────────────────────────────────
+
   void _registerFcm() {
     try {
-      final api = _apiClient ??
-          (GetIt.instance.isRegistered<ApiClient>()
-              ? GetIt.instance<ApiClient>()
-              : null);
+      final api = _api;
       if (api != null) FcmService.registerToken(api);
     } catch (e) {
       debugPrint('FCM token registration skipped: $e');
     }
   }
 
+  ApiClient? get _api =>
+      _apiClient ??
+      (GetIt.instance.isRegistered<ApiClient>()
+          ? GetIt.instance<ApiClient>()
+          : null);
+
+  // ── CheckAuthStatus ────────────────────────────────────────────────────────
+
   Future<void> _onCheckAuthStatus(
-      CheckAuthStatus event, Emitter<AuthState> emit) async {
-    final token = await _storage.read(key: 'access_token');
-    if (token == null) {
+    CheckAuthStatus event,
+    Emitter<AuthState> emit,
+  ) async {
+    final accessToken = await _storage.read(key: 'access_token');
+    if (accessToken == null) {
       emit(Unauthenticated());
       return;
     }
-    // Proactively refresh the session so a stale access token after a
-    // force-close or phone reboot doesn't depend on the 401-retry path.
-    // Network failures are non-fatal — getProfile's offline handling below
-    // keeps the user signed in with a stub profile.
-    final refreshToken = await _storage.read(key: 'refresh_token');
-    if (refreshToken != null) {
-      try {
-        final api = _apiClient ??
-            (GetIt.instance.isRegistered<ApiClient>()
-                ? GetIt.instance<ApiClient>()
-                : null);
-        await api?.refreshSession();
-      } catch (e) {
-        debugPrint('Proactive token refresh failed (continuing offline): $e');
+
+    // ── FAST PATH: valid JWT + cached profile → instant auth, no network ────
+    if (JwtInspector.isAlive(accessToken)) {
+      final store  = await SecureStore.getInstance();
+      final cached = await store.readProfile();
+      if (cached != null) {
+        _registerFcm();
+        emit(Authenticated(cached));
+        // Proactive token + profile refresh runs silently in the background.
+        // Any 401 triggered by subsequent API calls is already handled by the
+        // Dio 401-retry interceptor, so this is belt-and-suspenders only.
+        _doProactiveRefresh();
+        return;
       }
     }
+
+    // ── STANDARD PATH: expired JWT or no cached profile → go to network ─────
+    final refreshToken = await _storage.read(key: 'refresh_token');
+
+    if (refreshToken != null) {
+      try {
+        await _api?.refreshSession();
+      } on DioException catch (e) {
+        if (_isOffline(e)) {
+          // Offline and access token is expired — check if refresh is alive.
+          if (JwtInspector.isAlive(refreshToken)) {
+            final store  = await SecureStore.getInstance();
+            final cached = await store.readProfile();
+            if (cached != null) {
+              _registerFcm();
+              emit(Authenticated(cached, pendingRefresh: true));
+              _watchConnectivity(refreshToken);
+              return;
+            }
+          }
+          // Refresh token also expired (or no cached profile) — fall through.
+        }
+        debugPrint('Proactive token refresh failed (continuing): $e');
+      }
+    }
+
+    // Network is reachable (or at least not timed out) — fetch fresh profile.
     try {
       final profile = await _repo.getProfile();
       if (profile.role != 'patient') {
@@ -195,32 +245,72 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(EmailVerificationRequired(profile.email ?? ''));
         return;
       }
-      // Every auth entry point funnels through CheckAuthStatus (login page and
-      // MFA page dispatch it after storing tokens), so this is the one reliable
-      // place to (re-)register the FCM token post-login.
+      final store = await SecureStore.getInstance();
+      await store.saveProfile(profile);
       _registerFcm();
       emit(Authenticated(profile));
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
         await _storage.deleteAll();
         emit(Unauthenticated());
-      } else if (e.type == DioExceptionType.connectionTimeout ||
-          e.type == DioExceptionType.receiveTimeout ||
-          e.type == DioExceptionType.sendTimeout ||
-          e.type == DioExceptionType.connectionError) {
-        // Genuine offline/timeout — use stub so app still opens
-        emit(Authenticated(const UserProfileDto(firstName: 'User')));
+      } else if (_isOffline(e)) {
+        // Last resort: offline with no usable tokens/cache.
+        final store  = await SecureStore.getInstance();
+        final cached = await store.readProfile();
+        emit(Authenticated(
+          cached ?? const UserProfileDto(firstName: 'User'),
+          pendingRefresh: true,
+        ));
       } else {
         emit(Unauthenticated());
       }
     } catch (_) {
-      // Non-Dio exceptions (e.g. parse errors) are not offline conditions
       emit(Unauthenticated());
     }
   }
 
+  // ── Background proactive refresh (no state emission) ──────────────────────
+
+  void _doProactiveRefresh() {
+    Future(() async {
+      try {
+        final api = _api;
+        if (api == null) return;
+        final refreshed = await api.refreshSession();
+        if (!refreshed) return;
+        final profile = await _repo.getProfile();
+        if (profile.role == 'patient') {
+          final store = await SecureStore.getInstance();
+          await store.saveProfile(profile);
+        }
+      } catch (_) {
+        // Non-fatal: the existing tokens are still valid for Dio's retry path.
+      }
+    });
+  }
+
+  // ── Connectivity watcher for pendingRefresh recovery ──────────────────────
+
+  void _watchConnectivity(String refreshToken) {
+    _connectivitySub?.cancel();
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) {
+      if (results.any((r) => r != ConnectivityResult.none)) {
+        _connectivitySub?.cancel();
+        _connectivitySub = null;
+        // Re-run CheckAuthStatus now that we're online.
+        // The standard path will refresh tokens and emit Authenticated with
+        // fresh data, implicitly clearing pendingRefresh.
+        add(CheckAuthStatus());
+      }
+    });
+  }
+
+  // ── Login ──────────────────────────────────────────────────────────────────
+
   Future<void> _onLoginRequested(
-      LoginRequested event, Emitter<AuthState> emit) async {
+    LoginRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       final response = await _repo.login(event.email, event.password);
@@ -249,6 +339,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      final store = await SecureStore.getInstance();
+      await store.saveProfile(user);
       _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
@@ -256,8 +348,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  // ── Register ───────────────────────────────────────────────────────────────
+
   Future<void> _onRegisterRequested(
-      RegisterRequested event, Emitter<AuthState> emit) async {
+    RegisterRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       final response = await _repo.register(event.data);
@@ -272,6 +368,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      final store = await SecureStore.getInstance();
+      await store.saveProfile(user);
       _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
@@ -279,8 +377,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  // ── Email verification ─────────────────────────────────────────────────────
+
   Future<void> _onVerifyEmailRequested(
-      VerifyEmailRequested event, Emitter<AuthState> emit) async {
+    VerifyEmailRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       final response = await _repo.verifyEmail(event.email, event.code);
@@ -291,6 +393,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      final store = await SecureStore.getInstance();
+      await store.saveProfile(user);
       _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
@@ -299,7 +403,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onResendVerification(
-      ResendVerificationRequested event, Emitter<AuthState> emit) async {
+    ResendVerificationRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     try {
       await _repo.sendVerification(event.email);
     } catch (e) {
@@ -307,14 +413,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  // ── MFA ────────────────────────────────────────────────────────────────────
+
   Future<void> _onMfaVerifyRequested(
-      MfaVerifyRequested event, Emitter<AuthState> emit) async {
+    MfaVerifyRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       final response = await _repo.verifyMfa(event.mfaToken, event.code);
 
-      // New device: do NOT treat as logged-in. Route to the waiting screen,
-      // which polls the approval endpoint until an existing device approves.
       if (response.requiresApproval == true) {
         emit(LoginApprovalRequired(response.approvalId ?? ''));
         return;
@@ -327,6 +435,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
       await _storage.write(key: 'access_token', value: response.accessToken);
       await _storage.write(key: 'refresh_token', value: response.refreshToken);
+      final store = await SecureStore.getInstance();
+      await store.saveProfile(user);
       _registerFcm();
       emit(Authenticated(user));
     } catch (e) {
@@ -335,28 +445,39 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onLoginApprovalGranted(
-      LoginApprovalGranted event, Emitter<AuthState> emit) async {
+    LoginApprovalGranted event,
+    Emitter<AuthState> emit,
+  ) async {
     await _storage.write(key: 'access_token', value: event.accessToken);
     await _storage.write(key: 'refresh_token', value: event.refreshToken);
+    final store = await SecureStore.getInstance();
+    await store.saveProfile(event.user);
     _registerFcm();
     emit(Authenticated(event.user));
   }
 
+  // ── MFA setup ─────────────────────────────────────────────────────────────
+
   Future<void> _onSetupMfaRequested(
-      SetupMfaRequested event, Emitter<AuthState> emit) async {
+    SetupMfaRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       final setup = await _repo.setupMfa();
       emit(MfaSetupReady(
-          qrCodeDataUrl: setup.qrCodeDataUrl,
-          manualEntryKey: setup.manualEntryKey));
+        qrCodeDataUrl: setup.qrCodeDataUrl,
+        manualEntryKey: setup.manualEntryKey,
+      ));
     } catch (e) {
       emit(AuthError(parseApiError(e)));
     }
   }
 
   Future<void> _onEnableMfaRequested(
-      EnableMfaRequested event, Emitter<AuthState> emit) async {
+    EnableMfaRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       await _repo.enableMfa(event.totpCode);
@@ -367,7 +488,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   Future<void> _onDisableMfaRequested(
-      DisableMfaRequested event, Emitter<AuthState> emit) async {
+    DisableMfaRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       await _repo.disableMfa();
@@ -377,25 +500,45 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     }
   }
 
+  // ── Logout / delete ────────────────────────────────────────────────────────
+
   Future<void> _onLogoutRequested(
-      LogoutRequested event, Emitter<AuthState> emit) async {
+    LogoutRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    _connectivitySub?.cancel();
+    _connectivitySub = null;
     try {
       await _repo.logout();
     } catch (_) {}
     await _storage.deleteAll();
+    final store = await SecureStore.getInstance();
+    await store.clearAuthData(); // removes profile; keeps medications/triage
     emit(Unauthenticated());
   }
 
   Future<void> _onDeleteAccountRequested(
-      DeleteAccountRequested event, Emitter<AuthState> emit) async {
+    DeleteAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     try {
       await _repo.deleteAccount();
       await _storage.deleteAll();
+      final store = await SecureStore.getInstance();
+      await store.clearAll();
       emit(AccountDeleted());
       emit(Unauthenticated());
     } catch (e) {
       emit(AuthError(parseApiError(e)));
     }
   }
+
+  // ── Utilities ─────────────────────────────────────────────────────────────
+
+  static bool _isOffline(DioException e) =>
+      e.type == DioExceptionType.connectionError ||
+      e.type == DioExceptionType.connectionTimeout ||
+      e.type == DioExceptionType.receiveTimeout ||
+      e.type == DioExceptionType.sendTimeout;
 }
