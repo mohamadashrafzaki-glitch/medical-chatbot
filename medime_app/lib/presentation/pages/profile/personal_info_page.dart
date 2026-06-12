@@ -9,6 +9,9 @@ import '../../../data/repositories/user_repository.dart';
 import '../../blocs/auth/auth_bloc.dart';
 import '../../blocs/profile/profile_bloc.dart';
 import '../../widgets/widgets.dart';
+import '../../../core/constants/profile_constants.dart';
+import '../../../core/constants/medical_constants.dart';
+import '../../../core/data/countries_cities.dart';
 
 class PersonalInfoPage extends StatelessWidget {
   const PersonalInfoPage({super.key});
@@ -36,26 +39,26 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
   final _lastNameCtrl  = TextEditingController();
   final _phoneCtrl     = TextEditingController();
   final _dobCtrl       = TextEditingController();
-  final _genderCtrl    = TextEditingController();
-  final _bloodCtrl     = TextEditingController();
-  final _cityCtrl      = TextEditingController();
-  final _countryCtrl   = TextEditingController();
-  final _maritalCtrl   = TextEditingController();
   final _ecNameCtrl    = TextEditingController();
-  final _ecRelCtrl     = TextEditingController();
   final _ecPhoneCtrl   = TextEditingController();
-  final _chronicCtrl   = TextEditingController();
   final _opsCtrl       = TextEditingController();
   final _transCtrl     = TextEditingController();
   bool _organDonor     = false;
+
+  String? _gender;
+  String? _bloodType;
+  String? _city;
+  String? _country;
+  String? _maritalStatus;
+  Set<String> _selectedConditions = {};
+  String? _ecRel;
 
   @override
   void dispose() {
     for (final c in [
       _firstNameCtrl, _lastNameCtrl, _phoneCtrl, _dobCtrl,
-      _genderCtrl, _bloodCtrl, _cityCtrl, _countryCtrl, _maritalCtrl,
-      _ecNameCtrl, _ecRelCtrl, _ecPhoneCtrl,
-      _chronicCtrl, _opsCtrl, _transCtrl,
+      _ecNameCtrl, _ecPhoneCtrl,
+      _opsCtrl, _transCtrl,
     ]) { c.dispose(); }
     super.dispose();
   }
@@ -65,15 +68,15 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
     _lastNameCtrl.text  = u.lastName  ?? '';
     _phoneCtrl.text     = u.phone     ?? '';
     _dobCtrl.text       = u.dateOfBirth ?? '';
-    _genderCtrl.text    = u.gender    ?? '';
-    _bloodCtrl.text     = u.bloodType ?? '';
-    _cityCtrl.text      = u.city      ?? '';
-    _countryCtrl.text   = u.country   ?? '';
-    _maritalCtrl.text   = u.maritalStatus ?? '';
+    _gender             = u.gender;
+    _bloodType          = u.bloodType;
+    _city               = u.city;
+    _country            = u.country;
+    _maritalStatus      = u.maritalStatus;
     _ecNameCtrl.text    = u.emergencyContactName         ?? '';
-    _ecRelCtrl.text     = u.emergencyContactRelationship ?? '';
+    _ecRel              = u.emergencyContactRelationship;
     _ecPhoneCtrl.text   = u.emergencyContactPhone        ?? '';
-    _chronicCtrl.text   = u.chronicDiseases              ?? '';
+    _selectedConditions = (u.chronicDiseases ?? '').split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toSet();
     _opsCtrl.text       = u.previousOperations           ?? '';
     _transCtrl.text     = u.transplants                  ?? '';
     _organDonor         = u.organDonor                   ?? false;
@@ -85,15 +88,15 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
       'lastName':      _lastNameCtrl.text.trim(),
       'phone':         _phoneCtrl.text.trim(),
       'dateOfBirth':   _dobCtrl.text.trim(),
-      'gender':        _genderCtrl.text.trim().toLowerCase(),
-      'bloodType':     _bloodCtrl.text.trim(),
-      'city':          _cityCtrl.text.trim(),
-      'country':       _countryCtrl.text.trim(),
-      'maritalStatus':               _maritalCtrl.text.trim().toLowerCase(),
+      'gender':        _gender ?? '',
+      'bloodType':     _bloodType ?? '',
+      'city':          _city ?? '',
+      'country':       _country ?? '',
+      'maritalStatus':               _maritalStatus ?? '',
       'emergencyContactName':         _ecNameCtrl.text.trim(),
-      'emergencyContactRelationship': _ecRelCtrl.text.trim(),
+      'emergencyContactRelationship': _ecRel ?? '',
       'emergencyContactPhone':        _ecPhoneCtrl.text.trim(),
-      'chronicDiseases':              _chronicCtrl.text.trim(),
+      'chronicDiseases':              _selectedConditions.join(', '),
       'previousOperations':           _opsCtrl.text.trim(),
       'transplants':                  _transCtrl.text.trim(),
       'organDonor':                   _organDonor,
@@ -230,14 +233,41 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                         title: AppLocalizations.of(context).t('demographics'),
                         rows: _editing
                             ? [
-                                _EditRow(label: AppLocalizations.of(context).t('gender'),       ctrl: _genderCtrl,
-                                    hint: 'male / female / other'),
-                                _EditRow(label: AppLocalizations.of(context).t('bloodType'),    ctrl: _bloodCtrl,
-                                    hint: 'e.g. A+'),
-                                _EditRow(label: AppLocalizations.of(context).t('city'),         ctrl: _cityCtrl),
-                                _EditRow(label: AppLocalizations.of(context).t('country'),      ctrl: _countryCtrl),
-                                _EditRow(label: AppLocalizations.of(context).t('maritalStatus'), ctrl: _maritalCtrl,
-                                    hint: 'single / married / divorced'),
+                                _SelectRow(
+                                  label: AppLocalizations.of(context).t('gender'),
+                                  value: _gender,
+                                  options: kGenderOptions,
+                                  displayLabel: (v) => v[0].toUpperCase() + v.substring(1),
+                                  onChanged: (v) => setState(() => _gender = v),
+                                ),
+                                _ChipGroupRow(
+                                  label: AppLocalizations.of(context).t('bloodType'),
+                                  options: kBloodTypes,
+                                  selected: _bloodType,
+                                  onChanged: (v) => setState(() => _bloodType = v),
+                                ),
+                                _SelectRow(
+                                  label: AppLocalizations.of(context).t('country'),
+                                  value: _country,
+                                  options: sortedCountries,
+                                  onChanged: (v) => setState(() {
+                                    _country = v;
+                                    _city = null;
+                                  }),
+                                ),
+                                _CascadedCityRow(
+                                  label: AppLocalizations.of(context).t('city'),
+                                  country: _country,
+                                  selected: _city,
+                                  onChanged: (v) => setState(() => _city = v),
+                                ),
+                                _SelectRow(
+                                  label: AppLocalizations.of(context).t('maritalStatus'),
+                                  value: _maritalStatus,
+                                  options: kMaritalStatusOptions,
+                                  displayLabel: (v) => v[0].toUpperCase() + v.substring(1),
+                                  onChanged: (v) => setState(() => _maritalStatus = v),
+                                ),
                               ]
                             : [
                                 _InfoRow(label: AppLocalizations.of(context).t('gender'),
@@ -255,7 +285,12 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                         rows: _editing
                             ? [
                                 _EditRow(label: AppLocalizations.of(context).t('fullName'),      ctrl: _ecNameCtrl,  hint: 'Contact name'),
-                                _EditRow(label: AppLocalizations.of(context).t('relationship'),  ctrl: _ecRelCtrl,   hint: 'e.g. Spouse, Parent'),
+                                _SelectRow(
+                                  label: AppLocalizations.of(context).t('relationship'),
+                                  value: _ecRel,
+                                  options: kRelationshipTypes,
+                                  onChanged: (v) => setState(() => _ecRel = v),
+                                ),
                                 _EditRow(label: AppLocalizations.of(context).t('phone'),         ctrl: _ecPhoneCtrl, hint: '+1 555 000 0000',
                                     keyboard: TextInputType.phone),
                               ]
@@ -270,7 +305,12 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                         title: AppLocalizations.of(context).t('medicalAlerts'),
                         rows: _editing
                             ? [
-                                _EditRow(label: AppLocalizations.of(context).t('chronicDiseases'),    ctrl: _chronicCtrl, hint: 'Comma-separated'),
+                                _MultiChipRow(
+                                  label: AppLocalizations.of(context).t('chronicDiseases'),
+                                  allOptions: kChronicConditions,
+                                  selected: _selectedConditions,
+                                  onChanged: (v) => setState(() => _selectedConditions = v),
+                                ),
                                 _EditRow(label: AppLocalizations.of(context).t('previousOperations'), ctrl: _opsCtrl),
                                 _EditRow(label: AppLocalizations.of(context).t('transplants'),        ctrl: _transCtrl),
                                 _OrganDonorRow(value: _organDonor, onChanged: (v) => setState(() => _organDonor = v)),
@@ -616,6 +656,338 @@ class _VerifiedBadge extends StatelessWidget {
               fontSize: 10,
               fontWeight: FontWeight.w700,
               color: AppColors.success)),
+    );
+  }
+}
+
+// ─── Select row (single-value dropdown) ──────────────────────────────────────
+
+class _SelectRow extends StatelessWidget {
+  final String label;
+  final String? value;
+  final List<String> options;
+  final String Function(String)? displayLabel;
+  final ValueChanged<String?> onChanged;
+
+  const _SelectRow({
+    required this.label,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+    this.displayLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          SizedBox(
+            width: 110,
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textLight3,
+                    fontWeight: FontWeight.w500)),
+          ),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: (value != null && options.contains(value)) ? value : null,
+                hint: Text('Select',
+                    style: TextStyle(fontSize: 13, color: AppColors.textLight3)),
+                isExpanded: true,
+                alignment: AlignmentDirectional.centerEnd,
+                style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textLight1),
+                icon: const Icon(Icons.arrow_drop_down,
+                    color: AppColors.textLight3, size: 20),
+                items: options
+                    .map((o) => DropdownMenuItem(
+                          value: o,
+                          child: Text(
+                            displayLabel != null ? displayLabel!(o) : o,
+                            textAlign: TextAlign.end,
+                          ),
+                        ))
+                    .toList(),
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+        ]),
+      ),
+      const Divider(height: 1, indent: 16, color: AppColors.borderLight),
+    ]);
+  }
+}
+
+// ─── Single-select chip row (blood type) ──────────────────────────────────────
+
+class _ChipGroupRow extends StatelessWidget {
+  final String label;
+  final List<String> options;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  const _ChipGroupRow({
+    required this.label,
+    required this.options,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label,
+              style: const TextStyle(
+                  fontSize: 13,
+                  color: AppColors.textLight3,
+                  fontWeight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: options.map((o) {
+              final isSelected = o == selected;
+              return GestureDetector(
+                onTap: () => onChanged(isSelected ? null : o),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary.withOpacity(0.12)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                        color: isSelected ? AppColors.primary : AppColors.borderLight,
+                        width: isSelected ? 2 : 1.5),
+                  ),
+                  child: Text(o,
+                      style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected ? AppColors.primary : AppColors.textLight2)),
+                ),
+              );
+            }).toList(),
+          ),
+        ]),
+      ),
+      const Divider(height: 1, indent: 16, color: AppColors.borderLight),
+    ]);
+  }
+}
+
+// ─── Cascaded city dropdown ───────────────────────────────────────────────────
+
+class _CascadedCityRow extends StatelessWidget {
+  final String label;
+  final String? country;
+  final String? selected;
+  final ValueChanged<String?> onChanged;
+
+  const _CascadedCityRow({
+    required this.label,
+    required this.country,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cities = country != null ? (countryCities[country] ?? []) : <String>[];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          SizedBox(
+            width: 110,
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textLight3,
+                    fontWeight: FontWeight.w500)),
+          ),
+          Expanded(
+            child: cities.isEmpty
+                ? Text(
+                    country == null ? 'Select country first' : 'No cities',
+                    style: const TextStyle(fontSize: 13, color: AppColors.textLight3),
+                    textAlign: TextAlign.end,
+                  )
+                : DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: (selected != null && cities.contains(selected))
+                          ? selected
+                          : null,
+                      hint: Text('Select',
+                          style: TextStyle(
+                              fontSize: 13, color: AppColors.textLight3)),
+                      isExpanded: true,
+                      alignment: AlignmentDirectional.centerEnd,
+                      style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textLight1),
+                      icon: const Icon(Icons.arrow_drop_down,
+                          color: AppColors.textLight3, size: 20),
+                      items: cities
+                          .map((c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(c, textAlign: TextAlign.end),
+                              ))
+                          .toList(),
+                      onChanged: onChanged,
+                    ),
+                  ),
+          ),
+        ]),
+      ),
+      const Divider(height: 1, indent: 16, color: AppColors.borderLight),
+    ]);
+  }
+}
+
+// ─── Multi-select chip row (chronic conditions) ───────────────────────────────
+
+class _MultiChipRow extends StatelessWidget {
+  final String label;
+  final List<String> allOptions;
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+
+  const _MultiChipRow({
+    required this.label,
+    required this.allOptions,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Text(label,
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textLight3,
+                    fontWeight: FontWeight.w500)),
+            const Spacer(),
+            GestureDetector(
+              onTap: () => _showPickerSheet(context),
+              child: Text('Edit',
+                  style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600)),
+            ),
+          ]),
+          if (selected.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: selected.map((s) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.10),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.primary.withOpacity(0.4)),
+                ),
+                child: Text(s,
+                    style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600)),
+              )).toList(),
+            ),
+          ] else
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('None selected — tap Edit to add',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textLight3)),
+            ),
+        ]),
+      ),
+      const Divider(height: 1, indent: 16, color: AppColors.borderLight),
+    ]);
+  }
+
+  void _showPickerSheet(BuildContext context) {
+    Set<String> draft = Set.from(selected);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.6,
+        maxChildSize: 0.9,
+        builder: (_, sc) => StatefulBuilder(
+          builder: (ctx, setState) => Column(
+            children: [
+              const SizedBox(height: 16),
+              Container(
+                  width: 40, height: 4,
+                  decoration: BoxDecoration(
+                      color: AppColors.borderLight,
+                      borderRadius: BorderRadius.circular(2))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Row(children: [
+                  Text(label,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w700,
+                          color: AppColors.textLight1)),
+                  const Spacer(),
+                  GestureDetector(
+                    onTap: () { Navigator.pop(ctx); onChanged(draft); },
+                    child: Text('Done',
+                        style: const TextStyle(
+                            fontSize: 14, color: AppColors.primary,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
+              const Divider(height: 1, color: AppColors.borderLight),
+              Expanded(
+                child: ListView.builder(
+                  controller: sc,
+                  itemCount: allOptions.length,
+                  itemBuilder: (_, i) {
+                    final opt = allOptions[i];
+                    final sel = draft.contains(opt);
+                    return CheckboxListTile(
+                      value: sel,
+                      title: Text(opt,
+                          style: const TextStyle(
+                              fontSize: 14, color: AppColors.textLight1)),
+                      activeColor: AppColors.primary,
+                      checkboxShape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4)),
+                      onChanged: (_) => setState(() =>
+                          sel ? draft.remove(opt) : draft.add(opt)),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
