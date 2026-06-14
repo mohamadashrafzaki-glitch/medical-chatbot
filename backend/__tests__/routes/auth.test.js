@@ -75,8 +75,12 @@ jest.mock('jsonwebtoken', () => ({
 // Helpers
 // ---------------------------------------------------------------------------
 
-const { query } = require('../../config/database');
+const { query, pool } = require('../../config/database');
 const { comparePassword, verifyMfaToken } = require('../../utils/jwt');
+
+// Transactional client used by the new-user registration block (pool.connect()).
+// Each test that hits the new-user path queues its INSERT/UPDATE results here.
+let mockClient;
 const { verifyTotp } = require('../../utils/mfa');
 const jwt = require('jsonwebtoken');
 
@@ -96,8 +100,15 @@ let app;
 beforeEach(() => {
   jest.clearAllMocks();
   app = buildApp();
+  // Reset the once-queue too (clearAllMocks keeps queued mockResolvedValueOnce),
+  // so a guard-rejection test that queues nothing can't leak into the next test.
+  query.mockReset();
   // Default: return empty rows (most "not found" paths)
   query.mockResolvedValue({ rows: [] });
+  // Transactional client for the new-user register block. BEGIN/COMMIT/ROLLBACK
+  // and every insert resolve to empty rows unless a test queues otherwise.
+  mockClient = { query: jest.fn().mockResolvedValue({ rows: [] }), release: jest.fn() };
+  pool.connect.mockResolvedValue(mockClient);
 });
 
 // ---------------------------------------------------------------------------
@@ -149,14 +160,15 @@ describe('POST /register', () => {
   });
 
   it('creates new patient and returns 201 with requiresEmailVerification', async () => {
-    // First query: check existing → none
+    // check existing → none (uses pooled query)
     query.mockResolvedValueOnce({ rows: [] });
-    // hashPassword (mocked) → insert user
-    query.mockResolvedValueOnce({ rows: [{ id: 'new-id', email: 'new@example.com', role: 'patient' }] });
-    // insert user_profiles
-    query.mockResolvedValueOnce({ rows: [] });
-    // update verification code
-    query.mockResolvedValueOnce({ rows: [] });
+    // Transactional block: BEGIN, INSERT users (RETURNING), INSERT profile, UPDATE code, COMMIT
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })                                                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'new-id', email: 'new@example.com', role: 'patient' }] }) // INSERT users
+      .mockResolvedValueOnce({ rows: [] })                                                  // INSERT user_profiles
+      .mockResolvedValueOnce({ rows: [] })                                                  // UPDATE verification code
+      .mockResolvedValueOnce({ rows: [] });                                                 // COMMIT
 
     const res = await request(app)
       .post('/register')
@@ -165,6 +177,75 @@ describe('POST /register', () => {
     expect(res.status).toBe(201);
     expect(res.body.requiresEmailVerification).toBe(true);
     expect(res.body.email).toBe('new@example.com');
+    // Atomicity: the user INSERT ran inside a transaction (BEGIN before COMMIT).
+    const sqls = mockClient.query.mock.calls.map(([sql]) => sql);
+    expect(sqls[0]).toBe('BEGIN');
+    expect(sqls).toContain('COMMIT');
+    expect(sqls.some(s => s.includes('INSERT INTO users'))).toBe(true);
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+
+  it('rolls back the transaction (no orphaned users row) when user_profiles INSERT fails', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // check existing → none
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })                                                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'new-id', email: 'new@example.com', role: 'patient' }] }) // INSERT users
+      .mockRejectedValueOnce(new Error('invalid input syntax for type date'))               // INSERT user_profiles fails
+      .mockResolvedValueOnce({ rows: [] });                                                 // ROLLBACK
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'new@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe' });
+
+    expect(res.status).toBe(500);
+    const sqls = mockClient.query.mock.calls.map(([sql]) => sql);
+    expect(sqls).toContain('ROLLBACK');
+    expect(sqls).not.toContain('COMMIT'); // never committed → users row not persisted
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+
+  it('rejects a malformed (DD/MM) dateOfBirth with 400 and inserts NO users row', async () => {
+    // No query mocks queued: the guard must reject BEFORE any DB call.
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'dob@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe', dateOfBirth: '31/12/1990' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/dateOfBirth must be ISO 8601/i);
+    // Guard runs before any DB work: no transaction opened, no users INSERT.
+    expect(pool.connect).not.toHaveBeenCalled();
+    expect(mockClient.query).not.toHaveBeenCalled();
+    expect(query.mock.calls.some(([sql]) => /INSERT INTO users/.test(sql))).toBe(false);
+  });
+
+  it('rejects an impossible calendar dateOfBirth (2024-02-30) with 400', async () => {
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'dob2@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe', dateOfBirth: '2024-02-30' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/dateOfBirth must be ISO 8601/i);
+    expect(pool.connect).not.toHaveBeenCalled();
+  });
+
+  it('accepts a valid YYYY-MM-DD dateOfBirth and creates the patient (201)', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // check existing → none
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })                                                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'dob-id', email: 'good@example.com', role: 'patient' }] }) // INSERT users
+      .mockResolvedValueOnce({ rows: [] })                                                  // INSERT user_profiles
+      .mockResolvedValueOnce({ rows: [] })                                                  // UPDATE verification code
+      .mockResolvedValueOnce({ rows: [] });                                                 // COMMIT
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'good@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe', dateOfBirth: '1990-12-31' });
+
+    expect(res.status).toBe(201);
+    expect(res.body.requiresEmailVerification).toBe(true);
+    // the valid date was passed straight through to the profile INSERT (no coercion)
+    const profileInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO user_profiles'));
+    expect(profileInsert).toBeDefined();
+    expect(profileInsert[1]).toContain('1990-12-31');
   });
 
   it('re-sends OTP and returns 201 for existing non-patient unverified user', async () => {

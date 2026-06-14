@@ -44,6 +44,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
   final _dobController = TextEditingController();
   final _phoneController = TextEditingController();
   final _idNumberController = TextEditingController();
+  DateTime? _selectedDob;
   _BiologicalSex? _selectedSex;
   String? _sexError;
   String _selectedCountryCode = 'US';
@@ -107,6 +108,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
     );
     if (picked != null && mounted) {
       setState(() {
+        _selectedDob = picked;
         _dobController.text =
             '${picked.day.toString().padLeft(2, '0')} / ${picked.month.toString().padLeft(2, '0')} / ${picked.year}';
       });
@@ -123,7 +125,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
 
     final data = Map<String, dynamic>.from(widget.registrationData)
       ..addAll({
-        'dateOfBirth': _dobController.text,
+        'dateOfBirth': _selectedDob?.toIso8601String().split('T').first,
         'biologicalSex': _selectedSex!.name,
         'phone': _phoneController.text.trim(),
         'nationalId': _idNumberController.text.trim(),

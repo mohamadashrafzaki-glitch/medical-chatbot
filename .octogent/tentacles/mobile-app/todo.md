@@ -150,3 +150,5 @@
   (2) initState: `_inputFocusNode.addListener(() { if (_inputFocusNode.hasFocus) _scrollToBottom(); });`
   (3) dispose: `_inputFocusNode.dispose();` before `_scrollController.dispose();`
   (4) TextField: add `focusNode: _inputFocusNode,`. flutter analyze clean. Rebuild APK + deploy.
+
+- [ ] [BUG-REGISTER-DOB-001] ROOT CAUSE of patient-onboarding DB-reject (blocks ALL app registration). register_identity_page.dart:110-111 serializes `dateOfBirth` as a display string "DD / MM / YYYY" (e.g. "15 / 05 / 1990"); Postgres `user_profiles.date_of_birth` is DATE → "invalid input syntax for type date" → user_profiles INSERT throws. FIX: send ISO 8601 "YYYY-MM-DD" for the `dateOfBirth` payload key (e.g. `picked.toIso8601String().split('T').first`); keep the spaced "DD / MM / YYYY" string for UI display ONLY. Rebuild APK + deploy. [PREREQUISITE — unblocks onboarding]

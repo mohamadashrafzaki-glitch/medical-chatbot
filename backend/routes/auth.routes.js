@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
 const logger = require('../utils/logger');
-const { query } = require('../config/database');
+const { query, pool } = require('../config/database');
 const { validate, schemas } = require('../middleware/validation');
 const { authRateLimiter } = require('../middleware/rateLimiter');
 const { authenticate } = require('../middleware/auth');
@@ -23,6 +23,23 @@ function normalizeDeviceId(value) {
   const trimmed = value.trim();
   if (!trimmed) return null;
   return trimmed.slice(0, 128);
+}
+
+// Strict ISO 8601 date guard for registration. Accepts ONLY YYYY-MM-DD that is a
+// real calendar date (rejects DD/MM, 2024-13-01, 2024-02-30, etc.). Never coerces.
+// Returns true for null/undefined/'' so the field stays optional.
+function isValidIsoDateOrEmpty(value) {
+  if (value === null || value === undefined || value === '') return true;
+  if (typeof value !== 'string') return false;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  // Round-trip check rejects impossible dates (e.g. Feb 30 → normalised to Mar).
+  return d.getUTCFullYear() === year && d.getUTCMonth() === month - 1 && d.getUTCDate() === day;
 }
 
 // Per-device session row. Replaces the single users.refresh_token_hash column so
@@ -76,6 +93,13 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
             availableServices,
             gender, dateOfBirth, bloodType, city, country, maritalStatus,
             chronicDiseases, previousOperations, transplants, organDonor } = req.body;
+
+    // Boundary validation (fail-loud): reject a non-ISO dateOfBirth BEFORE any
+    // insert so neither the existing-user upsert path nor the new-user path ever
+    // runs against a bad value. Never silently coerce DD/MM.
+    if (!isValidIsoDateOrEmpty(dateOfBirth)) {
+      return res.status(400).json({ error: 'dateOfBirth must be ISO 8601 (YYYY-MM-DD)' });
+    }
 
     // Check if email exists (case-insensitive)
     const existing = await query(
@@ -153,65 +177,84 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
 
     const passwordHash = await hashPassword(password);
 
-    // Create user
-    const userResult = await query(
-      `INSERT INTO users (email, password_hash, role, preferred_language)
-       VALUES ($1, $2, $3, $4) RETURNING id, email, role`,
-      [email, passwordHash, role, language || 'en']
-    );
-    const user = userResult.rows[0];
-
-    // Create profile
-    await query(
-      `INSERT INTO user_profiles
-         (user_id, first_name, last_name, phone, gender, date_of_birth, blood_type,
-          city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-      [user.id, firstName, lastName, phone || null,
-       gender || null, dateOfBirth || null, bloodType || null,
-       city || null, country || null, maritalStatus || null,
-       chronicDiseases || null, previousOperations || null, transplants || null,
-       organDonor === true || organDonor === 'true']
-    );
-
-    // Role-specific records
-    if (role === 'doctor') {
-      await query(
-        `INSERT INTO doctors (user_id, specialization, license_number) VALUES ($1, $2, $3)`,
-        [user.id, specialization, licenseNumber]
-      );
-    } else if (role === 'hospital') {
-      await query(
-        `INSERT INTO hospitals (user_id, name, license_number) VALUES ($1, $2, $3)`,
-        [user.id, hospitalName, licenseNumber]
-      );
-    } else if (role === 'pharmacy') {
-      await query(
-        `INSERT INTO pharmacies (user_id, name, license_number) VALUES ($1, $2, $3)`,
-        [user.id, pharmacyName, licenseNumber]
-      );
-    } else if (role === 'lab') {
-      await query(
-        `INSERT INTO labs (user_id, name, license_number, available_services) VALUES ($1, $2, $3, $4)`,
-        [user.id, labName, licenseNumber, Array.isArray(availableServices) ? availableServices : []]
-      );
-    }
-
-    // Create default subscription
-    if (['doctor', 'hospital', 'pharmacy', 'lab'].includes(role)) {
-      await query(
-        `INSERT INTO subscriptions (user_id, tier, is_active, features) VALUES ($1, 'basic', true, $2)`,
-        [user.id, JSON.stringify({ receive_requests: true })]
-      );
-    }
-
     // Send email verification code
     const verificationCode = crypto.randomInt(100000, 1000000).toString();
     const verificationExpires = new Date(Date.now() + 15 * 60 * 1000); // 15 min
-    await query(
-      'UPDATE users SET email_verification_code = $1, email_verification_expires_at = $2 WHERE id = $3',
-      [verificationCode, verificationExpires, user.id]
-    );
+
+    // All-or-nothing: the users row and every dependent row (profile, role record,
+    // subscription, verification code) commit together. If user_profiles or any
+    // INSERT rejects, the whole thing rolls back so users.email is never left
+    // orphaned — the patient can retry instead of hitting a permanent 409.
+    const client = await pool.connect();
+    let user;
+    try {
+      await client.query('BEGIN');
+
+      // Create user
+      const userResult = await client.query(
+        `INSERT INTO users (email, password_hash, role, preferred_language)
+         VALUES ($1, $2, $3, $4) RETURNING id, email, role`,
+        [email, passwordHash, role, language || 'en']
+      );
+      user = userResult.rows[0];
+
+      // Create profile
+      await client.query(
+        `INSERT INTO user_profiles
+           (user_id, first_name, last_name, phone, gender, date_of_birth, blood_type,
+            city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+        [user.id, firstName, lastName, phone || null,
+         gender || null, dateOfBirth || null, bloodType || null,
+         city || null, country || null, maritalStatus || null,
+         chronicDiseases || null, previousOperations || null, transplants || null,
+         organDonor === true || organDonor === 'true']
+      );
+
+      // Role-specific records
+      if (role === 'doctor') {
+        await client.query(
+          `INSERT INTO doctors (user_id, specialization, license_number) VALUES ($1, $2, $3)`,
+          [user.id, specialization, licenseNumber]
+        );
+      } else if (role === 'hospital') {
+        await client.query(
+          `INSERT INTO hospitals (user_id, name, license_number) VALUES ($1, $2, $3)`,
+          [user.id, hospitalName, licenseNumber]
+        );
+      } else if (role === 'pharmacy') {
+        await client.query(
+          `INSERT INTO pharmacies (user_id, name, license_number) VALUES ($1, $2, $3)`,
+          [user.id, pharmacyName, licenseNumber]
+        );
+      } else if (role === 'lab') {
+        await client.query(
+          `INSERT INTO labs (user_id, name, license_number, available_services) VALUES ($1, $2, $3, $4)`,
+          [user.id, labName, licenseNumber, Array.isArray(availableServices) ? availableServices : []]
+        );
+      }
+
+      // Create default subscription
+      if (['doctor', 'hospital', 'pharmacy', 'lab'].includes(role)) {
+        await client.query(
+          `INSERT INTO subscriptions (user_id, tier, is_active, features) VALUES ($1, 'basic', true, $2)`,
+          [user.id, JSON.stringify({ receive_requests: true })]
+        );
+      }
+
+      // Persist email verification code
+      await client.query(
+        'UPDATE users SET email_verification_code = $1, email_verification_expires_at = $2 WHERE id = $3',
+        [verificationCode, verificationExpires, user.id]
+      );
+
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      throw e;
+    } finally {
+      client.release();
+    }
 
     sendMail({
       to: email,

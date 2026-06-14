@@ -63,7 +63,20 @@ const schemas = {
     pharmacyName: Joi.string().max(255).when('role', { is: 'pharmacy', then: Joi.required() }),
     // Lab-specific
     labName: Joi.string().max(255).when('role', { is: 'lab', then: Joi.required() }),
-    availableServices: Joi.array().items(Joi.string().max(100)).max(50).default([])
+    availableServices: Joi.array().items(Joi.string().max(100)).max(50).default([]),
+    // Patient profile fields. dateOfBirth must be a strict ISO calendar date
+    // (YYYY-MM-DD) — reject DD/MM and impossible dates, never coerce.
+    gender: Joi.string().valid('male', 'female', 'other').allow(null, ''),
+    dateOfBirth: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null, '')
+      .messages({ 'string.pattern.base': 'dateOfBirth must be ISO 8601 (YYYY-MM-DD)' }),
+    bloodType: Joi.string().max(5).allow(null, ''),
+    city: Joi.string().max(100).allow(null, ''),
+    country: Joi.string().max(100).allow(null, ''),
+    maritalStatus: Joi.string().valid('single', 'married', 'divorced', 'widowed').allow(null, ''),
+    chronicDiseases: Joi.string().max(2000).allow(null, ''),
+    previousOperations: Joi.string().max(2000).allow(null, ''),
+    transplants: Joi.string().max(2000).allow(null, ''),
+    organDonor: Joi.boolean()
   }),
 
   login: Joi.object({
