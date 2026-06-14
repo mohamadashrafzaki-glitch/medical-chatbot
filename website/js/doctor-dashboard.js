@@ -813,6 +813,17 @@ function closePatientProfileModal() {
 loadProfile();
 loadAppointments();
 
+// Live updates via Socket.IO — no page refresh needed
+(function initLiveUpdates() {
+  if (typeof io === 'undefined') return;
+  const token = localStorage.getItem('access_token');
+  if (!token) return;
+  const socket = io({ auth: { token }, reconnectionAttempts: 5 });
+  socket.on('new_appointment', () => loadAppointments());
+  socket.on('appointment_status_changed', () => loadAppointments());
+  socket.on('connect_error', () => {});
+})();
+
 // Expose functions needed by inline HTML handlers
 window.showPrescriptionModal = showPrescriptionModal;
 window.hideModal = hideModal;

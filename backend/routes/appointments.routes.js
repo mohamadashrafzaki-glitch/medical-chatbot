@@ -16,7 +16,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     const { doctorId, locationId, appointmentDate, startTime, appointmentType, notes, chatSessionId } = req.body;
 
     const doctor = await client.query(
-      `SELECT d.consultation_price, d.currency, p.first_name, p.last_name
+      `SELECT d.consultation_price, d.currency, p.first_name, p.last_name, d.user_id as doctor_user_id
        FROM doctors d
        JOIN users u ON u.id = d.user_id
        JOIN user_profiles p ON p.user_id = d.user_id
@@ -86,6 +86,12 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     await client.query('COMMIT');
 
     emitToUser(req.app, req.user.id, 'notification', { type: 'appointment', message: 'Appointment confirmed' });
+    emitToUser(req.app, doctor.rows[0].doctor_user_id, 'new_appointment', {
+      appointmentId: newApptId,
+      appointmentDate,
+      startTime,
+      appointmentType: appointmentType || 'Consultation',
+    });
     sendPushToUser(req.user.id, 'Appointment Confirmed', `Your appointment on ${appointmentDate} at ${startTime} is confirmed.`).catch(() => {});
 
     res.status(201).json(result.rows[0]);
@@ -247,6 +253,7 @@ router.put('/:id/status', authorize('doctor'), validate(schemas.appointmentStatu
       [status, req.params.id, doc.rows[0].id]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+    emitToUser(req.app, req.user.id, 'appointment_status_changed', { id: req.params.id, status });
     res.json(result.rows[0]);
   } catch (err) { next(err); }
 });
