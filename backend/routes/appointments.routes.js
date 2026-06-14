@@ -517,7 +517,7 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
          FROM prescriptions p
          LEFT JOIN prescription_items pi ON pi.prescription_id = p.id
          JOIN doctors d ON d.id = p.doctor_id
-         JOIN users u ON u.id = d.user_id
+         JOIN user_profiles u ON u.user_id = d.user_id
          WHERE p.patient_id = $1
          GROUP BY p.id, u.first_name, u.last_name
          ORDER BY p.prescribed_at DESC LIMIT 20`,
@@ -529,7 +529,7 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
                 u.first_name || ' ' || u.last_name AS doctor_name
          FROM appointments a
          JOIN doctors d ON d.id = a.doctor_id
-         JOIN users u ON u.id = d.user_id
+         JOIN user_profiles u ON u.user_id = d.user_id
          WHERE a.patient_id = $1 AND a.status = 'completed'
          ORDER BY a.appointment_date DESC LIMIT 10`,
         [patient_id]
