@@ -15,8 +15,14 @@ class MedicationDto with _$MedicationDto {
     @JsonKey(name: 'total_doses') int? totalDoses,
     @JsonKey(name: 'is_taken') bool? isTaken,
     @JsonKey(name: 'last_taken_at') String? lastTakenAt,
+    // Postgres returns DECIMAL as a string (no global pg type parser), so parse
+    // defensively from string|num. Unit price per medication, used for orders.
+    @JsonKey(name: 'price', fromJson: _priceFromJson) double? price,
   }) = _MedicationDto;
 
   factory MedicationDto.fromJson(Map<String, dynamic> json) =>
       _$MedicationDtoFromJson(json);
 }
+
+double? _priceFromJson(Object? v) =>
+    v == null ? null : double.tryParse(v.toString());

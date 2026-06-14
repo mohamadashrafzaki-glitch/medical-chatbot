@@ -19,6 +19,7 @@ _$MedicationDtoImpl _$$MedicationDtoImplFromJson(Map<String, dynamic> json) =>
       totalDoses: (json['total_doses'] as num?)?.toInt(),
       isTaken: json['is_taken'] as bool?,
       lastTakenAt: json['last_taken_at'] as String?,
+      price: _priceFromJson(json['price']),
     );
 
 Map<String, dynamic> _$$MedicationDtoImplToJson(_$MedicationDtoImpl instance) =>
@@ -32,4 +33,5 @@ Map<String, dynamic> _$$MedicationDtoImplToJson(_$MedicationDtoImpl instance) =>
       'total_doses': instance.totalDoses,
       'is_taken': instance.isTaken,
       'last_taken_at': instance.lastTakenAt,
+      'price': instance.price,
     };

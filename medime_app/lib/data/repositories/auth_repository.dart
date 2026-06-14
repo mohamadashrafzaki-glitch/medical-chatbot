@@ -48,6 +48,19 @@ class AuthRepository {
     });
   }
 
+  /// Complete a password reset using the emailed token.
+  /// Backend: POST /api/auth/reset-password { token, newPassword }.
+  /// A non-2xx (e.g. 400 invalid/expired token) surfaces as a DioException.
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    await _api.post('/auth/reset-password', data: {
+      'token': token,
+      'newPassword': newPassword,
+    });
+  }
+
   Future<UserProfileDto> getProfile() async {
     final response = await _api.get('/users/profile');
     return UserProfileDto.fromJson(response.data as Map<String, dynamic>);

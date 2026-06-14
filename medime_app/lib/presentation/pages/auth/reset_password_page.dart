@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/error_parser.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../widgets/widgets.dart';
 
 class ResetPasswordPage extends StatefulWidget {
@@ -76,9 +79,12 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
       return;
     }
     setState(() => _loading = true);
-    // TODO: wire to backend reset-password endpoint with token
-    await Future.delayed(const Duration(seconds: 1));
-    if (mounted) {
+    try {
+      await GetIt.I<AuthRepository>().resetPassword(
+        token: widget.token,
+        newPassword: _newPassController.text,
+      );
+      if (!mounted) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -89,6 +95,10 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
         ),
       );
       context.go('/login');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _showError(parseApiError(e));
     }
   }
 

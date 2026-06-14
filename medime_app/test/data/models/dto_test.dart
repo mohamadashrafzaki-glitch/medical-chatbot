@@ -3,6 +3,7 @@ import 'package:medime_app/data/models/appointment_dto.dart';
 import 'package:medime_app/data/models/insurance_dto.dart';
 import 'package:medime_app/data/models/doctor_availability_dto.dart';
 import 'package:medime_app/data/models/chat_session_dto.dart';
+import 'package:medime_app/data/models/medication_dto.dart';
 
 void main() {
   group('AppointmentDto', () {
@@ -203,6 +204,35 @@ void main() {
       });
       expect(dto.role, 'user');
       expect(dto.createdAt, '2026-05-01T10:01:00Z');
+    });
+  });
+
+  group('MedicationDto', () {
+    test('fromJson parses fields and stringly-typed DECIMAL price', () {
+      // Postgres returns DECIMAL columns as strings (no global type parser),
+      // so price arrives as "12.50" and must coerce to a double.
+      final dto = MedicationDto.fromJson({
+        'id': 'med-1',
+        'name': 'Amoxicillin',
+        'dosage': '500 mg',
+        'stock_doses': 3,
+        'price': '12.50',
+      });
+      expect(dto.id, 'med-1');
+      expect(dto.name, 'Amoxicillin');
+      expect(dto.dosage, '500 mg');
+      expect(dto.stockDoses, 3);
+      expect(dto.price, 12.5);
+    });
+
+    test('fromJson accepts numeric price', () {
+      final dto = MedicationDto.fromJson({'name': 'Ibuprofen', 'price': 5});
+      expect(dto.price, 5.0);
+    });
+
+    test('fromJson leaves price null when absent', () {
+      final dto = MedicationDto.fromJson({'name': 'Paracetamol'});
+      expect(dto.price, isNull);
     });
   });
 }

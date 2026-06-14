@@ -33,7 +33,11 @@ mixin _$MedicationDto {
   @JsonKey(name: 'is_taken')
   bool? get isTaken => throw _privateConstructorUsedError;
   @JsonKey(name: 'last_taken_at')
-  String? get lastTakenAt => throw _privateConstructorUsedError;
+  String? get lastTakenAt =>
+      throw _privateConstructorUsedError; // Postgres returns DECIMAL as a string (no global pg type parser), so parse
+// defensively from string|num. Unit price per medication, used for orders.
+  @JsonKey(name: 'price', fromJson: _priceFromJson)
+  double? get price => throw _privateConstructorUsedError;
 
   /// Serializes this MedicationDto to a JSON map.
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
@@ -60,7 +64,8 @@ abstract class $MedicationDtoCopyWith<$Res> {
       @JsonKey(name: 'stock_doses') int? stockDoses,
       @JsonKey(name: 'total_doses') int? totalDoses,
       @JsonKey(name: 'is_taken') bool? isTaken,
-      @JsonKey(name: 'last_taken_at') String? lastTakenAt});
+      @JsonKey(name: 'last_taken_at') String? lastTakenAt,
+      @JsonKey(name: 'price', fromJson: _priceFromJson) double? price});
 }
 
 /// @nodoc
@@ -87,6 +92,7 @@ class _$MedicationDtoCopyWithImpl<$Res, $Val extends MedicationDto>
     Object? totalDoses = freezed,
     Object? isTaken = freezed,
     Object? lastTakenAt = freezed,
+    Object? price = freezed,
   }) {
     return _then(_value.copyWith(
       id: freezed == id
@@ -125,6 +131,10 @@ class _$MedicationDtoCopyWithImpl<$Res, $Val extends MedicationDto>
           ? _value.lastTakenAt
           : lastTakenAt // ignore: cast_nullable_to_non_nullable
               as String?,
+      price: freezed == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as double?,
     ) as $Val);
   }
 }
@@ -146,7 +156,8 @@ abstract class _$$MedicationDtoImplCopyWith<$Res>
       @JsonKey(name: 'stock_doses') int? stockDoses,
       @JsonKey(name: 'total_doses') int? totalDoses,
       @JsonKey(name: 'is_taken') bool? isTaken,
-      @JsonKey(name: 'last_taken_at') String? lastTakenAt});
+      @JsonKey(name: 'last_taken_at') String? lastTakenAt,
+      @JsonKey(name: 'price', fromJson: _priceFromJson) double? price});
 }
 
 /// @nodoc
@@ -171,6 +182,7 @@ class __$$MedicationDtoImplCopyWithImpl<$Res>
     Object? totalDoses = freezed,
     Object? isTaken = freezed,
     Object? lastTakenAt = freezed,
+    Object? price = freezed,
   }) {
     return _then(_$MedicationDtoImpl(
       id: freezed == id
@@ -209,6 +221,10 @@ class __$$MedicationDtoImplCopyWithImpl<$Res>
           ? _value.lastTakenAt
           : lastTakenAt // ignore: cast_nullable_to_non_nullable
               as String?,
+      price: freezed == price
+          ? _value.price
+          : price // ignore: cast_nullable_to_non_nullable
+              as double?,
     ));
   }
 }
@@ -225,7 +241,8 @@ class _$MedicationDtoImpl implements _MedicationDto {
       @JsonKey(name: 'stock_doses') this.stockDoses,
       @JsonKey(name: 'total_doses') this.totalDoses,
       @JsonKey(name: 'is_taken') this.isTaken,
-      @JsonKey(name: 'last_taken_at') this.lastTakenAt})
+      @JsonKey(name: 'last_taken_at') this.lastTakenAt,
+      @JsonKey(name: 'price', fromJson: _priceFromJson) this.price})
       : _scheduleTimes = scheduleTimes;
 
   factory _$MedicationDtoImpl.fromJson(Map<String, dynamic> json) =>
@@ -262,10 +279,15 @@ class _$MedicationDtoImpl implements _MedicationDto {
   @override
   @JsonKey(name: 'last_taken_at')
   final String? lastTakenAt;
+// Postgres returns DECIMAL as a string (no global pg type parser), so parse
+// defensively from string|num. Unit price per medication, used for orders.
+  @override
+  @JsonKey(name: 'price', fromJson: _priceFromJson)
+  final double? price;
 
   @override
   String toString() {
-    return 'MedicationDto(id: $id, name: $name, dosage: $dosage, frequency: $frequency, scheduleTimes: $scheduleTimes, stockDoses: $stockDoses, totalDoses: $totalDoses, isTaken: $isTaken, lastTakenAt: $lastTakenAt)';
+    return 'MedicationDto(id: $id, name: $name, dosage: $dosage, frequency: $frequency, scheduleTimes: $scheduleTimes, stockDoses: $stockDoses, totalDoses: $totalDoses, isTaken: $isTaken, lastTakenAt: $lastTakenAt, price: $price)';
   }
 
   @override
@@ -286,7 +308,8 @@ class _$MedicationDtoImpl implements _MedicationDto {
                 other.totalDoses == totalDoses) &&
             (identical(other.isTaken, isTaken) || other.isTaken == isTaken) &&
             (identical(other.lastTakenAt, lastTakenAt) ||
-                other.lastTakenAt == lastTakenAt));
+                other.lastTakenAt == lastTakenAt) &&
+            (identical(other.price, price) || other.price == price));
   }
 
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -301,7 +324,8 @@ class _$MedicationDtoImpl implements _MedicationDto {
       stockDoses,
       totalDoses,
       isTaken,
-      lastTakenAt);
+      lastTakenAt,
+      price);
 
   /// Create a copy of MedicationDto
   /// with the given fields replaced by the non-null parameter values.
@@ -321,16 +345,17 @@ class _$MedicationDtoImpl implements _MedicationDto {
 
 abstract class _MedicationDto implements MedicationDto {
   const factory _MedicationDto(
-          {final String? id,
-          final String? name,
-          final String? dosage,
-          final String? frequency,
-          @JsonKey(name: 'schedule_times') final List<String>? scheduleTimes,
-          @JsonKey(name: 'stock_doses') final int? stockDoses,
-          @JsonKey(name: 'total_doses') final int? totalDoses,
-          @JsonKey(name: 'is_taken') final bool? isTaken,
-          @JsonKey(name: 'last_taken_at') final String? lastTakenAt}) =
-      _$MedicationDtoImpl;
+      {final String? id,
+      final String? name,
+      final String? dosage,
+      final String? frequency,
+      @JsonKey(name: 'schedule_times') final List<String>? scheduleTimes,
+      @JsonKey(name: 'stock_doses') final int? stockDoses,
+      @JsonKey(name: 'total_doses') final int? totalDoses,
+      @JsonKey(name: 'is_taken') final bool? isTaken,
+      @JsonKey(name: 'last_taken_at') final String? lastTakenAt,
+      @JsonKey(name: 'price', fromJson: _priceFromJson)
+      final double? price}) = _$MedicationDtoImpl;
 
   factory _MedicationDto.fromJson(Map<String, dynamic> json) =
       _$MedicationDtoImpl.fromJson;
@@ -357,7 +382,12 @@ abstract class _MedicationDto implements MedicationDto {
   bool? get isTaken;
   @override
   @JsonKey(name: 'last_taken_at')
-  String? get lastTakenAt;
+  String?
+      get lastTakenAt; // Postgres returns DECIMAL as a string (no global pg type parser), so parse
+// defensively from string|num. Unit price per medication, used for orders.
+  @override
+  @JsonKey(name: 'price', fromJson: _priceFromJson)
+  double? get price;
 
   /// Create a copy of MedicationDto
   /// with the given fields replaced by the non-null parameter values.

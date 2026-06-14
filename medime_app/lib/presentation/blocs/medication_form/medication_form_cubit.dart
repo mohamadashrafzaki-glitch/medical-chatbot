@@ -137,6 +137,13 @@ class MedicationFormCubit extends Cubit<MedicationFormState> {
     ));
   }
 
+  // ── Price ─────────────────────────────────────────────────────────────────
+
+  void setPrice(String raw) {
+    final trimmed = raw.trim();
+    emit(state.copyWith(price: trimmed.isEmpty ? null : double.tryParse(trimmed)));
+  }
+
   // ── Validate + build payload ───────────────────────────────────────────────
 
   Map<String, dynamic>? validateAndBuild() {
@@ -166,6 +173,8 @@ class MedicationFormCubit extends Cubit<MedicationFormState> {
       'duration_type':  state.durationType.name,
       'duration_days':  state.durationType == DurationType.days       ? state.durationDays : null,
       'duration_date':  state.durationType == DurationType.untilDate  ? state.durationDate?.toIso8601String() : null,
+      // Unit price (optional). Backend column medications.price; used for orders.
+      'price':          state.price,
     };
   }
 

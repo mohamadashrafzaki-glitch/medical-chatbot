@@ -56,7 +56,7 @@ Tags: 📱 patient does it · 🩺 provider does it · 🔔 patient receives a p
 
 ## PHASE 8 — Request a refill → pharmacy fills it
 32. 📱 [APP] When a med runs low (doses < 5), the **low-stock warning** appears → tap **Refill**.
-33. On **Request Refill**: confirm the medication, **select pharmacy** (MediMe Partner / CureRx / MedPlus — multi-select), add optional notes → **Submit Refill Request**. The refill order goes to the pharmacy.
+33. On **Request Refill**: confirm the medication, **select pharmacy** (loaded live from the backend pharmacy directory), add optional notes → **Submit Refill Request**. The order is created via `POST /refills/order` (server prices it from `medications.price`) and routes to the chosen pharmacy.
 34. 🩺 [PHARMACY] Pharmacy logs in → **Orders** → the incoming refill order appears → **fulfil** it. 🔔 patient gets a "refill ready" push (`refill_update`).
 35. 📱 [APP] Patient sees the refill-ready notification → collects/receives the medication; the med's doses-remaining updates.
 
@@ -90,4 +90,4 @@ Tags: 📱 patient does it · 🩺 provider does it · 🔔 patient receives a p
 - **Android capture:** `adb devices` → `adb shell screenrecord /sdcard/clipN.mp4` (Ctrl-C to stop, 3-min max — split clips) → `adb pull /sdcard/clipN.mp4 ./`. AVD `MediMe_Pixel`, package `com.medime.app`, demo flag `--dart-define=SKIP_FCM=true` to trigger notifications manually. Do-Not-Disturb on, MediMe excepted.
 - **Pacing:** hold each screen 2–3s before tapping; type DoctorBot messages slowly so the typing indicator reads on camera.
 
-> Note: the refill screen's pharmacy list is currently hardcoded in the app and its submit shows a local confirmation. To make the refill actually surface in the Pharmacy portal during recording (Phase 8, steps 34–35), pre-seed a `refill_order` for the patient, or wire the submit to the backend first.
+> Note: the refill flow is fully wired — the screen loads pharmacies from `GET /pharmacy/directory` and submits via `POST /refills/order`, so the order appears in the Pharmacy portal Orders tab in real time. For non-zero order totals, ensure the medication has a `price` set (patients can set it on the Add-Medication screen; doctors can set it when prescribing).

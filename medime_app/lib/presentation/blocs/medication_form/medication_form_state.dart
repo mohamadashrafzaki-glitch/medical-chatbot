@@ -17,6 +17,7 @@ class MedicationFormState {
   final DurationType durationType;
   final int? durationDays;
   final DateTime? durationDate;
+  final double? price;
   final Map<String, String?> fieldErrors;
   final bool showQuantityWarning;
   final bool isSubmitting;
@@ -37,6 +38,7 @@ class MedicationFormState {
     this.durationType = DurationType.ongoing,
     this.durationDays,
     this.durationDate,
+    this.price,
     this.fieldErrors = const {},
     this.showQuantityWarning = false,
     this.isSubmitting = false,
@@ -61,6 +63,7 @@ class MedicationFormState {
     DurationType? durationType,
     Object? durationDays = _unset,
     Object? durationDate = _unset,
+    Object? price = _unset,
     Map<String, String?>? fieldErrors,
     bool? showQuantityWarning,
     bool? isSubmitting,
@@ -81,6 +84,7 @@ class MedicationFormState {
       durationType:        durationType        ?? this.durationType,
       durationDays:        identical(durationDays, _unset) ? this.durationDays : durationDays as int?,
       durationDate:        identical(durationDate, _unset) ? this.durationDate : durationDate as DateTime?,
+      price:               identical(price,        _unset) ? this.price        : price        as double?,
       fieldErrors:         fieldErrors         ?? this.fieldErrors,
       showQuantityWarning: showQuantityWarning ?? this.showQuantityWarning,
       isSubmitting:        isSubmitting        ?? this.isSubmitting,

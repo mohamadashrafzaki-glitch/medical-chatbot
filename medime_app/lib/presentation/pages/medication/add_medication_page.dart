@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../data/models/medication_form_models.dart';
-import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/medication_form/medication_form_cubit.dart';
 import '../../blocs/medication_form/medication_form_state.dart';
 import '../../blocs/medications/medications_bloc.dart';
@@ -96,6 +94,19 @@ class _AddMedicationView extends StatelessWidget {
               MedSectionCard(titleKey: 'frequencySection', child: const FrequencyBuilder()),
               const SizedBox(height: 16),
               MedSectionCard(titleKey: 'durationSection',  child: const DurationSection()),
+              const SizedBox(height: 16),
+
+              // Unit price (optional) — stored on medications.price, used to
+              // compute pharmacy order totals.
+              TextField(
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: l10n.t('unitPriceOptional'),
+                  prefixText: '\$ ',
+                  hintText: '0.00',
+                ),
+                onChanged: (v) => context.read<MedicationFormCubit>().setPrice(v),
+              ),
               const SizedBox(height: 32),
 
               BlocSelector<MedicationFormCubit, MedicationFormState, bool>(
