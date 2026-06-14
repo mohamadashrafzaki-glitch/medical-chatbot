@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../data/models/chat_response_dto.dart';
 
@@ -120,8 +119,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         _sessionId = null;
         _repo.summarizeSession(_lastCompletedSessionId!).ignore();
       }
-    } catch (e) {
-      final errMsg = ChatMessage(role: 'bot', text: parseApiError(e));
+    } catch (_) {
+      // Never surface raw backend error bodies (e.g. "Access token required")
+      // as a bot bubble. Show a friendly, generic retry message instead.
+      const errMsg = ChatMessage(
+        role: 'bot',
+        text: 'Something went wrong — please try again.',
+      );
       emit(ChatReady(messages: [...withUser, errMsg]));
     }
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/appointment_dto.dart';
 import '../../widgets/widgets.dart';
@@ -8,6 +9,15 @@ class AppointmentDetailPage extends StatelessWidget {
   final AppointmentDto apt;
 
   const AppointmentDetailPage({super.key, required this.apt});
+
+  String _formatDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '—';
+    try {
+      return DateFormat('MMM d, yyyy').format(DateTime.parse(raw).toLocal());
+    } catch (_) {
+      return raw;
+    }
+  }
 
   BadgeType _badgeForStatus(String? status) => switch (status) {
         'confirmed' => BadgeType.success,
@@ -65,7 +75,7 @@ class AppointmentDetailPage extends StatelessWidget {
                   _SectionCard(
                     title: 'Appointment Info',
                     rows: [
-                      _InfoRow(icon: Icons.calendar_today_rounded, label: 'Date', value: apt.appointmentDate ?? '—'),
+                      _InfoRow(icon: Icons.calendar_today_rounded, label: 'Date', value: _formatDate(apt.appointmentDate)),
                       _InfoRow(
                         icon: Icons.access_time_rounded,
                         label: 'Time',

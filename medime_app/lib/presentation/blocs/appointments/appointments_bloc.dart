@@ -44,11 +44,15 @@ class AppointmentsBloc extends Bloc<AppointmentsEvent, AppointmentsState> {
     emit(AppointmentsLoading());
     try {
       final all = await _repo.getAppointments();
-      const upcomingStatuses = {'pending', 'confirmed'};
+
+      // History (Past) is status-driven, not date-driven: a 'completed' visit
+      // belongs in Past even if its scheduled date is still in the future.
+      // Without this rule such an appointment falls out of both tabs (Upcoming
+      // excludes completed; a date<today filter would exclude its future date).
       const pastStatuses = {'completed', 'cancelled', 'no_show'};
 
       final upcoming = all
-          .where((a) => upcomingStatuses.contains(a.status))
+          .where((a) => !pastStatuses.contains(a.status))
           .toList();
       final past = all
           .where((a) => pastStatuses.contains(a.status))
