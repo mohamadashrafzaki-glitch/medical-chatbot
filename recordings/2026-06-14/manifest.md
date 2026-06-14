@@ -42,10 +42,11 @@ Legend: ✅ matches doc · ⚠️ deviates (bug filed/noted).
 | 2 | HIGH | 2·4·9 | App **never silently refreshes** the 15‑min access JWT. After expiry, DoctorBot/My Appointments/Notifications show raw 401 **"Access token required"**; in‑screen "Try again" doesn't recover — only full re‑login does. | app `core/network` Dio refresh interceptor |
 | 3 | HIGH | 2 | DoctorBot **mis‑triages** chest pain + dyspnea + diaphoresis + HTN → **Neurology** (considerations: tension headache/pharyngitis/influenza); **no emergency red‑flag** despite cardiac presentation. | `triage-engine/` symptom→specialty fusion + red‑flag rules |
 | 4 | HIGH | 8 | Pharmacy order status **`ready`/`confirmed` → 500**: app `ALLOWED_ORDER_STATUSES` (pharmacy.routes.js:249) lists `confirmed,ready` but DB enum `order_status` (schema.sql:13) = `pending,processing,shipped,delivered,cancelled`. App‑guard passes then Postgres enum rejects. | enum/const desync (DB + backend; likely web pharmacy portal too) |
+| 5 | HIGH | 8 | **Refill screen is hardcoded** — local "submitted" snackbar, static pharmacy list (MediMe Partner/CureRx/MedPlus), **no API call**, so a patient refill never reaches a real pharmacy. Order had to be created out‑of‑band via API to make Phase 8/10 work. | app refill page + repo (no Dio call); wire to `/api/pharmacy/directory` + `/api/pharmacy/patient-order` |
 
 **Minor (not filed):** appointment‑detail date shows raw ISO timestamp; a visit completed before its scheduled (future) date appears in neither Upcoming nor Past appointments tab.
 
-**Channel note:** BUG‑1/2/3 + the BUG‑2 escalation were first delivered to `terminal-3` (msg‑1…4) while it ran. `terminal-3` later stopped. All four bugs were re‑dispatched to the live **`terminal-2`** fix channel (BUG‑1 msg‑5, BUG‑2 msg‑6, BUG‑3 msg‑7, BUG‑4 msg‑8), plus the two minor nits (msg‑9). BUG‑4 was only ever delivered to `terminal-2`.
+**Channel note:** BUG‑1/2/3 + the BUG‑2 escalation were first delivered to `terminal-3` (msg‑1…4) while it ran. `terminal-3` later stopped. All four bugs were re‑dispatched to the live **`terminal-2`** fix channel (BUG‑1 msg‑5, BUG‑2 msg‑6, BUG‑3 msg‑7, BUG‑4 msg‑8), plus the two minor nits (msg‑9) and **BUG‑5 hardcoded refill (msg‑10)**. BUG‑4 and BUG‑5 were only ever delivered to `terminal-2`.
 
 ## Deviations from happy path (environment/automation, not product bugs)
 - No local test backend (no docker/Postgres/.env) → recorded against **live `medime.dev`** (user‑authorized).
