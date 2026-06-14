@@ -248,6 +248,67 @@ describe('POST /register', () => {
     expect(profileInsert[1]).toContain('1990-12-31');
   });
 
+  it('persists biological_sex="male" in the user_profiles INSERT when biologicalSex="male"', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // check existing → none
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })                                                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'sex-id', email: 'sex@example.com', role: 'patient' }] }) // INSERT users
+      .mockResolvedValueOnce({ rows: [] })                                                  // INSERT user_profiles
+      .mockResolvedValueOnce({ rows: [] })                                                  // UPDATE verification code
+      .mockResolvedValueOnce({ rows: [] });                                                 // COMMIT
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'sex@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe', biologicalSex: 'male' });
+
+    expect(res.status).toBe(201);
+    const profileInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO user_profiles'));
+    expect(profileInsert).toBeDefined();
+    expect(profileInsert[0]).toMatch(/biological_sex/);
+    expect(profileInsert[1]).toContain('male'); // normalized value reached the DB params
+  });
+
+  it('maps biologicalSex="other" → "undisclosed" in the user_profiles INSERT', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // check existing → none
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })                                                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'oth-id', email: 'oth@example.com', role: 'patient' }] }) // INSERT users
+      .mockResolvedValueOnce({ rows: [] })                                                  // INSERT user_profiles
+      .mockResolvedValueOnce({ rows: [] })                                                  // UPDATE verification code
+      .mockResolvedValueOnce({ rows: [] });                                                 // COMMIT
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'oth@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe', biologicalSex: 'other' });
+
+    expect(res.status).toBe(201);
+    const profileInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO user_profiles'));
+    expect(profileInsert[1]).toContain('undisclosed'); // "other" is not in the CHECK set → mapped
+    expect(profileInsert[1]).not.toContain('other');   // raw "other" never reaches the DB
+  });
+
+  it('never sends a biological_sex value outside the CHECK set (junk → NULL, not raw)', async () => {
+    query.mockResolvedValueOnce({ rows: [] }); // check existing → none
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [] })                                                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'jnk-id', email: 'jnk@example.com', role: 'patient' }] }) // INSERT users
+      .mockResolvedValueOnce({ rows: [] })                                                  // INSERT user_profiles
+      .mockResolvedValueOnce({ rows: [] })                                                  // UPDATE verification code
+      .mockResolvedValueOnce({ rows: [] });                                                 // COMMIT
+
+    const res = await request(app)
+      .post('/register')
+      .send({ role: 'patient', email: 'jnk@example.com', password: 'pass1234', firstName: 'Jane', lastName: 'Doe', biologicalSex: 'XYZ-not-valid' });
+
+    expect(res.status).toBe(201);
+    const profileInsert = mockClient.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO user_profiles'));
+    // biological_sex is the 6th column / param[5]; an out-of-set value collapses to null.
+    expect(profileInsert[1][5]).toBeNull();
+    const ALLOWED = new Set(['male', 'female', 'intersex', 'undisclosed', null]);
+    expect(ALLOWED.has(profileInsert[1][5])).toBe(true);
+    expect(profileInsert[1]).not.toContain('XYZ-not-valid');
+  });
+
   it('re-sends OTP and returns 201 for existing non-patient unverified user', async () => {
     // existing.rows → non-patient, not verified
     query.mockResolvedValueOnce({ rows: [{ id: 'other-id', role: 'doctor', is_email_verified: false }] });

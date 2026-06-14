@@ -67,6 +67,7 @@ const schemas = {
     // Patient profile fields. dateOfBirth must be a strict ISO calendar date
     // (YYYY-MM-DD) — reject DD/MM and impossible dates, never coerce.
     gender: Joi.string().valid('male', 'female', 'other').allow(null, ''),
+    biologicalSex: Joi.string().valid('male', 'female', 'intersex', 'undisclosed', 'other').allow(null, ''),
     dateOfBirth: Joi.string().pattern(/^\d{4}-\d{2}-\d{2}$/).allow(null, '')
       .messages({ 'string.pattern.base': 'dateOfBirth must be ISO 8601 (YYYY-MM-DD)' }),
     bloodType: Joi.string().max(5).allow(null, ''),

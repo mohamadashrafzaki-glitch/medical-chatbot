@@ -25,6 +25,18 @@ function normalizeDeviceId(value) {
   return trimmed.slice(0, 128);
 }
 
+// Map the app's biologicalSex value to the user_profiles.biological_sex CHECK set
+// ('male','female','intersex','undisclosed'). The app sends "other", which is NOT
+// in the CHECK set, so it maps to 'undisclosed'. Anything empty/unknown → null
+// (column is nullable). Never returns a value outside the CHECK set.
+function normalizeBiologicalSex(value) {
+  if (typeof value !== 'string') return null;
+  const v = value.trim().toLowerCase();
+  if (v === 'male' || v === 'female' || v === 'intersex' || v === 'undisclosed') return v;
+  if (v === 'other') return 'undisclosed';
+  return null;
+}
+
 // Strict ISO 8601 date guard for registration. Accepts ONLY YYYY-MM-DD that is a
 // real calendar date (rejects DD/MM, 2024-13-01, 2024-02-30, etc.). Never coerces.
 // Returns true for null/undefined/'' so the field stays optional.
@@ -91,7 +103,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
     const { email, password, role, firstName, lastName, phone, language,
             specialization, licenseNumber, hospitalName, pharmacyName, labName,
             availableServices,
-            gender, dateOfBirth, bloodType, city, country, maritalStatus,
+            gender, biologicalSex, dateOfBirth, bloodType, city, country, maritalStatus,
             chronicDiseases, previousOperations, transplants, organDonor } = req.body;
 
     // Boundary validation (fail-loud): reject a non-ISO dateOfBirth BEFORE any
@@ -100,6 +112,9 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
     if (!isValidIsoDateOrEmpty(dateOfBirth)) {
       return res.status(400).json({ error: 'dateOfBirth must be ISO 8601 (YYYY-MM-DD)' });
     }
+
+    // Normalize incoming biologicalSex to the CHECK set before any insert.
+    const normalizedBiologicalSex = normalizeBiologicalSex(biologicalSex);
 
     // Check if email exists (case-insensitive)
     const existing = await query(
@@ -116,13 +131,14 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
 
       // Existing user without patient role — upsert patient profile
       await query(
-        `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, date_of_birth,
+        `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth,
            blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
          ON CONFLICT (user_id) DO UPDATE SET
            first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
            phone = COALESCE(EXCLUDED.phone, user_profiles.phone),
            gender = COALESCE(EXCLUDED.gender, user_profiles.gender),
+           biological_sex = COALESCE(EXCLUDED.biological_sex, user_profiles.biological_sex),
            date_of_birth = COALESCE(EXCLUDED.date_of_birth, user_profiles.date_of_birth),
            blood_type = COALESCE(EXCLUDED.blood_type, user_profiles.blood_type),
            city = COALESCE(EXCLUDED.city, user_profiles.city),
@@ -132,7 +148,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            previous_operations = COALESCE(EXCLUDED.previous_operations, user_profiles.previous_operations),
            transplants = COALESCE(EXCLUDED.transplants, user_profiles.transplants),
            organ_donor = EXCLUDED.organ_donor`,
-        [exUser.id, firstName, lastName, phone || null, gender || null, dateOfBirth || null,
+        [exUser.id, firstName, lastName, phone || null, gender || null, normalizedBiologicalSex, dateOfBirth || null,
          bloodType || null, city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
          organDonor === true || organDonor === 'true']
@@ -201,11 +217,11 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       // Create profile
       await client.query(
         `INSERT INTO user_profiles
-           (user_id, first_name, last_name, phone, gender, date_of_birth, blood_type,
+           (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth, blood_type,
             city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
         [user.id, firstName, lastName, phone || null,
-         gender || null, dateOfBirth || null, bloodType || null,
+         gender || null, normalizedBiologicalSex, dateOfBirth || null, bloodType || null,
          city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
          organDonor === true || organDonor === 'true']
