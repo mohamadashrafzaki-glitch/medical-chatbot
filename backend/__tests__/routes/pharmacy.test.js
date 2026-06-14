@@ -171,6 +171,43 @@ describe('PUT /orders/:id/status', () => {
     expect(res.body.message).toBe('Order updated');
   });
 
+  it('status="ready" passes the guard and runs the UPDATE (no 400)', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE refill_orders
+      .mockResolvedValueOnce({ rows: [{ patient_id: 'p-1', order_number: 'ORD-100' }] }) // SELECT order
+      .mockResolvedValueOnce({ rows: [] }); // INSERT notification
+    const res = await request(makeApp())
+      .put('/orders/ord-ready/status')
+      .send({ status: 'ready' });
+    expect(res.status).toBe(200);
+    const updateCall = query.mock.calls.find(([sql]) => /UPDATE refill_orders SET status/.test(sql));
+    expect(updateCall).toBeDefined();
+    expect(updateCall[1]).toEqual(['ready', 'ord-ready']);
+  });
+
+  it('status="confirmed" passes the guard and runs the UPDATE (no 400)', async () => {
+    query
+      .mockResolvedValueOnce({ rows: [] }) // UPDATE refill_orders
+      .mockResolvedValueOnce({ rows: [{ patient_id: 'p-1', order_number: 'ORD-101' }] }) // SELECT order
+      .mockResolvedValueOnce({ rows: [] }); // INSERT notification
+    const res = await request(makeApp())
+      .put('/orders/ord-confirmed/status')
+      .send({ status: 'confirmed' });
+    expect(res.status).toBe(200);
+    const updateCall = query.mock.calls.find(([sql]) => /UPDATE refill_orders SET status/.test(sql));
+    expect(updateCall).toBeDefined();
+    expect(updateCall[1]).toEqual(['confirmed', 'ord-confirmed']);
+  });
+
+  it('returns 400 for an invalid status and never runs the UPDATE', async () => {
+    const res = await request(makeApp())
+      .put('/orders/ord-bad/status')
+      .send({ status: 'bogus' });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/Invalid status/i);
+    expect(query.mock.calls.some(([sql]) => /UPDATE refill_orders/.test(sql))).toBe(false);
+  });
+
   it('emits refill_update socket event to patient when order found', async () => {
     const mockEmit = jest.fn();
     const mockTo = jest.fn().mockReturnValue({ emit: mockEmit });

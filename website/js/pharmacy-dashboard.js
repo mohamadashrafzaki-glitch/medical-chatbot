@@ -314,8 +314,11 @@ async function loadOrders() {
         <td>$${(parseFloat(o.total) || 0).toFixed(2)}</td>
         <td><span class="badge badge-${o.status === 'pending' ? 'warning' : o.status === 'delivered' ? 'success' : 'info'}">${htmlEscape(o.status)}</span></td>
         <td>
+          ${o.status === 'pending' ? `<button class="btn btn-sm btn-secondary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="confirmed">Confirm</button>` : ''}
           ${o.status === 'pending' || o.status === 'confirmed' ? `<button class="btn btn-sm btn-primary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="processing">Process</button>` : ''}
-          ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="delivered">Mark Delivered</button>` : ''}
+          ${o.status === 'processing' ? `<button class="btn btn-sm btn-primary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="ready">Mark Ready</button>` : ''}
+          ${o.status === 'processing' || o.status === 'ready' ? `<button class="btn btn-sm btn-primary" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="delivered">Mark Delivered</button>` : ''}
+          ${o.status === 'pending' || o.status === 'confirmed' || o.status === 'processing' ? `<button class="btn btn-sm btn-danger" data-action="fulfill" data-order-id="${htmlEscape(String(o.id))}" data-status="cancelled">Cancel</button>` : ''}
         </td>
       </tr>`;
     }).join('');

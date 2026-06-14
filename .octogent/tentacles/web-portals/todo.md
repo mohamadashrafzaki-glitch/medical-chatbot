@@ -66,4 +66,30 @@
   Also fix silent-empty: if all row() calls return '' wrap with fallback <p>No profile information on record</p>
   Deploy website. DEPENDS_ON: backend-api BUG-DOCTOR-PROFILE-001 deployed.
 
+- [x] [BUG-CHAT-SCOPE-002] In `website/js/doctor-dashboard.js` `openSummariesModal` (~line 612):
+  when appointmentId was passed AND API returns empty array,
+  show `_summaryEmpty('No chat summary linked to this appointment.')` instead of generic patient message.
+
 - [x] [FEAT-SUMM-VIEW-003] Doctor portal — view patient chat summaries. `website/dashboard/doctor.html` (+ `website/js/doctor-dashboard.js` if present, else inline). In appointment row / patient detail, add "Chat Summaries" action that fetches `GET /api/chat/summaries/patient/:patientId` via `apiClient.request()` and renders a modal: per-summary card (title, symptoms, recommendations, alert_message highlighted). Empty-state "No summaries". Arithmetic-safe, AAA contrast, no raw fetch. Deploy website. DEPENDS_ON: backend-api FEAT-SUMM-VIEW-002 deployed.
+
+- [x] [BUG-VIEWPROFILE-GATE-001] DONE — commit 561d6ccb, scp'd to /opt/medime/website/, live. View Profile dead-gate + cache refresh. `website/js/doctor-dashboard.js` + `website/dashboard/doctor.html`.
+  (1) doctor-dashboard.js ~line 216-224: the `a.status === 'completed'` clause in `profileUnlocked` (line 218) is unreachable — whole button block is nested in `if (a.status === 'confirmed')`. Pull the View Profile render out / add a parallel `if (a.status === 'completed')` branch so the (always-unlocked) View Profile button also renders for completed appointments. Keep the join-gate (enabled vs disabled) only for the confirmed branch.
+  (2) doctor.html line 437: bump `?v=` cache-buster on the doctor-dashboard.js script tag to force client refresh.
+  Primary symptom (click → no modal) = stale runtime; resolved by infra redeploy. DEPENDS_ON: infrastructure DEPLOY-VIEWPROFILE-001 (deploy website).
+
+- [x] [BUG-MEDBUILDER-DEPLOY-001] DONE — scp website/js/medication-builder.js → /opt/medime/website/js/ (origin 20 addEventListener/0 onclick). REAL ROOT CAUSE: CF edge had OLD file cached under ?v=mb20260614 (cached pre-deploy); origin scp alone didn't fix live — page kept running old inline-onclick class (no _syncDosage). FIX: CF purge of ?v=mb20260614 on provider+medime hosts (first attempt 401 — token lacked Cache-Purge perm; user granted perm, purge OK). Edge now cf MISS→20/0 verified via Playwright on provider.medime.dev. NOTE: already-open tabs need hard-reload (browser disk cache); doctor.html NOT modified (no Terminal-1 conflict). Med builder buttons+dropdowns dead on live (complete-visit modal): clicks no-op. ROOT CAUSE = stale deploy — DEPLOY-VIEWPROFILE-001 scp'd only doctor-dashboard.js+doctor.html, NOT website/js/medication-builder.js. Live file = pre-cc948b88 inline-onclick version (402 lines, 6 onclick); HEAD fix (cc948b88 closures + 5941b71d cachebuster ?v=mb20260614) never reached server. NO CODE CHANGE — repo HEAD correct. FIX: scp website/js/medication-builder.js → /opt/medime/website/js/ (static, nginx read-only mount, no deploy.sh). Terminal-1: stand down on med-builder, this terminal owns it.
+
+- [x] [FEAT-DOCVISIT-UX-001] Doctor complete-visit modal — 4 UX fixes. `website/js/doctor-dashboard.js` + `website/dashboard/doctor.html` + `website/css/main.css`.
+  (1) CHAT-GATE: doctor-dashboard.js ~L232 — render "Chat Summaries" btn only when `a.patient_id && a.chat_session_id` (a.* already carries chat_session_id; no backend change).
+  (2) FOLLOWUP UNCAP: doctor-dashboard.js ~L460-464 — drop today+7 `max`, set max=today+365d, keep today+7 prefill. doctor.html L337/L352 — remove "within 7 days" wording.
+  (3) LAB OPTIONAL: doctor-dashboard.js ~L528-529 — remove labId-required abort. doctor.html L368 — label "Send to lab (optional)" + default <option value="">— Let patient choose later —</option>. Empty → backend creates pending unassigned referral.
+  (4) SEARCHABLE LAB DROPDOWN: convert #cv-lab-dest (+ #rx-lab) from <select> to combobox — text input + client-filtered list over cached labDirectory (reuse CRM debounced-filter), hidden value preserved for submit; style .combobox in main.css.
+  node --check clean. Deploy website (scp 3 files + CF purge ?v=). Backend+DB already support all 4. PARALLEL OK with backend-api FEAT-FOLLOWUP-UNCAP-001.
+
+- [x] [FEAT-MULTIREF-WEB-001] DONE (commit 4d0f2199; #cv-referrals repeatable rows + "+ Add Referral", per-row combobox, node --check clean). Multi-referral complete-visit UI. `website/dashboard/doctor.html` (cv-lab-section 359-379) + `website/js/doctor-dashboard.js` (openCompleteVisitModal + submitCompleteVisit 499-609).
+  (1) doctor.html: replace single referral block with a repeatable referral-row container (#cv-referrals) + "+ Add Referral" button. Each row template: type radio/select (lab/xray/mri/other), destination combobox (reuse cv-lab-dest pattern + labDirectory), tests input, remove-row ×. Start with one row.
+  (2) doctor-dashboard.js: clone-row + remove-row handlers; populateCvLabDest per new row (cached labDirectory). submitCompleteVisit: collect all rows → build `referrals: [{type, labId, tests, labType}]` array (skip empty rows); send referrals[] in payload (keep nextAction for non-referral actions none/followup/medication). Lab destination still optional (FEAT-DOCVISIT-UX-001).
+  (3) node --check clean. Deploy website (scp doctor.html + doctor-dashboard.js + CF purge ?v=).
+  DEPENDS_ON: backend-api FEAT-MULTIREF-API-001.
+
+- [ ] [BUG-PHARM-ORDERSTATUS-WEB-001] Pharmacy dashboard Orders tab status control must offer the same set the backend accepts: pending, confirmed, processing, ready, delivered, cancelled (website/dashboard/pharmacy.* + website/js/). If the status dropdown/buttons miss 'confirmed'/'ready', add them with consistent labels so a pharmacist can set them. node --check clean. DEPENDS_ON database BUG-PHARM-ORDERSTATUS-DB-001. Deploy website.

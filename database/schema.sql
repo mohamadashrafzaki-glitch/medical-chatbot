@@ -10,7 +10,7 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 CREATE TYPE user_role AS ENUM ('patient','doctor','hospital','pharmacy','lab','staff','admin');
 CREATE TYPE appointment_status AS ENUM ('pending','confirmed','completed','cancelled','no_show');
-CREATE TYPE order_status AS ENUM ('pending','processing','shipped','delivered','cancelled');
+CREATE TYPE order_status AS ENUM ('pending','confirmed','processing','ready','shipped','delivered','cancelled');
 CREATE TYPE notification_type AS ENUM ('alert','appointment','medication','update','invitation','system');
 CREATE TYPE subscription_tier AS ENUM ('basic','premium');
 CREATE TYPE schedule_item_type AS ENUM ('medication','appointment','reminder','test');
