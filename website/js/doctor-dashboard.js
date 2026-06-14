@@ -893,6 +893,15 @@ document.getElementById('pp-modal-body')?.addEventListener('click', (e) => {
 window.openHistoryDetail = openHistoryDetail;
 window.closeHistoryDetail = closeHistoryDetail;
 
+// Click the dimmed backdrop (outside the .modal card) to dismiss any open overlay.
+// target === overlay only when the padding/backdrop is clicked, not inner content.
+document.addEventListener('click', (e) => {
+  const ov = e.target;
+  if (ov instanceof Element && ov.classList.contains('modal-overlay') && ov.classList.contains('show')) {
+    ov.classList.remove('show');
+  }
+});
+
 loadProfile();
 loadAppointments();
 
