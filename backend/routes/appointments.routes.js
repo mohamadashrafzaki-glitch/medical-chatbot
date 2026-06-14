@@ -348,7 +348,7 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
       await client.query(
         `INSERT INTO notifications (user_id, type, title, message)
          VALUES ($1, 'appointment', 'Follow-up Recommended', $2)`,
-        [apt.patient_id, `Your doctor recommends a follow-up consultation within 7 days.`]
+        [apt.patient_id, `Your doctor recommends a follow-up consultation.`]
       );
     }
 
@@ -357,7 +357,7 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
     emitToUser(req.app, apt.patient_id, 'appointment_completed', { appointmentId: req.params.id, nextAction });
 
     const pushMsg = nextAction === 'followup'
-      ? 'Your doctor recommends a follow-up within 7 days.'
+      ? 'Your doctor recommends a follow-up consultation.'
       : nextAction === 'lab' ? 'Lab referral issued — please schedule your test.'
       : nextAction === 'xray' ? 'X-Ray referral issued — please schedule your scan.'
       : 'Your visit is complete.';
