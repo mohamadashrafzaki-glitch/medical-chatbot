@@ -503,6 +503,28 @@ tr:hover td { background: rgba(0,201,167,.03); }
   margin-bottom: 20px;
 }
 
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-header h3 { margin: 0; }
+.modal-close {
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 8px;
+  transition: background .15s, color .15s;
+}
+.modal-close:hover { background: var(--surface-raised, rgba(148,163,184,.12)); color: var(--text); }
+
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .sidebar { display: none; }
