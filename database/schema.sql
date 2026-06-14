@@ -279,6 +279,21 @@ CREATE TABLE referrals (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- referrals.type allowed vocabulary (migration 055) — integrity hardening,
+-- multi-referral per appointment already works (appointment_id FK is non-unique).
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'referrals_type_check'
+          AND conrelid = 'referrals'::regclass
+    ) THEN
+        ALTER TABLE referrals
+            ADD CONSTRAINT referrals_type_check
+            CHECK (type IN ('lab', 'xray', 'mri', 'other'));
+    END IF;
+END $$;
+
 -- MEDICATIONS
 CREATE TABLE medications (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
