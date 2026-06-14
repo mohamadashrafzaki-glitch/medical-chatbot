@@ -2854,14 +2854,28 @@ def intake_node(state: TriageState) -> dict:
         elif key not in merged:
             merged[key] = value
 
+    # Stub backstop for scalar fields: if the LLM failed to extract severity or
+    # duration from a short scalar answer (e.g. "Moderate", "2 days"), run the
+    # deterministic stub to recover them. This prevents the bot from repeating the
+    # severity/duration question when Ollama returns a null for a clear answer.
+    if not merged.get("severity") or not merged.get("duration"):
+        stub_rescue = _extract_stub(user_input, {})
+        if not merged.get("severity") and stub_rescue.severity:
+            merged["severity"] = stub_rescue.severity
+        if not merged.get("duration") and stub_rescue.duration:
+            merged["duration"] = stub_rescue.duration
+        # Rebuild newly_has_* after stub rescue so scalar_answer fires correctly.
+        data_severity = merged.get("severity")
+        data_duration = merged.get("duration")
+
     # Mark breadth phase complete when patient says "no more symptoms" AND
     # no new symptoms were extracted from this message.
     # Also fires when patient gave a scalar-only answer (severity/duration newly
     # extracted but no new symptoms) — they are clearly answering diagnostic
     # questions now, not still listing symptoms.
     already_done = state.get("patient_said_no_more", False)
-    newly_has_severity = bool(data.get("severity")) and not bool((prior or {}).get("severity"))
-    newly_has_duration = bool(data.get("duration")) and not bool((prior or {}).get("duration"))
+    newly_has_severity = bool(merged.get("severity")) and not bool((prior or {}).get("severity"))
+    newly_has_duration = bool(merged.get("duration")) and not bool((prior or {}).get("duration"))
     # scalar_answer fires when the patient gives a scalar-only answer (severity or
     # duration) with no new symptoms — they are responding to a diagnostic question.
     # Guard: loop_count >= 1 so a first-turn message that contains a duration phrase
@@ -2872,7 +2886,20 @@ def intake_node(state: TriageState) -> dict:
         and (newly_has_severity or newly_has_duration)
         and state.get("loop_count", 0) >= 1
     )
-    said_no_more = already_done or (not fresh and _detect_no_more(user_input)) or scalar_answer
+    # Short definitive negations (≤3 words) override extractor hallucinations:
+    # if Ollama invents symptoms from "No", `fresh` is non-empty and the normal
+    # `not fresh and _detect_no_more` guard never fires. A ≤3-word message that
+    # matches NO_MORE signals is unambiguously "nothing more to add".
+    is_short_negation = (
+        len((user_input or "").strip().split()) <= 3
+        and _detect_no_more(user_input)
+    )
+    said_no_more = (
+        already_done
+        or (not fresh and _detect_no_more(user_input))
+        or is_short_negation
+        or scalar_answer
+    )
 
     return {
         "extracted": merged,
