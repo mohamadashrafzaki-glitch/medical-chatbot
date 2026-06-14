@@ -64,8 +64,30 @@ def test_vague_symptoms_terminate_within_loop_cap():
     assert state.get("urgency")
 
 
+def test_bare_chest_pain_without_descriptor_clarifies_not_immediate():
+    # No confirming descriptor in the utterance → the gate must ASK (conditional
+    # clarify), not halt; a benign clarify answer must NOT escalate to emergency.
+    # Guards against over-triage from the in-message confirmation shortcut.
+    state, interrupts = _run(
+        "BARE_CHEST", "I have chest pain",
+        ["no, it is just sore when I press on it", "no"],
+    )
+    assert interrupts >= 1                         # a clarify round happened
+    assert state.get("outcome") != "emergency"     # benign answer did not escalate
+
+
+def test_in_message_descriptor_escalates_immediately():
+    # Descriptor present in the FIRST message → escalate with zero interrupts.
+    state, interrupts = _run("CRUSHING", "I have crushing chest pain", [])
+    assert state.get("outcome") == "emergency"
+    assert state.get("red_flag") is True
+    assert interrupts == 0
+
+
 if __name__ == "__main__":
     test_emergency_at_entry_halts_immediately()
     test_red_flag_surfaced_mid_loop_escalates()
     test_vague_symptoms_terminate_within_loop_cap()
+    test_bare_chest_pain_without_descriptor_clarifies_not_immediate()
+    test_in_message_descriptor_escalates_immediately()
     print("ALL TESTS PASSED")

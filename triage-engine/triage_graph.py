@@ -2725,6 +2725,13 @@ def conditional_red_flag_gate_node(state: TriageState) -> dict:
             q = entry.ar if lang == "ar" else entry.en
             triggers_en = entry.confirmation_triggers_en
             triggers_ar = entry.confirmation_triggers_ar
+            # In-message confirmation: if the SAME utterance already contains a
+            # confirming descriptor (e.g. "crushing chest pain", "shortness of
+            # breath at rest"), escalate IMMEDIATELY — never ask the patient to
+            # confirm what they just stated. Bare "chest pain" (no descriptor)
+            # still falls through to the clarify round.
+            if any(t in text for t in triggers_en) or any(t in raw for t in triggers_ar):
+                return {"red_flag": True, "red_flag_reason": trigger, "pending_clarification": None}
             return {
                 "red_flag": False,
                 "red_flag_reason": None,
