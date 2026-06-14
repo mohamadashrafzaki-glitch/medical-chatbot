@@ -26,9 +26,9 @@ const WARN_QTY   = 20;
 class MedicationBuilder {
   constructor(containerId) {
     this._container = document.getElementById(containerId);
-    this._meds = [];   // { id, state }  where state is the current field values
+    this._meds = [];
     this._nextId = 1;
-    this._render();
+    this._addMed();  // start with one blank card
   }
 
   // ── Public API ─────────────────────────────────────────────────────────────
@@ -49,7 +49,7 @@ class MedicationBuilder {
   reset() {
     this._meds = [];
     this._nextId = 1;
-    this._render();
+    this._addMed();
   }
 
   // ── Rendering ─────────────────────────────────────────────────────────────
