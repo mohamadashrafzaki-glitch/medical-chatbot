@@ -217,13 +217,13 @@ async function loadAppointments(status = '') {
         actions.push(`<button class="btn btn-sm btn-primary" data-action="complete" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" onclick="openCompleteVisitModal('${idAttr}','${nameAttr}','${htmlEscape(String(a.patient_id))}')">Complete</button>`);
         const profileUnlocked = a.patient_joined_at || !a.require_join_now;
         if (profileUnlocked) {
-          actions.push(`<button class="btn btn-sm btn-outline" data-action="view-profile" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" onclick="openPatientProfileModal('${idAttr}','${nameAttr}')">View Profile</button>`);
+          actions.push(`<button class="btn btn-sm btn-outline" data-action="view-profile" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" onclick="openPatientProfileModal('${idAttr}','${nameAttr}','${htmlEscape(String(a.patient_id))}')">View Profile</button>`);
         } else {
           actions.push(`<button class="btn btn-sm btn-outline" disabled title="Waiting for patient to join" style="opacity:0.45;cursor:not-allowed">View Profile</button>`);
         }
       }
       if (a.status === 'completed') {
-        actions.push(`<button class="btn btn-sm btn-outline" data-action="view-profile" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" onclick="openPatientProfileModal('${idAttr}','${nameAttr}')">View Profile</button>`);
+        actions.push(`<button class="btn btn-sm btn-outline" data-action="view-profile" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" onclick="openPatientProfileModal('${idAttr}','${nameAttr}','${htmlEscape(String(a.patient_id))}')">View Profile</button>`);
       }
       if (a.status !== 'cancelled' && a.status !== 'completed') {
         actions.push(`<button class="btn btn-sm btn-outline" data-action="cancel" data-appt-id="${idAttr}">Cancel</button>`);
@@ -257,7 +257,7 @@ document.getElementById('appts-tbody')?.addEventListener('click', (e) => {
   const { action, apptId, patientId, patientName } = btn.dataset;
   if (action === 'confirm') updateApptStatus(btn, apptId, 'confirmed');
   else if (action === 'complete') openCompleteVisitModal(apptId, patientName || '', patientId || '');
-  else if (action === 'view-profile') openPatientProfileModal(apptId, patientName || '');
+  else if (action === 'view-profile') openPatientProfileModal(apptId, patientName || '', patientId || '');
   else if (action === 'cancel') cancelAppt(apptId);
   else if (action === 'summaries') openSummariesModal(patientId, patientName || '', apptId);
 });
@@ -711,14 +711,21 @@ async function removeAvailDay(dow, availId) {
   }
 }
 
-async function openPatientProfileModal(appointmentId, patientName) {
+let _ppHist = [];
+let _ppPatientId = null;
+let _ppPatientName = '';
+
+async function openPatientProfileModal(appointmentId, patientName, patientId) {
   document.getElementById('pp-modal-title').textContent = patientName ? `${patientName} — Profile` : 'Patient Profile';
   document.getElementById('pp-modal-body').innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:24px">Loading…</p>';
   document.getElementById('patient-profile-modal').classList.add('show');
+  _ppPatientId = patientId || null;
+  _ppPatientName = patientName || '';
   try {
     const data = await api.get(`/appointments/${appointmentId}/patient-profile`);
     const p = data.profile;
     const hist = data.medicalHistory || [];
+    _ppHist = hist;
     const meds = data.medications || [];
     const rxList = data.prescriptions || [];
     const pastApts = data.pastAppointments || [];
@@ -823,15 +830,24 @@ async function openPatientProfileModal(appointmentId, patientName) {
 
     const histHtml = hist.length === 0
       ? emptyState('No history on record')
-      : listCard(hist.map(h => `<div style="display:flex;justify-content:space-between;gap:8px">
-          <span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_type || '')}</span>
-          <span style="font-size:11px;color:var(--text-secondary);flex-shrink:0">${htmlEscape(h.event_date || '')}</span>
-        </div>
-        ${h.doctor_name ? `<div style="font-size:13px;font-weight:600;margin-top:2px">${htmlEscape(h.doctor_name)}</div>` : ''}
-        ${h.diagnosis ? `<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>` : ''}
-        ${h.notes ? `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.notes)}</div>` : ''}`));
+      : `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden">` +
+        hist.map((h, i) => `${i ? '<div style="height:1px;background:var(--border)"></div>' : ''}<div class="pp-hist-item" data-hist-idx="${i}" role="button" tabindex="0" style="padding:10px 12px">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_type || '')}</span>
+            <span style="font-size:11px;color:var(--text-secondary);flex-shrink:0;display:flex;align-items:center;gap:6px">${htmlEscape(h.event_date || '')}<span style="opacity:.45;font-size:15px">›</span></span>
+          </div>
+          ${h.doctor_name ? `<div style="font-size:13px;font-weight:600;margin-top:2px">${htmlEscape(h.doctor_name)}</div>` : ''}
+          ${h.diagnosis ? `<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>` : ''}
+          ${h.notes ? `<div style="font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${htmlEscape(h.notes)}</div>` : ''}
+        </div>`).join('') +
+        `</div>`;
+
+    const chatBtn = _ppPatientId
+      ? `<button class="btn btn-sm btn-outline" data-action="view-chat-summaries" type="button" style="width:100%;margin-bottom:4px">💬 View AI Chat Summaries</button>`
+      : '';
 
     document.getElementById('pp-modal-body').innerHTML =
+      chatBtn +
       sectionHeader('Patient Info', '🧑') + profileHtml +
       sectionHeader('Current Medications', '💊', meds.length) + medsHtml +
       sectionHeader('Prescription History', '📋', rxList.length) + rxHtml +
@@ -845,6 +861,37 @@ async function openPatientProfileModal(appointmentId, patientName) {
 function closePatientProfileModal() {
   document.getElementById('patient-profile-modal').classList.remove('show');
 }
+
+function openHistoryDetail(idx) {
+  const h = _ppHist[idx];
+  if (!h) return;
+  const titleRaw = h.event_type || 'Record Detail';
+  document.getElementById('hd-modal-title').textContent =
+    titleRaw.charAt(0).toUpperCase() + titleRaw.slice(1);
+  const block = (label, value, pre) => value
+    ? `<div style="margin-top:14px"><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);font-weight:700;margin-bottom:4px">${label}</div><div style="font-size:14px;${pre ? 'white-space:pre-wrap;line-height:1.5' : 'font-weight:600'}">${htmlEscape(String(value))}</div></div>`
+    : '';
+  const body = block('Date', h.event_date) + block('Provider', h.doctor_name) +
+    block('Diagnosis', h.diagnosis) + block('Notes', h.notes, true);
+  document.getElementById('hd-modal-body').innerHTML = body ||
+    `<p style="color:var(--text-secondary);text-align:center;padding:16px">No additional detail on record.</p>`;
+  document.getElementById('history-detail-modal').classList.add('show');
+}
+
+function closeHistoryDetail() {
+  document.getElementById('history-detail-modal').classList.remove('show');
+}
+
+// Delegated clicks inside the patient-profile modal body (re-rendered each open)
+document.getElementById('pp-modal-body')?.addEventListener('click', (e) => {
+  const histEl = e.target.closest('[data-hist-idx]');
+  if (histEl) { openHistoryDetail(Number(histEl.dataset.histIdx)); return; }
+  const csBtn = e.target.closest('[data-action="view-chat-summaries"]');
+  if (csBtn) { openSummariesModal(_ppPatientId, _ppPatientName); return; }
+});
+
+window.openHistoryDetail = openHistoryDetail;
+window.closeHistoryDetail = closeHistoryDetail;
 
 loadProfile();
 loadAppointments();

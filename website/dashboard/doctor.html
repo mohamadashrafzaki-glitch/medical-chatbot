@@ -418,6 +418,17 @@
   </div>
 </div>
 
+<!-- Medical History Detail Modal -->
+<div class="modal-overlay" id="history-detail-modal">
+  <div class="modal" style="max-width:520px;width:100%">
+    <div class="modal-header">
+      <h3 class="modal-title" id="hd-modal-title">Record Detail</h3>
+      <button class="modal-close" onclick="closeHistoryDetail()">×</button>
+    </div>
+    <div class="modal-body" id="hd-modal-body"></div>
+  </div>
+</div>
+
 <script src="../js/cookie-banner.js?v=8073df7"></script>
 <script src="../js/theme.js?v=8073df7"></script>
 <script src="../js/api.js?v=8073df7"></script>
@@ -434,7 +445,7 @@
   });
 </script>
 <script src="/socket.io/socket.io.js"></script>
-<script type="module" src="../js/doctor-dashboard.js?v=vpfix-004"></script>
+<script type="module" src="../js/doctor-dashboard.js?v=vpfix-005"></script>
 <div id="add-staff-modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
   <div class="card" style="width:440px;max-width:95vw;padding:24px">
     <h3 style="margin:0 0 16px">Add Staff Member</h3>

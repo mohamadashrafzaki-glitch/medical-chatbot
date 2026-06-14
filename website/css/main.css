@@ -525,6 +525,9 @@ tr:hover td { background: rgba(0,201,167,.03); }
 }
 .modal-close:hover { background: var(--surface-raised, rgba(148,163,184,.12)); color: var(--text); }
 
+.pp-hist-item { cursor: pointer; transition: background .12s; }
+.pp-hist-item:hover { background: var(--surface-raised, rgba(148,163,184,.08)); }
+
 /* ── Responsive ─────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .sidebar { display: none; }
