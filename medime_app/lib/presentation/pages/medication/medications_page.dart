@@ -30,7 +30,7 @@ class _MedicationsView extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.bgLight,
       floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddMedicationSheet(context),
+        onPressed: () => context.push('/add-medication'),
         backgroundColor: AppColors.primary,
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -187,87 +187,6 @@ class _MedicationsView extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-void _showAddMedicationSheet(BuildContext context) {
-  final nameCtrl = TextEditingController();
-  final dosageCtrl = TextEditingController();
-  final freqCtrl = TextEditingController();
-
-  showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: AppColors.surfaceLight,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-    ),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(AppLocalizations.of(ctx).t('addMedication'),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.textLight1)),
-          const SizedBox(height: 16),
-          _MedField(controller: nameCtrl, label: AppLocalizations.of(ctx).t('medicationName')),
-          const SizedBox(height: 12),
-          _MedField(controller: dosageCtrl, label: 'Dosage (e.g. 500mg)'),
-          const SizedBox(height: 12),
-          _MedField(controller: freqCtrl, label: 'Frequency (e.g. Twice daily)'),
-          const SizedBox(height: 20),
-          GradientButton(
-            label: AppLocalizations.of(ctx).t('addMedication'),
-            margin: EdgeInsets.zero,
-            height: 52,
-            fontSize: 15,
-            onTap: () {
-              if (nameCtrl.text.trim().isEmpty) return;
-              Navigator.of(ctx).pop();
-              context.read<MedicationsBloc>().add(AddMedication({
-                'name': nameCtrl.text.trim(),
-                'dosage': dosageCtrl.text.trim(),
-                'frequency': freqCtrl.text.trim(),
-              }));
-            },
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _MedField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  const _MedField({required this.controller, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      style: const TextStyle(fontSize: 14, color: AppColors.textLight1),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: const TextStyle(color: AppColors.textLight3, fontSize: 14),
-        filled: true,
-        fillColor: AppColors.bgLight,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.borderLight),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.borderLight),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
-        ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       ),
     );
   }

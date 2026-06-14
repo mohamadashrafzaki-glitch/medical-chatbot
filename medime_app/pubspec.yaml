@@ -41,6 +41,9 @@ dependencies:
   google_fonts: ^6.1.0
   intl_phone_field: ^3.2.0
 
+  # Medication name autocomplete
+  flutter_typeahead: ^5.2.0
+
   # Voice input
   speech_to_text: ^7.3.0
 

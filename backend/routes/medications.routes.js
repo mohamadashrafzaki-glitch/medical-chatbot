@@ -5,6 +5,34 @@ const { validate, schemas } = require('../middleware/validation');
 
 router.use(authenticate);
 
+// Common medication name list — fallback when DB has few entries
+const COMMON_MEDICATIONS = [
+  'Paracetamol','Amoxicillin','Ibuprofen','Aspirin','Metformin','Atorvastatin',
+  'Omeprazole','Amlodipine','Metoprolol','Lisinopril','Ciprofloxacin','Azithromycin',
+  'Cetirizine','Loratadine','Pantoprazole','Losartan','Simvastatin','Doxycycline',
+  'Prednisone','Salbutamol','Furosemide','Insulin Glargine','Insulin Regular',
+  'Warfarin','Clopidogrel','Hydrochlorothiazide','Gabapentin','Amitriptyline',
+  'Fluoxetine','Sertraline','Alprazolam','Diazepam','Tramadol','Codeine',
+  'Morphine','Metronidazole','Fluconazole','Acyclovir','Levothyroxine','Vitamin D3',
+];
+
+// GET /api/medications/search?q=para&limit=10  — accessible to any authenticated role
+router.get('/search', async (req, res, next) => {
+  const q = (req.query.q || '').trim().toLowerCase();
+  const limit = Math.min(parseInt(req.query.limit) || 10, 20);
+  if (q.length < 2) return res.json({ results: [] });
+  try {
+    const result = await query(
+      `SELECT DISTINCT name FROM medications WHERE LOWER(name) LIKE $1 ORDER BY name LIMIT $2`,
+      [`${q}%`, limit],
+    );
+    const dbNames = result.rows.map(r => r.name);
+    const common  = COMMON_MEDICATIONS.filter(m => m.toLowerCase().startsWith(q));
+    const combined = [...new Set([...dbNames, ...common])].slice(0, limit);
+    res.json({ results: combined });
+  } catch (err) { next(err); }
+});
+
 // GET /api/medications
 router.get('/', authorize('patient'), async (req, res, next) => {
   try {

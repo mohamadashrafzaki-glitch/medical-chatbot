@@ -41,6 +41,7 @@ import '../../presentation/pages/lab/lab_results_page.dart';
 import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/medication/medication_refill_page.dart';
+import '../../presentation/pages/medication/add_medication_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/lifestyle/lifestyle_onboarding_page.dart';
 import '../../presentation/pages/shell/app_shell.dart';
@@ -254,6 +255,16 @@ class AppRouter {
                 doctorName: (extra['doctorName'] as String?) ?? '',
                 specialty: (extra['specialty'] as String?) ?? '',
                 rescheduleAppointmentId: state.pathParameters['id'],
+              );
+            },
+          ),
+          GoRoute(
+            path: '/add-medication',
+            builder: (_, state) {
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
+              return AddMedicationPage(
+                patientId:   extra['patientId']   as String?,
+                patientName: extra['patientName'] as String?,
               );
             },
           ),

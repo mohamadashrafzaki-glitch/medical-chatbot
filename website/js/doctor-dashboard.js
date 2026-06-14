@@ -371,25 +371,19 @@ function hideModal() {
   document.getElementById('rx-referral-toggle').checked = false;
   document.getElementById('rx-patient').value = '';
   document.getElementById('rx-diagnosis').value = '';
-  document.getElementById('rx-meds').value = '';
+  if (window.rxMedBuilder) window.rxMedBuilder.reset();
   document.getElementById('rx-tests').value = '';
 }
 
 async function submitPrescription() {
   const patientId = document.getElementById('rx-patient').value;
   const diagnosis = document.getElementById('rx-diagnosis').value.trim();
-  const medsRaw = document.getElementById('rx-meds').value.trim();
-
   if (!patientId) { showToast('Select a patient', 'error'); return; }
   if (!diagnosis) { showToast('Diagnosis is required', 'error'); return; }
-  if (!medsRaw) { showToast('Add at least one medication', 'error'); return; }
 
-  const medications = medsRaw.split('\n').filter(l => l.trim()).map(line => {
-    const parts = line.split(',').map(p => p.trim());
-    return { name: parts[0] || '', dosage: parts[1] || '', frequency: parts[2] || '', instructions: parts[3] || '' };
-  }).filter(m => m.name);
-
-  if (medications.length === 0) { showToast('No valid medications found', 'error'); return; }
+  const medications = window.rxMedBuilder ? window.rxMedBuilder.getMedications() : null;
+  if (!medications) { showToast('Fix medication errors before submitting', 'error'); return; }
+  if (medications.length === 0) { showToast('Add at least one medication', 'error'); return; }
 
   const btn = document.querySelector('#rx-modal .btn-primary');
   btn.disabled = true;

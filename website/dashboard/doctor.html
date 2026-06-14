@@ -279,8 +279,8 @@
       <textarea id="rx-diagnosis" class="input" rows="2" placeholder="Chief complaint and diagnosis"></textarea>
     </div>
     <div class="form-group">
-      <label>Medications (one per line: name, dosage, frequency)</label>
-      <textarea id="rx-meds" class="input" rows="4" placeholder="Amoxicillin, 500mg, Three times daily&#10;Paracetamol, 1000mg, Every 8 hours"></textarea>
+      <label>Medications</label>
+      <div id="rx-med-builder"></div>
     </div>
     <div class="form-group">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
@@ -419,6 +419,15 @@
 <script src="../js/vendor/geo-data.js"></script>
 <script src="../js/billing.js"></script>
 <script src="../js/pro-doctor.js"></script>
+<script src="../js/medication-builder.js"></script>
+<script>
+  function htmlEscape(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    window.rxMedBuilder = new MedicationBuilder('rx-med-builder');
+  });
+</script>
 <script type="module" src="../js/doctor-dashboard.js?v=8073df7"></script>
 <div id="add-staff-modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
   <div class="card" style="width:440px;max-width:95vw;padding:24px">
