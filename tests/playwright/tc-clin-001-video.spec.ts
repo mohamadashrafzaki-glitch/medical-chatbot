@@ -459,12 +459,30 @@ test.describe('TC-CLIN-001 -- Type 2 Diabetes pathway (video)', () => {
     await page.selectOption('#rx-patient', { value: patientSession.user.id });
 
     await page.fill('#rx-diagnosis', DIAGNOSIS);
-    await page.fill('#rx-meds',
-      'Metformin, 500mg, Twice daily with meals, Titrate to 1000mg BID after 2 weeks if GI-tolerated\n' +
-      'Atorvastatin, 20mg, Once nightly, For LDL 138 and diabetic cardiovascular risk');
+
+    // -- Structured med-builder (#rx-med-builder) replaced the old #rx-meds textarea
+    //    (commit 8f31af3f). Cards have no stable ids -> drive by placeholder + label text.
+    const builder = page.locator('#rx-med-builder');
+    const cards = builder.locator('> div'); // top-level card divs (add-btn is a <button>)
+
+    // Card 1 -- Metformin: 2 tablets (quantity mode, default), twice daily with meals
+    const card1 = cards.nth(0);
+    await card1.getByPlaceholder('e.g. Paracetamol, Amoxicillin').fill('Metformin');
+    await card1.getByPlaceholder('e.g. 2').fill('2');
+    await card1.getByText('After Breakfast', { exact: true }).click();
+    await card1.getByText('After Dinner', { exact: true }).click();
+
+    // Card 2 -- Atorvastatin: 1 tablet once nightly (after dinner)
+    await builder.getByRole('button', { name: '+ Add Medication' }).click();
+    await expect(cards).toHaveCount(2, { timeout: 5_000 });
+    const card2 = cards.nth(1);
+    await card2.getByPlaceholder('e.g. Paracetamol, Amoxicillin').fill('Atorvastatin');
+    await card2.getByPlaceholder('e.g. 2').fill('1');
+    await card2.getByText('After Dinner', { exact: true }).click();
     await page.waitForTimeout(1000);
 
-    await page.locator('#rx-modal .btn-primary').click();
+    // med-builder toggle buttons also carry .btn-primary when active -> target Create by role
+    await page.locator('#rx-modal').getByRole('button', { name: 'Create', exact: true }).click();
     await expect(page.locator('#rx-modal')).not.toHaveClass(/show/, { timeout: 12_000 });
 
     await expect(page.locator('#rx-list')).toContainText(/Metformin/i, { timeout: 10_000 });
@@ -518,11 +536,14 @@ test.describe('TC-CLIN-001 -- Type 2 Diabetes pathway (video)', () => {
         || entries.find(([k]) => nameVal && nameVal.toLowerCase().includes(k.toLowerCase().slice(0, 6)))
         || entries[i % entries.length];
       const [testName, [value, unit, ref, flag]] = match;
+      const selects = tr.locator('select'); // [0]=unit (now a <select> per BUG-LAB-UPLOAD-001), [1]=flag
       if (!nameVal) await inputs.nth(0).fill(testName);
-      await inputs.nth(1).fill(value);
-      await inputs.nth(2).fill(unit);
-      await inputs.nth(3).fill(ref);
-      await tr.locator('select').selectOption(flag);
+      await inputs.nth(1).fill(value);   // value
+      await inputs.nth(2).fill(ref);     // reference range (unit moved out of inputs into a select)
+      const unitOpts = (await selects.nth(0).locator('option').allInnerTexts()).map(s => s.trim());
+      const unitLabel = unitOpts.includes(unit) ? unit : (unitOpts.find(o => /^other$/i.test(o)) || unitOpts[0]);
+      await selects.nth(0).selectOption({ label: unitLabel });
+      await selects.nth(1).selectOption(flag);
     }
     await page.waitForTimeout(1200);
     await page.locator('#results-modal .btn-primary').click();
@@ -618,11 +639,16 @@ test.describe('TC-CLIN-001 -- Type 2 Diabetes pathway (video)', () => {
     const body = await res.json() as unknown;
     const events: Array<Record<string, unknown>> = Array.isArray(body)
       ? body as Array<Record<string, unknown>>
-      : ((body as Record<string, unknown>).items as Array<Record<string, unknown>> || []);
+      : ((body as Record<string, unknown>).data as Array<Record<string, unknown>> || []);
     const types = new Set(events.map((e) => e.event_type as string));
     console.log(`[timeline] ${events.length} events, types: ${[...types].join(', ')}`);
     expect.soft(types.has('appointment'), 'timeline must contain an appointment event').toBeTruthy();
-    expect.soft(types.has('lab_result'), 'timeline must contain a lab_result event').toBeTruthy();
+    // Lab-portal uploads write to lab_results (patient lab-results page + notification,
+    // verified in Step 7), NOT the medical_histories timeline. The timeline holds the
+    // lab REFERRAL + prescription events for this flow; medical_histories 'lab_result'
+    // rows only come from the doctor referral-upload path (appointments.routes.js:178).
+    expect.soft(types.has('referral'), 'timeline must contain the lab referral event').toBeTruthy();
+    expect.soft(types.has('prescription'), 'timeline must contain the prescription event').toBeTruthy();
     await ctx.dispose();
   });
 });
