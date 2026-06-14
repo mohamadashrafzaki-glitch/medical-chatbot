@@ -22,7 +22,9 @@ final getIt = GetIt.instance;
 Future<void> setupServiceLocator() async {
   // Core
   getIt.registerLazySingleton(() => ApiClient());
-  getIt.registerLazySingleton(() => SocketService());
+  // Inject the singleton ApiClient so socket auth-recovery reuses the
+  // singleton-guarded refreshSession() path instead of a fresh client.
+  getIt.registerLazySingleton(() => SocketService(apiClient: getIt<ApiClient>()));
 
   // Repositories
   getIt.registerLazySingleton(() => AuthRepository(getIt()));
