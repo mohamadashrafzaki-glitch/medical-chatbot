@@ -189,13 +189,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     Emitter<AuthState> emit,
   ) async {
     final accessToken = await _storage.read(key: 'access_token');
-    if (accessToken == null) {
-      emit(Unauthenticated());
-      return;
-    }
 
     // ── FAST PATH: valid JWT + cached profile → instant auth, no network ────
-    if (JwtInspector.isAlive(accessToken)) {
+    if (accessToken != null && JwtInspector.isAlive(accessToken)) {
       final store  = await SecureStore.getInstance();
       final cached = await store.readProfile();
       if (cached != null) {
@@ -209,10 +205,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
     }
 
-    // ── STANDARD PATH: expired JWT or no cached profile → go to network ─────
+    // ── STANDARD PATH: missing/expired JWT or no cached profile → network ───
+    // A null or expired access token must NOT short-circuit to Login: attempt a
+    // silent refresh first. Only a missing refresh token means truly logged out.
     final refreshToken = await _storage.read(key: 'refresh_token');
+    if (refreshToken == null) {
+      emit(Unauthenticated());
+      return;
+    }
 
-    if (refreshToken != null) {
+    {
       try {
         await _api?.refreshSession();
       } on DioException catch (e) {
