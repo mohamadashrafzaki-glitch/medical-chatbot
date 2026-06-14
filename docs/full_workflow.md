@@ -1,148 +1,93 @@
-# MediMe — Full A-to-Z Feature Workflow (App-Focused)
+# MediMe — One Patient Journey (End to End)
 
-Recording guide. The **mobile app (Flutter, patient-facing)** is the star of the demo and is documented screen-by-screen, every button and toggle. Provider/admin web portals follow as a condensed reference, used only where they hand data back to the app. Each top-level block = one screen-record clip.
+A single linear flow: a new patient creates an account, triages with DoctorBot, books, attends, is prescribed and referred, receives lab results, gets medication, and requests a refill. Steps are numbered continuously. Each step is tagged with where it happens — **[APP]** (patient mobile app) or a provider web portal **[DOCTOR] / [LAB] / [PHARMACY]**. The app is the spine; provider steps appear only where they unblock the patient.
 
-**App bottom nav (5 tabs):** Home `/` · Schedule `/schedule` · DoctorBot `/chatbot` · Meds `/medications` · Profile `/profile`.
-Patients are mobile-only (blocked from web). App version shown in-app: `v2.1.0`.
-
----
-
-# PART 1 — THE APP (record this in full)
-
-## CLIP A1 — Onboarding & Auth
-1. Launch app → **Login** `/login` (email + password).
-2. **New patient → Register** (5 steps, each its own screen):
-   - `/register` basics → **Identity** `/register/identity` → **Address** `/register/address` → **Clinical** `/register/clinical` (allergies, chronic conditions, blood type) → **Verify email** `/register/verify` (6-digit code) → **Complete** `/register/complete`.
-3. **Forgot password?** → `/forgot-password` → email link → **Reset password** `/reset-password?token=…`.
-4. After login, possible gates (each a screen):
-   - **Email verification** `/verify-email` if email unconfirmed.
-   - **MFA verification** `/mfa-verify` → enter 6-digit code (TOTP/SMS per preference).
-   - **Login approval waiting** `/login-approval` → approve from a trusted device. (Conversely, an already-logged-in phone gets a **login approval prompt** push when a web login is attempted — tap **Approve/Deny**.)
-5. First run may show **Lifestyle onboarding** `/lifestyle-onboarding` → answer lifestyle questions.
-6. Lands on **Home**.
-
-## CLIP A2 — Home tab (`/`)
-7. **Gradient header**: "Good morning, {FirstName} 👋", **notification bell** (top-right → `/notifications`), avatar.
-8. **Medication reminder card** (amber) — shows next due med + dosage; **Take** button → jumps to Meds.
-9. **DoctorBot card** (gradient) — "AI Health Assistant"; **Ask DoctorBot →** → `/chatbot`.
-10. **2×2 quick-action grid**: 📅 Book Appointment (`/booking`), 📋 My Appointments (`/appointments`), 🕐 Medical History (`/medical-history`), 💊 My Medications (`/medications`), 👨‍👩‍👧 Family Care (`/family`), 📝 My Summary (`/summary`).
-11. **Next Appointment card** — doctor, specialty, date·time, **View Details** → `/appointments`. If none: "No upcoming appointments → **Book now**".
-12. **Emergency SOS** (red) → confirmation dialog → **Call 911** (dials via `tel:`).
-13. Pull-to-refresh reloads the dashboard.
-
-## CLIP A3 — DoctorBot triage (`/chatbot`) ★ centerpiece
-14. Open **DoctorBot** tab. Note the amber **medical disclaimer** banner under the header.
-15. Tap a **quick-reply chip** (My Medications / Lab Results / Headache / Blood Pressure) **or** type in the input (multi-line, send arrow).
-16. Describe symptoms, e.g. *"chest pain and shortness of breath for two days, worse on stairs."* Watch the **typing indicator** (animated dots).
-17. Answer DoctorBot's follow-up questions one at a time (severity, duration, associated symptoms).
-18. **Red-flag path:** if an emergency is detected, the bubble shows a red divider + **Emergency — Call now** button (dials 911) and halts triage.
-19. **Completed triage** bubble shows: **Suggested specialty**, **Urgency** (low/moderate/high), **Possible considerations** (differential list), and an italic *"not a diagnosis"* note.
-20. Tap **Book Appointment** on that bubble → carries the triage notes (symptoms, severity, diagnoses) + chat sessionId into the booking flow.
-21. Leaving the chat auto-generates a **session summary** (visible later in My Summary and to the doctor).
-
-## CLIP A4 — Booking flow (`/booking` → `/book/slot` → `/booking-result`)
-22. **Book Appointment** screen: specialty is pre-selected from DoctorBot (or pick one). Browse the **doctor list** for that specialty.
-23. Tap a doctor → **Doctor detail** `/doctor/:id` (bio, rating, fee, availability).
-24. Continue to **Select time slot** `/book/slot`: horizontal **7-day date strip**; pick a date → **available time slots** load; pick a slot.
-25. **Notes** field is pre-filled with the DoctorBot triage notes (editable). Submit.
-26. **Booking result** `/booking-result`: **Success** (confirmation id, doctor, date, time) / **Conflict** (slot taken — double-booking guard) / **Error**. Success fires a push notification.
-27. (Later) **Reschedule** `/reschedule/:id` reuses the slot picker (no bot notes on reschedule).
-
-## CLIP A5 — Schedule tab (`/schedule`)
-28. **Week navigator**: ◀ / ▶ to change week; 6-day strip (Sun–Fri); tap a day to load that day's items.
-29. **Schedule cards** are typed: 🟢 appointment / 🔵 medication / 🟡 other — each shows time + detail; tap the **circle** to mark complete (strikethrough + faded).
-30. **FAB (+)** bottom-right → `/booking`.
-31. Pull-to-refresh.
-
-## CLIP A6 — Appointments list + detail
-32. Home → **My Appointments** `/appointments` → list of all appointments.
-33. Tap one → **Appointment detail** `/appointment/:id`: doctor card with **status badge** (pending/confirmed/completed/cancelled/no_show), **Appointment Info** (date, time, type), **Payment** (consultation fee, total due), and **Notes** (doctor's diagnosis/notes if present).
-
-## CLIP A7 — Meds tab (`/medications`)
-34. **Gradient header** with **💊 Order** button → `/pharmacy-order`.
-35. **Low-stock warning card** (any med < 5 doses) → **Refill** shortcut.
-36. **Active Prescriptions** list; each **med card**: name, dosage, frequency, **Doses remaining** (turns red ≤ 7), **check circle** to toggle "taken" (fades card), **trash** icon to delete.
-37. **FAB (+)** → **Add medication** `/add-medication` (manual add; patient or family member).
-
-## CLIP A8 — Request a refill (`/medication-refill/:id`)
-38. From a low med, tap **Refill** → refill screen shows the med info card (name, dosage, "Nd left").
-39. **Select Pharmacy** — multi-select list: *MediMe Partner Pharmacy (Nasr City)*, *CureRx (Heliopolis)*, *MedPlus Express (Maadi)* — default MediMe Partner checked.
-40. Add optional **notes for the pharmacist**; the blue banner shows "{N} pharmacy selected · ~2–4 hours".
-41. **Submit Refill Request** → confirmation snackbar → pharmacy receives the order (see Part 2 · pharmacy).
-
-## CLIP A9 — Lab results & reports
-42. Tap the push **"Your lab results are ready"** (or Home → Results) → **Lab Results** `/lab-results`.
-43. **All Results** list — cards show title, doctor, date; **View Full Report** → `/report/:id` (opens the uploaded PDF/image).
-44. Green **DoctorBot hint** card: "ask DoctorBot to explain your results" (links the two features).
-
-## CLIP A10 — Medical History timeline (`/medical-history`)
-45. Header "Health Timeline". Three **category pills**: **Prescriptions** · **Lab Results** · **Pending Referrals**.
-46. Tap a pill to switch lists; each card (diagnosis/title/reason + doctor + date) is tappable → **detail bottom-sheet**.
-47. Empty categories show a friendly empty state. Pull-to-refresh.
-
-## CLIP A11 — Notifications, Summary, Family
-48. **Notifications** `/notifications` — appointment confirmed/reminder, lab ready, refill ready, referral updates; tap any to **deep-link** to its screen. (Real-time: app shows snackbars for `appointment_completed` → View → Appointments, and `referral_result_ready` → View → Lab Results.)
-49. **My Summary** `/summary` — DoctorBot session summaries / health snapshot.
-50. **Family Care** `/family` → add/select dependents → **Family member detail** `/family-member` (manage a dependent's profile, book/meds on their behalf).
-
-## CLIP A12 — Profile tab & settings (`/profile`)
-51. Header: avatar, name, "Patient · ID: …".
-52. **Account** section: 👤 **Personal Information** `/personal-info`; 🛡️ **Two-Factor Auth** (shows Active/Off → `/mfa-setup`); 🔒 **Change Password** `/security-settings`.
-53. **App** section: ⚙️ **App Settings** `/settings` (notifications, theme, **language EN/AR**).
-54. Sub-screens reachable from here: **Insurance** `/profile/insurance`, **Emergency Contacts** `/profile/emergency-contacts`.
-55. **Log Out** (red) → confirm dialog → returns to `/login`.
+Tags: 📱 patient does it · 🩺 provider does it · 🔔 patient receives a push/real-time update.
 
 ---
 
-# PART 2 — PROVIDER & ADMIN PORTALS (condensed reference)
+## PHASE 1 — Create the account  📱 [APP]
+1. Launch MediMe → **Login** screen → tap **Register**.
+2. **Identity** — name, date of birth, gender, phone.
+3. **Address** — country / city / street.
+4. **Clinical** — allergies, chronic conditions, blood type.
+5. **Verify email** — enter the 6-digit code sent to the email.
+6. **Complete** — account created → land on **Home**.
+7. (If shown) **Lifestyle onboarding** — quick lifestyle questions.
+8. (Optional security) On next login: **MFA verification** (6-digit code) and/or **Login approval** if 2FA is enabled.
 
-Web only. `provider.medime.dev` auto-routes each role to its dashboard; admin uses `admin.medime.dev`. PRO-badged tabs require an active subscription. These exist mainly to feed the app — the hand-offs that matter to the demo are marked **→ APP**.
+## PHASE 2 — Talk to DoctorBot  📱 [APP]
+9. Home → tap the **DoctorBot** tab (chat icon) — note the medical disclaimer banner.
+10. Describe symptoms in the input (or tap a quick-reply chip), e.g. *"chest pain and shortness of breath for two days, worse on stairs."*
+11. Answer DoctorBot's follow-up questions one at a time (severity, duration, related symptoms) — the typing indicator shows between replies.
+12. DoctorBot returns a **triage result**: suggested **specialty** (e.g. Cardiology), **urgency** level, and **possible considerations**, with a "not a diagnosis" note. *(If a red flag is detected it instead shows an emergency "Call now" button and stops.)*
+13. Tap **Book Appointment** on the result — the triage notes + chat session carry into booking.
 
-### Doctor (`/doctor/dashboard`)
-Overview · **Appointments** (confirm/cancel; **Complete Visit** → diagnosis, notes, next-action combo: follow-up date / **lab + xray referral** rows / medication builder → **fires referral + FCM → APP**) · My Patients (profile, AI chat summaries) · Prescriptions · Lab Referrals · Staff · Availability (weekly grid) · Profile. **PRO:** CRM, Note Templates, Telemedicine, Waitlist, Claims, Revenue, Billing.
+## PHASE 3 — Book the appointment  📱 [APP]
+14. **Book Appointment** screen opens on the suggested specialty → browse the **doctor list**.
+15. Tap a doctor → **doctor profile** (bio, rating, fee, availability).
+16. **Select time slot** — pick a **date** on the 7-day strip → pick an open **time slot**.
+17. **Notes** are pre-filled from DoctorBot (editable) → submit.
+18. **Booking result: Success** — confirmation id, doctor, date, time. 🔔 booking-confirmed push arrives.
+19. Tap **Schedule** tab → the appointment shows on the calendar (status pending/confirmed).
 
-### Lab (`/lab/dashboard`)
-Orders (status lifecycle + Upload Test Results rows) · Results · **Doctor Referrals** (open referral → **Upload Result** PDF/JPG/PNG → **fires `referral_result_ready` → APP**) · Test Catalog · Staff · Profile + Services. **PRO:** Report Templates, Equipment/Calibration, QC Records, Batches/Samples, TAT Analytics, Billing.
+## PHASE 4 — Doctor confirms & the patient attends
+20. 🩺 [DOCTOR] Doctor logs in (`provider.medime.dev`) → **Appointments** → finds the booking → **confirms** it. 🔔 patient gets a confirmation/reminder push.
+21. 📱 [APP] On the day, the patient opens **Appointments → appointment detail** (doctor, date, time, type, fee) and attends the visit.
 
-### Pharmacy (`/pharmacy/dashboard`)
-**Orders** (incoming refill orders from the app → fulfil → **push → APP**) · Inventory · Sales CRM · Staff · Profile. **PRO:** Suppliers, Purchase Orders, Batch Lots, Reorder Alerts, Inventory Analytics, Billing.
+## PHASE 5 — Prescribed + referred (the visit)  🩺 [DOCTOR]
+22. After seeing the patient, the doctor opens the appointment → **Complete Visit**.
+23. Fills **Diagnosis** and **Clinical notes**.
+24. Ticks the **Next Action** boxes (combinable):
+    - **Medication / Prescription** → builds the prescription (drug, dose, frequency, route, timing).
+    - **Lab / X-Ray Referral** → **+ Add Referral** → choose lab + type (lab/xray/mri) + tests (e.g. ECG, Lipid Panel).
+    - **Follow-up** → sets a follow-up date (optional).
+25. **Complete Visit** → appointment becomes **completed**; the system writes the medical-history record, creates the referral (status *pending*), and 🔔 pushes the patient (`appointment_completed`).
+26. 📱 [APP] Patient sees the **"Visit complete"** snackbar/notification → appointment detail now shows the diagnosis, notes, prescription, and the pending lab referral.
 
-### Hospital (`/hospital/dashboard`)
-Overview · Appointments · Departments · Patients · Staff · Profile. **PRO:** Beds/Admit, Shifts, OR Rooms, Equipment/Maintenance, Financials, Billing.
+## PHASE 6 — Referral fulfilled → results received
+27. 🩺 [LAB] Lab logs in → **Doctor Referrals** → the new referral is "Awaiting Upload".
+28. Lab opens it → **Upload Result** → drops the result file (PDF/JPG/PNG) + notes → **Upload**. Referral → *uploaded*; 🔔 fires `referral_result_ready` to the patient.
+29. 📱 [APP] Patient taps the **"Your lab results are ready"** push → **Lab Results** → opens the result → **View Full Report** (the uploaded PDF/image). The green hint offers to have DoctorBot explain the results.
 
-### Staff (`/staff/dashboard`)
-Appointments · My Profile (read-only) · Tasks · Patients. **PRO:** Task board (Kanban), My Shifts, Performance, Billing.
+## PHASE 7 — Medication: add, then receive  📱 [APP]
+30. Tap the **Meds** tab → the prescribed medication appears under **Active Prescriptions** (name, dosage, frequency, doses remaining).
+31. Open a medication → tap the **check circle** to mark a dose **taken** (and use the home **medication reminder** card going forward).
 
-### Pro CRM (`/dashboard/crm.html`)
-Pipeline (Kanban) · Contacts (drawer) · Tasks · Analytics.
+## PHASE 8 — Request a refill → pharmacy fills it
+32. 📱 [APP] When a med runs low (doses < 5), the **low-stock warning** appears → tap **Refill**.
+33. On **Request Refill**: confirm the medication, **select pharmacy** (MediMe Partner / CureRx / MedPlus — multi-select), add optional notes → **Submit Refill Request**. The refill order goes to the pharmacy.
+34. 🩺 [PHARMACY] Pharmacy logs in → **Orders** → the incoming refill order appears → **fulfil** it. 🔔 patient gets a "refill ready" push (`refill_update`).
+35. 📱 [APP] Patient sees the refill-ready notification → collects/receives the medication; the med's doses-remaining updates.
 
-### Admin (`admin.medime.dev`)
-Overview · Users (Patients/Providers; **+ Add Provider**, temp password emailed; activate, Stop 2FA, Send Reset, GDPR Delete) · Subscriptions (gates PRO) · License Verification · Appointments (edit) · Lab Orders · Audit Logs · Analytics (Export CSV) · Waitlist · Access Control · Settings.
+## PHASE 9 — The record, looking back  📱 [APP]
+36. **Medical History** (Home → Medical History) → three tabs: **Prescriptions**, **Lab Results**, **Pending Referrals** — the whole journey is now on the timeline; tap any entry for its detail sheet.
+37. **Notifications** → the full chain in one place (booked → confirmed → visit complete → lab ready → refill ready), each deep-linking to its screen.
 
 ---
 
-# PART 3 — CROSS-PORTAL GOLDEN PATH (the chained story)
+# Cheat-sheet (clip order for recording)
 
-Keep this order so data chains across clips:
-1. **APP** A1–A4: register → DoctorBot triage → book appointment.
-2. **Doctor** portal: confirm appointment → **Complete Visit** (diagnosis + lab/xray referral + prescription) → fires FCM.
-3. **Lab** portal: Doctor Referrals → **Upload Result** → fires `referral_result_ready`.
-4. **APP** A9: tap push → view lab result; A7–A8: request a refill.
-5. **Pharmacy** portal: Orders → fulfil refill → push.
-6. **APP** A10–A11: medical history timeline + notifications reflect the whole journey.
-7. **Admin** portal: Appointments / Lab Orders / Audit Logs show oversight of the chain.
+| # | Clip | Where | What |
+|---|------|-------|------|
+| 1 | Create account | 📱 App | Register → identity → address → clinical → verify → home |
+| 2 | DoctorBot triage | 📱 App | Symptoms → Q&A → specialty + urgency → Book |
+| 3 | Book appointment | 📱 App | Specialty → doctor → date → slot → success |
+| 4 | Confirm + attend | 🩺 Doctor / 📱 App | Doctor confirms; patient opens detail |
+| 5 | Complete visit | 🩺 Doctor | Diagnosis + prescription + lab/xray referral |
+| 6 | Lab uploads result | 🩺 Lab | Doctor Referrals → Upload Result |
+| 7 | View results | 📱 App | Push → Lab Results → View Full Report |
+| 8 | Medications | 📱 App | Active prescription → mark taken |
+| 9 | Refill | 📱 App | Low stock → select pharmacy → submit |
+| 10 | Pharmacy fulfils | 🩺 Pharmacy | Orders → fulfil → push |
+| 11 | History + notifications | 📱 App | Timeline + notification chain |
 
 ---
 
-# RECORDING NOTES
+# Recording notes
+- **Two screens side by side** (phone + provider browser) so the real-time hand-offs land on camera: doctor Complete Visit → app push; lab Upload → app `referral_result_ready`; pharmacy fulfil → app `refill_update`.
+- **Seed/setup:** a Pro subscription on the provider accounts (so no upgrade banners); a clean patient email for registration.
+- **Android capture:** `adb devices` → `adb shell screenrecord /sdcard/clipN.mp4` (Ctrl-C to stop, 3-min max — split clips) → `adb pull /sdcard/clipN.mp4 ./`. AVD `MediMe_Pixel`, package `com.medime.app`, demo flag `--dart-define=SKIP_FCM=true` to trigger notifications manually. Do-Not-Disturb on, MediMe excepted.
+- **Pacing:** hold each screen 2–3s before tapping; type DoctorBot messages slowly so the typing indicator reads on camera.
 
-- **Seed first:** ≥1 active medication, ≥1 completed appointment with a lab referral, a Pro subscription on the provider account (else PRO tabs hit the upgrade banner).
-- **Two screens side-by-side** to capture real-time Socket.IO hand-offs (doctor Complete Visit → app snackbar/push; lab upload → app lab-results push).
-- **Android capture:**
-  - `adb devices` → confirm the emulator/device.
-  - `adb shell screenrecord /sdcard/medime_clipN.mp4` (Ctrl-C to stop; 3-min max per file — split long flows; pull each before the next).
-  - `adb pull /sdcard/medime_clipN.mp4 ./`
-  - AVD `MediMe_Pixel`, package `com.medime.app`; demo build flag `--dart-define=SKIP_FCM=true` lets you trigger notifications manually.
-  - Do-Not-Disturb on, MediMe excepted, so only app notifications show on screen.
-- **App polish for video:** light mode only; hold each screen 2–3s before tapping; type DoctorBot messages slowly and pause between sends so the typing indicator reads on camera.
-- **iOS:** use device/simulator screen recording (iOS build needs macOS; not buildable here).
+> Note: the refill screen's pharmacy list is currently hardcoded in the app and its submit shows a local confirmation. To make the refill actually surface in the Pharmacy portal during recording (Phase 8, steps 34–35), pre-seed a `refill_order` for the patient, or wire the submit to the backend first.
