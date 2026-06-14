@@ -326,8 +326,8 @@ CONDITIONAL_RED_FLAG_DICTIONARY: dict[str, _RedFlagEntry] = {
         immediate=False,
         en="Did this chest pain start suddenly and feel crushing or squeezing? Does it radiate to your arm or jaw?",
         ar="هل بدأ ألم الصدر فجأة وتشعر أنه ضغط أو عصر؟ هل ينتشر إلى ذراعك أو فكّك؟",
-        confirmation_triggers_en=("crushing", "squeezing", "sudden", "radiating", "arm", "jaw", "left side", "cannot breathe", "can't breathe"),
-        confirmation_triggers_ar=("ضغط", "عصر", "فجأة", "ينتشر", "الذراع", "الفك", "الجانب الأيسر"),
+        confirmation_triggers_en=("crushing", "squeezing", "sudden", "radiating", "arm", "jaw", "left side", "cannot breathe", "can't breathe", "diaphoresis", "sweating", "cold sweat", "clammy", "perspiration"),
+        confirmation_triggers_ar=("ضغط", "عصر", "فجأة", "ينتشر", "الذراع", "الفك", "الجانب الأيسر", "تعرق", "عرق بارد", "تعرق غزير"),
     ),
     "shortness of breath": _RedFlagEntry(
         immediate=False,
@@ -2047,6 +2047,31 @@ def _format_yn_question(symptom_key: str, lang: str) -> str:
     return _YN_TEMPLATE_EN.format(symptom=display)
 
 
+# Reverse lookup: human DISPLAY phrase -> canonical symptom KEY. Built from both
+# language display maps so a display phrase can never be persisted into
+# confirmed_symptoms/denied_symptoms and later reverse-mapped to the WRONG key by
+# _normalize_to_matrix_key (e.g. "visual disturbances or aura before symptoms"
+# word-boundary-matches the canonical key "aura" -> Migraine/Neurology drift).
+# See BUG-TRIAGE-AURA-003.
+_DISPLAY_TO_KEY: dict[str, str] = {
+    **{phrase.lower(): key for key, phrase in _SYMPTOM_DISPLAY_EN.items()},
+    **{phrase: key for key, phrase in _SYMPTOM_DISPLAY_AR.items()},
+}
+
+
+def _canonical_symptom_key(symptom: str) -> str:
+    """Resolve a stored symptom to its canonical matrix KEY.
+
+    Guarantees confirmed/denied lists hold canonical keys, never the verbose
+    human display phrase. If `symptom` is already a key it is returned unchanged;
+    if it is a known display phrase it is mapped back to its key. This prevents a
+    display phrase from reverse-mapping to an unrelated canonical key during
+    scoring (BUG-TRIAGE-AURA-003)."""
+    if not symptom:
+        return symptom
+    return _DISPLAY_TO_KEY.get(symptom.lower(), _DISPLAY_TO_KEY.get(symptom, symptom))
+
+
 _YES_SIGNALS_EN: frozenset[str] = frozenset({
     "yes", "yeah", "yep", "yup", "correct", "right", "affirmative",
     "i do", "i have", "i've had", "i've been", "definitely", "absolutely",
@@ -2090,12 +2115,14 @@ def _translate_differential(name: str, lang: str) -> str:
 # Specialty priority used to pick a single routing target when multiple matched
 # symptoms point to different specialties. Lower index = higher priority.
 _SPECIALTY_PRIORITY: tuple[str, ...] = (
+    # Acute cardiovascular outranks neurology: a chest-pain + headache patient
+    # must route to Cardiology, not Neurology (BUG-TRIAGE-ROUTE-002).
+    "Cardiology",
+    "Vascular Surgery",
     "ENT",
     "Neurology",
     "Gastroenterology",
     "Orthopedics",
-    "Vascular Surgery",
-    "Cardiology",
     "Endocrinology",
     "General Practice",
 )
@@ -3117,7 +3144,11 @@ def targeted_evaluate_node(state: TriageState) -> dict:
     Patient may also volunteer NEW symptoms in the same answer (Decision 1);
     those are handled by the intake node which runs BEFORE this node.
     """
-    symptom  = state.get("current_question_symptom", "")
+    # Always persist the canonical matrix KEY (not the human display phrase) so a
+    # YES/NO answer can never reverse-map to an unrelated key during scoring
+    # (BUG-TRIAGE-AURA-003). current_question_symptom is normally already the key,
+    # but this guard makes the invariant explicit and robust to upstream changes.
+    symptom  = _canonical_symptom_key(state.get("current_question_symptom", ""))
     lang     = state.get("detected_language", "en")
 
     confirmed = list(state.get("confirmed_symptoms", []))
