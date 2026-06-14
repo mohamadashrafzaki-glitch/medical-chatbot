@@ -451,6 +451,8 @@ function openCompleteVisitModal(apptId, patientName, patientId) {
   });
   _cvUpdateSections();
   _cvUpdateStyles();
+  // Always (re)init the medication builder so it's ready when the section becomes visible
+  window.cvMedBuilder = new MedicationBuilder('cv-med-builder');
   const today = new Date();
   const max = new Date(today); max.setDate(max.getDate() + 7);
   const toISO = d => d.toISOString().split('T')[0];
@@ -473,7 +475,6 @@ function hideCompleteVisitModal() {
   document.getElementById('complete-visit-modal').classList.remove('show');
   _cvApptId = null;
   _cvPatientId = null;
-  if (window.cvMedBuilder) window.cvMedBuilder.reset();
 }
 
 function cvCheckChange(val, checked) {
@@ -497,9 +498,6 @@ function _cvUpdateSections() {
   document.getElementById('cv-followup-section').style.display = followupChecked ? 'block' : 'none';
   document.getElementById('cv-lab-section').style.display = labChecked ? 'block' : 'none';
   document.getElementById('cv-medication-section').style.display = medChecked ? 'block' : 'none';
-  if (medChecked && !window.cvMedBuilder) {
-    window.cvMedBuilder = new MedicationBuilder('cv-med-builder');
-  }
 }
 
 function _cvUpdateStyles() {
