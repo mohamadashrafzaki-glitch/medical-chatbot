@@ -2,12 +2,11 @@
  * MedicationBuilder — structured medication form for the doctor portal.
  *
  * Usage:
- *   const builder = new MedicationBuilder('container-id', 'ns');
- *   builder.getMedications()   → Array of validated medication objects or null
- *   builder.reset()            → Clear and restart with one blank card
+ *   const builder = new MedicationBuilder('container-id');
+ *   builder.getMedications()  → Array of validated medication objects or null
+ *   builder.reset()           → Clear and restart with one blank card
  *
- * The `ns` (namespace) param keeps DOM ids and window globals unique when
- * multiple builder instances exist on the same page (rx modal vs cv modal).
+ * Uses closure-based addEventListener only — no window globals, no inline handlers.
  */
 
 const MB_ROUTE_UNITS = {
@@ -26,10 +25,9 @@ const MAX_QTY  = 50;
 const WARN_QTY = 20;
 
 class MedicationBuilder {
-  constructor(containerId, ns) {
+  constructor(containerId) {
     this._container = document.getElementById(containerId);
-    this._ns   = ns || containerId;   // unique namespace for DOM ids + window keys
-    this._meds = [];
+    this._meds   = [];
     this._nextId = 1;
     this._addMed();
   }
@@ -39,274 +37,344 @@ class MedicationBuilder {
   getMedications() {
     const results = [];
     let valid = true;
-    this._meds.forEach(({ id, state }) => {
-      const errors = this._validate(state);
-      this._showErrors(id, errors);
-      if (Object.keys(errors).length > 0) { valid = false; return; }
-      results.push(this._buildPayload(state));
+    this._meds.forEach(m => {
+      const errors = this._validate(m.state);
+      this._showErrors(m.card, errors);
+      if (Object.keys(errors).length) { valid = false; return; }
+      results.push(this._buildPayload(m.state));
     });
     return valid ? results : null;
   }
 
   reset() {
-    this._meds = [];
+    this._meds   = [];
     this._nextId = 1;
     this._addMed();
   }
 
-  // ── Rendering ─────────────────────────────────────────────────────────────
-
-  _key(id)      { return `__mb_${this._ns}_${id}`; }
-  _cardId(id)   { return `mb_${this._ns}_card_${id}`; }
-  _elId(sfx)    { return `mb_${this._ns}_${sfx}`; }
-
-  _render() {
-    this._container.innerHTML = '';
-    this._meds.forEach(({ id, state }) => {
-      this._container.appendChild(this._renderCard(id, state));
-    });
-    const addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'btn btn-outline btn-sm';
-    addBtn.style.cssText = 'margin-top:8px;width:100%';
-    addBtn.textContent = '+ Add Medication';
-    addBtn.onclick = () => this._addMed();
-    this._container.appendChild(addBtn);
-  }
+  // ── Internal ──────────────────────────────────────────────────────────────
 
   _addMed() {
-    const id = this._nextId++;
-    this._meds.push({ id, state: {
+    const id    = this._nextId++;
+    const state = {
       name: '', route: 'tablet', dosageType: 'quantity',
       quantity: '', amount: '', unit: 'mg',
       freqType: 'meals', meals: [], intervalHours: '8', dailyTimes: '1',
       durationType: 'ongoing', durationDays: '', durationDate: '',
-    }});
-    this._render();
+    };
+    const card = this._buildCard(id, state);
+    this._meds.push({ id, state, card });
+    this._syncContainer();
   }
 
   _removeMed(id) {
     this._meds = this._meds.filter(m => m.id !== id);
-    this._render();
+    this._syncContainer();
   }
 
-  _update(id, field, value) {
-    const med = this._meds.find(m => m.id === id);
-    if (!med) return;
-    med.state[field] = value;
-    this._rerenderCard(id, med.state);
+  _syncContainer() {
+    this._container.innerHTML = '';
+    this._meds.forEach(m => this._container.appendChild(m.card));
+    const addBtn = document.createElement('button');
+    addBtn.type        = 'button';
+    addBtn.className   = 'btn btn-outline btn-sm';
+    addBtn.style.cssText = 'margin-top:8px;width:100%';
+    addBtn.textContent = '+ Add Medication';
+    addBtn.addEventListener('click', () => this._addMed());
+    this._container.appendChild(addBtn);
   }
 
-  _renderCard(id, state) {
-    const div = document.createElement('div');
-    div.id = this._cardId(id);
-    div.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;background:var(--surface-raised)';
-    div.innerHTML = this._cardHtml(id, state);
-    this._bindCard(div, id);
-    return div;
-  }
+  // Build a card DOM element with all listeners attached — no re-render needed,
+  // sections are shown/hidden in-place by updating display style directly.
+  _buildCard(id, state) {
+    const card = document.createElement('div');
+    card.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;background:var(--surface-raised)';
 
-  _rerenderCard(id, state) {
-    const existing = document.getElementById(this._cardId(id));
-    if (!existing) return;
-    const fresh = this._renderCard(id, state);
-    existing.replaceWith(fresh);
-  }
+    // ── header ──────────────────────────────────────────────────────────────
+    const header = this._el('div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px');
+    const title  = this._el('strong', 'font-size:14px');
+    title.textContent = 'Medication';
+    const removeBtn = this._el('button', '');
+    removeBtn.type = 'button';
+    removeBtn.title = 'Remove';
+    removeBtn.innerHTML = '&times;';
+    removeBtn.style.cssText = 'background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:18px;line-height:1';
+    removeBtn.addEventListener('click', () => this._removeMed(id));
+    header.append(title, removeBtn);
+    card.appendChild(header);
 
-  _cardHtml(id, state) {
-    const K = this._key(id);
-    const routeOpts = MB_ROUTES.map(r =>
-      `<option value="${r}" ${state.route === r ? 'selected' : ''}>${r.charAt(0).toUpperCase()+r.slice(1)}</option>`
-    ).join('');
+    // ── name ────────────────────────────────────────────────────────────────
+    const nameGroup = this._el('div', 'margin-bottom:10px;position:relative');
+    const nameLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    nameLbl.textContent = 'Medication Name *';
+    const nameInput = this._el('input', '');
+    nameInput.type = 'text'; nameInput.className = 'input';
+    nameInput.value = state.name; nameInput.placeholder = 'e.g. Paracetamol, Amoxicillin';
+    nameInput.autocomplete = 'off';
+    const suggestBox = this._el('div', 'display:none;position:absolute;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;z-index:1000;max-height:180px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.12)');
+    const nameErr = this._errEl();
+    nameInput.addEventListener('input', () => {
+      state.name = nameInput.value;
+      this._autocomplete(nameInput, suggestBox, (val) => {
+        nameInput.value = val; state.name = val; suggestBox.style.display = 'none';
+      });
+    });
+    nameInput.addEventListener('blur', () => setTimeout(() => { suggestBox.style.display = 'none'; }, 200));
+    nameGroup.append(nameLbl, nameInput, suggestBox, nameErr);
+    card.appendChild(nameGroup);
 
-    const units = MB_ROUTE_UNITS[state.route] || ['mg'];
-    const unitOpts = units.map(u =>
-      `<option value="${u}" ${state.unit === u ? 'selected' : ''}>${u}</option>`
-    ).join('');
+    // ── route ───────────────────────────────────────────────────────────────
+    const routeGroup = this._el('div', 'margin-bottom:10px');
+    const routeLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    routeLbl.textContent = 'Form / Route';
+    const routeSel = this._el('select', '');
+    routeSel.className = 'input';
+    MB_ROUTES.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r; opt.textContent = r[0].toUpperCase() + r.slice(1);
+      if (r === state.route) opt.selected = true;
+      routeSel.appendChild(opt);
+    });
+    routeSel.addEventListener('change', () => {
+      state.route = routeSel.value;
+      const units = MB_ROUTE_UNITS[state.route] || ['mg'];
+      if (!units.includes(state.unit)) state.unit = units[0];
+      this._syncUnitSel(unitSel, state.route, state.unit);
+    });
+    routeGroup.append(routeLbl, routeSel);
+    card.appendChild(routeGroup);
 
-    const mealsHtml = MB_MEALS.map((label, i) => {
+    // ── dosage type toggle ──────────────────────────────────────────────────
+    const doseToggle = this._el('div', 'display:flex;gap:8px;margin-bottom:10px');
+    const qtyBtn  = this._btn('Quantity',  () => { state.dosageType = 'quantity'; this._syncDosage(state, qtySection, doseSection, qtyBtn, doseBtn); });
+    const doseBtn = this._btn('Dosage',    () => { state.dosageType = 'dosage';   this._syncDosage(state, qtySection, doseSection, qtyBtn, doseBtn); });
+    doseToggle.append(qtyBtn, doseBtn);
+    card.appendChild(doseToggle);
+
+    // ── quantity section ────────────────────────────────────────────────────
+    const qtySection = this._el('div', 'margin-bottom:10px');
+    const qtyLbl     = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    qtyLbl.textContent = 'Number of units';
+    const qtyInput = this._el('input', '');
+    qtyInput.type = 'number'; qtyInput.min = '0.5'; qtyInput.step = '0.5';
+    qtyInput.className = 'input'; qtyInput.value = state.quantity; qtyInput.placeholder = 'e.g. 2';
+    const qtyWarn = this._el('div', 'color:#92400e;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:6px 10px;font-size:12px;margin-top:4px;display:none');
+    qtyWarn.textContent = '⚠ High quantity — verify with doctor';
+    const qtyErr = this._errEl();
+    qtyInput.addEventListener('input', () => {
+      state.quantity = qtyInput.value;
+      const q = parseFloat(state.quantity);
+      qtyWarn.style.display = (q > WARN_QTY && q <= MAX_QTY) ? 'block' : 'none';
+    });
+    qtySection.append(qtyLbl, qtyInput, qtyWarn, qtyErr);
+
+    // ── dosage amount + unit section ────────────────────────────────────────
+    const doseSection = this._el('div', 'gap:8px;margin-bottom:10px;align-items:flex-start');
+    const amtCol   = this._el('div', 'flex:2');
+    const amtLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    amtLbl.textContent = 'Amount';
+    const amtInput = this._el('input', '');
+    amtInput.type = 'number'; amtInput.min = '0'; amtInput.className = 'input';
+    amtInput.value = state.amount; amtInput.placeholder = 'e.g. 500';
+    const amtErr = this._errEl();
+    amtInput.addEventListener('input', () => { state.amount = amtInput.value; });
+    amtCol.append(amtLbl, amtInput, amtErr);
+
+    const unitCol = this._el('div', 'flex:1');
+    const unitLbl = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    unitLbl.textContent = 'Unit';
+    const unitSel = this._el('select', '');
+    unitSel.className = 'input';
+    this._syncUnitSel(unitSel, state.route, state.unit);
+    unitSel.addEventListener('change', () => { state.unit = unitSel.value; });
+    unitCol.append(unitLbl, unitSel);
+    doseSection.append(amtCol, unitCol);
+
+    card.append(qtySection, doseSection);
+
+    // ── frequency ───────────────────────────────────────────────────────────
+    const freqGroup = this._el('div', 'margin-bottom:10px');
+    const freqLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:6px;display:block');
+    freqLbl.textContent = 'Frequency';
+    const freqToggle = this._el('div', 'display:flex;gap:6px;margin-bottom:10px');
+    const freqErr    = this._errEl();
+
+    const mealsSection = this._el('div', '');
+    MB_MEALS.forEach((label, i) => {
       const mkey = MB_MEAL_KEYS[i];
-      const chk  = state.meals.includes(mkey) ? 'checked' : '';
-      return `<label style="display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;cursor:pointer">
-        <input type="checkbox" ${chk} onchange="window['${K}'].toggleMeal('${mkey}',this.checked)"
-          style="accent-color:var(--primary)"> ${label}
-      </label>`;
-    }).join('');
+      const row  = this._el('label', 'display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;cursor:pointer');
+      const cb   = document.createElement('input');
+      cb.type = 'checkbox'; cb.style.accentColor = 'var(--primary)';
+      cb.checked = state.meals.includes(mkey);
+      cb.addEventListener('change', () => {
+        if (cb.checked) { if (!state.meals.includes(mkey)) state.meals.push(mkey); }
+        else { state.meals = state.meals.filter(k => k !== mkey); }
+        if (state.meals.length) freqErr.style.display = 'none';
+      });
+      row.append(cb, document.createTextNode(' ' + label));
+      mealsSection.appendChild(row);
+    });
 
-    const showQty    = state.dosageType === 'quantity';
-    const showDosage = state.dosageType === 'dosage';
-    const showMeals  = state.freqType === 'meals';
-    const showInt    = state.freqType === 'interval';
-    const showDaily  = state.freqType === 'daily';
-    const showDays   = state.durationType === 'days';
-    const showDate   = state.durationType === 'untilDate';
+    const intSection  = this._el('div', 'align-items:center;gap:10px');
+    const intInput    = this._el('input', '');
+    intInput.type = 'number'; intInput.min = '1'; intInput.max = '24';
+    intInput.className = 'input'; intInput.style.width = '80px';
+    intInput.value = state.intervalHours;
+    intInput.addEventListener('input', () => { state.intervalHours = intInput.value; });
+    const intErr = this._errEl();
+    intSection.append(this._text('Every '), intInput, this._text(' hours'), intErr);
 
-    const nameId    = this._elId(`name_${id}`);
-    const suggestId = this._elId(`suggest_${id}`);
+    const dailySection = this._el('div', 'align-items:center;gap:10px');
+    const dailyInput   = this._el('input', '');
+    dailyInput.type = 'number'; dailyInput.min = '1'; dailyInput.max = '12';
+    dailyInput.className = 'input'; dailyInput.style.width = '80px';
+    dailyInput.value = state.dailyTimes;
+    dailyInput.addEventListener('input', () => { state.dailyTimes = dailyInput.value; });
+    const dailyErr = this._errEl();
+    dailySection.append(this._text('Take '), dailyInput, this._text(' times a day'), dailyErr);
 
-    return `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <strong style="font-size:14px">Medication</strong>
-        <button type="button" onclick="window['${K}'].remove()"
-          style="background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:18px;line-height:1" title="Remove">×</button>
-      </div>
-
-      <!-- Name -->
-      <div class="form-group" style="margin-bottom:10px;position:relative">
-        <label style="font-size:13px;font-weight:600;margin-bottom:4px;display:block">Medication Name *</label>
-        <input id="${nameId}" type="text" class="input" value="${_esc(state.name)}"
-          placeholder="e.g. Paracetamol, Amoxicillin"
-          oninput="window['${K}'].setField('name',this.value)"
-          autocomplete="off">
-        <div id="${suggestId}" style="display:none;position:absolute;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:8px;z-index:1000;max-height:180px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,.12)"></div>
-        <div id="${this._elId(`err_name_${id}`)}" style="color:var(--danger);font-size:12px;margin-top:2px;display:none"></div>
-      </div>
-
-      <!-- Route -->
-      <div class="form-group" style="margin-bottom:10px">
-        <label style="font-size:13px;font-weight:600;margin-bottom:4px;display:block">Form / Route</label>
-        <select class="input" onchange="window['${K}'].setField('route',this.value)">${routeOpts}</select>
-      </div>
-
-      <!-- Dosage type toggle -->
-      <div style="display:flex;gap:8px;margin-bottom:10px">
-        <button type="button" onclick="window['${K}'].setField('dosageType','quantity')"
-          class="btn btn-sm ${showQty ? 'btn-primary' : 'btn-outline'}">Quantity</button>
-        <button type="button" onclick="window['${K}'].setField('dosageType','dosage')"
-          class="btn btn-sm ${showDosage ? 'btn-primary' : 'btn-outline'}">Dosage</button>
-      </div>
-
-      <!-- Quantity -->
-      <div style="display:${showQty ? 'block' : 'none'};margin-bottom:10px">
-        <label style="font-size:13px;font-weight:600;margin-bottom:4px;display:block">Number of units</label>
-        <input type="number" min="0.5" step="0.5" class="input" value="${_esc(state.quantity)}"
-          oninput="window['${K}'].setField('quantity',this.value)" placeholder="e.g. 2">
-        <div style="color:#92400e;background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:6px 10px;font-size:12px;margin-top:4px;display:${parseFloat(state.quantity) > WARN_QTY && parseFloat(state.quantity) <= MAX_QTY ? 'block' : 'none'}">
-          ⚠ High quantity — verify with doctor
-        </div>
-        <div id="${this._elId(`err_qty_${id}`)}" style="color:var(--danger);font-size:12px;margin-top:2px;display:none"></div>
-      </div>
-
-      <!-- Dosage amount + unit -->
-      <div style="display:${showDosage ? 'flex' : 'none'};gap:8px;margin-bottom:10px;align-items:flex-start">
-        <div style="flex:2">
-          <label style="font-size:13px;font-weight:600;margin-bottom:4px;display:block">Amount</label>
-          <input type="number" min="0" class="input" value="${_esc(state.amount)}"
-            oninput="window['${K}'].setField('amount',this.value)" placeholder="e.g. 500">
-          <div id="${this._elId(`err_amt_${id}`)}" style="color:var(--danger);font-size:12px;margin-top:2px;display:none"></div>
-        </div>
-        <div style="flex:1">
-          <label style="font-size:13px;font-weight:600;margin-bottom:4px;display:block">Unit</label>
-          <select class="input" onchange="window['${K}'].setField('unit',this.value)">${unitOpts}</select>
-        </div>
-      </div>
-
-      <!-- Frequency tabs -->
-      <div style="margin-bottom:10px">
-        <label style="font-size:13px;font-weight:600;margin-bottom:6px;display:block">Frequency</label>
-        <div style="display:flex;gap:6px;margin-bottom:10px">
-          ${['meals','interval','daily'].map(t => `
-            <button type="button" onclick="window['${K}'].setField('freqType','${t}')"
-              class="btn btn-sm ${state.freqType === t ? 'btn-primary' : 'btn-outline'}">
-              ${t.charAt(0).toUpperCase()+t.slice(1)}
-            </button>`).join('')}
-        </div>
-        <div id="${this._elId(`err_freq_${id}`)}" style="color:var(--danger);font-size:12px;margin-top:2px;display:none"></div>
-        <div style="display:${showMeals ? 'block' : 'none'}">${mealsHtml}</div>
-        <div style="display:${showInt ? 'flex' : 'none'};align-items:center;gap:10px">
-          <span style="font-size:14px">Every</span>
-          <input type="number" min="1" max="24" class="input" value="${_esc(state.intervalHours)}"
-            oninput="window['${K}'].setField('intervalHours',this.value)" style="width:80px">
-          <span style="font-size:14px">hours</span>
-          <div id="${this._elId(`err_int_${id}`)}" style="color:var(--danger);font-size:12px;display:none"></div>
-        </div>
-        <div style="display:${showDaily ? 'flex' : 'none'};align-items:center;gap:10px">
-          <span style="font-size:14px">Take</span>
-          <input type="number" min="1" max="12" class="input" value="${_esc(state.dailyTimes)}"
-            oninput="window['${K}'].setField('dailyTimes',this.value)" style="width:80px">
-          <span style="font-size:14px">times a day</span>
-          <div id="${this._elId(`err_daily_${id}`)}" style="color:var(--danger);font-size:12px;display:none"></div>
-        </div>
-      </div>
-
-      <!-- Duration -->
-      <div>
-        <label style="font-size:13px;font-weight:600;margin-bottom:6px;display:block">Duration</label>
-        <select class="input" onchange="window['${K}'].setField('durationType',this.value)" style="margin-bottom:8px">
-          <option value="ongoing"   ${state.durationType==='ongoing'   ? 'selected':''}>Ongoing / Chronic</option>
-          <option value="days"      ${state.durationType==='days'      ? 'selected':''}>For a number of days</option>
-          <option value="untilDate" ${state.durationType==='untilDate' ? 'selected':''}>Until a specific date</option>
-        </select>
-        <div style="display:${showDays ? 'flex' : 'none'};align-items:center;gap:10px">
-          <span style="font-size:14px">For</span>
-          <input type="number" min="1" max="730" class="input" value="${_esc(state.durationDays)}"
-            oninput="window['${K}'].setField('durationDays',this.value)" style="width:100px">
-          <span style="font-size:14px">days</span>
-          <div id="${this._elId(`err_days_${id}`)}" style="color:var(--danger);font-size:12px;display:none"></div>
-        </div>
-        <div style="display:${showDate ? 'flex' : 'none'};align-items:center;gap:10px">
-          <label style="font-size:14px">End date:</label>
-          <input type="date" class="input" value="${_esc(state.durationDate)}"
-            onchange="window['${K}'].setField('durationDate',this.value)"
-            min="${new Date().toISOString().split('T')[0]}"
-            style="width:180px">
-          <div id="${this._elId(`err_date_${id}`)}" style="color:var(--danger);font-size:12px;display:none"></div>
-        </div>
-      </div>
-    `;
-  }
-
-  _bindCard(div, id) {
-    const K = this._key(id);
-    window[K] = {
-      remove:     () => this._removeMed(id),
-      setField:   (f, v) => this._update(id, f, v),
-      toggleMeal: (mkey, checked) => {
-        const med = this._meds.find(m => m.id === id);
-        if (!med) return;
-        if (checked) { if (!med.state.meals.includes(mkey)) med.state.meals.push(mkey); }
-        else { med.state.meals = med.state.meals.filter(k => k !== mkey); }
-        if (med.state.meals.length > 0) {
-          const errEl = document.getElementById(this._elId(`err_freq_${id}`));
-          if (errEl) errEl.style.display = 'none';
-        }
-      },
+    const syncFreq = () => {
+      mealsSection.style.display = state.freqType === 'meals'    ? 'block' : 'none';
+      intSection.style.display   = state.freqType === 'interval' ? 'flex'  : 'none';
+      dailySection.style.display = state.freqType === 'daily'    ? 'flex'  : 'none';
+      [mealsBtn, intBtn, dailyBtn].forEach((b, i) => {
+        b.className = 'btn btn-sm ' + (['meals','interval','daily'][i] === state.freqType ? 'btn-primary' : 'btn-outline');
+      });
     };
 
-    const nameInput = div.querySelector(`#${this._elId(`name_${id}`)}`);
-    const suggestBox = div.querySelector(`#${this._elId(`suggest_${id}`)}`);
-    if (nameInput && suggestBox) {
-      let _debounce;
-      nameInput.addEventListener('input', () => {
-        clearTimeout(_debounce);
-        const q = nameInput.value.trim();
-        if (q.length < 2) { suggestBox.style.display = 'none'; return; }
-        _debounce = setTimeout(async () => {
-          try {
-            const res = await api.get(`/medications/search?q=${encodeURIComponent(q)}&limit=8`);
-            const results = res.results || [];
-            if (!results.length) { suggestBox.style.display = 'none'; return; }
-            const nameId    = this._elId(`name_${id}`);
-            const suggestId = this._elId(`suggest_${id}`);
-            suggestBox.innerHTML = results.map(r =>
-              `<div style="padding:8px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border)"
-                    onmouseover="this.style.background='var(--surface-raised)'"
-                    onmouseout="this.style.background=''"
-                    onmousedown="event.preventDefault()"
-                    onclick="document.getElementById('${nameId}').value='${_esc(r)}';
-                             window['${K}'].setField('name','${_esc(r)}');
-                             document.getElementById('${suggestId}').style.display='none'">
-                💊 ${htmlEscape(r)}
-              </div>`
-            ).join('');
-            suggestBox.style.display = 'block';
-          } catch (_) { suggestBox.style.display = 'none'; }
-        }, 300);
-      });
-      nameInput.addEventListener('blur', () => {
-        setTimeout(() => { suggestBox.style.display = 'none'; }, 200);
-      });
-    }
+    const mealsBtn = this._btn('Meals',    () => { state.freqType = 'meals';    syncFreq(); });
+    const intBtn   = this._btn('Interval', () => { state.freqType = 'interval'; syncFreq(); });
+    const dailyBtn = this._btn('Daily',    () => { state.freqType = 'daily';    syncFreq(); });
+    freqToggle.append(mealsBtn, intBtn, dailyBtn);
+    freqGroup.append(freqLbl, freqToggle, freqErr, mealsSection, intSection, dailySection);
+    card.appendChild(freqGroup);
+    syncFreq();
+
+    // ── duration ─────────────────────────────────────────────────────────────
+    const durGroup = this._el('div', '');
+    const durLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:6px;display:block');
+    durLbl.textContent = 'Duration';
+    const durSel = this._el('select', '');
+    durSel.className = 'input'; durSel.style.marginBottom = '8px';
+    [['ongoing','Ongoing / Chronic'],['days','For a number of days'],['untilDate','Until a specific date']].forEach(([v, t]) => {
+      const opt = document.createElement('option');
+      opt.value = v; opt.textContent = t;
+      if (v === state.durationType) opt.selected = true;
+      durSel.appendChild(opt);
+    });
+
+    const daysSection = this._el('div', 'align-items:center;gap:10px');
+    const daysInput   = this._el('input', '');
+    daysInput.type = 'number'; daysInput.min = '1'; daysInput.max = '730';
+    daysInput.className = 'input'; daysInput.style.width = '100px';
+    daysInput.value = state.durationDays;
+    daysInput.addEventListener('input', () => { state.durationDays = daysInput.value; });
+    const daysErr = this._errEl();
+    daysSection.append(this._text('For '), daysInput, this._text(' days'), daysErr);
+
+    const dateSection = this._el('div', 'align-items:center;gap:10px');
+    const dateInput   = this._el('input', '');
+    dateInput.type = 'date'; dateInput.className = 'input'; dateInput.style.width = '180px';
+    dateInput.value = state.durationDate;
+    dateInput.min   = new Date().toISOString().split('T')[0];
+    dateInput.addEventListener('change', () => { state.durationDate = dateInput.value; });
+    const dateErr = this._errEl();
+    dateSection.append(this._text('End date: '), dateInput, dateErr);
+
+    const syncDur = () => {
+      daysSection.style.display = state.durationType === 'days'      ? 'flex' : 'none';
+      dateSection.style.display = state.durationType === 'untilDate' ? 'flex' : 'none';
+    };
+    durSel.addEventListener('change', () => { state.durationType = durSel.value; syncDur(); });
+    durGroup.append(durLbl, durSel, daysSection, dateSection);
+    card.appendChild(durGroup);
+    syncDur();
+
+    // ── initial dosage sync ──────────────────────────────────────────────────
+    this._syncDosage(state, qtySection, doseSection, qtyBtn, doseBtn);
+
+    // Store error elements on the card for _showErrors / _validate access
+    card._errName  = nameErr;
+    card._errQty   = qtyErr;
+    card._errAmt   = amtErr;
+    card._errFreq  = freqErr;
+    card._errInt   = intErr;
+    card._errDaily = dailyErr;
+    card._errDays  = daysErr;
+    card._errDate  = dateErr;
+
+    return card;
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  _el(tag, style) {
+    const el = document.createElement(tag);
+    if (style) el.style.cssText = style;
+    return el;
+  }
+
+  _text(t) {
+    const s = document.createElement('span');
+    s.style.fontSize = '14px'; s.textContent = t;
+    return s;
+  }
+
+  _errEl() {
+    const el = this._el('div', 'color:var(--danger);font-size:12px;margin-top:2px;display:none');
+    return el;
+  }
+
+  _btn(label, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-sm btn-outline';
+    b.textContent = label;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  _syncDosage(state, qtySection, doseSection, qtyBtn, doseBtn) {
+    const isQty = state.dosageType === 'quantity';
+    qtySection.style.display  = isQty ? 'block' : 'none';
+    doseSection.style.display = isQty ? 'none'  : 'flex';
+    qtyBtn.className  = 'btn btn-sm ' + (isQty  ? 'btn-primary' : 'btn-outline');
+    doseBtn.className = 'btn btn-sm ' + (!isQty ? 'btn-primary' : 'btn-outline');
+  }
+
+  _syncUnitSel(sel, route, currentUnit) {
+    const units = MB_ROUTE_UNITS[route] || ['mg'];
+    sel.innerHTML = '';
+    units.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u; opt.textContent = u;
+      if (u === currentUnit) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  _autocomplete(input, box, onSelect) {
+    clearTimeout(input._mbTimer);
+    const q = input.value.trim();
+    if (q.length < 2) { box.style.display = 'none'; return; }
+    input._mbTimer = setTimeout(async () => {
+      try {
+        const res = await api.get(`/medications/search?q=${encodeURIComponent(q)}&limit=8`);
+        const results = res.results || [];
+        if (!results.length) { box.style.display = 'none'; return; }
+        box.innerHTML = '';
+        results.forEach(r => {
+          const item = document.createElement('div');
+          item.style.cssText = 'padding:8px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border)';
+          item.textContent = '💊 ' + r;
+          item.addEventListener('mousedown', e => e.preventDefault());
+          item.addEventListener('click', () => onSelect(r));
+          item.addEventListener('mouseover', () => { item.style.background = 'var(--surface-raised)'; });
+          item.addEventListener('mouseout',  () => { item.style.background = ''; });
+          box.appendChild(item);
+        });
+        box.style.display = 'block';
+      } catch (_) { box.style.display = 'none'; }
+    }, 300);
   }
 
   // ── Validation ────────────────────────────────────────────────────────────
@@ -345,34 +413,27 @@ class MedicationBuilder {
     return e;
   }
 
-  _showErrors(id, errors) {
-    const show = (elId, msg) => {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.textContent = msg || '';
-      el.style.display = msg ? 'block' : 'none';
-    };
-    show(this._elId(`err_name_${id}`),  errors.name);
-    show(this._elId(`err_qty_${id}`),   errors.quantity);
-    show(this._elId(`err_amt_${id}`),   errors.amount);
-    show(this._elId(`err_freq_${id}`),  errors.freq);
-    show(this._elId(`err_int_${id}`),   errors.interval);
-    show(this._elId(`err_daily_${id}`), errors.daily);
-    show(this._elId(`err_days_${id}`),  errors.days);
-    show(this._elId(`err_date_${id}`),  errors.date);
+  _showErrors(card, errors) {
+    const set = (el, msg) => { if (!el) return; el.textContent = msg || ''; el.style.display = msg ? 'block' : 'none'; };
+    set(card._errName,  errors.name);
+    set(card._errQty,   errors.quantity);
+    set(card._errAmt,   errors.amount);
+    set(card._errFreq,  errors.freq);
+    set(card._errInt,   errors.interval);
+    set(card._errDaily, errors.daily);
+    set(card._errDays,  errors.days);
+    set(card._errDate,  errors.date);
   }
 
   // ── Payload ───────────────────────────────────────────────────────────────
 
   _buildPayload(state) {
-    const dosage    = state.dosageType === 'quantity'
+    const dosage = state.dosageType === 'quantity'
       ? `${state.quantity} ${state.route}`
       : `${state.amount} ${state.unit}`;
     const frequency = state.freqType === 'meals'
       ? state.meals.map(k => MB_MEALS[MB_MEAL_KEYS.indexOf(k)]).join(', ')
-      : state.freqType === 'interval'
-        ? `Every ${state.intervalHours}h`
-        : `${state.dailyTimes}x daily`;
+      : state.freqType === 'interval' ? `Every ${state.intervalHours}h` : `${state.dailyTimes}x daily`;
     return {
       name: state.name.trim(), dosage, frequency,
       route:          state.route,
@@ -381,7 +442,7 @@ class MedicationBuilder {
       dosage_amount:  state.dosageType === 'dosage'   ? parseFloat(state.amount)   : null,
       dosage_unit:    state.dosageType === 'dosage'   ? state.unit                 : null,
       frequency_type: state.freqType,
-      meals:          state.freqType === 'meals'    ? [...state.meals]            : null,
+      meals:          state.freqType === 'meals'    ? [...state.meals]              : null,
       interval_hours: state.freqType === 'interval' ? parseInt(state.intervalHours) : null,
       daily_times:    state.freqType === 'daily'    ? parseInt(state.dailyTimes)    : null,
       duration_type:  state.durationType,
@@ -389,8 +450,4 @@ class MedicationBuilder {
       duration_date:  state.durationType === 'untilDate' ? state.durationDate            : null,
     };
   }
-}
-
-function _esc(v) {
-  return String(v ?? '').replace(/'/g,"&#39;").replace(/"/g,'&quot;');
 }

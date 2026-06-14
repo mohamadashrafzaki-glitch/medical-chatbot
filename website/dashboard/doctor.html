@@ -430,7 +430,7 @@
     return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   document.addEventListener('DOMContentLoaded', () => {
-    window.rxMedBuilder = new MedicationBuilder('rx-med-builder', 'rx');
+    window.rxMedBuilder = new MedicationBuilder('rx-med-builder');
   });
 </script>
 <script src="/socket.io/socket.io.js"></script>
