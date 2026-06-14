@@ -45,7 +45,7 @@ Legend: ✅ matches doc · ⚠️ deviates (bug filed/noted).
 
 **Minor (not filed):** appointment‑detail date shows raw ISO timestamp; a visit completed before its scheduled (future) date appears in neither Upcoming nor Past appointments tab.
 
-**Channel note:** BUG‑1/2/3 + the BUG‑2 escalation were delivered to `terminal-3` (msg‑1…4). `terminal-3` had stopped by the time BUG‑4 was found (only terminal‑1/2 remained), so BUG‑4 is recorded here.
+**Channel note:** BUG‑1/2/3 + the BUG‑2 escalation were first delivered to `terminal-3` (msg‑1…4) while it ran. `terminal-3` later stopped. All four bugs were re‑dispatched to the live **`terminal-2`** fix channel (BUG‑1 msg‑5, BUG‑2 msg‑6, BUG‑3 msg‑7, BUG‑4 msg‑8), plus the two minor nits (msg‑9). BUG‑4 was only ever delivered to `terminal-2`.
 
 ## Deviations from happy path (environment/automation, not product bugs)
 - No local test backend (no docker/Postgres/.env) → recorded against **live `medime.dev`** (user‑authorized).
