@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../storage/token_storage.dart';
+
 /// Stable per-install device identity (BUG-APP-019/B3).
 ///
 /// The backend's per-device session model (POST /auth/login, /auth/mfa/verify,
@@ -15,7 +17,9 @@ class DeviceIdProvider {
   DeviceIdProvider._();
 
   static const String _storageKey = 'device_id';
-  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  // Shared instance — identical options to every other token-path read/write
+  // (BUG-APP-REFRESH-STORAGE-001).
+  static const FlutterSecureStorage _storage = tokenStorage;
 
   /// In-flight/completed lookup shared by all callers so secure storage is
   /// read at most once per process (and concurrent first calls can't race

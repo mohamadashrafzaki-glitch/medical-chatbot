@@ -1,5 +1,5 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
+import '../storage/token_storage.dart';
 import 'api_client.dart';
 
 class SocketService {
@@ -47,7 +47,7 @@ class SocketService {
     String? serverUrl,
   })  : _apiClient = apiClient ?? ApiClient(),
         _tokenProvider = tokenProvider ??
-            (() => const FlutterSecureStorage().read(key: 'access_token')),
+            (() => tokenStorage.read(key: 'access_token')),
         _serverUrl =
             serverUrl ?? ApiClient.baseUrl.replaceAll(RegExp(r'/api$'), '');
 

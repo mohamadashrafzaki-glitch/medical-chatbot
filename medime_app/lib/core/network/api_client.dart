@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../cache/offline_cache_interceptor.dart';
+import '../storage/token_storage.dart';
 import '../utils/device_id.dart';
 
 class ApiClient {
@@ -12,7 +13,9 @@ class ApiClient {
 
   late final Dio _dio;
   late final Dio _refreshDio;
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  // Shared instance — identical AndroidOptions/IOSOptions across every token
+  // read/write site (BUG-APP-REFRESH-STORAGE-001).
+  final FlutterSecureStorage _storage = tokenStorage;
 
   /// Singleton in-flight refresh. Concurrent 401s all await this ONE future
   /// instead of racing parallel POST /auth/refresh calls — the backend
@@ -48,8 +51,14 @@ class ApiClient {
         return handler.next(options);
       },
       onError: (error, handler) async {
-        if (error.response?.statusCode == 401 &&
-            error.response?.data?['code'] == 'TOKEN_EXPIRED') {
+        // Refresh on ANY 401 as long as a refresh token exists in storage —
+        // not only when the body carries code==TOKEN_EXPIRED. A null-token read
+        // on release produces a 401 with body "Access token required"/"Invalid
+        // token" and NO code; gating on the code left those 401s stuck without
+        // a refresh attempt (BUG-APP-REFRESH-STORAGE-001).
+        final hasRefreshToken =
+            (await _storage.read(key: 'refresh_token')) != null;
+        if (error.response?.statusCode == 401 && hasRefreshToken) {
           bool refreshed;
           try {
             refreshed = await refreshSession();

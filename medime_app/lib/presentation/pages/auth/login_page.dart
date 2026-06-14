@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
+import '../../../core/storage/token_storage.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -19,7 +19,9 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _storage = const FlutterSecureStorage();
+  // Shared instance — login writes tokens under the SAME options the rest of
+  // the app reads them with (BUG-APP-REFRESH-STORAGE-001).
+  final _storage = tokenStorage;
   bool _loading = false;
 
   @override

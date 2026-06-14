@@ -8,6 +8,7 @@ import 'package:get_it/get_it.dart';
 import '../../../core/auth/jwt_inspector.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/offline/secure_store.dart';
+import '../../../core/storage/token_storage.dart';
 import '../../../core/services/fcm_service.dart';
 import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -141,7 +142,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
 
   AuthBloc(this._repo, [FlutterSecureStorage? storage, ApiClient? apiClient])
-      : _storage = storage ?? const FlutterSecureStorage(),
+      : _storage = storage ?? tokenStorage,
         _apiClient = apiClient,
         super(AuthInitial()) {
     on<CheckAuthStatus>(_onCheckAuthStatus);

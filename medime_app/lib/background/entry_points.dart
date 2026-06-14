@@ -1,9 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:workmanager/workmanager.dart';
 import '../core/offline/offline_sync_service.dart';
+import '../core/storage/token_storage.dart';
 import '../firebase_options.dart';
 
 /// WorkManager task identifier for the periodic background sync.
@@ -19,8 +19,9 @@ void callbackDispatcher() {
     WidgetsFlutterBinding.ensureInitialized();
 
     if (taskName == kPeriodicSyncTask) {
-      const storage = FlutterSecureStorage();
-      final token = await storage.read(key: 'access_token');
+      // Shared instance so this background isolate reads tokens written by the
+      // main isolate under identical options (BUG-APP-REFRESH-STORAGE-001).
+      final token = await tokenStorage.read(key: 'access_token');
       if (token == null) return true; // not logged in — skip, don't retry
 
       await OfflineSyncService.runInBackground(accessToken: token);
@@ -53,8 +54,9 @@ Future<void> firebaseMessagingBgHandler(RemoteMessage message) async {
     return; // not a sync-intent push
   }
 
-  const storage = FlutterSecureStorage();
-  final token = await storage.read(key: 'access_token');
+  // Shared instance — identical options to the main isolate's writes
+  // (BUG-APP-REFRESH-STORAGE-001).
+  final token = await tokenStorage.read(key: 'access_token');
   if (token == null) return;
 
   await OfflineSyncService.runInBackground(accessToken: token);
