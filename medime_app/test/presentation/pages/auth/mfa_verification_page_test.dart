@@ -45,6 +45,10 @@ class _FakeAuthRepo implements AuthRepository {
   @override Future<void> enableMfa(String c) async {}
   @override Future<void> disableMfa() async {}
   @override Future<void> forgotPassword(String e) async {}
+  @override Future<void> resetPassword({required String token, required String newPassword}) async {}
+  @override Future<Map<String, dynamic>> pollLoginApproval(String id) async => {};
+  @override Future<void> approveLogin(String id) async {}
+  @override Future<void> denyLogin(String id) async {}
   @override Future<void> deleteAccount() async {}
 }
 
