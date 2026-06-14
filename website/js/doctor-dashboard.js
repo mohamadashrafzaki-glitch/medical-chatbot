@@ -215,7 +215,7 @@ async function loadAppointments(status = '') {
       }
       if (a.status === 'confirmed') {
         actions.push(`<button class="btn btn-sm btn-primary" data-action="complete" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" onclick="openCompleteVisitModal('${idAttr}','${nameAttr}','${htmlEscape(String(a.patient_id))}')">Complete</button>`);
-        const profileUnlocked = a.patient_joined_at || !a.require_join_now;
+        const profileUnlocked = a.patient_joined_at || !a.require_join_now || a.status === 'completed';
         if (profileUnlocked) {
           actions.push(`<button class="btn btn-sm btn-outline" data-action="view-profile" data-appt-id="${idAttr}" data-patient-name="${nameAttr}" onclick="openPatientProfileModal('${idAttr}','${nameAttr}')">View Profile</button>`);
         } else {
