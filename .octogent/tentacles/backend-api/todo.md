@@ -73,4 +73,13 @@
 
 - [x] [BUG-RX-TIMELINE-001] DONE (medical_histories prescription event row on POST /reports/prescriptions; CURRENT_DATE per DATE column). reports.routes.js POST /prescriptions: INSERT medical_histories row (event_type prescription, doctor_name, diagnosis, notes) so patient timeline reflects prescriptions. + Jest.
 
+- [x] [BUG-LAB-UPLOAD-001] Fix `backend/middleware/validation.js` line 433: remove `.uri()` from `referralUpload.resultsPayloadUrl` → `Joi.string().max(2048).required()` so `pending:<filename>` fallback values pass Joi validation until `/api/upload` proxy is implemented
+
 - [x] [FEAT-ID-LAST4-API-001] Four-file update. (1) validation.js step2 schema: add id_type: Joi.string().valid('national_id','ssn').required(). (2) patient-registration.routes.js step2: destructure id_type, compute last4 = national_id_number.slice(-4), add national_id_last4=$N and id_type=$N+1 to the UPDATE user_profiles query. (3) users.routes.js GET /api/users/profile SELECT: add p.national_id_last4, p.id_type. (4) admin.routes.js GET /api/admin/entity-profile/:id SELECT: add p.national_id_last4, p.id_type. DEPENDS_ON: database FEAT-ID-LAST4-DB-001 deployed.
+
+- [x] [BUG-DOCTOR-PROFILE-001] Extend GET /:id/patient-profile response.
+  appointments.routes.js line 485: add 3 queries to Promise.all:
+  (1) medications: SELECT name,dosage,frequency,prescribing_doctor FROM medications WHERE patient_id=$1 ORDER BY created_at DESC
+  (2) prescriptions: SELECT p.id,TO_CHAR(p.prescribed_at,'DD Mon YYYY') AS prescribed_at,p.diagnosis,p.notes,u.first_name||' '||u.last_name AS doctor_name,json_agg(json_build_object('name',pi.medication_name,'dosage',pi.dosage,'frequency',pi.frequency,'duration',pi.duration)) FILTER (WHERE pi.id IS NOT NULL) AS items FROM prescriptions p LEFT JOIN prescription_items pi ON pi.prescription_id=p.id JOIN doctors d ON d.id=p.doctor_id JOIN users u ON u.id=d.user_id WHERE p.patient_id=$1 GROUP BY p.id,u.first_name,u.last_name ORDER BY p.prescribed_at DESC LIMIT 20
+  (3) pastAppointments: SELECT TO_CHAR(a.appointment_date,'DD Mon YYYY') AS date,a.appointment_type,u.first_name||' '||u.last_name AS doctor_name FROM appointments a JOIN doctors d ON d.id=a.doctor_id JOIN users u ON u.id=d.user_id WHERE a.patient_id=$1 AND a.status='completed' ORDER BY a.appointment_date DESC LIMIT 10
+  Add medications, prescriptions, pastAppointments to res.json(...). Deploy backend.

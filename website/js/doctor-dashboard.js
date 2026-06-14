@@ -706,24 +706,89 @@ async function openPatientProfileModal(appointmentId, patientName) {
     const data = await api.get(`/appointments/${appointmentId}/patient-profile`);
     const p = data.profile;
     const hist = data.medicalHistory || [];
+    const meds = data.medications || [];
+    const rxList = data.prescriptions || [];
+    const pastApts = data.pastAppointments || [];
+
+    const sectionHeader = (title) =>
+      `<div style="font-weight:700;font-size:12px;letter-spacing:.06em;color:var(--text-secondary);margin:20px 0 8px;text-transform:uppercase">${title}</div>`;
+
     const row = (label, value) => value
-      ? `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-secondary);font-size:13px">${label}</span><span style="font-size:13px;font-weight:600">${htmlEscape(String(value))}</span></div>`
+      ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-secondary);font-size:13px;flex-shrink:0;margin-right:12px">${label}</span><span style="font-size:13px;font-weight:600;text-align:right">${htmlEscape(String(value))}</span></div>`
       : '';
+
+    const profileRows = [
+      row('Date of Birth', p.date_of_birth),
+      row('Gender', p.gender),
+      row('Blood Type', p.blood_type),
+      row('Allergies', p.allergies),
+      row('Chronic Diseases', p.chronic_diseases),
+      row('Previous Operations', p.previous_operations),
+      row('Transplants', p.transplants),
+      row('Organ Donor', p.organ_donor != null ? (p.organ_donor ? 'Yes' : 'No') : null),
+      row('Emergency Contact', p.emergency_contact_name
+        ? p.emergency_contact_name + (p.emergency_contact_phone ? ' · ' + p.emergency_contact_phone : '')
+        : null),
+    ].join('');
+
+    const profileHtml = profileRows
+      ? `<div style="margin-bottom:4px">${profileRows}</div>`
+      : `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No profile information on record</p>`;
+
+    const medsHtml = meds.length === 0
+      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">None on record</p>`
+      : meds.map(m => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="font-size:13px;font-weight:600">${htmlEscape(m.name || '')}</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
+            ${[m.dosage, m.frequency].filter(Boolean).map(htmlEscape).join(' · ')}
+            ${m.prescribing_doctor ? ` — Prescribed by ${htmlEscape(m.prescribing_doctor)}` : ''}
+          </div>
+        </div>`).join('');
+
+    const rxHtml = rxList.length === 0
+      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No prescriptions on record</p>`
+      : rxList.map(rx => {
+          const itemsHtml = (rx.items || []).length === 0 ? '' :
+            `<div style="margin-top:6px;padding-left:12px;border-left:2px solid var(--border)">` +
+            rx.items.map(i => `<div style="font-size:12px;color:var(--text-secondary);padding:2px 0">
+              ${htmlEscape(i.name || '')}${i.dosage ? ' ' + htmlEscape(i.dosage) : ''}${i.frequency ? ' · ' + htmlEscape(i.frequency) : ''}${i.duration ? ' · ' + htmlEscape(i.duration) : ''}
+            </div>`).join('') + `</div>`;
+          return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:baseline">
+              <span style="font-size:13px;font-weight:600">${htmlEscape(rx.doctor_name || 'Unknown Doctor')}</span>
+              <span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(rx.prescribed_at || '')}</span>
+            </div>
+            ${rx.diagnosis ? `<div style="font-size:13px;margin-top:3px">${htmlEscape(rx.diagnosis)}</div>` : ''}
+            ${rx.notes ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${htmlEscape(rx.notes)}</div>` : ''}
+            ${itemsHtml}
+          </div>`;
+        }).join('');
+
+    const pastAptsHtml = pastApts.length === 0
+      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No completed appointments on record</p>`
+      : pastApts.map(a => `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div>
+            <div style="font-size:13px;font-weight:600">${htmlEscape(a.doctor_name || '')}</div>
+            ${a.appointment_type ? `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(a.appointment_type)}</div>` : ''}
+          </div>
+          <span style="font-size:12px;color:var(--text-secondary);flex-shrink:0;margin-left:12px">${htmlEscape(a.date || '')}</span>
+        </div>`).join('');
+
     const histHtml = hist.length === 0
-      ? '<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:12px">No history on record</p>'
-      : hist.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--border)"><div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_date||'')} · ${htmlEscape(h.event_type||'')}</div>${h.doctor_name?`<div style="font-size:13px;font-weight:600">${htmlEscape(h.doctor_name)}</div>`:''} ${h.diagnosis?`<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>`:''} ${h.notes?`<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.notes)}</div>`:''}</div>`).join('');
-    document.getElementById('pp-modal-body').innerHTML = `
-      <div style="margin-bottom:16px">
-        ${row('Date of Birth', p.date_of_birth)}
-        ${row('Gender', p.gender)}
-        ${row('Blood Type', p.blood_type)}
-        ${row('Allergies', p.allergies)}
-        ${row('Chronic Diseases', p.chronic_diseases)}
-        ${row('Previous Operations', p.previous_operations)}
-        ${row('Emergency Contact', p.emergency_contact_name ? p.emergency_contact_name + (p.emergency_contact_phone ? ' · ' + p.emergency_contact_phone : '') : null)}
-      </div>
-      <div style="font-weight:700;font-size:13px;margin-bottom:8px">MEDICAL HISTORY</div>
-      ${histHtml}`;
+      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No history on record</p>`
+      : hist.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_date || '')} · ${htmlEscape(h.event_type || '')}</div>
+          ${h.doctor_name ? `<div style="font-size:13px;font-weight:600">${htmlEscape(h.doctor_name)}</div>` : ''}
+          ${h.diagnosis ? `<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>` : ''}
+          ${h.notes ? `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.notes)}</div>` : ''}
+        </div>`).join('');
+
+    document.getElementById('pp-modal-body').innerHTML =
+      sectionHeader('Patient Info') + profileHtml +
+      sectionHeader('Current Medications') + medsHtml +
+      sectionHeader('Prescription History') + rxHtml +
+      sectionHeader('Past Appointments') + pastAptsHtml +
+      sectionHeader('Medical History') + histHtml;
   } catch (e) {
     document.getElementById('pp-modal-body').innerHTML = `<p style="color:var(--danger);text-align:center;padding:24px">${htmlEscape(e.message) || 'Failed to load profile'}</p>`;
   }

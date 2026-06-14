@@ -46,4 +46,24 @@
 
 - [x] [FEAT-ID-LAST4-WEB-001] admin-dashboard.js openUserModal(): after populating modal from GET /api/admin/entity-profile/:id, inject an ID row showing idType label + ****XXXX masked last4 value; hide entirely when national_id_last4 is null; htmlEscape all values. Deploy website. DEPENDS_ON: backend-api FEAT-ID-LAST4-API-001 deployed.
 
+- [x] [BUG-LAB-UPLOAD-001] Fix 3 lab result bugs in `website/js/lab-dashboard.js`:
+  1. `submitReferralUpload` (~line 491): rename `results_payload_url` → `resultsPayloadUrl` in the `api.put` body payload (field name mismatch causes Joi 400)
+  2. `submitResults` (~line 308): replace silent `.filter(i => i.testName && i.value)` with pre-submit check — collect rows where testName filled but value empty, toast "Fill value for: <names>" and return early
+  3. `addResultRow` (~line 278): replace unit `<input>` with `<select>` of standard lab units: `g/L`, `mg/dL`, `mmol/L`, `μmol/L`, `IU/L`, `U/L`, `mEq/L`, `%`, `x10³/μL`, `x10⁶/μL`, `sec`, `pg`, `fL`, `ng/mL`, `mIU/mL`, `other`
+  DEPENDS_ON: backend-api BUG-LAB-UPLOAD-001 (Joi schema fix) — parallel OK
+
+- [x] [BUG-DATE-TZ-001] Fix UTC date parse bug in formatDate — affects all web portals.
+  `website/js/api.js` lines 188-191 + `website/js/crm.js` line 289: replace `new Date(d)` with
+  `const [y,m,day]=d.split('T')[0].split('-').map(Number); new Date(y,m-1,day)`. Deploy both files.
+
+- [x] [BUG-DOCTOR-PROFILE-001] Enhance openPatientProfileModal in doctor-dashboard.js.
+  Destructure data.medications, data.prescriptions, data.pastAppointments from API response.
+  After existing profile rows block, render 4 sections:
+  (1) Current Medications — rows of name/dosage/frequency/prescribingDoctor, empty-state "None on record"
+  (2) Prescription History — per-prescription: doctor+date header, diagnosis line, nested medication item list
+  (3) Past Appointments — rows of date/doctor/type, empty-state "No completed appointments"
+  (4) Medical History (existing histHtml, keep as-is)
+  Also fix silent-empty: if all row() calls return '' wrap with fallback <p>No profile information on record</p>
+  Deploy website. DEPENDS_ON: backend-api BUG-DOCTOR-PROFILE-001 deployed.
+
 - [x] [FEAT-SUMM-VIEW-003] Doctor portal — view patient chat summaries. `website/dashboard/doctor.html` (+ `website/js/doctor-dashboard.js` if present, else inline). In appointment row / patient detail, add "Chat Summaries" action that fetches `GET /api/chat/summaries/patient/:patientId` via `apiClient.request()` and renders a modal: per-summary card (title, symptoms, recommendations, alert_message highlighted). Empty-state "No summaries". Arithmetic-safe, AAA contrast, no raw fetch. Deploy website. DEPENDS_ON: backend-api FEAT-SUMM-VIEW-002 deployed.

@@ -482,7 +482,7 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
       return res.status(403).json({ error: 'Patient has not joined yet' });
     }
 
-    const [profileResult, historyResult] = await Promise.all([
+    const [profileResult, historyResult, medsResult, rxResult, pastApptResult] = await Promise.all([
       query(
         `SELECT p.first_name, p.last_name, p.date_of_birth, p.gender, p.blood_type,
                 p.allergies_encrypted AS allergies, p.chronic_diseases, p.previous_operations,
@@ -496,6 +496,44 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
          ORDER BY event_date DESC, created_at DESC LIMIT 10`,
         [patient_id]
       ),
+      query(
+        `SELECT name, dosage, frequency, prescribing_doctor
+         FROM medications WHERE patient_id = $1 ORDER BY created_at DESC`,
+        [patient_id]
+      ),
+      query(
+        `SELECT p.id, TO_CHAR(p.prescribed_at, 'DD Mon YYYY') AS prescribed_at,
+                p.diagnosis, p.notes,
+                u.first_name || ' ' || u.last_name AS doctor_name,
+                COALESCE(
+                  json_agg(json_build_object(
+                    'name', pi.medication_name,
+                    'dosage', pi.dosage,
+                    'frequency', pi.frequency,
+                    'duration', pi.duration
+                  )) FILTER (WHERE pi.id IS NOT NULL),
+                  '[]'
+                ) AS items
+         FROM prescriptions p
+         LEFT JOIN prescription_items pi ON pi.prescription_id = p.id
+         JOIN doctors d ON d.id = p.doctor_id
+         JOIN users u ON u.id = d.user_id
+         WHERE p.patient_id = $1
+         GROUP BY p.id, u.first_name, u.last_name
+         ORDER BY p.prescribed_at DESC LIMIT 20`,
+        [patient_id]
+      ),
+      query(
+        `SELECT TO_CHAR(a.appointment_date, 'DD Mon YYYY') AS date,
+                a.appointment_type,
+                u.first_name || ' ' || u.last_name AS doctor_name
+         FROM appointments a
+         JOIN doctors d ON d.id = a.doctor_id
+         JOIN users u ON u.id = d.user_id
+         WHERE a.patient_id = $1 AND a.status = 'completed'
+         ORDER BY a.appointment_date DESC LIMIT 10`,
+        [patient_id]
+      ),
     ]);
 
     if (profileResult.rows.length === 0) return res.status(404).json({ error: 'Patient profile not found' });
@@ -504,7 +542,13 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
     const { decrypt } = require('../utils/crypto');
     profile.allergies = decrypt(profile.allergies);
 
-    res.json({ profile, medicalHistory: historyResult.rows });
+    res.json({
+      profile,
+      medicalHistory: historyResult.rows,
+      medications: medsResult.rows,
+      prescriptions: rxResult.rows,
+      pastAppointments: pastApptResult.rows,
+    });
   } catch (err) { next(err); }
 });
 
