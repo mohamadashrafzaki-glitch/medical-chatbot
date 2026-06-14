@@ -456,6 +456,7 @@ class TriageState(TypedDict, total=False):
     extracted: dict               # cumulative SymptomPayload as dict
     next_question: Optional[str]
     loop_count: int
+    asked_collection: list[str]   # collection-phase question intents already asked (Phase-1 dedup; mirrors asked_questions)
     terminate: bool               # set by inference engine
     differentials: list[dict]     # [{diagnosis, score?}], max 3
     specialty: Optional[str]
@@ -678,13 +679,32 @@ def _extract_stub(patient_text: str, prior: dict) -> SymptomPayload:
     elif any(w in text for w in ("mild", "slight", "a little", "minor")) or \
             any(w in raw for w in ("خفيف", "بسيط")):
         severity = "mild"
+    # Numeric pain-scale backstop ("8/10", "8 out of 10", "level 8", "pain 8"):
+    # map the rating onto the severity band so a numeric answer is not lost.
+    if severity is None:
+        _scale = re.search(r"(\d{1,2})\s*(?:/|out of)\s*10|(?:level|pain|rated?)\s+(?:of\s+)?(\d{1,2})", text)
+        if _scale:
+            _n = int(_scale.group(1) or _scale.group(2))
+            severity = "severe" if _n >= 8 else "moderate" if _n >= 4 else "mild" if _n >= 1 else None
 
-    # Duration (English regex + simple Arabic units), standardized to English.
-    dur = re.search(
-        r"(\d+\s*(?:minute|hour|day|week|month)s?|since (?:yesterday|this morning|last night))",
-        text,
-    )
-    duration = dur.group(1) if dur else None
+    # Duration: broaden beyond a bare digit+unit regex so natural-language answers
+    # ("a few days", "three weeks", "2-3 days", "about 2 hrs", "since last week")
+    # are captured instead of falling through and re-prompting the same question.
+    _DUR_UNIT = r"(?:min(?:ute)?s?|hrs?|hours?|days?|wks?|weeks?|mo(?:nth)?s?|yrs?|years?)"
+    duration = None
+    _m = (re.search(r"(\d+\s*(?:-|to|–)\s*\d+\s*" + _DUR_UNIT + r")", text)
+          or re.search(r"((?:about |around |approximately |roughly )?\d+\s*" + _DUR_UNIT + r")", text)
+          or re.search(r"((?:a few|a couple|couple of|couple|several|a|an)\s+" + _DUR_UNIT + r")", text)
+          or re.search(r"(since (?:yesterday|this morning|last night|last week|this week)"
+                       r"|(?:this|last)\s+(?:week|weekend|month|year|night|morning))", text))
+    if _m:
+        duration = _m.group(1).strip()
+    if duration is None:
+        _sp = re.search(r"\b(one|two|three|four|five|six|seven|eight|nine|ten)\s+(" + _DUR_UNIT + r")", text)
+        if _sp:
+            _wmap = {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+                     "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10"}
+            duration = f"{_wmap[_sp.group(1)]} {_sp.group(2)}"
     if duration is None:
         ar_dur = re.search(r"(\d+)\s*(دقيقة|ساعة|يوم|أيام|أسبوع|شهر)", raw)
         if ar_dur:
@@ -2508,7 +2528,8 @@ _REASONER = _build_reasoner()
 
 
 def _deterministic_inference(
-    payload: dict, loop_count: int, lang: str, patient_said_no_more: bool = False
+    payload: dict, loop_count: int, lang: str, patient_said_no_more: bool = False,
+    asked_collection: Optional[list] = None,
 ) -> dict:
     """Deterministic local triage engine (LOCAL_KNOWLEDGE_BASE fallback).
 
@@ -2516,44 +2537,60 @@ def _deterministic_inference(
     symptoms?" until `patient_said_no_more` is True (or the hard BREADTH_LOOPS
     floor is not yet reached). Once the patient says no more, the engine
     narrows: severity → duration → discriminating yes/no questions.
+
+    `asked_collection` carries the set of diagnostic question intents already
+    asked this session (severity/duration/discriminator/body_location). A scalar
+    question is asked AT MOST ONCE: if the answer could not be parsed into the
+    field, the intent is in `asked_collection` and the ladder ADVANCES past it
+    instead of re-emitting the identical question forever (the loop bug). Breadth
+    questions (more_detail/accompanying) are intentionally NOT deduped — they are
+    patient-driven and bounded by `patient_said_no_more` / MAX_LOOPS.
     """
+    asked = set(asked_collection or ())
     symptoms = payload.get("symptoms", [])
 
     differentials = _rank_differentials(symptoms)
     specialty, urgency = _route_specialty(symptoms)
 
     next_question: Optional[str] = None
+    next_intent: Optional[str] = None
     if not symptoms:
-        next_question = _q("more_detail", lang)
+        next_question = _q("more_detail", lang); next_intent = "more_detail"
     elif not patient_said_no_more and loop_count >= BREADTH_LOOPS:
         # Patient-driven breadth: keep collecting symptoms until they say no.
-        next_question = _q("accompanying", lang)
+        next_question = _q("accompanying", lang); next_intent = "accompanying"
     elif loop_count < BREADTH_LOOPS:
         # Minimum breadth floor: always ask at least BREADTH_LOOPS times.
-        next_question = _q("accompanying", lang)
-    elif not payload.get("severity"):
-        next_question = _q("severity", lang)
-    elif not payload.get("duration"):
-        next_question = _q("duration", lang)
-    elif differentials:
+        next_question = _q("accompanying", lang); next_intent = "accompanying"
+    elif not payload.get("severity") and "severity" not in asked:
+        next_question = _q("severity", lang); next_intent = "severity"
+    elif not payload.get("duration") and "duration" not in asked:
+        next_question = _q("duration", lang); next_intent = "duration"
+    elif differentials and "discriminator" not in asked:
         top = differentials[0]["diagnosis"]
         disc = DISCRIMINATORS.get(top)
         next_question = disc.get(lang, disc["en"]) if disc else _q("body_location", lang)
+        next_intent = "discriminator"
+    elif not payload.get("body_location") and "body_location" not in asked:
+        next_question = _q("body_location", lang); next_intent = "body_location"
     else:
-        next_question = _q("body_location", lang)
+        # Every collection question has been asked once (or its field is filled).
+        # Stop re-asking; signal the loop to advance to weighted scoring (Phase 2).
+        next_question = None; next_intent = None
 
     return {
         "next_question": next_question,
+        "next_intent": next_intent,
         "differentials": differentials,
         "specialty": specialty,
         "urgency": urgency,
-        "need_more_info": True,
+        "need_more_info": next_question is not None,
     }
 
 
 def local_inference_engine(
     payload: dict, loop_count: int, conversation: Optional[list[str]] = None,
-    patient_said_no_more: bool = False,
+    patient_said_no_more: bool = False, asked_collection: Optional[list] = None,
 ) -> dict:
     """Dynamic triage engine. Drives differential generation and next-question
     selection with Ollama clinical reasoning when available, falling back to the
@@ -2595,13 +2632,17 @@ def local_inference_engine(
         urgency = reasoning.urgency or _route_specialty(symptoms)[1]
         model_next_q = reasoning.next_question
         model_wants_more = reasoning.need_more_info
+        next_intent = None  # LLM-reasoner question is free-text; no dedup key
     else:
-        det = _deterministic_inference(payload, loop_count, lang, patient_said_no_more)
+        det = _deterministic_inference(
+            payload, loop_count, lang, patient_said_no_more, asked_collection
+        )
         differentials = det["differentials"]
         specialty = det["specialty"]
         urgency = det["urgency"]
         model_next_q = det["next_question"]
         model_wants_more = det["need_more_info"]
+        next_intent = det["next_intent"]
 
     # Hard safety backstops (post-increment loop index is loop_count + 1).
     # Severe severity fast-tracks routing, but never off the very first answer.
@@ -2626,6 +2667,7 @@ def local_inference_engine(
     if terminate:
         return {
             "next_question": None,
+            "next_intent": None,
             "terminate": True,
             "differentials": differentials,
             "specialty": specialty,
@@ -2633,13 +2675,20 @@ def local_inference_engine(
         }
 
     # Need another turn — choose the question. Prefer the model's; fall back to
-    # the deterministic ladder if the model gave nothing usable.
+    # the deterministic ladder if the model gave nothing usable. The fallback MUST
+    # receive patient_said_no_more AND asked_collection so it never re-derives an
+    # already-asked scalar question (the loop bug) nor re-opens concluded breadth.
     next_question = model_next_q
     if not next_question:
-        next_question = _deterministic_inference(payload, loop_count, lang)["next_question"]
+        det = _deterministic_inference(
+            payload, loop_count, lang, patient_said_no_more, asked_collection
+        )
+        next_question = det["next_question"]
+        next_intent = det["next_intent"]
 
     return {
         "next_question": next_question,
+        "next_intent": next_intent,
         "terminate": False,
         "differentials": differentials,
         "specialty": specialty,
@@ -2913,12 +2962,18 @@ def inference_node(state: TriageState) -> dict:
     fallback), advances the loop counter, and stages the next question (in the
     patient's language)."""
     loop_count = state.get("loop_count", 0)
+    asked_collection = list(state.get("asked_collection", []))
     result = local_inference_engine(
         state.get("extracted", {}),
         loop_count,
         state.get("conversation", []),
         state.get("patient_said_no_more", False),
+        asked_collection,
     )
+    # Record the question intent just asked so the ladder asks it at most once.
+    next_intent = result.get("next_intent")
+    if next_intent and next_intent not in asked_collection:
+        asked_collection = asked_collection + [next_intent]
     return {
         "loop_count": loop_count + 1,
         # Mark an active triage diagnostic loop so terse follow-up answers
@@ -2930,6 +2985,7 @@ def inference_node(state: TriageState) -> dict:
         "differentials": result["differentials"],
         "specialty": result["specialty"],
         "urgency": result["urgency"],
+        "asked_collection": asked_collection,
     }
 
 
@@ -3013,7 +3069,8 @@ def differential_targeting_node(state: TriageState) -> dict:
     """
     q_asked  = state.get("questions_asked", 0)
     if q_asked >= MAX_TARGET_QUESTIONS:
-        return {"terminate": True, "phase": "terminal", "in_triage_loop": False}
+        return {"terminate": True, "phase": "terminal", "in_triage_loop": False,
+                "rollover_active": False}
 
     rollover  = state.get("rollover_active", False)
     top_all   = state.get("top_conditions", [])
@@ -3028,10 +3085,13 @@ def differential_targeting_node(state: TriageState) -> dict:
 
     if result is None:
         if not rollover and len(top_all) > 3:
-            # Primary pool exhausted with budget left — roll over to 4-6.
-            return {"rollover_active": True, "terminate": False}
+            # Primary pool exhausted with budget left — roll over to 4-6. Clear
+            # next_question so targeting_router's self-edge re-selects cleanly
+            # rather than relying on a stale value.
+            return {"rollover_active": True, "terminate": False, "next_question": None}
         # Nothing left to ask → conclude.
-        return {"terminate": True, "phase": "terminal", "in_triage_loop": False}
+        return {"terminate": True, "phase": "terminal", "in_triage_loop": False,
+                "rollover_active": False}
 
     symptom_key, _ = result
     question_text  = _format_yn_question(symptom_key, lang)
@@ -3166,9 +3226,12 @@ def intake_router(state: TriageState) -> str:
     if state.get("phase") == "questioning":
         return "targeted_evaluate"
     if state.get("patient_said_no_more"):
-        # Require severity before entering Phase 2 so it is asked as a
-        # separate, clean question rather than bundled with symptom collection.
-        if state.get("extracted", {}).get("severity"):
+        # Ask severity ONCE as a clean separate question before Phase 2. But if it
+        # was already asked and still could not be extracted, do NOT trap the loop
+        # re-asking it forever — proceed to weighted scoring with severity null
+        # (scoring tolerates missing severity; only 'severe' fast-tracks routing).
+        asked_collection = state.get("asked_collection", [])
+        if state.get("extracted", {}).get("severity") or "severity" in asked_collection:
             return "weighted_evaluator"
         return "inference"
     return "inference"
