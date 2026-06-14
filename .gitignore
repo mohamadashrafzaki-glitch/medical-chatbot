@@ -79,3 +79,6 @@ testsprite_tests\tmp\config.json
 
 # TestSprite runtime cache (contains API key)
 testsprite_tests/tmp/
+
+# Journey recording videos (keep manifest, ignore clips)
+recordings/**/*.mp4
