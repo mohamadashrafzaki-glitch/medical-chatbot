@@ -356,6 +356,7 @@ describe('PUT /:id/complete-visit', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ message: 'Visit completed', nextAction: 'none', referralId: null });
+    expect(res.body.referralIds).toEqual([]);
     expect(sendPushToUser).toHaveBeenCalledWith('pat-1', 'Visit Complete', expect.any(String));
 
     const calls = sqlCalls();
@@ -411,6 +412,7 @@ describe('PUT /:id/complete-visit', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.referralId).toBe('ref-1');
+    expect(res.body.referralIds).toEqual(['ref-1']);
     expect(res.body.nextAction).toBe('lab');
 
     const calls = sqlCalls();
@@ -533,6 +535,68 @@ describe('PUT /:id/complete-visit', () => {
       typeof c[0] === 'string' && c[0].includes('INSERT INTO referrals')
     );
     expect(referralCall[1][3]).toBe('xray'); // type param at index 3
+  });
+
+  test('200 — referrals[lab,xray]: creates 2 referrals, 2 lab_orders, 2 referral medical_histories; referralIds length 2', async () => {
+    queueBase();
+    mockClient.query
+      // referral #1 (lab)
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-A' }] })   // INSERT referrals
+      .mockResolvedValueOnce({ rows: [{ id: 'lab-1' }] })   // SELECT labs
+      .mockResolvedValueOnce({ rows: [] })                   // UPDATE referrals SET to_lab_id
+      .mockResolvedValueOnce({ rows: [{ id: 'order-A' }] }) // INSERT lab_orders
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT lab_order_items (CBC)
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT medical_histories (referral #1)
+      // referral #2 (xray)
+      .mockResolvedValueOnce({ rows: [{ id: 'ref-B' }] })   // INSERT referrals
+      .mockResolvedValueOnce({ rows: [{ id: 'lab-2' }] })   // SELECT labs
+      .mockResolvedValueOnce({ rows: [] })                   // UPDATE referrals SET to_lab_id
+      .mockResolvedValueOnce({ rows: [{ id: 'order-B' }] }) // INSERT lab_orders
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT lab_order_items (Chest X-Ray)
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT medical_histories (referral #2)
+      .mockResolvedValueOnce({ rows: [] })                   // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });                  // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({
+        diagnosis: 'Workup',
+        referrals: [
+          { type: 'lab', labId: 'lab-1', tests: ['CBC'] },
+          { type: 'xray', labId: 'lab-2', tests: ['Chest X-Ray'] }
+        ]
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.referralIds).toHaveLength(2);
+    expect(res.body.referralIds).toEqual(['ref-A', 'ref-B']);
+    expect(res.body.referralId).toBe('ref-A'); // back-compat: first id
+
+    const refCalls = mockClient.query.mock.calls.filter(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO referrals')
+    );
+    expect(refCalls).toHaveLength(2);
+    expect(refCalls[0][1][3]).toBe('lab');  // type param
+    expect(refCalls[1][1][3]).toBe('xray');
+
+    const orderCalls = mockClient.query.mock.calls.filter(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO lab_orders')
+    );
+    expect(orderCalls).toHaveLength(2);
+
+    const refHistoryCalls = mockClient.query.mock.calls.filter(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO medical_histories') && c[0].includes("'referral'")
+    );
+    expect(refHistoryCalls).toHaveLength(2);
+
+    // Single referral_result_ready emit for the whole set
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(),
+      'pat-1',
+      'referral_result_ready',
+      { appointmentId: 'apt-1', referralIds: ['ref-A', 'ref-B'] }
+    );
+    expect(sendPushToUser).toHaveBeenCalledWith('pat-1', 'Visit Complete', expect.stringContaining('2 referrals'));
   });
 
   test('403 — user is not a doctor; no DB writes beyond doctor lookup', async () => {
@@ -982,7 +1046,7 @@ describe("PUT /:id/complete-visit — appointment_completed event (Socket.IO + F
       { appointmentId: 'apt-1', nextAction: 'followup' }
     );
     expect(sendPushToUser).toHaveBeenCalledWith(
-      'pat-1', 'Visit Complete', 'Your doctor recommends a follow-up within 7 days.'
+      'pat-1', 'Visit Complete', 'Your doctor recommends a follow-up consultation.'
     );
   });
 

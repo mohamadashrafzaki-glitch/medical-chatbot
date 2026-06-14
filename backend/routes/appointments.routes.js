@@ -263,7 +263,7 @@ router.put('/:id/status', authorize('doctor'), validate(schemas.appointmentStatu
 router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.completeVisit), async (req, res, next) => {
   const client = await pool.connect();
   try {
-    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes, followupDate } = req.body;
+    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes, followupDate, referrals = [] } = req.body;
 
     const doc = await client.query('SELECT id, user_id FROM doctors WHERE user_id = $1', [req.user.id]);
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
@@ -298,37 +298,77 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
     );
 
     let referralId = null;
+    const referralIds = [];
 
-    if (nextAction === 'lab' || nextAction === 'xray') {
-      const refType = nextAction === 'xray' ? 'xray' : 'lab';
+    // Creates one referrals row (+ optional lab assignment, lab_order, lab_order_items,
+    // and a per-referral medical_histories event) for a single referral spec.
+    // Returns the new referral id.
+    async function createReferral({ type, labId: refLabId, tests: refTests = [], notes }) {
+      const refType = type;
+      const isImaging = refType === 'xray' || refType === 'mri';
       const ref = await client.query(
         `INSERT INTO referrals (from_doctor_id, patient_id, appointment_id, type, reason, notes, status)
          VALUES ($1, $2, $3, $4, $5, $6, 'pending') RETURNING id`,
         [doctorId, apt.patient_id, req.params.id, refType,
-         diagnosis || `${refType === 'xray' ? 'X-Ray' : 'Lab'} referral`, referralNotes || null]
+         diagnosis || `${refType.toUpperCase()} referral`, notes || null]
       );
-      referralId = ref.rows[0].id;
+      const newRefId = ref.rows[0].id;
 
-      if ((nextAction === 'lab' || nextAction === 'xray') && labId) {
+      if (refLabId) {
         // Validate labId; if invalid, skip assignment gracefully (referral stays pending/unassigned)
-        const labCheck = await client.query('SELECT id, user_id FROM labs WHERE id = $1', [labId]);
+        const labCheck = await client.query('SELECT id, user_id FROM labs WHERE id = $1', [refLabId]);
         if (labCheck.rows.length > 0) {
-          await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [labId, referralId]);
-          const orderNum = (refType === 'xray' ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
+          await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [refLabId, newRefId]);
+          const orderNum = (isImaging ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
           const order = await client.query(
             `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes, referral_id)
              VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6) RETURNING id`,
-            [apt.patient_id, labId, doctorId, orderNum, referralNotes || null, referralId]
+            [apt.patient_id, refLabId, doctorId, orderNum, notes || null, newRefId]
           );
           if (labCheck.rows[0].user_id) {
             emitToUser(req.app, labCheck.rows[0].user_id, 'new_lab_order', { orderId: order.rows[0].id, orderNum, type: refType });
           }
           // TODO batch insert — bounded by Joi .max() on tests; safe to leave
-          for (const t of tests) {
+          for (const t of refTests) {
             await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
           }
         }
       }
+
+      // Per-referral medical_histories event row
+      await client.query(
+        `INSERT INTO medical_histories (patient_id, event_type, event_date, appointment_id, doctor_name, diagnosis, notes)
+         VALUES ($1, 'referral', $2, $3, $4, $5, $6)`,
+        [apt.patient_id, apt.appointment_date, req.params.id,
+         `Dr. ${apt.doc_first} ${apt.doc_last}`, diagnosis || null, notes || `${refType.toUpperCase()} referral`]
+      );
+
+      return newRefId;
+    }
+
+    if (Array.isArray(referrals) && referrals.length > 0) {
+      // Multi-referral path: one referrals row + lab_order per entry, all in this transaction.
+      for (const r of referrals) {
+        const id = await createReferral({ type: r.type, labId: r.labId, tests: r.tests, notes: r.notes });
+        referralIds.push(id);
+      }
+      referralId = referralIds[0] || null;
+
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, message)
+         VALUES ($1, 'update', $2, $3)`,
+        [apt.patient_id, 'Referrals Issued',
+         referrals.length > 1
+           ? `Your doctor issued ${referrals.length} referrals. Please schedule your tests.`
+           : 'Your doctor has issued a referral. Please schedule your test.']
+      );
+
+    } else if (nextAction === 'lab' || nextAction === 'xray') {
+      // Legacy single-referral path (back-compat)
+      const refType = nextAction === 'xray' ? 'xray' : 'lab';
+      const id = await createReferral({ type: refType, labId, tests, notes: referralNotes });
+      referralId = id;
+      referralIds.push(id);
 
       await client.query(
         `INSERT INTO notifications (user_id, type, title, message)
@@ -356,14 +396,22 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
 
     emitToUser(req.app, apt.patient_id, 'appointment_completed', { appointmentId: req.params.id, nextAction });
 
-    const pushMsg = nextAction === 'followup'
+    // Fire referral_result_ready + FCM ONCE for the whole referral set.
+    const referralCount = referralIds.length;
+    if (referralCount > 0) {
+      emitToUser(req.app, apt.patient_id, 'referral_result_ready', { appointmentId: req.params.id, referralIds });
+    }
+
+    const pushMsg = referralCount > 1
+      ? `Your doctor issued ${referralCount} referrals — please schedule your tests.`
+      : nextAction === 'followup'
       ? 'Your doctor recommends a follow-up consultation.'
-      : nextAction === 'lab' ? 'Lab referral issued — please schedule your test.'
-      : nextAction === 'xray' ? 'X-Ray referral issued — please schedule your scan.'
+      : referralCount === 1
+      ? (nextAction === 'xray' ? 'X-Ray referral issued — please schedule your scan.' : 'Lab referral issued — please schedule your test.')
       : 'Your visit is complete.';
     sendPushToUser(apt.patient_id, 'Visit Complete', pushMsg).catch(() => {});
 
-    res.json({ message: 'Visit completed', nextAction, referralId });
+    res.json({ message: 'Visit completed', nextAction, referralId, referralIds });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     next(err);

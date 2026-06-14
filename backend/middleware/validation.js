@@ -443,11 +443,20 @@ const schemas = {
   completeVisit: Joi.object({
     nextAction: Joi.string().valid('none', 'followup', 'lab', 'xray').default('none'),
     diagnosis: Joi.string().allow('').max(1000),
+    // Legacy single-referral fields (kept as optional fallback)
     labId: Joi.string().uuid(),
     tests: Joi.array().items(Joi.string().max(255)),
     xrayType: Joi.string().max(100),
     referralNotes: Joi.string().allow('').max(1000),
-    followupDate: Joi.string().isoDate()
+    followupDate: Joi.string().isoDate(),
+    // Multi-referral payload (preferred): up to 8 referrals per visit
+    referrals: Joi.array().items(Joi.object({
+      type: Joi.string().valid('lab', 'xray', 'mri', 'other').required(),
+      labId: Joi.string().uuid(),
+      tests: Joi.array().items(Joi.string().max(255)).default([]),
+      labType: Joi.string().max(100),
+      notes: Joi.string().allow('').max(1000)
+    })).max(8).default([])
   }),
 
   // GET /api/appointments query params
