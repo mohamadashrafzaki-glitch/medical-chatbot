@@ -357,25 +357,8 @@
     </div>
 
     <div id="cv-lab-section" style="display:none;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;background:var(--surface-raised)">
-      <div class="form-group" style="margin-bottom:12px">
-        <label>Referral Type</label>
-        <select id="cv-lab-type" class="input">
-          <option value="lab">Blood / Urine Lab</option>
-          <option value="xray">X-Ray / Imaging</option>
-          <option value="mri">MRI / CT Scan</option>
-          <option value="other">Other Diagnostic</option>
-        </select>
-      </div>
-      <div class="form-group" style="margin-bottom:12px">
-        <label>Send to lab (optional)</label>
-        <div id="cv-lab-combobox">
-          <input type="hidden" id="cv-lab-dest">
-        </div>
-      </div>
-      <div class="form-group" style="margin:0">
-        <label>Tests / Requested Studies</label>
-        <input id="cv-lab-tests" class="input" type="text" placeholder="e.g. CBC, Lipid Panel, Chest X-Ray">
-      </div>
+      <div id="cv-referrals"></div>
+      <button type="button" class="btn btn-outline" id="cv-add-referral-btn" style="width:100%;margin-top:4px" onclick="cvAddReferralRow()">+ Add Referral</button>
     </div>
 
     <div id="cv-medication-section" style="display:none;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;background:var(--surface-raised)">

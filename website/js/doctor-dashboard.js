@@ -520,10 +520,75 @@ function openCompleteVisitModal(apptId, patientName, patientId) {
   document.getElementById('complete-visit-modal').classList.add('show');
 }
 
+let _cvRefIdx = 0;
+
+// Render the repeatable referral rows; called on modal open. Resets to one row.
 async function populateCvLabDest() {
-  if (!document.getElementById('cv-lab-combobox')) return;
+  const wrap = document.getElementById('cv-referrals');
+  if (!wrap) return;
   await ensureLabDirectory();
-  initLabCombobox('cv-lab-combobox', 'cv-lab-dest', '— Let patient choose later —');
+  _cvRefIdx = 0;
+  wrap.innerHTML = '';
+  cvAddReferralRow();
+}
+
+// Append one referral row (type select + searchable lab combobox + tests + remove).
+function cvAddReferralRow() {
+  const wrap = document.getElementById('cv-referrals');
+  if (!wrap) return;
+  const idx = _cvRefIdx++;
+  const row = document.createElement('div');
+  row.className = 'cv-ref-row';
+  row.dataset.refIdx = String(idx);
+  row.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px;background:var(--surface)';
+  row.innerHTML =
+    `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+       <span style="font-size:12px;font-weight:700;color:var(--text-secondary)">Referral</span>
+       <button type="button" class="cv-ref-remove" aria-label="Remove referral"
+               onclick="cvRemoveReferralRow(${idx})"
+               style="background:none;border:none;cursor:pointer;font-size:18px;line-height:1;color:var(--text-secondary)">×</button>
+     </div>
+     <div class="form-group" style="margin-bottom:12px">
+       <label>Referral Type</label>
+       <select class="input cv-ref-type">
+         <option value="lab">Blood / Urine Lab</option>
+         <option value="xray">X-Ray / Imaging</option>
+         <option value="mri">MRI / CT Scan</option>
+         <option value="other">Other Diagnostic</option>
+       </select>
+     </div>
+     <div class="form-group" style="margin-bottom:12px">
+       <label>Send to lab (optional)</label>
+       <div id="cv-ref-combobox-${idx}"></div>
+     </div>
+     <div class="form-group" style="margin:0">
+       <label>Tests / Requested Studies</label>
+       <input class="input cv-ref-tests" type="text" placeholder="e.g. CBC, Lipid Panel, Chest X-Ray">
+     </div>`;
+  wrap.appendChild(row);
+  initLabCombobox(`cv-ref-combobox-${idx}`, `cv-ref-dest-${idx}`, '— Let patient choose later —');
+  _cvUpdateRemoveButtons();
+}
+
+function cvRemoveReferralRow(idx) {
+  const wrap = document.getElementById('cv-referrals');
+  if (!wrap) return;
+  const rows = wrap.querySelectorAll('.cv-ref-row');
+  if (rows.length <= 1) return; // always keep at least one row
+  const row = wrap.querySelector(`.cv-ref-row[data-ref-idx="${idx}"]`);
+  if (row) row.remove();
+  _cvUpdateRemoveButtons();
+}
+
+// Hide the remove (×) control when only a single row remains.
+function _cvUpdateRemoveButtons() {
+  const wrap = document.getElementById('cv-referrals');
+  if (!wrap) return;
+  const rows = wrap.querySelectorAll('.cv-ref-row');
+  rows.forEach(r => {
+    const btn = r.querySelector('.cv-ref-remove');
+    if (btn) btn.style.visibility = rows.length <= 1 ? 'hidden' : 'visible';
+  });
 }
 
 function hideCompleteVisitModal() {
@@ -577,11 +642,19 @@ async function submitCompleteVisit() {
     payload.followupDate = document.getElementById('cv-followup-date').value;
   }
   if (nextAction === 'lab') {
-    const labId = document.getElementById('cv-lab-dest').value;
-    payload.labId = labId || null;
-    payload.tests = document.getElementById('cv-lab-tests').value.trim()
-      .split(',').map(s => s.trim()).filter(Boolean);
-    payload.labType = document.getElementById('cv-lab-type').value;
+    const referrals = [];
+    document.querySelectorAll('#cv-referrals .cv-ref-row').forEach(row => {
+      const idx = row.dataset.refIdx;
+      const type = row.querySelector('.cv-ref-type')?.value || 'lab';
+      const labId = document.getElementById(`cv-ref-dest-${idx}`)?.value || null;
+      const tests = (row.querySelector('.cv-ref-tests')?.value || '').trim()
+        .split(',').map(s => s.trim()).filter(Boolean);
+      // Skip fully-empty rows (no lab chosen and no tests entered).
+      if (!labId && tests.length === 0) return;
+      referrals.push({ type, labId, tests, labType: type });
+    });
+    if (referrals.length === 0) { showToast('Add at least one lab referral (tests or destination)', 'error'); return; }
+    payload.referrals = referrals;
   }
   let medications = [];
   if (prescribeMedication) {
@@ -599,7 +672,10 @@ async function submitCompleteVisit() {
     hideCompleteVisitModal();
     const extras = [];
     if (nextAction === 'followup') extras.push('follow-up scheduled');
-    if (nextAction === 'lab') extras.push('lab referral created');
+    if (nextAction === 'lab') {
+      const n = payload.referrals ? payload.referrals.length : 0;
+      extras.push(n > 1 ? `${n} referrals created` : 'lab referral created');
+    }
     if (prescribeMedication) extras.push('prescription created');
     showToast('Visit completed' + (extras.length ? ' — ' + extras.join(', ') : ''));
     loadAppointments();
