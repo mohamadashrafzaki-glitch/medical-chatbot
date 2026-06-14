@@ -479,7 +479,7 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
 
     const apt = await query(
-      `SELECT a.patient_id, a.patient_joined_at, pp.require_join_now
+      `SELECT a.patient_id, a.patient_joined_at, a.status, pp.require_join_now
        FROM appointments a
        JOIN user_profiles pp ON pp.user_id = a.patient_id
        WHERE a.id = $1 AND a.doctor_id = $2`,
@@ -487,8 +487,8 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
     );
     if (apt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
 
-    const { patient_id, patient_joined_at, require_join_now } = apt.rows[0];
-    if (!patient_joined_at && require_join_now) {
+    const { patient_id, patient_joined_at, status, require_join_now } = apt.rows[0];
+    if (!patient_joined_at && require_join_now && status !== 'completed') {
       return res.status(403).json({ error: 'Patient has not joined yet' });
     }
 
