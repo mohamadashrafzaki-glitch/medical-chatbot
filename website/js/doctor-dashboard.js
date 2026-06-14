@@ -730,11 +730,42 @@ async function openPatientProfileModal(appointmentId, patientName) {
       ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-secondary);font-size:13px;flex-shrink:0;margin-right:12px">${label}</span><span style="font-size:13px;font-weight:600;text-align:right">${htmlEscape(String(value))}</span></div>`
       : '';
 
-    const profileRows = [
-      row('Date of Birth', p.date_of_birth),
-      row('Gender', p.gender),
-      row('Blood Type', p.blood_type),
-      row('Allergies', p.allergies),
+    const dob = p.date_of_birth ? formatDate(p.date_of_birth) : null;
+    const age = (() => {
+      if (!p.date_of_birth) return null;
+      const [y, mo, d] = p.date_of_birth.split('T')[0].split('-').map(Number);
+      const now = new Date();
+      let a = now.getFullYear() - y;
+      if (now.getMonth() + 1 < mo || (now.getMonth() + 1 === mo && now.getDate() < d)) a--;
+      return a >= 0 && a < 150 ? a : null;
+    })();
+
+    const chip = (label, value) => value
+      ? `<div style="background:var(--surface-raised,rgba(148,163,184,.10));border:1px solid var(--border);border-radius:10px;padding:8px 14px">
+           <div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary)">${label}</div>
+           <div style="font-size:14px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums">${htmlEscape(String(value))}</div>
+         </div>`
+      : '';
+
+    const chipsHtml = [
+      chip('Age', age != null ? `${age} yrs` : null),
+      chip('Date of Birth', dob),
+      chip('Gender', p.gender),
+      chip('Blood Type', p.blood_type),
+    ].filter(Boolean).join('');
+    const chipsBlock = chipsHtml
+      ? `<div style="display:flex;flex-wrap:wrap;gap:8px">${chipsHtml}</div>`
+      : '';
+
+    const allergiesBlock = p.allergies
+      ? `<div style="display:flex;gap:10px;align-items:flex-start;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.35);border-radius:10px;padding:10px 12px;margin-top:10px">
+           <span style="font-size:15px;line-height:1.1">⚠️</span>
+           <div><div style="font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--danger);font-weight:700">Allergies</div>
+             <div style="font-size:13px;font-weight:600;margin-top:2px">${htmlEscape(String(p.allergies))}</div></div>
+         </div>`
+      : '';
+
+    const detailRows = [
       row('Chronic Diseases', p.chronic_diseases),
       row('Previous Operations', p.previous_operations),
       row('Transplants', p.transplants),
@@ -744,8 +775,8 @@ async function openPatientProfileModal(appointmentId, patientName) {
         : null),
     ].join('');
 
-    const profileHtml = profileRows
-      ? `<div style="margin-bottom:4px">${profileRows}</div>`
+    const profileHtml = (chipsHtml || allergiesBlock || detailRows)
+      ? `${chipsBlock}${allergiesBlock}${detailRows ? `<div style="margin-top:10px">${detailRows}</div>` : ''}`
       : `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No profile information on record</p>`;
 
     const medsHtml = meds.length === 0
