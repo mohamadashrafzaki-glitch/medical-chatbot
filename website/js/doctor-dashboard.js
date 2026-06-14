@@ -452,7 +452,7 @@ function openCompleteVisitModal(apptId, patientName, patientId) {
   _cvUpdateSections();
   _cvUpdateStyles();
   // Always (re)init the medication builder so it's ready when the section becomes visible
-  window.cvMedBuilder = new MedicationBuilder('cv-med-builder');
+  window.cvMedBuilder = new MedicationBuilder('cv-med-builder', 'cv');
   const today = new Date();
   const max = new Date(today); max.setDate(max.getDate() + 7);
   const toISO = d => d.toISOString().split('T')[0];
