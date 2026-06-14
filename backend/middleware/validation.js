@@ -442,11 +442,11 @@ const schemas = {
   // PUT /api/appointments/:id/complete-visit
   completeVisit: Joi.object({
     nextAction: Joi.string().valid('none', 'followup', 'lab', 'xray').default('none'),
-    diagnosis: Joi.string().max(1000),
+    diagnosis: Joi.string().allow('').max(1000),
     labId: Joi.string().uuid(),
     tests: Joi.array().items(Joi.string().max(255)),
     xrayType: Joi.string().max(100),
-    referralNotes: Joi.string().max(1000),
+    referralNotes: Joi.string().allow('').max(1000),
     followupDate: Joi.string().isoDate()
   }),
 
