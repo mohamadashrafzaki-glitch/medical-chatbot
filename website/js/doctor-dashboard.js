@@ -608,7 +608,7 @@ async function openSummariesModal(patientId, patientName, appointmentId) {
     const data = await api.request('GET', url);
     const list = Array.isArray(data) ? data : [];
     body.innerHTML = list.length === 0
-      ? _summaryEmpty('No chat summaries for this patient.')
+      ? _summaryEmpty(appointmentId ? 'No chat summary linked to this appointment.' : 'No chat summaries for this patient.')
       : list.map(_summaryCard).join('');
   } catch (e) {
     const m = (e && e.message ? e.message : '').toLowerCase();

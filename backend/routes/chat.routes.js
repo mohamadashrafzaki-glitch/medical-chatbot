@@ -422,34 +422,28 @@ router.get('/summaries/patient/:patientId', authorize('doctor'), async (req, res
       return res.status(403).json({ error: 'No appointment relationship with this patient.' });
     }
 
-    let sessionFilter = null;
+    let result;
     if (req.query.appointmentId) {
+      // Appointment context: show only the chat that scheduled this appointment — no fallback.
       const apptRow = await query(
         `SELECT a.chat_session_id FROM appointments a
          JOIN doctors d ON d.id = a.doctor_id
          WHERE a.id = $1 AND d.user_id = $2 AND a.patient_id = $3`,
         [req.query.appointmentId, req.user.id, req.params.patientId]
       );
-      if (apptRow.rows.length > 0 && apptRow.rows[0].chat_session_id) {
-        sessionFilter = apptRow.rows[0].chat_session_id;
-      }
-    }
-
-    let result;
-    if (sessionFilter) {
-      result = await query(
-        `SELECT *, true AS linked_to_appointment FROM chat_summaries
-         WHERE patient_id = $1 AND session_id = $2
-         ORDER BY generated_at DESC`,
-        [req.params.patientId, sessionFilter]
-      );
-      if (result.rows.length === 0) {
+      const sessionId = apptRow.rows[0]?.chat_session_id || null;
+      if (sessionId) {
         result = await query(
-          'SELECT *, false AS linked_to_appointment FROM chat_summaries WHERE patient_id = $1 ORDER BY generated_at DESC',
-          [req.params.patientId]
+          `SELECT *, true AS linked_to_appointment FROM chat_summaries
+           WHERE patient_id = $1 AND session_id = $2
+           ORDER BY generated_at DESC`,
+          [req.params.patientId, sessionId]
         );
+      } else {
+        result = { rows: [] };
       }
     } else {
+      // Profile context: show all summaries.
       result = await query(
         'SELECT *, false AS linked_to_appointment FROM chat_summaries WHERE patient_id = $1 ORDER BY generated_at DESC',
         [req.params.patientId]
