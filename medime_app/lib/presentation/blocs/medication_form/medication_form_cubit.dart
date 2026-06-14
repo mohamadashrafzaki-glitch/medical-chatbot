@@ -174,7 +174,9 @@ class MedicationFormCubit extends Cubit<MedicationFormState> {
       'duration_days':  state.durationType == DurationType.days       ? state.durationDays : null,
       'duration_date':  state.durationType == DurationType.untilDate  ? state.durationDate?.toIso8601String() : null,
       // Unit price (optional). Backend column medications.price; used for orders.
-      'price':          state.price,
+      // Omit when null — the addMedication Joi schema is `Joi.number().min(0)`
+      // with no .allow(null), so sending price:null would 400 the request.
+      if (state.price != null) 'price': state.price,
     };
   }
 
