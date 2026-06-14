@@ -82,3 +82,5 @@ testsprite_tests/tmp/
 
 # Journey recording videos (keep manifest, ignore clips)
 recordings/**/*.mp4
+recordings/**/*.webm
+recordings/**/*.png
