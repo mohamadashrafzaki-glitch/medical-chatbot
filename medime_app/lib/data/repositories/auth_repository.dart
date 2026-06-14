@@ -361,6 +361,30 @@ class MedicationRepository {
   Future<void> deleteMedication(String id) async {
     await _api.delete('/medications/$id');
   }
+
+  /// Active pharmacies the patient can order a refill from.
+  /// Backend: GET /api/pharmacy/directory → [{id, name, address, city, phone, inventory}].
+  Future<List<Map<String, dynamic>>> getPharmacyDirectory() async {
+    final r = await _api.get('/pharmacy/directory');
+    return (r.data as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  /// Place a real refill order. Backend contract (POST /api/refills/order,
+  /// validate schemas.refillOrder): { pharmacyId: uuid, medications: [name] }.
+  /// Pricing/fees/totals are computed server-side. Returns the created order
+  /// row on 201; a non-2xx surfaces as a DioException for the caller to show.
+  Future<Map<String, dynamic>> orderRefill({
+    required String pharmacyId,
+    required List<String> medications,
+  }) async {
+    final r = await _api.post('/refills/order', data: {
+      'pharmacyId': pharmacyId,
+      'medications': medications,
+    });
+    return Map<String, dynamic>.from(r.data as Map);
+  }
 }
 
 /// Dynamic medication scheduling: lifestyle rhythm profile + dose lifecycle.

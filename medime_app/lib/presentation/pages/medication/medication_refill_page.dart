@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/error_parser.dart';
+import '../../../data/repositories/auth_repository.dart';
 import '../../widgets/widgets.dart';
 
 class MedicationRefillPage extends StatefulWidget {
@@ -23,19 +26,20 @@ class MedicationRefillPage extends StatefulWidget {
 }
 
 class _MedicationRefillPageState extends State<MedicationRefillPage> {
-  late Set<String> _selectedPharmacies;
+  final MedicationRepository _repo = GetIt.I<MedicationRepository>();
   final TextEditingController _notesController = TextEditingController();
 
-  static const List<_PharmacyOption> _pharmacies = [
-    _PharmacyOption(id: 'medime-partner', name: 'MediMe Partner Pharmacy', area: 'Nasr City'),
-    _PharmacyOption(id: 'cure-rx', name: 'CureRx Pharmacy', area: 'Heliopolis'),
-    _PharmacyOption(id: 'medplus', name: 'MedPlus Express', area: 'Maadi'),
-  ];
+  // Single-select: the backend order contract takes exactly one pharmacyId.
+  String? _selectedPharmacyId;
+  List<_PharmacyOption> _pharmacies = const [];
+  bool _loadingPharmacies = true;
+  String? _loadError;
+  bool _submitting = false;
 
   @override
   void initState() {
     super.initState();
-    _selectedPharmacies = {'medime-partner'};
+    _loadPharmacies();
   }
 
   @override
@@ -44,27 +48,67 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
     super.dispose();
   }
 
-  void _togglePharmacy(String id) {
+  Future<void> _loadPharmacies() async {
     setState(() {
-      if (_selectedPharmacies.contains(id)) {
-        _selectedPharmacies.remove(id);
-      } else {
-        _selectedPharmacies.add(id);
-      }
+      _loadingPharmacies = true;
+      _loadError = null;
     });
+    try {
+      final rows = await _repo.getPharmacyDirectory();
+      final options = rows
+          .map((p) => _PharmacyOption(
+                id: (p['id'] ?? '').toString(),
+                name: (p['name'] ?? 'Pharmacy').toString(),
+                area: (p['city'] ?? p['address'] ?? '').toString(),
+              ))
+          .where((p) => p.id.isNotEmpty)
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _pharmacies = options;
+        _selectedPharmacyId = options.isNotEmpty ? options.first.id : null;
+        _loadingPharmacies = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = parseApiError(e);
+        _loadingPharmacies = false;
+      });
+    }
   }
 
-  void _submit() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Refill request submitted!')),
-    );
-    context.pop();
+  void _selectPharmacy(String id) {
+    setState(() => _selectedPharmacyId = id);
+  }
+
+  Future<void> _submit() async {
+    final pharmacyId = _selectedPharmacyId;
+    if (pharmacyId == null || _submitting) return;
+    setState(() => _submitting = true);
+    try {
+      await _repo.orderRefill(
+        pharmacyId: pharmacyId,
+        medications: [widget.medicationName],
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Refill request submitted!')),
+      );
+      context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(parseApiError(e))),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final count = _selectedPharmacies.length;
+    final count = _selectedPharmacyId != null ? 1 : 0;
 
     return Scaffold(
       backgroundColor: AppColors.bgLight,
@@ -157,14 +201,36 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.8),
                         ),
                       ),
+                      if (_loadingPharmacies)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      else if (_loadError != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                          child: AppErrorView(
+                            message: _loadError!,
+                            onRetry: _loadPharmacies,
+                          ),
+                        )
+                      else if (_pharmacies.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                          child: Text(
+                            'No pharmacies available right now.',
+                            style: TextStyle(fontSize: 13, color: AppColors.textLight3),
+                          ),
+                        )
+                      else
                       ..._pharmacies.asMap().entries.map((entry) {
                         final i = entry.key;
                         final pharmacy = entry.value;
-                        final selected = _selectedPharmacies.contains(pharmacy.id);
+                        final selected = _selectedPharmacyId == pharmacy.id;
                         return Column(
                           children: [
                             GestureDetector(
-                              onTap: () => _togglePharmacy(pharmacy.id),
+                              onTap: () => _selectPharmacy(pharmacy.id),
                               child: Container(
                                 color: Colors.transparent,
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -269,8 +335,8 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                 const SizedBox(height: 24),
 
                 GradientButton(
-                  label: l10n.t('submitRefillRequest'),
-                  onTap: count > 0 ? _submit : null,
+                  label: _submitting ? '...' : l10n.t('submitRefillRequest'),
+                  onTap: (count > 0 && !_submitting) ? _submit : null,
                   margin: EdgeInsets.zero,
                   height: 56,
                   fontSize: 16,

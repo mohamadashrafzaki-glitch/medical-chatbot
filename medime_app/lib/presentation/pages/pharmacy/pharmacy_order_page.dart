@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -301,9 +302,14 @@ class _MedicationRefillCard extends StatelessWidget {
             ),
           ),
           GestureDetector(
-            onTap: () => ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(
-                    content: Text('${l10n.t('requestingRefillFor')} $name'))),
+            onTap: () => context.push(
+              '/medication-refill/${medication.id ?? ''}',
+              extra: {
+                'medicationName': name,
+                'dosage': dosage,
+                'daysRemaining': stock,
+              },
+            ),
             child: Container(
               padding: const EdgeInsets.symmetric(
                   horizontal: 16, vertical: 8),
