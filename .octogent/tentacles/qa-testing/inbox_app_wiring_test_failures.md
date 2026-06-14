@@ -1,4 +1,4 @@
-# Test-suite failures — hand-off to QA (octogent Terminal-3)
+# Test-suite failures — hand-off to QA (octogent Terminal 2)
 
 From: app-wiring task (reset-password + medication pricing). Date: 2026-06-14.
 
