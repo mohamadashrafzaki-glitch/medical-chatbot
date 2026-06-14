@@ -228,7 +228,7 @@ async function loadAppointments(status = '') {
       if (a.status !== 'cancelled' && a.status !== 'completed') {
         actions.push(`<button class="btn btn-sm btn-outline" data-action="cancel" data-appt-id="${idAttr}">Cancel</button>`);
       }
-      if (a.patient_id) {
+      if (a.patient_id && a.chat_session_id) {
         actions.push(`<button class="btn btn-sm btn-outline" data-action="summaries" data-appt-id="${idAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" data-patient-name="${nameAttr}">Chat Summaries</button>`);
       }
       return `<tr>
@@ -343,6 +343,60 @@ function labOptionsHtml(placeholder) {
     labDirectory.map(l => `<option value="${htmlEscape(l.id)}">${htmlEscape(l.name)}${l.city ? ` (${htmlEscape(l.city)})` : ''}</option>`).join('');
 }
 
+function _labLabel(l) {
+  return `${l.name || ''}${l.city ? ` (${l.city})` : ''}`.trim();
+}
+
+// Lightweight vanilla searchable lab combobox.
+// Mounts into `containerId`; keeps a hidden <input id=hiddenId> holding the
+// selected lab id so existing readers (#cv-lab-dest.value / #rx-lab.value) keep working.
+function initLabCombobox(containerId, hiddenId, placeholder) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML =
+    `<div class="combobox">
+       <input type="hidden" id="${hiddenId}">
+       <input type="text" class="input combobox-input" id="${hiddenId}-search"
+              placeholder="${htmlEscape(placeholder)}" autocomplete="off" role="combobox"
+              aria-expanded="false" aria-autocomplete="list">
+       <div class="combobox-list" id="${hiddenId}-list" role="listbox" style="display:none"></div>
+     </div>`;
+  const hidden = document.getElementById(hiddenId);
+  const search = document.getElementById(`${hiddenId}-search`);
+  const list = document.getElementById(`${hiddenId}-list`);
+  let debounce;
+
+  const render = (query) => {
+    const q = query.trim().toLowerCase();
+    const matches = labDirectory.filter(l =>
+      _labLabel(l).toLowerCase().includes(q));
+    list.innerHTML =
+      `<div class="combobox-item" data-id="" role="option">${htmlEscape(placeholder)}</div>` +
+      (matches.length
+        ? matches.map(l =>
+            `<div class="combobox-item" data-id="${htmlEscape(l.id)}" role="option">${htmlEscape(_labLabel(l))}</div>`).join('')
+        : '<div class="combobox-empty">No labs match</div>');
+  };
+  const open = () => { render(''); list.style.display = 'block'; search.setAttribute('aria-expanded', 'true'); };
+  const close = () => { list.style.display = 'none'; search.setAttribute('aria-expanded', 'false'); };
+
+  search.addEventListener('focus', open);
+  search.addEventListener('input', () => {
+    hidden.value = '';
+    clearTimeout(debounce);
+    debounce = setTimeout(() => { render(search.value); list.style.display = 'block'; search.setAttribute('aria-expanded', 'true'); }, 150);
+  });
+  list.addEventListener('mousedown', (e) => {
+    const item = e.target.closest('.combobox-item');
+    if (!item) return;
+    e.preventDefault();
+    hidden.value = item.dataset.id || '';
+    search.value = item.dataset.id ? item.textContent : '';
+    close();
+  });
+  search.addEventListener('blur', () => setTimeout(close, 120));
+}
+
 async function showPrescriptionModal() {
   await ensureLabDirectory();
   if (allPatients.length === 0) {
@@ -363,7 +417,7 @@ async function showPrescriptionModal() {
     ? `<option value="">— Select Patient —</option>${allPatients.map(p => `<option value="${htmlEscape(p.id)}">${htmlEscape(p.name)}</option>`).join('')}`
     : `<option value="">No patients found</option>`;
 
-  document.getElementById('rx-lab').innerHTML = labOptionsHtml('— Choose Lab Later —');
+  initLabCombobox('rx-lab-combobox', 'rx-lab', '— Choose Lab Later —');
 
   document.getElementById('rx-modal').classList.add('show');
 }
@@ -457,7 +511,7 @@ function openCompleteVisitModal(apptId, patientName, patientId) {
   // Always (re)init the medication builder so it's ready when the section becomes visible
   window.cvMedBuilder = new MedicationBuilder('cv-med-builder');
   const today = new Date();
-  const max = new Date(today); max.setDate(max.getDate() + 7);
+  const max = new Date(today); max.setDate(max.getDate() + 365);
   const toISO = d => d.toISOString().split('T')[0];
   document.getElementById('cv-followup-date').min = toISO(today);
   document.getElementById('cv-followup-date').max = toISO(max);
@@ -467,11 +521,9 @@ function openCompleteVisitModal(apptId, patientName, patientId) {
 }
 
 async function populateCvLabDest() {
-  const sel = document.getElementById('cv-lab-dest');
-  if (!sel) return;
+  if (!document.getElementById('cv-lab-combobox')) return;
   await ensureLabDirectory();
-  sel.innerHTML = labOptionsHtml('Select a lab…');
-  sel.value = '';
+  initLabCombobox('cv-lab-combobox', 'cv-lab-dest', '— Let patient choose later —');
 }
 
 function hideCompleteVisitModal() {
@@ -526,8 +578,7 @@ async function submitCompleteVisit() {
   }
   if (nextAction === 'lab') {
     const labId = document.getElementById('cv-lab-dest').value;
-    if (!labId) { showToast('Select a destination lab', 'error'); return; }
-    payload.labId = labId;
+    payload.labId = labId || null;
     payload.tests = document.getElementById('cv-lab-tests').value.trim()
       .split(',').map(s => s.trim()).filter(Boolean);
     payload.labType = document.getElementById('cv-lab-type').value;

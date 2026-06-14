@@ -6,7 +6,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="apple-touch-icon" href="/favicon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/main.css?v=8073df7">
+  <link rel="stylesheet" href="../css/main.css?v=docvisit001">
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body>
@@ -291,7 +291,9 @@
     <div id="rx-referral-section" style="display:none;border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px">
       <div class="form-group">
         <label>Lab</label>
-        <select id="rx-lab" class="input"><option value="">— Choose Lab Later —</option></select>
+        <div id="rx-lab-combobox">
+          <input type="hidden" id="rx-lab">
+        </div>
       </div>
       <div class="form-group">
         <label>Tests (comma-separated)</label>
@@ -334,7 +336,7 @@
         </label>
         <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .15s" id="cv-opt-followup">
           <input type="checkbox" id="cv-cb-followup" value="followup" onchange="cvCheckChange('followup',this.checked)" style="accent-color:var(--primary);width:16px;height:16px;flex-shrink:0">
-          <div><div style="font-weight:600;font-size:14px">Follow-up Consultation</div><div style="font-size:12px;color:var(--text-secondary)">Schedule a return visit within 7 days</div></div>
+          <div><div style="font-weight:600;font-size:14px">Follow-up Consultation</div><div style="font-size:12px;color:var(--text-secondary)">Schedule a return visit for follow-up care</div></div>
         </label>
         <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .15s" id="cv-opt-lab">
           <input type="checkbox" id="cv-cb-lab" value="lab" onchange="cvCheckChange('lab',this.checked)" style="accent-color:var(--primary);width:16px;height:16px;flex-shrink:0">
@@ -349,7 +351,7 @@
 
     <div id="cv-followup-section" style="display:none;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;background:var(--surface-raised)">
       <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">
-        Follow-up Date (within 7 days)
+        Follow-up Date
         <input id="cv-followup-date" class="input" type="date">
       </label>
     </div>
@@ -365,10 +367,10 @@
         </select>
       </div>
       <div class="form-group" style="margin-bottom:12px">
-        <label>Send to lab</label>
-        <select id="cv-lab-dest" class="input">
-          <option value="">Select a lab…</option>
-        </select>
+        <label>Send to lab (optional)</label>
+        <div id="cv-lab-combobox">
+          <input type="hidden" id="cv-lab-dest">
+        </div>
       </div>
       <div class="form-group" style="margin:0">
         <label>Tests / Requested Studies</label>
@@ -445,7 +447,7 @@
   });
 </script>
 <script src="/socket.io/socket.io.js"></script>
-<script type="module" src="../js/doctor-dashboard.js?v=vpfix-006"></script>
+<script type="module" src="../js/doctor-dashboard.js?v=docvisit001"></script>
 <div id="add-staff-modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
   <div class="card" style="width:440px;max-width:95vw;padding:24px">
     <h3 style="margin:0 0 16px">Add Staff Member</h3>
