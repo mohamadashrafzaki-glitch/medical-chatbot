@@ -714,7 +714,7 @@ async function removeAvailDay(dow, availId) {
 async function openPatientProfileModal(appointmentId, patientName) {
   document.getElementById('pp-modal-title').textContent = patientName ? `${patientName} — Profile` : 'Patient Profile';
   document.getElementById('pp-modal-body').innerHTML = '<p style="color:var(--text-secondary);text-align:center;padding:24px">Loading…</p>';
-  document.getElementById('patient-profile-modal').style.display = 'flex';
+  document.getElementById('patient-profile-modal').classList.add('show');
   try {
     const data = await api.get(`/appointments/${appointmentId}/patient-profile`);
     const p = data.profile;
@@ -808,7 +808,7 @@ async function openPatientProfileModal(appointmentId, patientName) {
 }
 
 function closePatientProfileModal() {
-  document.getElementById('patient-profile-modal').style.display = 'none';
+  document.getElementById('patient-profile-modal').classList.remove('show');
 }
 
 loadProfile();
