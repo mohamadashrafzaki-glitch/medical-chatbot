@@ -67,11 +67,11 @@ dependencies:
   hive_flutter: ^1.1.0
 
   # Background sync scheduler (WorkManager on Android, BGTaskScheduler on iOS)
-  workmanager: ^0.5.2
+  workmanager: '>=0.6.0 <0.7.0'  # 0.5.x uses removed V1 Registrar/Shim embedding (build break); 0.6.x keeps same Dart API
 
   # TZ-aware local notification scheduling
   timezone: ^0.9.4
-  flutter_timezone: ^1.0.4
+  flutter_timezone: '>=2.1.0 <4.0.0'  # 1.0.x uses removed V1 Registrar embedding (build break); <4.0 keeps String getLocalTimezone()
 
   # Network state detection for offline→online reconnect trigger
   connectivity_plus: ^6.0.5
