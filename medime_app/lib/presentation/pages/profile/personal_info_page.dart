@@ -63,11 +63,16 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
     super.dispose();
   }
 
+  String? _formatDate(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    return raw.length >= 10 ? raw.substring(0, 10) : raw;
+  }
+
   void _populate(UserProfileDto u) {
     _firstNameCtrl.text = u.firstName ?? '';
     _lastNameCtrl.text  = u.lastName  ?? '';
     _phoneCtrl.text     = u.phone     ?? '';
-    _dobCtrl.text       = u.dateOfBirth ?? '';
+    _dobCtrl.text       = _formatDate(u.dateOfBirth) ?? '';
     _gender             = u.gender;
     _bloodType          = u.bloodType;
     _city               = u.city;
@@ -202,8 +207,7 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                                 _EditRow(label: AppLocalizations.of(context).t('lastName'),  ctrl: _lastNameCtrl),
                                 _EditRow(label: AppLocalizations.of(context).t('phone'),     ctrl: _phoneCtrl,
                                     keyboard: TextInputType.phone),
-                                _EditRow(label: AppLocalizations.of(context).t('dateOfBirth'), ctrl: _dobCtrl,
-                                    hint: 'YYYY-MM-DD'),
+                                _DatePickerRow(label: AppLocalizations.of(context).t('dateOfBirth'), ctrl: _dobCtrl),
                               ]
                             : [
                                 _InfoRow(label: AppLocalizations.of(context).t('fullName'),
@@ -213,7 +217,7 @@ class _PersonalInfoViewState extends State<_PersonalInfoView> {
                                         ? _VerifiedBadge()
                                         : null),
                                 _InfoRow(label: AppLocalizations.of(context).t('phone'),       value: user?.phone),
-                                _InfoRow(label: AppLocalizations.of(context).t('dateOfBirth'), value: user?.dateOfBirth),
+                                _InfoRow(label: AppLocalizations.of(context).t('dateOfBirth'), value: _formatDate(user?.dateOfBirth)),
                                 if (user?.nationalIdLast4 != null)
                                   _InfoRow(
                                     label: user?.idType == 'ssn' ? 'SSN' : 'National ID',
@@ -490,6 +494,73 @@ class _EditRow extends StatelessWidget {
                 border: InputBorder.none,
                 isDense: true,
                 contentPadding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+        ]),
+      ),
+      const Divider(height: 1, indent: 16, color: AppColors.borderLight),
+    ]);
+  }
+}
+
+// ─── Date picker row ──────────────────────────────────────────────────────────
+
+class _DatePickerRow extends StatelessWidget {
+  final String label;
+  final TextEditingController ctrl;
+  const _DatePickerRow({required this.label, required this.ctrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          SizedBox(
+            width: 110,
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.textLight3,
+                    fontWeight: FontWeight.w500)),
+          ),
+          Expanded(
+            child: GestureDetector(
+              onTap: () async {
+                final initial = DateTime.tryParse(ctrl.text) ?? DateTime(2000);
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: initial,
+                  firstDate: DateTime(1900),
+                  lastDate: DateTime.now(),
+                );
+                if (picked != null) {
+                  ctrl.text =
+                      '${picked.year.toString().padLeft(4, '0')}-'
+                      '${picked.month.toString().padLeft(2, '0')}-'
+                      '${picked.day.toString().padLeft(2, '0')}';
+                }
+              },
+              child: AbsorbPointer(
+                child: TextField(
+                  controller: ctrl,
+                  readOnly: true,
+                  style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textLight1),
+                  textAlign: TextAlign.end,
+                  decoration: const InputDecoration(
+                    hintText: 'Select date',
+                    hintStyle: TextStyle(fontSize: 13, color: AppColors.textLight3),
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.zero,
+                    suffixIcon: Icon(Icons.calendar_today_outlined,
+                        size: 16, color: AppColors.textLight3),
+                  ),
+                ),
               ),
             ),
           ),

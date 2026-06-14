@@ -101,7 +101,7 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          require_join_now               = CASE WHEN $22::boolean IS NOT NULL THEN $22 ELSE require_join_now END
        WHERE user_id = $18`,
       [
-        firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
+        firstName || null, lastName || null, phone || null, dateOfBirth || null, gender || null, bloodType || null, city || null, country || null,
         allergies !== undefined ? encrypt(allergies) : null,
         chronicDiseases !== undefined ? chronicDiseases || null : null,
         maritalStatus || null,
