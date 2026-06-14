@@ -253,7 +253,7 @@ document.getElementById('appts-tbody')?.addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   const { action, apptId, patientId, patientName } = btn.dataset;
   if (action === 'confirm') updateApptStatus(btn, apptId, 'confirmed');
-  else if (action === 'complete') openCompleteVisitModal(apptId, patientName || '');
+  else if (action === 'complete') openCompleteVisitModal(apptId, patientName || '', patientId || '');
   else if (action === 'view-profile') openPatientProfileModal(apptId, patientName || '');
   else if (action === 'cancel') cancelAppt(apptId);
   else if (action === 'summaries') openSummariesModal(patientId, patientName || '', apptId);
@@ -437,9 +437,11 @@ async function saveProfile() {
 }
 
 let _cvApptId = null;
+let _cvPatientId = null;
 
-function openCompleteVisitModal(apptId, patientName) {
+function openCompleteVisitModal(apptId, patientName, patientId) {
   _cvApptId = apptId;
+  _cvPatientId = patientId || null;
   document.getElementById('cv-patient-label').textContent = `Patient: ${patientName.trim()}`;
   document.getElementById('cv-diagnosis').value = '';
   document.getElementById('cv-notes').value = '';
@@ -470,6 +472,8 @@ async function populateCvLabDest() {
 function hideCompleteVisitModal() {
   document.getElementById('complete-visit-modal').classList.remove('show');
   _cvApptId = null;
+  _cvPatientId = null;
+  if (window.cvMedBuilder) window.cvMedBuilder.reset();
 }
 
 function cvCheckChange(val, checked) {
@@ -489,8 +493,13 @@ function cvCheckChange(val, checked) {
 function _cvUpdateSections() {
   const followupChecked = document.getElementById('cv-cb-followup')?.checked;
   const labChecked = document.getElementById('cv-cb-lab')?.checked;
+  const medChecked = document.getElementById('cv-cb-medication')?.checked;
   document.getElementById('cv-followup-section').style.display = followupChecked ? 'block' : 'none';
   document.getElementById('cv-lab-section').style.display = labChecked ? 'block' : 'none';
+  document.getElementById('cv-medication-section').style.display = medChecked ? 'block' : 'none';
+  if (medChecked && !window.cvMedBuilder) {
+    window.cvMedBuilder = new MedicationBuilder('cv-med-builder');
+  }
 }
 
 function _cvUpdateStyles() {
@@ -522,15 +531,24 @@ async function submitCompleteVisit() {
       .split(',').map(s => s.trim()).filter(Boolean);
     payload.labType = document.getElementById('cv-lab-type').value;
   }
+  let medications = [];
+  if (prescribeMedication) {
+    medications = window.cvMedBuilder ? window.cvMedBuilder.getMedications() : null;
+    if (!medications) { showToast('Fix medication errors before completing visit', 'error'); return; }
+    if (medications.length === 0) { showToast('Add at least one medication', 'error'); return; }
+  }
   const btn = document.getElementById('cv-submit-btn');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
     await api.put(`/appointments/${_cvApptId}/complete-visit`, payload);
+    if (prescribeMedication && medications.length > 0) {
+      await api.post('/reports/prescriptions', { patientId: _cvPatientId, diagnosis, medications });
+    }
     hideCompleteVisitModal();
     const extras = [];
     if (nextAction === 'followup') extras.push('follow-up scheduled');
     if (nextAction === 'lab') extras.push('lab referral created');
-    if (prescribeMedication) extras.push('prescription noted');
+    if (prescribeMedication) extras.push('prescription created');
     showToast('Visit completed' + (extras.length ? ' — ' + extras.join(', ') : ''));
     loadAppointments();
   } catch (e) {
