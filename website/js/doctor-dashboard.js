@@ -723,8 +723,20 @@ async function openPatientProfileModal(appointmentId, patientName) {
     const rxList = data.prescriptions || [];
     const pastApts = data.pastAppointments || [];
 
-    const sectionHeader = (title) =>
-      `<div style="font-weight:700;font-size:12px;letter-spacing:.06em;color:var(--text-secondary);margin:20px 0 8px;text-transform:uppercase">${title}</div>`;
+    const sectionHeader = (title, icon, count) =>
+      `<div style="display:flex;align-items:center;gap:8px;margin:22px 0 10px">
+         <span style="font-size:14px">${icon || ''}</span>
+         <span style="font-weight:700;font-size:12px;letter-spacing:.06em;color:var(--text-secondary);text-transform:uppercase">${title}</span>
+         ${count ? `<span style="font-size:11px;font-weight:700;color:var(--text-secondary);background:var(--surface-raised,rgba(148,163,184,.12));border:1px solid var(--border);border-radius:999px;padding:1px 8px;font-variant-numeric:tabular-nums">${count}</span>` : ''}
+       </div>`;
+
+    const emptyState = (text) =>
+      `<div style="font-size:12px;color:var(--text-secondary);text-align:center;padding:14px;border:1px dashed var(--border);border-radius:10px">${text}</div>`;
+
+    const listCard = (items) =>
+      `<div style="border:1px solid var(--border);border-radius:12px;overflow:hidden">` +
+      items.map((inner, i) => `${i ? '<div style="height:1px;background:var(--border)"></div>' : ''}<div style="padding:10px 12px">${inner}</div>`).join('') +
+      `</div>`;
 
     const row = (label, value) => value
       ? `<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text-secondary);font-size:13px;flex-shrink:0;margin-right:12px">${label}</span><span style="font-size:13px;font-weight:600;text-align:right">${htmlEscape(String(value))}</span></div>`
@@ -780,59 +792,51 @@ async function openPatientProfileModal(appointmentId, patientName) {
       : `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No profile information on record</p>`;
 
     const medsHtml = meds.length === 0
-      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">None on record</p>`
-      : meds.map(m => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
-          <div style="font-size:13px;font-weight:600">${htmlEscape(m.name || '')}</div>
-          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
-            ${[m.dosage, m.frequency].filter(Boolean).map(htmlEscape).join(' · ')}
-            ${m.prescribing_doctor ? ` — Prescribed by ${htmlEscape(m.prescribing_doctor)}` : ''}
-          </div>
-        </div>`).join('');
+      ? emptyState('No active medications')
+      : listCard(meds.map(m => `<div style="font-size:13px;font-weight:600">${htmlEscape(m.name || '')}</div>
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${[m.dosage, m.frequency].filter(Boolean).map(htmlEscape).join(' · ')}${m.prescribing_doctor ? ` — ${htmlEscape(m.prescribing_doctor)}` : ''}</div>`));
 
     const rxHtml = rxList.length === 0
-      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No prescriptions on record</p>`
-      : rxList.map(rx => {
+      ? emptyState('No prescriptions on record')
+      : listCard(rxList.map(rx => {
           const itemsHtml = (rx.items || []).length === 0 ? '' :
-            `<div style="margin-top:6px;padding-left:12px;border-left:2px solid var(--border)">` +
-            rx.items.map(i => `<div style="font-size:12px;color:var(--text-secondary);padding:2px 0">
-              ${htmlEscape(i.name || '')}${i.dosage ? ' ' + htmlEscape(i.dosage) : ''}${i.frequency ? ' · ' + htmlEscape(i.frequency) : ''}${i.duration ? ' · ' + htmlEscape(i.duration) : ''}
-            </div>`).join('') + `</div>`;
-          return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
-            <div style="display:flex;justify-content:space-between;align-items:baseline">
+            `<div style="margin-top:6px;padding-left:10px;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:2px">` +
+            rx.items.map(i => `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(i.name || '')}${i.dosage ? ' ' + htmlEscape(i.dosage) : ''}${i.frequency ? ' · ' + htmlEscape(i.frequency) : ''}${i.duration ? ' · ' + htmlEscape(i.duration) : ''}</div>`).join('') + `</div>`;
+          return `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
               <span style="font-size:13px;font-weight:600">${htmlEscape(rx.doctor_name || 'Unknown Doctor')}</span>
-              <span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(rx.prescribed_at || '')}</span>
+              <span style="font-size:11px;color:var(--text-secondary);flex-shrink:0">${htmlEscape(rx.prescribed_at || '')}</span>
             </div>
             ${rx.diagnosis ? `<div style="font-size:13px;margin-top:3px">${htmlEscape(rx.diagnosis)}</div>` : ''}
             ${rx.notes ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:2px">${htmlEscape(rx.notes)}</div>` : ''}
-            ${itemsHtml}
-          </div>`;
-        }).join('');
+            ${itemsHtml}`;
+        }));
 
     const pastAptsHtml = pastApts.length === 0
-      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No completed appointments on record</p>`
-      : pastApts.map(a => `<div style="display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--border)">
+      ? emptyState('No completed appointments')
+      : listCard(pastApts.map(a => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
           <div>
             <div style="font-size:13px;font-weight:600">${htmlEscape(a.doctor_name || '')}</div>
             ${a.appointment_type ? `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(a.appointment_type)}</div>` : ''}
           </div>
-          <span style="font-size:12px;color:var(--text-secondary);flex-shrink:0;margin-left:12px">${htmlEscape(a.date || '')}</span>
-        </div>`).join('');
+          <span style="font-size:11px;color:var(--text-secondary);flex-shrink:0">${htmlEscape(a.date || '')}</span>
+        </div>`));
 
     const histHtml = hist.length === 0
-      ? `<p style="color:var(--text-secondary);font-size:13px;text-align:center;padding:8px 0">No history on record</p>`
-      : hist.map(h => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
-          <div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_date || '')} · ${htmlEscape(h.event_type || '')}</div>
-          ${h.doctor_name ? `<div style="font-size:13px;font-weight:600">${htmlEscape(h.doctor_name)}</div>` : ''}
-          ${h.diagnosis ? `<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>` : ''}
-          ${h.notes ? `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.notes)}</div>` : ''}
-        </div>`).join('');
+      ? emptyState('No history on record')
+      : listCard(hist.map(h => `<div style="display:flex;justify-content:space-between;gap:8px">
+          <span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.event_type || '')}</span>
+          <span style="font-size:11px;color:var(--text-secondary);flex-shrink:0">${htmlEscape(h.event_date || '')}</span>
+        </div>
+        ${h.doctor_name ? `<div style="font-size:13px;font-weight:600;margin-top:2px">${htmlEscape(h.doctor_name)}</div>` : ''}
+        ${h.diagnosis ? `<div style="font-size:13px">${htmlEscape(h.diagnosis)}</div>` : ''}
+        ${h.notes ? `<div style="font-size:12px;color:var(--text-secondary)">${htmlEscape(h.notes)}</div>` : ''}`));
 
     document.getElementById('pp-modal-body').innerHTML =
-      sectionHeader('Patient Info') + profileHtml +
-      sectionHeader('Current Medications') + medsHtml +
-      sectionHeader('Prescription History') + rxHtml +
-      sectionHeader('Past Appointments') + pastAptsHtml +
-      sectionHeader('Medical History') + histHtml;
+      sectionHeader('Patient Info', '🧑') + profileHtml +
+      sectionHeader('Current Medications', '💊', meds.length) + medsHtml +
+      sectionHeader('Prescription History', '📋', rxList.length) + rxHtml +
+      sectionHeader('Past Appointments', '📅', pastApts.length) + pastAptsHtml +
+      sectionHeader('Medical History', '🩺', hist.length) + histHtml;
   } catch (e) {
     document.getElementById('pp-modal-body').innerHTML = `<p style="color:var(--danger);text-align:center;padding:24px">${htmlEscape(e.message) || 'Failed to load profile'}</p>`;
   }
