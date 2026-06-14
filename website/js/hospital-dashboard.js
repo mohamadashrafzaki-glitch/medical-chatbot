@@ -171,6 +171,15 @@ loadHospitalInfo();
 loadHospitalAppointments();
 loadHospitalPatients();
 
+(function initLiveUpdates() {
+  if (typeof io === 'undefined') return;
+  const token = localStorage.getItem('access_token');
+  if (!token) return;
+  const socket = io({ auth: { token }, reconnectionAttempts: 5 });
+  socket.on('new_appointment', () => { loadHospitalAppointments(); loadHospitalPatients(); });
+  socket.on('connect_error', () => {});
+})();
+
 // Expose functions needed by inline HTML handlers
 window.saveHospitalProfile = saveHospitalProfile;
 window.addDepartment = addDepartment;

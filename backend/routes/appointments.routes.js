@@ -311,7 +311,7 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
 
       if ((nextAction === 'lab' || nextAction === 'xray') && labId) {
         // Validate labId; if invalid, skip assignment gracefully (referral stays pending/unassigned)
-        const labCheck = await client.query('SELECT id FROM labs WHERE id = $1', [labId]);
+        const labCheck = await client.query('SELECT id, user_id FROM labs WHERE id = $1', [labId]);
         if (labCheck.rows.length > 0) {
           await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [labId, referralId]);
           const orderNum = (refType === 'xray' ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
@@ -320,6 +320,9 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
              VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6) RETURNING id`,
             [apt.patient_id, labId, doctorId, orderNum, referralNotes || null, referralId]
           );
+          if (labCheck.rows[0].user_id) {
+            emitToUser(req.app, labCheck.rows[0].user_id, 'new_lab_order', { orderId: order.rows[0].id, orderNum, type: refType });
+          }
           // TODO batch insert — bounded by Joi .max() on tests; safe to leave
           for (const t of tests) {
             await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
