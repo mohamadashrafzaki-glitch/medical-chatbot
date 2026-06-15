@@ -6,7 +6,7 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 - **AVD `pixel_4`** headed; `adb install -r releases\MediMe.apk` (`com.medime.app`).
 - Portals: `provider.medime.dev` (doctor/lab/pharmacy) + `admin.medime.dev`. Creds in root `.env`.
 - Seed via UI: doctor/lab/pharmacy (Pro subscription); register the patient live; medication must have a **price**.
-- **UI ONLY** — never call API/curl/SQL to perform a step. A "✓" that doesn't happen → **report to `octogent Terminal 2`**, continue.
+- **UI ONLY** — never call API/curl/SQL to perform a step. A "✓" that doesn't happen → **report to `octogent Terminal 2`** and do NOT skip (see *Show every step in full* below).
 - **Capture:** app `adb shell screenrecord --bit-rate 6000000 /sdcard/<clip>.mp4`; portal headed Chromium + Playwright `recordVideo` (1280×720). Run both for segments 06/07/11.
 - **Composite:** sync via a visible tap/click + start epoch-ms (`delta=T_web−T_app`, `-ss` trim earlier head); hstack 1600×720 (app 500 L / portal 1100 R), 30fps, yuv420p; `concat` → final.
 
@@ -19,6 +19,16 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
   or a per-char loop with `sleep 0.08` (use `%s` for a space) so the field fills letter by letter.
 - **Portal (Playwright):** use `locator.pressSequentially(text, { delay: 80 })` (or `type(..., { delay: 80 })`) — **never `fill()` or clipboard paste** — and keep the caret in view.
 - **DoctorBot messages and the doctor's diagnosis/notes:** type extra slowly and pause ~1s between sentences so the typing indicator and the composing text read clearly on camera.
+
+## Show every step in full — NEVER SKIP
+- **Record each numbered step's entire process on camera** — every tap, dropdown, keystroke, scroll, modal open/close, and the resulting screen. Do not fast-forward, cut, jump ahead, or collapse multiple steps into one.
+- **No step is optional for the recording.** Even steps marked "(Optional)" must be performed and shown.
+- **On any failure (a "✓" that doesn't happen): do NOT skip and do NOT move on.**
+  1. Keep recording and capture the full failed attempt.
+  2. **Report it to `octogent Terminal 2`** (segment + step number, expected vs actual, `adb logcat` / browser-console logs, screenshot/timestamp).
+  3. Retry the **same** step and only advance once its "✓" passes.
+  4. If it cannot be made to pass, **stop and flag it** — never silently skip or fake it with an API call.
+- The final video must contain every segment and every step in sequence, uncut.
 
 ---
 
@@ -149,4 +159,4 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 ---
 
 ## Output / Done
-`journey_sidebyside.mp4` + per-segment `sxs_*.mp4` + `manifest.md` (segment → steps → pass/fail → sync delta) in `recordings/<YYYY-MM-DD>/`. Gitignore media; commit only `manifest.md`. Recording only — no code, no deploy. Any "✓" mismatch → **octogent Terminal 2**.
+`journey_sidebyside.mp4` + per-segment `sxs_*.mp4` + `manifest.md` (segment → steps → pass/fail → sync delta) in `recordings/<YYYY-MM-DD>/`. Gitignore media; commit only `manifest.md`. Recording only — no code, no deploy. **Never skip a step** — every step's full process must be on camera, uncut; any "✓" mismatch → **report to `octogent Terminal 2`**, then retry the same step until it passes.
