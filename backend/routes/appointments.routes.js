@@ -263,7 +263,7 @@ router.put('/:id/status', authorize('doctor'), validate(schemas.appointmentStatu
 router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.completeVisit), async (req, res, next) => {
   const client = await pool.connect();
   try {
-    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes, followupDate, referrals = [] } = req.body;
+    const { nextAction = 'none', diagnosis, labId, tests = [], xrayType, referralNotes, followupDate, referrals = [], medications = [] } = req.body;
 
     const doc = await client.query('SELECT id, user_id FROM doctors WHERE user_id = $1', [req.user.id]);
     if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
@@ -392,6 +392,67 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
       );
     }
 
+    // Prescriptions: persist the visit's medication list so the patient's
+    // "My Medications" tab (medications table) AND Medical History → Prescriptions
+    // (prescriptions ⊕ prescription_items) both surface it. All inside this txn —
+    // a failure here rolls back the whole completion (ROLLBACK in catch).
+    const rxList = Array.isArray(medications)
+      ? medications.filter(m => m && typeof m.name === 'string' && m.name.trim())
+      : [];
+    let prescriptionId = null;
+    if (rxList.length > 0) {
+      const doctorName = `Dr. ${apt.doc_first} ${apt.doc_last}`;
+
+      // One prescriptions header row for this visit.
+      const rx = await client.query(
+        `INSERT INTO prescriptions (appointment_id, patient_id, doctor_id, diagnosis, notes)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        [req.params.id, apt.patient_id, doctorId, diagnosis || null, referralNotes || null]
+      );
+      prescriptionId = rx.rows[0].id;
+
+      for (const m of rxList) {
+        const name = m.name.trim();
+        const dosage = m.dosage || null;
+        const frequency = m.frequency || null;
+        const duration = m.duration || null;
+        const instructions = m.instructions || null;
+        const price = (m.price === null || m.price === undefined) ? 0 : m.price;
+
+        // Prescription line item (Medical History → Prescriptions reads this).
+        await client.query(
+          `INSERT INTO prescription_items (prescription_id, medication_name, dosage, frequency, duration, instructions)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [prescriptionId, name, dosage, frequency, duration, instructions]
+        );
+
+        // Patient-linked medications row (My Medications tab + refill target),
+        // with price set so refill pricing has a value to work from.
+        await client.query(
+          `INSERT INTO medications (patient_id, name, dosage, frequency, prescribing_doctor, price)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [apt.patient_id, name, dosage, frequency, doctorName, price]
+        );
+      }
+
+      // Timeline pill: one prescription event for the whole set.
+      await client.query(
+        `INSERT INTO medical_histories (patient_id, event_type, event_date, appointment_id, doctor_name, diagnosis, notes)
+         VALUES ($1, 'prescription', $2, $3, $4, $5, $6)`,
+        [apt.patient_id, apt.appointment_date, req.params.id, doctorName, diagnosis || null,
+         rxList.length > 1 ? `${rxList.length} medications prescribed` : `${rxList[0].name.trim()} prescribed`]
+      );
+
+      await client.query(
+        `INSERT INTO notifications (user_id, type, title, message)
+         VALUES ($1, 'update', 'New Prescription', $2)`,
+        [apt.patient_id,
+         rxList.length > 1
+           ? `Your doctor prescribed ${rxList.length} medications. Check My Medications.`
+           : 'Your doctor issued a new prescription. Check My Medications.']
+      );
+    }
+
     await client.query('COMMIT');
 
     emitToUser(req.app, apt.patient_id, 'appointment_completed', { appointmentId: req.params.id, nextAction });
@@ -411,7 +472,7 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
       : 'Your visit is complete.';
     sendPushToUser(apt.patient_id, 'Visit Complete', pushMsg).catch(() => {});
 
-    res.json({ message: 'Visit completed', nextAction, referralId, referralIds });
+    res.json({ message: 'Visit completed', nextAction, referralId, referralIds, prescriptionId });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     next(err);

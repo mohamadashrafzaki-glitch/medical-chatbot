@@ -359,3 +359,40 @@ describe('schemas.medicationUpdate', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 });
+
+// ── schemas.completeVisit — medications ───────────────────────────────────────
+
+describe('schemas.completeVisit medications', () => {
+  test('accepts a full medications array', () => {
+    const { req, next } = runValidate(schemas.completeVisit, {
+      diagnosis: 'Hypertension',
+      medications: [
+        { name: 'Amlodipine', dosage: '5mg', frequency: 'Once daily', duration: '30 days', instructions: 'Morning', price: 12.5 },
+      ],
+    });
+    expect(next).toHaveBeenCalled();
+    expect(req.body.medications).toHaveLength(1);
+  });
+
+  test('accepts a payload with no medications field (optional, defaulted by handler)', () => {
+    // The validate() middleware does not write Joi's coerced value back to
+    // req.body, so .default([]) is not observable here — the handler applies the
+    // JS default (medications = []). This asserts the field is genuinely optional.
+    const { next } = runValidate(schemas.completeVisit, { diagnosis: 'Checkup' });
+    expect(next).toHaveBeenCalled();
+  });
+
+  test('rejects a medication without a name', () => {
+    const { res } = runValidate(schemas.completeVisit, {
+      medications: [{ dosage: '5mg' }],
+    });
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  test('rejects a negative price', () => {
+    const { res } = runValidate(schemas.completeVisit, {
+      medications: [{ name: 'DrugA', price: -1 }],
+    });
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+});

@@ -470,7 +470,18 @@ const schemas = {
       tests: Joi.array().items(Joi.string().max(255)).default([]),
       labType: Joi.string().max(100),
       notes: Joi.string().allow('').max(1000)
-    })).max(8).default([])
+    })).max(8).default([]),
+    // Prescriptions written at visit completion. Each drug fans out to a
+    // prescriptions/prescription_items pair, a patient-linked medications row,
+    // and a medical_histories prescription event.
+    medications: Joi.array().items(Joi.object({
+      name: Joi.string().max(255).required(),
+      dosage: Joi.string().max(100).allow('', null),
+      frequency: Joi.string().max(100).allow('', null),
+      duration: Joi.string().max(100).allow('', null),
+      instructions: Joi.string().max(2000).allow('', null),
+      price: Joi.number().min(0).allow(null)
+    })).max(50).default([])
   }),
 
   // GET /api/appointments query params

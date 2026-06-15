@@ -1125,6 +1125,139 @@ describe("PUT /:id/complete-visit — appointment_completed event (Socket.IO + F
   });
 });
 
+// ── PUT /:id/complete-visit — prescriptions persistence ──────────────────────
+//
+// When medications[] is non-empty the handler writes, inside the same txn:
+//   • one prescriptions header row
+//   • one prescription_items row per drug
+//   • one patient-linked medications row per drug (with price)
+//   • one medical_histories 'prescription' event
+// (validation is mocked in this file, so the Joi medications schema itself is
+//  covered in validation.test.js.)
+
+describe('PUT /:id/complete-visit — prescriptions persistence', () => {
+  let mockClient;
+
+  beforeEach(() => {
+    mockClient = makeMockClient();
+    pool.connect.mockResolvedValue(mockClient);
+  });
+
+  // doctor lookup, appointment lookup, BEGIN, UPDATE completed, INSERT medical_histories
+  function queueBase() {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1', user_id: 'user-123' }] })
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', patient_id: 'pat-1', appointment_date: '2026-06-10', doc_first: 'Jane', doc_last: 'Doe' }] })
+      .mockResolvedValueOnce({ rows: [] })   // BEGIN
+      .mockResolvedValueOnce({ rows: [] })   // UPDATE SET completed
+      .mockResolvedValueOnce({ rows: [] });  // INSERT medical_histories (appointment)
+  }
+
+  function callsMatching(re) {
+    return mockClient.query.mock.calls.filter(c => typeof c[0] === 'string' && re.test(c[0]));
+  }
+
+  test('200 — persists prescriptions + items + medications + prescription history event', async () => {
+    queueBase();
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'rx-1' }] }) // INSERT prescriptions
+      .mockResolvedValueOnce({ rows: [] })               // INSERT prescription_items #1
+      .mockResolvedValueOnce({ rows: [] })               // INSERT medications #1
+      .mockResolvedValueOnce({ rows: [] })               // INSERT prescription_items #2
+      .mockResolvedValueOnce({ rows: [] })               // INSERT medications #2
+      .mockResolvedValueOnce({ rows: [] })               // INSERT medical_histories (prescription)
+      .mockResolvedValueOnce({ rows: [] })               // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });              // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({
+        nextAction: 'none',
+        diagnosis: 'Hypertension',
+        medications: [
+          { name: 'Amlodipine', dosage: '5mg', frequency: 'Once daily', duration: '30 days', instructions: 'Morning', price: 12.5 },
+          { name: 'Lisinopril', dosage: '10mg', frequency: 'Once daily', duration: '30 days', instructions: 'Evening', price: 8 },
+        ],
+      });
+
+    expect(res.status).toBe(200);
+    expect(res.body.prescriptionId).toBe('rx-1');
+
+    const rxHeader = callsMatching(/INSERT INTO prescriptions/);
+    const rxItems = callsMatching(/INSERT INTO prescription_items/);
+    const meds = callsMatching(/INSERT INTO medications/);
+    // event_type 'prescription' is a literal in the SQL, not a param
+    const rxHistory = callsMatching(/INSERT INTO medical_histories[\s\S]*'prescription'/);
+
+    expect(rxHeader).toHaveLength(1);
+    // prescriptions(appointment_id, patient_id, doctor_id, diagnosis, notes)
+    expect(rxHeader[0][1]).toEqual(['apt-1', 'pat-1', 'doc-1', 'Hypertension', null]);
+    expect(rxItems).toHaveLength(2);
+    // prescription_items(prescription_id, medication_name, dosage, frequency, duration, instructions)
+    expect(rxItems[0][1]).toEqual(['rx-1', 'Amlodipine', '5mg', 'Once daily', '30 days', 'Morning']);
+    expect(meds).toHaveLength(2);
+    // medications(patient_id, name, dosage, frequency, prescribing_doctor, price)
+    expect(meds[0][1][0]).toBe('pat-1');
+    expect(meds[0][1][1]).toBe('Amlodipine');
+    expect(meds[0][1][5]).toBe(12.5);
+    expect(rxHistory).toHaveLength(1);
+
+    const sqlCalls = mockClient.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+    expect(sqlCalls).toContain('COMMIT');
+    expect(sqlCalls).not.toContain('ROLLBACK');
+  });
+
+  test('200 — defaults medications[].price to 0 when omitted', async () => {
+    queueBase();
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'rx-2' }] }) // INSERT prescriptions
+      .mockResolvedValueOnce({ rows: [] })               // INSERT prescription_items
+      .mockResolvedValueOnce({ rows: [] })               // INSERT medications
+      .mockResolvedValueOnce({ rows: [] })               // INSERT medical_histories
+      .mockResolvedValueOnce({ rows: [] })               // INSERT notifications
+      .mockResolvedValueOnce({ rows: [] });              // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ diagnosis: 'Flu', medications: [{ name: 'Paracetamol' }] });
+
+    expect(res.status).toBe(200);
+    const meds = callsMatching(/INSERT INTO medications/);
+    expect(meds).toHaveLength(1);
+    expect(meds[0][1][5]).toBe(0); // price defaulted
+  });
+
+  test('200 — no prescription rows written when medications omitted', async () => {
+    queueBase();
+    mockClient.query.mockResolvedValueOnce({ rows: [] }); // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ nextAction: 'none', diagnosis: 'Checkup' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.prescriptionId).toBeNull();
+    expect(callsMatching(/INSERT INTO prescriptions/)).toHaveLength(0);
+    expect(callsMatching(/INSERT INTO prescription_items/)).toHaveLength(0);
+  });
+
+  test('500 — db error mid-prescription triggers ROLLBACK', async () => {
+    queueBase();
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'rx-err' }] })       // INSERT prescriptions
+      .mockRejectedValueOnce(new Error('items insert failed'));  // INSERT prescription_items throws
+
+    const res = await request(app)
+      .put('/apt-1/complete-visit')
+      .send({ diagnosis: 'X', medications: [{ name: 'DrugA' }] });
+
+    expect(res.status).toBe(500);
+    const sqlCalls = mockClient.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+    expect(sqlCalls).toContain('ROLLBACK');
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+});
+
 // ── PUT /:id/cancel ───────────────────────────────────────────────────────────
 
 describe('PUT /:id/cancel', () => {
