@@ -8,6 +8,7 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 - Seed via UI: doctor/lab/pharmacy (Pro subscription); register the patient live; medication must have a **price**.
 - **UI ONLY** — never call API/curl/SQL to perform a step. A "✓" that doesn't happen → **report to `octogent Terminal 2`** and do NOT skip (see *Show every step in full* below).
 - **Capture:** app `adb shell screenrecord --bit-rate 6000000 /sdcard/<clip>.mp4`; portal headed Chromium + Playwright `recordVideo` (1280×720). Run both for segments 06/07/11.
+- **Start every recording BEFORE you open the app or the website.** The first frames must show the device Home screen (MediMe not yet open) / a blank browser, then you launch the app or navigate to the URL on camera.
 - **Composite:** sync via a visible tap/click + start epoch-ms (`delta=T_web−T_app`, `-ss` trim earlier head); hstack 1600×720 (app 500 L / portal 1100 R), 30fps, yuv420p; `concat` → final.
 
 ## Typing — SHOW EVERY KEYSTROKE (applies to every "type" step below)
@@ -23,19 +24,19 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 ## Show every step in full — NEVER SKIP
 - **Record each numbered step's entire process on camera** — every tap, dropdown, keystroke, scroll, modal open/close, and the resulting screen. Do not fast-forward, cut, jump ahead, or collapse multiple steps into one.
 - **No step is optional for the recording.** Even steps marked "(Optional)" must be performed and shown.
-- **On any failure (a "✓" that doesn't happen): do NOT skip and do NOT move on.**
-  1. Keep recording and capture the full failed attempt.
-  2. **Report it to `octogent Terminal 2`** (segment + step number, expected vs actual, `adb logcat` / browser-console logs, screenshot/timestamp).
-  3. Retry the **same** step and only advance once its "✓" passes.
-  4. If it cannot be made to pass, **stop and flag it** — never silently skip or fake it with an API call.
-- The final video must contain every segment and every step in sequence, uncut.
+- **The FINAL video must contain ZERO failures** — only clean, successful runs of every step, in sequence, uncut.
+- **On any failure (a "✓" that doesn't happen): do NOT skip, do NOT move on, do NOT fake it with an API call.**
+  1. **Report it to `octogent Terminal 2`** (segment + step number, expected vs actual, `adb logcat` / browser-console logs, screenshot/timestamp).
+  2. Fix the cause, then **re-record that step/segment** so it passes.
+  3. The failed take must **NOT** appear in the delivered video — only the clean, passing run goes into the final cut.
+- Never skip a step and never speed past one — every step's full process is shown **succeeding**.
 
 ---
 
 # SEGMENT 01 · Create account — APP
 
 ### 01a — Account (Step 1 of 4)
-1. Tap the MediMe icon. ✓ Login screen (Email, Password, **Sign in**, **Register**).
+1. **Start `adb screenrecord` now** with the device **Home screen** showing (MediMe not yet open), then tap the **MediMe icon**. ✓ Login screen (Email, Password, **Sign in**, **Register**).
 2. Tap **Register**. ✓ "Create account" · "Step 1 of 4 · Account Setup" · 4-dot progress.
 3. Tap **First Name** → slowly type `John`.
 4. Tap **Last Name** → slowly type `Doe`.
@@ -82,13 +83,17 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 
 ---
 
-# SEGMENT 02 · DoctorBot triage — APP  (book via the bot — do NOT use Home's Book shortcut)
-35. Tap the **DoctorBot** tab (chat icon, bottom nav). ✓ chat + amber disclaimer + quick-reply chips.
-36. Tap the message field → **slowly** type: `chest pain and shortness of breath for two days, worse on stairs`.
-37. Tap **send** (up-arrow). ✓ your bubble → typing dots → DoctorBot's follow-up question.
-38. **Slowly** type your answer → **send**. Repeat for each follow-up (severity, duration, related symptoms), pausing between.
-39. ✓ the **triage result** bubble (suggested specialty, urgency, considerations, "not a diagnosis").
-40. Tap **Book Appointment** **inside that bubble** (carries the chat session into the booking). ✓ Book screen opens on the suggested specialty.
+# SEGMENT 02 · DoctorBot triage — APP  (book via the bot — show the WHOLE conversation, every turn)
+35. Tap the **DoctorBot** tab (chat icon, bottom nav). ✓ chat opens with the amber disclaimer banner + quick-reply chips.
+36. Tap the message field → **slowly** type the chief complaint: `I've had chest pain and shortness of breath for two days, worse when I climb stairs.` → tap **send** (up-arrow). ✓ your bubble appears → typing dots → DoctorBot's **first** question.
+37. **Answer every follow-up the bot asks, one at a time — show each exchange in full, never cut a turn.** For each: read the question on screen, slowly type a real answer, pause ~1s, tap **send**, and wait for the typing dots + next question. Typical sequence:
+   - severity → e.g. `About 7 out of 10.`
+   - onset / duration → e.g. `It started two days ago and comes and goes.`
+   - radiation / associated symptoms → e.g. `It spreads to my left arm and I feel sweaty.`
+   - any remaining red-flag questions → answer truthfully.
+   - keep going until the bot stops asking and produces its assessment.
+38. ✓ the **triage result** bubble shows: suggested **specialty**, **urgency** level, **possible considerations**, and the italic "not a diagnosis" note.
+39. Tap **Book Appointment** **inside that result bubble** (this carries the chat session into the booking — do NOT use the Home "Book Appointment" shortcut). ✓ Book screen opens on the suggested specialty.
 
 # SEGMENT 03 · Book appointment — APP
 41. ✓ Book screen, specialty pre-selected, doctor list.
@@ -98,6 +103,12 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 45. Tap a **time slot**. (Notes pre-filled from DoctorBot.)
 46. Tap **Confirm**. ✓ **Booking Confirmed** (confirmation id, doctor, date, time).
 47. Tap the **Schedule** tab. ✓ the appointment on the calendar.
+
+# SEGMENT 03b · Sign out, then sign back in — APP  (demonstrate the login flow)
+47a. Tap the **Profile** tab → scroll to the bottom → tap **Log Out** → confirm in the dialog. ✓ returns to the **Login** screen.
+47b. Tap **Email** → **slowly** type the patient email (the account you just created).
+47c. Tap **Password** → **slowly** type the password.
+47d. Tap **Sign in**. ✓ (if 2FA is on: enter the 6-digit MFA code and continue). ✓ lands back on **Home** — the booked appointment still shows.
 
 # SEGMENT 04 · Doctor confirms — PORTAL/doctor
 48. Browser → `provider.medime.dev`. ✓ login.
@@ -159,4 +170,4 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 ---
 
 ## Output / Done
-`journey_sidebyside.mp4` + per-segment `sxs_*.mp4` + `manifest.md` (segment → steps → pass/fail → sync delta) in `recordings/<YYYY-MM-DD>/`. Gitignore media; commit only `manifest.md`. Recording only — no code, no deploy. **Never skip a step** — every step's full process must be on camera, uncut; any "✓" mismatch → **report to `octogent Terminal 2`**, then retry the same step until it passes.
+`journey_sidebyside.mp4` + per-segment `sxs_*.mp4` + `manifest.md` (segment → steps → pass/fail → sync delta) in `recordings/<YYYY-MM-DD>/`. Gitignore media; commit only `manifest.md`. Recording only — no code, no deploy. **The final video has ZERO failures and skips ZERO steps** — every step's full process is shown succeeding, uncut. Any "✓" mismatch → **report to `octogent Terminal 2`**, fix, and re-record that step so the delivered cut stays clean.
