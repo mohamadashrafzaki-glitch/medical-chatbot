@@ -372,7 +372,7 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
                                       color: AppColors.textLight2)),
                               const SizedBox(height: 6),
                               IntlPhoneField(
-                                controller: _emergencyPhoneController,
+                                key: const ValueKey('emergencyPhoneField'),
                                 initialCountryCode: 'US',
                                 decoration: InputDecoration(
                                   border: OutlineInputBorder(
