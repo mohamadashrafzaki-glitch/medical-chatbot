@@ -628,6 +628,14 @@ function _cvUpdateStyles() {
   });
 }
 
+// Derive a human-readable duration string from a MedicationBuilder payload row.
+function _cvMedDuration(m) {
+  if (!m) return '';
+  if (m.duration_type === 'days' && m.duration_days)  return `${m.duration_days} days`;
+  if (m.duration_type === 'untilDate' && m.duration_date) return `Until ${m.duration_date}`;
+  return 'Ongoing';
+}
+
 async function submitCompleteVisit() {
   if (!_cvApptId) return;
   const diagnosis = document.getElementById('cv-diagnosis').value.trim();
@@ -661,14 +669,29 @@ async function submitCompleteVisit() {
     medications = window.cvMedBuilder ? window.cvMedBuilder.getMedications() : null;
     if (!medications) { showToast('Fix medication errors before completing visit', 'error'); return; }
     if (medications.length === 0) { showToast('Add at least one medication', 'error'); return; }
+    // Persist the prescription via complete-visit. Backend expects:
+    //   medications: [{ name, dosage, frequency, duration, instructions, price }]
+    // price is REQUIRED and must be a number; the builder now supplies a
+    // per-med price + instructions input so non-zero prices flow through.
+    payload.medications = medications
+      .filter(m => m && (m.name || '').trim())
+      .map(m => ({
+        name:         (m.name || '').trim(),
+        dosage:       m.dosage || '',
+        frequency:    m.frequency || '',
+        duration:     _cvMedDuration(m),
+        instructions: (m.instructions || '').trim(),
+        price:        (parseFloat(m.price) || 0),
+      }));
   }
   const btn = document.getElementById('cv-submit-btn');
   btn.disabled = true; btn.textContent = 'Saving…';
   try {
+    // complete-visit now persists the prescription itself (prescriptions +
+    // prescription_items + patient medications row + a single medical_histories
+    // 'prescription' event). The old POST /reports/prescriptions here duplicated
+    // all of that — removed to avoid a double prescription + double timeline event.
     await api.put(`/appointments/${_cvApptId}/complete-visit`, payload);
-    if (prescribeMedication && medications.length > 0) {
-      await api.post('/reports/prescriptions', { patientId: _cvPatientId, diagnosis, medications });
-    }
     hideCompleteVisitModal();
     const extras = [];
     if (nextAction === 'followup') extras.push('follow-up scheduled');

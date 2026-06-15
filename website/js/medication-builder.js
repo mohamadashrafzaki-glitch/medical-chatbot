@@ -61,6 +61,7 @@ class MedicationBuilder {
       quantity: '', amount: '', unit: 'mg',
       freqType: 'meals', meals: [], intervalHours: '8', dailyTimes: '1',
       durationType: 'ongoing', durationDays: '', durationDate: '',
+      price: '', instructions: '',
     };
     const card = this._buildCard(id, state);
     this._meds.push({ id, state, card });
@@ -290,6 +291,43 @@ class MedicationBuilder {
     card.appendChild(durGroup);
     syncDur();
 
+    // ── price + instructions ─────────────────────────────────────────────────
+    const piRow = this._el('div', 'display:flex;gap:8px;margin-top:10px;align-items:flex-start');
+
+    const priceCol = this._el('div', 'flex:1');
+    const priceLbl = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    priceLbl.textContent = 'Price *';
+    const priceWrap = this._el('div', 'position:relative;display:flex;align-items:center');
+    const priceSign = this._el('span', 'position:absolute;left:10px;font-size:14px;color:var(--text-secondary);pointer-events:none;font-variant-numeric:tabular-nums');
+    priceSign.textContent = '$';
+    const priceInput = this._el('input', '');
+    priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '0.01';
+    priceInput.className = 'input';
+    priceInput.style.cssText = 'padding-left:22px;font-variant-numeric:tabular-nums';
+    priceInput.value = state.price; priceInput.placeholder = '0.00';
+    priceInput.setAttribute('aria-label', 'Medication price');
+    priceInput.required = true;
+    const priceErr = this._errEl();
+    priceInput.addEventListener('input', () => {
+      state.price = priceInput.value;
+      if (parseFloat(state.price) > 0) priceErr.style.display = 'none';
+    });
+    priceWrap.append(priceSign, priceInput);
+    priceCol.append(priceLbl, priceWrap, priceErr);
+
+    const instrCol = this._el('div', 'flex:2');
+    const instrLbl = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
+    instrLbl.textContent = 'Instructions';
+    const instrInput = this._el('input', '');
+    instrInput.type = 'text'; instrInput.className = 'input';
+    instrInput.value = state.instructions; instrInput.placeholder = 'e.g. Take with food';
+    instrInput.setAttribute('aria-label', 'Medication instructions (optional)');
+    instrInput.addEventListener('input', () => { state.instructions = instrInput.value; });
+    instrCol.append(instrLbl, instrInput);
+
+    piRow.append(priceCol, instrCol);
+    card.appendChild(piRow);
+
     // ── initial dosage sync ──────────────────────────────────────────────────
     this._syncDosage(state, qtySection, doseSection, qtyBtn, doseBtn);
 
@@ -302,6 +340,7 @@ class MedicationBuilder {
     card._errDaily = dailyErr;
     card._errDays  = daysErr;
     card._errDate  = dateErr;
+    card._errPrice = priceErr;
 
     return card;
   }
@@ -410,6 +449,11 @@ class MedicationBuilder {
       if (!state.durationDate)      e.date = 'Select a date';
       else if (new Date(state.durationDate) <= new Date()) e.date = 'Date must be in the future';
     }
+    if (state.price === '' || state.price == null) e.price = 'Price required';
+    else {
+      const p = parseFloat(state.price);
+      if (isNaN(p) || p < 0)        e.price = 'Enter a valid price';
+    }
     return e;
   }
 
@@ -423,6 +467,7 @@ class MedicationBuilder {
     set(card._errDaily, errors.daily);
     set(card._errDays,  errors.days);
     set(card._errDate,  errors.date);
+    set(card._errPrice, errors.price);
   }
 
   // ── Payload ───────────────────────────────────────────────────────────────
@@ -448,6 +493,8 @@ class MedicationBuilder {
       duration_type:  state.durationType,
       duration_days:  state.durationType === 'days'      ? parseInt(state.durationDays) : null,
       duration_date:  state.durationType === 'untilDate' ? state.durationDate            : null,
+      price:          parseFloat(state.price) || 0,
+      instructions:   (state.instructions || '').trim(),
     };
   }
 }
