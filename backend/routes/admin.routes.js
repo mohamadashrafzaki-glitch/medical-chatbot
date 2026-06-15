@@ -354,6 +354,10 @@ router.delete('/users/:id', async (req, res, next) => {
     await client.query('DELETE FROM medication_logs WHERE patient_id = $1', [targetId]);
     await client.query('DELETE FROM lab_results WHERE patient_id = $1', [targetId]);
     await client.query('DELETE FROM referrals WHERE patient_id = $1', [targetId]);
+    // appointment_reminders.patient_id + doctor_reviews.patient_id are bare REFERENCES users(id)
+    // (NO ACTION, NOT NULL) — not cascaded, so they block DELETE FROM users with 23503.
+    await client.query('DELETE FROM appointment_reminders WHERE patient_id = $1', [targetId]);
+    await client.query('DELETE FROM doctor_reviews        WHERE patient_id = $1', [targetId]);
 
     // Doctor-side: every table that references doctors.id without CASCADE.
     // The doctors row itself cascades via users → doctors FK.
@@ -362,6 +366,10 @@ router.delete('/users/:id', async (req, res, next) => {
     await client.query('UPDATE referrals SET to_doctor_id = NULL WHERE to_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
     await client.query('UPDATE lab_orders SET referring_doctor_id = NULL WHERE referring_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
     await client.query('UPDATE hospital_departments SET head_doctor_id = NULL WHERE head_doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    // doctor_reviews.doctor_id (NO ACTION, NOT NULL) + reports.doctor_id (NO ACTION, nullable)
+    // reference doctors.id — they block the users→doctors cascade until cleared.
+    await client.query('DELETE FROM doctor_reviews WHERE doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
+    await client.query('UPDATE reports SET doctor_id = NULL WHERE doctor_id IN (SELECT id FROM doctors WHERE user_id = $1)', [targetId]);
 
     // Pharmacy-side
     await client.query('DELETE FROM refill_orders WHERE pharmacy_id IN (SELECT id FROM pharmacies WHERE user_id = $1)', [targetId]);
