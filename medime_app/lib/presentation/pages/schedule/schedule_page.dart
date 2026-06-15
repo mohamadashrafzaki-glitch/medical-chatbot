@@ -15,7 +15,10 @@ class SchedulePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ScheduleBloc(GetIt.I<ScheduleRepository>())..add(LoadSchedule()),
+      // The view dispatches LoadSchedule for the device-local "today" in
+      // initState — passing an explicit date so the fetched day always matches
+      // the highlighted pill (no reliance on the server's UTC "today").
+      create: (_) => ScheduleBloc(GetIt.I<ScheduleRepository>()),
       child: const _ScheduleView(),
     );
   }
@@ -29,8 +32,33 @@ class _ScheduleView extends StatefulWidget {
 }
 
 class _ScheduleViewState extends State<_ScheduleView> {
-  int _selectedDay = 1;
+  // Index of "today" inside the visible Sun–Fri strip. Computed once so the
+  // initially highlighted pill is the real current day (not a hard-coded
+  // Monday), and so the first fetch is for that exact local date.
+  int _selectedDay = _todayIndexInWeek();
   int _weekOffset = 0;
+  bool _didInitialLoad = false;
+
+  // 0=Sun … 5=Fri. Saturday (weekday 6) is not shown in the 6-day strip, so it
+  // falls back to Friday (index 5) — the last visible day.
+  static int _todayIndexInWeek() {
+    final i = DateTime.now().weekday % 7; // Mon=1..Sun=0 → 0=Sun..6=Sat
+    return i > 5 ? 5 : i;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didInitialLoad) return;
+    _didInitialLoad = true;
+    // Load the device-local current day explicitly. Dispatching here (not in
+    // BlocProvider.create) guarantees the request carries ?date=<today> so the
+    // returned items belong to the highlighted day — fixing the gap where a
+    // confirmed appointment showed in "My Appointments" but the Schedule tab
+    // rendered "No items scheduled" because it had loaded a different date.
+    final days = _buildDays(AppLocalizations.of(context));
+    context.read<ScheduleBloc>().add(LoadSchedule(date: days[_selectedDay].date));
+  }
 
   List<_DayData> _buildDays(AppLocalizations l10n) {
     final now = DateTime.now().add(Duration(days: 7 * _weekOffset));
@@ -207,7 +235,9 @@ class _ScheduleViewState extends State<_ScheduleView> {
                       return SliverToBoxAdapter(
                         child: AppErrorView(
                           message: state.message,
-                          onRetry: () => context.read<ScheduleBloc>().add(LoadSchedule()),
+                          onRetry: () => context
+                              .read<ScheduleBloc>()
+                              .add(LoadSchedule(date: _buildDays(l10n)[_selectedDay].date)),
                         ),
                       );
                     }
