@@ -6,9 +6,10 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 - **AVD `pixel_4`** headed; `adb install -r releases\MediMe.apk` (`com.medime.app`).
 - Portals: `provider.medime.dev` (doctor/lab/pharmacy) + `admin.medime.dev`. Creds in root `.env`.
 - Seed via UI: doctor/lab/pharmacy (Pro subscription); register the patient live; medication must have a **price**.
-- **UI ONLY** — never call API/curl/SQL to perform a step. A "✓" that doesn't happen → **report to `octogent Terminal 2`** and do NOT skip (see *Show every step in full* below).
+- **UI ONLY** — never call API/curl/SQL to perform a step. A "✓" that doesn't happen → **report to `octogent terminal-2`** and do NOT skip (see *Show every step in full* below).
 - **Capture:** app `adb shell screenrecord --bit-rate 6000000 /sdcard/<clip>.mp4`; portal headed Chromium + Playwright `recordVideo` (1280×720). Run both for segments 06/07/11.
 - **Start every recording BEFORE you open the app or the website.** The first frames must show the device Home screen (MediMe not yet open) / a blank browser, then you launch the app or navigate to the URL on camera.
+- **Portal automation — two options:** (a) launch a fresh **headed Chromium** with Playwright `recordVideo`, OR (b) drive the portals through the **Chrome Playwright extension (Playwright MCP)** on your existing Chrome. For (b), authenticate the MCP with the token in the env var **`PLAYWRIGHT_MCP_EXTENSION_TOKEN`** (value lives in the repo root `.env`, which is gitignored — never paste the token into this doc, code, or the recording). Either option must still capture video and obey the visible-typing rule (use `pressSequentially`/`type` with a delay, never `fill()`/paste).
 - **Composite:** sync via a visible tap/click + start epoch-ms (`delta=T_web−T_app`, `-ss` trim earlier head); hstack 1600×720 (app 500 L / portal 1100 R), 30fps, yuv420p; `concat` → final.
 
 ## Typing — SHOW EVERY KEYSTROKE (applies to every "type" step below)
@@ -26,7 +27,7 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 - **No step is optional for the recording.** Even steps marked "(Optional)" must be performed and shown.
 - **The FINAL video must contain ZERO failures** — only clean, successful runs of every step, in sequence, uncut.
 - **On any failure (a "✓" that doesn't happen): do NOT skip, do NOT move on, do NOT fake it with an API call.**
-  1. **Report it to `octogent Terminal 2`** (segment + step number, expected vs actual, `adb logcat` / browser-console logs, screenshot/timestamp).
+  1. **Report it to `octogent terminal-2`** (segment + step number, expected vs actual, `adb logcat` / browser-console logs, screenshot/timestamp).
   2. Fix the cause, then **re-record that step/segment** so it passes.
   3. The failed take must **NOT** appear in the delivered video — only the clean, passing run goes into the final cut.
 - Never skip a step and never speed past one — every step's full process is shown **succeeding**.
@@ -170,4 +171,4 @@ Do the journey by hand through the UI, in order. Two recordings (app + portal) �
 ---
 
 ## Output / Done
-`journey_sidebyside.mp4` + per-segment `sxs_*.mp4` + `manifest.md` (segment → steps → pass/fail → sync delta) in `recordings/<YYYY-MM-DD>/`. Gitignore media; commit only `manifest.md`. Recording only — no code, no deploy. **The final video has ZERO failures and skips ZERO steps** — every step's full process is shown succeeding, uncut. Any "✓" mismatch → **report to `octogent Terminal 2`**, fix, and re-record that step so the delivered cut stays clean.
+`journey_sidebyside.mp4` + per-segment `sxs_*.mp4` + `manifest.md` (segment → steps → pass/fail → sync delta) in `recordings/<YYYY-MM-DD>/`. Gitignore media; commit only `manifest.md`. Recording only — no code, no deploy. **The final video has ZERO failures and skips ZERO steps** — every step's full process is shown succeeding, uncut. Any "✓" mismatch → **report to `octogent terminal-2`**, fix, and re-record that step so the delivered cut stays clean.
