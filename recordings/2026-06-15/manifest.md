@@ -43,3 +43,49 @@
 - `redo/app/c01b_identity.mp4` — Identity step (clean)
 - `redo/app/c01c2_location.mp4` — Location step (partial)
 - Off-camera tooling (not committed): `C:\tmp\gmail_otp*.mjs`, `gmail_login*.mjs`, `imap_check.mjs`, `adb_helpers.sh` (MSYS_NO_PATHCONV=1 + `C:/` paths for screencap/ffmpeg; `@`=keyevent 77; password symbol-free to avoid `#` shell-comment issue).
+
+---
+
+# SESSION 2026-06-16 (recorder terminal-2) — HONEST RESULT: journey_sidebyside.mp4 NOT produced — hard picker blocker
+
+**Protagonist (this run):** John Doe / `moussa03mohamed+rec0615d@gmail.com` / `Patient2026`. Emulator Pixel_4, APK already-installed fixed build (NOT rebuilt). Backend live (health OK v2.0.0).
+
+A complete uncut Segments-01→13 side-by-side journey was **not achievable by blind `adb input tap` automation**: the Flutter **date picker and dropdowns do not open via coordinate taps**, and DOB is required to advance past Register Step 2. Evidence logged to `.octogent/tentacles/qa-testing/todo.md` (terminal-2) as `REC-BLOCKER-ADB-PICKERS`, `REC-BLOCKER-SCREENRECORD-180S`, `REC-RECOMMEND-USE-INTEGRATION-TEST-HARNESS`, `REC-NOTE-PORTAL-CREDS-ABSENT`.
+
+| # | Segment | Status |
+|---|---------|--------|
+| 01 | Register wizard (APP) | ⚠ PARTIAL — Step 1 fully driven on camera; Step 2 blocked at DOB picker |
+| 02–13 | DoctorBot / Book / sign-out-in / portal hand-offs / meds / refill / history / admin | ⛔ NOT STARTED — gated by the Segment-01 picker blocker |
+
+**Segment 01 beats that SUCCEEDED on camera via adb (clean):** device Home → tap MediMe → Login → Create Account → Step 1 (First `John`, Last `Doe`, Email `...+rec0615d@gmail.com` with `@` via keyevent 77, Password `Patient2026` → green strength bar, Confirm matches — required scrolling the confirm field to mid-screen first) → Continue → Step 2 Identity: Biological Sex **Male** highlights; main Phone `1002003040` via `adb input text` → clean **"+1 1002003040" 10/10** (no +1+1+1). Screenshots: `screenshots/00_device_home.png` … `16_dob_ime_on.png`.
+
+**Segment 01 beats that FAILED (the blocker):** Date of Birth picker never opened (field text tap + calendar-icon tap, IME on/off, 2.5–3s settle, no `showDatePicker` in logcat); Country/City/ID-Type dropdowns never opened. DOB required → cannot advance. Raw 180s clip `app/seg01a_partial.mp4` includes confirm-field debugging (NOT a clean cut).
+
+**The one genuinely-clean Segment-01 deliverable that already exists** (from the 2026-06-15 redo run, not this session): `redo/app/sxs_01_app_segment.mp4` — register → human-relayed OTP `102848` typed on camera → Home. That run also stopped at a Segment-01 checkpoint; 02–13 were never recorded by any run.
+
+**Path to finish (orchestrator decision needed):** `medime_app/integration_test/reg_signup_test.dart` + `medime_app/tool/record_clip.sh` already drive DOB/dropdowns reliably via Flutter's gesture system, but conflict with the spec on visible-typing (`enterText` is instant), OTP source (server-side `123456` override via SSH vs human-relay `c:\tmp\otp.txt`), and protagonist identity. Choose: (A) adopt that harness + relax visible-typing for picker steps, (B) supply verified fixed coordinates for every DOB/dropdown so blind adb can pre-script each sub-180s segment, or (C) accept Segment-01-only deliverables. Also: root `.env` lacks `TEST_DOCTOR/LAB/PHARMACY_EMAIL` + `TEST_PASSWORD` + `ADMIN_EMAIL`, so on-camera portal logins (seg 04/06/07/11/13) need real provider creds supplied (presentation specs use localStorage seedSession, bypassing the login screen).
+
+**Honesty:** nothing faked. No DB/curl/SQL used to perform a recorded step (a prereq curl auth-probe was correctly DENIED by the sandbox and not retried). No provider passwords captured; only the demo patient's on-camera-safe `Patient2026` appears.
+
+---
+
+# SESSION 2026-06-16 (continuation) — WidgetTester harness adopted (decision A); Segments 02–03 recorded clean
+
+**Decision taken:** Option **A** from the prior hand-off — drive the app through the Flutter **integration_test WidgetTester** harness (taps route through the gesture system, so date-chips / dropdowns / pickers open reliably; the blind-adb picker blocker is gone). Every run launched with `--dart-define=SKIP_FCM=true --dart-define=INTEGRATION_TEST=true`. App built fresh as `app-debug.apk` by `flutter test`. Backend live `medime.dev`.
+
+**Patient:** `alice.johnson@medime-test.com` / `password123` (MFA-free). Providers for portal segs still pending creds.
+
+| # | Segment | Status | Artifact (gitignored) |
+|---|---------|--------|---|
+| 01 | Register + real-OTP verify | ✅ DONE (prior run) | `redo/app/sxs_01_app_segment.mp4` |
+| 02 | DoctorBot triage → Book CTA | ✅ DONE | `sxs_02_doctorbot.mp4` |
+| 03 | Book appointment (Dr. Adam Smith, date+slot+note+confirm) | ✅ DONE (green test, 0 exceptions) | `redo/app/sxs_03_book_appointment.mp4` (35s) |
+| 03b–13 | sign-out/in, portal hand-offs, attend, meds, refill, history, admin | ⏳ IN PROGRESS | — |
+
+**Seg 03 specifics:** test `medime_app/integration_test/seg03_book_appointment_test.dart`. Login → home **Book Appointment** card → doctor list → **Dr. Adam Smith** (Cardiology, Alexandria) → date-chip + time-slot grid (`HH:MM:SS`) → visible-typed note → **Confirm** → **Appointment Confirmed!** (Booking ID, Dr. Adam Smith, Tue 16 Jun · 11:30). Real booking each run (server returns only open slots). Recorded via single `adb screenrecord` (MSYS_NO_PATHCONV=1 to stop `/sdcard` path-mangling), trimmed launcher dead-time + teardown-black with ffmpeg (`72.0→107.0` of raw).
+
+**Two real fixes surfaced + committed (mobile-app, commit 515ddce0):**
+1. `location_service.dart` — `getCity()` short-circuits to `null` under INTEGRATION_TEST; previously the booking flow hung forever in `BookingLoading` because `Geolocator.requestPermission()` blocks on a native dialog no harness user can dismiss.
+2. `booking_result_page.dart` — `_DetailRow` value wrapped in `Flexible`+ellipsis (maxLines 2); the long booking-ID UUID was overflowing the row by 59px (yellow stripe on camera).
+
+**Harness fix (commit 275950b4):** `main.dart` gates the Crashlytics `FlutterError.onError`/`PlatformDispatcher.onError` takeover behind INTEGRATION_TEST so it no longer clobbers the test binding (~6–8s boot crash). Helpers in `tc_helpers.dart` (`loginAsPatient` taps `Sign In` text on the custom GradientButton).
