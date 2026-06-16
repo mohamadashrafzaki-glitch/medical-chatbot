@@ -25,13 +25,23 @@ void main() async {
   // Firebase init — requires google-services.json (Android) and
   // GoogleService-Info.plist (iOS). See FIREBASE_SETUP.md.
   // Wrapped in try/catch so the app runs without Firebase during dev.
+  // Under the integration_test harness the IntegrationTestWidgetsFlutterBinding
+  // owns FlutterError.onError / PlatformDispatcher.onError; if Firebase init
+  // succeeds and we reassign them to the Crashlytics recorders we clobber the
+  // binding's reporter, leaving `_pendingExceptionDetails` null and tripping
+  // binding.dart's assertion on the next uncaught async error. Skip the
+  // Crashlytics handler takeover when the harness sets INTEGRATION_TEST=true.
+  const isIntegrationTest =
+      bool.fromEnvironment('INTEGRATION_TEST', defaultValue: false);
   try {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-    PlatformDispatcher.instance.onError = (e, s) {
-      FirebaseCrashlytics.instance.recordError(e, s, fatal: true);
-      return true;
-    };
+    if (!isIntegrationTest) {
+      FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+      PlatformDispatcher.instance.onError = (e, s) {
+        FirebaseCrashlytics.instance.recordError(e, s, fatal: true);
+        return true;
+      };
+    }
   } catch (e) {
     log.w('Firebase init skipped', error: e);
   }
