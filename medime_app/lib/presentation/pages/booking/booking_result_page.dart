@@ -218,6 +218,7 @@ class _DetailRow extends StatelessWidget {
             ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
@@ -226,15 +227,23 @@ class _DetailRow extends StatelessWidget {
               color: AppColors.textLight3,
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: valueColor ?? AppColors.textLight1,
-              fontFeatures: valueColor != null
-                  ? const [FontFeature.tabularFigures()]
-                  : null,
+          const SizedBox(width: 12),
+          // Long values (e.g. the booking-ID UUID) must wrap/ellipsize rather
+          // than overflow the row.
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              overflow: TextOverflow.ellipsis,
+              maxLines: 2,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: valueColor ?? AppColors.textLight1,
+                fontFeatures: valueColor != null
+                    ? const [FontFeature.tabularFigures()]
+                    : null,
+              ),
             ),
           ),
         ],
