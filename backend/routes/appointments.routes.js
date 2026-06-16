@@ -56,7 +56,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
     const result = await client.query(
       `INSERT INTO appointments (patient_id, doctor_id, location_id, appointment_date, start_time,
        status, appointment_type, notes, consultation_fee, total_due, confirmation_id, chat_session_id)
-       VALUES ($1,$2,$3,$4,$5,'confirmed',$6,$7,$8,$9,$10,$11) RETURNING *`,
+       VALUES ($1,$2,$3,$4,$5,'pending',$6,$7,$8,$9,$10,$11) RETURNING *`,
       [req.user.id, doctorId, locationId, appointmentDate, startTime, appointmentType, notes, fee, totalDue, confirmationId, chatSessionId || null]
     );
 
@@ -69,8 +69,8 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 
     await client.query(
       `INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
-       VALUES ($1, 'appointment', 'Appointment Confirmed', $2, 'Check', 'text-purple-600', 'bg-purple-50')`,
-      [req.user.id, `Appointment confirmed for ${appointmentDate} at ${startTime}`]
+       VALUES ($1, 'appointment', 'Appointment Requested', $2, 'Clock', 'text-purple-600', 'bg-purple-50')`,
+      [req.user.id, `Appointment requested for ${appointmentDate} at ${startTime} — pending doctor confirmation`]
     );
 
     // Insert 3 appointment reminders
@@ -85,14 +85,14 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
 
     await client.query('COMMIT');
 
-    emitToUser(req.app, req.user.id, 'notification', { type: 'appointment', message: 'Appointment confirmed' });
+    emitToUser(req.app, req.user.id, 'notification', { type: 'appointment', message: 'Appointment requested — pending confirmation' });
     emitToUser(req.app, doctor.rows[0].doctor_user_id, 'new_appointment', {
       appointmentId: newApptId,
       appointmentDate,
       startTime,
       appointmentType: appointmentType || 'Consultation',
     });
-    sendPushToUser(req.user.id, 'Appointment Confirmed', `Your appointment on ${appointmentDate} at ${startTime} is confirmed.`).catch(() => {});
+    sendPushToUser(req.user.id, 'Appointment Requested', `Your appointment request for ${appointmentDate} at ${startTime} is pending doctor confirmation.`).catch(() => {});
 
     res.status(201).json(result.rows[0]);
   } catch (err) {

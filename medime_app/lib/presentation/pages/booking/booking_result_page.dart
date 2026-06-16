@@ -69,7 +69,7 @@ class _BookingResultPageState extends State<BookingResultPage> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  l10n.t('appointmentConfirmed'),
+                  l10n.t('appointmentRequested'),
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
@@ -78,9 +78,9 @@ class _BookingResultPageState extends State<BookingResultPage> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Your appointment is scheduled',
-                  style: TextStyle(
+                Text(
+                  l10n.t('pendingDoctorConfirmation'),
+                  style: const TextStyle(
                     fontSize: 15,
                     color: Colors.white70,
                   ),

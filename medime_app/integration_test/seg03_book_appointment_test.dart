@@ -15,7 +15,7 @@ import 'tc_helpers.dart';
 /// alice.johnson (MFA-free), opens the Book Appointment grid card from home,
 /// picks Dr. Adam Smith, selects the first available date+time slot on the
 /// slot page, types a visible note, and confirms — ending on the
-/// "Appointment Confirmed!" result screen that hands into Segment 04 (doctor
+/// "Appointment Requested!" result screen that hands into Segment 04 (doctor
 /// confirm on the portal).
 ///
 /// MUST be launched with:
@@ -168,12 +168,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(confirm.last);
 
-    // ── Result: "Appointment Confirmed!" ──
+    // ── Result: "Appointment Requested!" ──
     await pumpUntil(
         tester,
-        () => find.text('Appointment Confirmed!').evaluate().isNotEmpty,
+        () => find.text('Appointment Requested!').evaluate().isNotEmpty,
         maxHalfSeconds: 50);
-    expect(find.text('Appointment Confirmed!'), findsOneWidget,
+    expect(find.text('Appointment Requested!'), findsOneWidget,
         reason: 'Booking must conclude on the confirmation screen');
     await holdForCamera(tester, 6); // hold the confirmation on camera
   });
