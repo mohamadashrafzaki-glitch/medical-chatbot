@@ -89,3 +89,17 @@ A complete uncut Segments-01→13 side-by-side journey was **not achievable by b
 2. `booking_result_page.dart` — `_DetailRow` value wrapped in `Flexible`+ellipsis (maxLines 2); the long booking-ID UUID was overflowing the row by 59px (yellow stripe on camera).
 
 **Harness fix (commit 275950b4):** `main.dart` gates the Crashlytics `FlutterError.onError`/`PlatformDispatcher.onError` takeover behind INTEGRATION_TEST so it no longer clobbers the test binding (~6–8s boot crash). Helpers in `tc_helpers.dart` (`loginAsPatient` taps `Sign In` text on the custom GradientButton).
+
+### Update (commit 7fad4a1b) — Segments 03b + 04 done; appointments now book as PENDING
+
+| # | Segment | Status | Artifact (gitignored) |
+|---|---------|--------|---|
+| 03 | Book appointment (re-recorded) | ✅ DONE — now ends on **"Appointment Requested! / Pending doctor confirmation"** | `redo/app/sxs_03_book_appointment.mp4` (58s) |
+| 03b | Sign out → visible-typed sign in | ✅ DONE | `redo/app/sxs_03b_signout_signin.mp4` (36s) |
+| 04 | Doctor confirms pending appointment (portal) | ✅ DONE — on-camera visible-typed provider login (NOT seedSession) → Appointments → **Confirm** → Confirmed sub-tab | `sxs_04_doctor_confirm.mp4` (101s) |
+
+**Product change (decision A, deployed live):** `POST /appointments/book` previously hardcoded `status='confirmed'` so patient bookings were auto-confirmed and the documented pending→confirmed doctor step had nothing to act on. Now book creates **`pending`**; patient notification/push say "Appointment Requested — pending doctor confirmation"; the app booking-result screen shows "Appointment Requested!". The doctor genuinely flips pending→confirmed in seg04 (real, unfaked). Backend rebuilt+restarted on live (`/api/health` ok), verified a fresh API booking returns `status=pending`.
+
+**⚠ RIPPLE for the NEXT session (segments 06/07/11):** the existing presentation specs `01-doctor-complete-visit.spec.ts`, `02-lab-upload.spec.ts`, `03-pharmacy-fulfil.spec.ts` seed state via `_journey.bookAppointment()` which now creates a **pending** appointment. The doctor portal only shows **Complete** on a **confirmed** appointment (pending shows Confirm). So those seeds must first **confirm** the appointment (add a `confirmViaApi` PUT `/appointments/:id/status {status:'confirmed'}` as doctor, or chain seg04's UI confirm) before the complete-visit/lab/pharmacy flows have a valid target. Also those specs use `seedSession` (login bypass) — convert to on-camera visible-typed login like `04-doctor-confirm.spec.ts` to meet the spec.
+
+**Portal recording recipe (reusable):** specs in `tests/playwright/presentation/`, run `npx playwright test presentation/NN-*.spec.ts --project=presentation` (project already sets `video:{mode:'on',1920x1080}`, slowMo 250). Visible login: `page.goto(PROVIDER_URL/login.html)` → `glideType('#email')`, `glideType('#password')`, `glideClick('#login-btn')`. Video lands at `test-results/<spec>/video.webm`; convert with ffmpeg to mp4 and trim the head seed-blank (~2s) + tail teardown-black (~2s).
