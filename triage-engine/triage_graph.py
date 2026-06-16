@@ -2911,6 +2911,46 @@ def _detect_no_more(text: str) -> bool:
     return False
 
 
+# Strong "no more symptoms" phrases that, when present, end the breadth phase
+# REGARDLESS of message length or extractor hallucinations. These almost never
+# appear inside a genuine symptom description, so matching them anywhere is safe.
+STRONG_NO_MORE_EN: tuple[str, ...] = (
+    "no other symptom", "no more symptom", "nothing else", "no additional",
+    "that's all", "thats all", "that's it", "thats it", "no symptoms",
+    "which specialist", "which doctor", "what should i do",
+)
+# Bare negation tokens that, when they LEAD a (reasonably short) reply to the
+# breadth question, mean "nothing more to add" even though the sentence runs
+# longer than _detect_no_more's 8-word cap (e.g. "No, what should I do and
+# which doctor do I need").
+_LEADING_NEGATIONS: tuple[str, ...] = ("no", "nope", "none", "nothing")
+
+
+def _is_explicit_no_more(text: str) -> bool:
+    """Robust end-of-breadth signal that does NOT depend on the 8-word cap or on
+    a clean (non-hallucinated) symptom extraction.
+
+    Fires when (a) the message contains an unambiguous strong no-more phrase, or
+    (b) the message LEADS with a bare negation token in a ≤12-word reply (the
+    canonical answer to "are there any other symptoms?"). Both bypass the
+    `not fresh` guard so a hallucinated symptom from a verbose negation can no
+    longer trap the collection loop forever.
+    """
+    clean = (text or "").strip().lower()
+    if not clean:
+        return False
+    if any(p in clean for p in STRONG_NO_MORE_EN):
+        return True
+    if any(p in (text or "") for p in NO_MORE_AR):
+        return True
+    words = clean.split()
+    if words and len(words) <= 12:
+        first = words[0].strip(".,!?;:")
+        if first in _LEADING_NEGATIONS:
+            return True
+    return False
+
+
 def intake_node(state: TriageState) -> dict:
     """Local NLP extraction node (Ollama). Produces/merges the typed
     SymptomPayload, standardized to English. Performs no clinical reasoning."""
@@ -2982,6 +3022,11 @@ def intake_node(state: TriageState) -> dict:
         or (not fresh and _detect_no_more(user_input))
         or is_short_negation
         or scalar_answer
+        # Verbose negations ("No, which doctor do I need") and strong no-more
+        # phrases end breadth even when the extractor hallucinated a symptom
+        # (fresh non-empty) or the reply exceeds the 8-word cap. Without this the
+        # collection loop repeats "any other symptoms?" forever. [REC-BOT-LOOP-NOCONVERGE]
+        or _is_explicit_no_more(user_input)
     )
 
     return {
