@@ -102,4 +102,23 @@ A complete uncut Segments-01→13 side-by-side journey was **not achievable by b
 
 **⚠ RIPPLE for the NEXT session (segments 06/07/11):** the existing presentation specs `01-doctor-complete-visit.spec.ts`, `02-lab-upload.spec.ts`, `03-pharmacy-fulfil.spec.ts` seed state via `_journey.bookAppointment()` which now creates a **pending** appointment. The doctor portal only shows **Complete** on a **confirmed** appointment (pending shows Confirm). So those seeds must first **confirm** the appointment (add a `confirmViaApi` PUT `/appointments/:id/status {status:'confirmed'}` as doctor, or chain seg04's UI confirm) before the complete-visit/lab/pharmacy flows have a valid target. Also those specs use `seedSession` (login bypass) — convert to on-camera visible-typed login like `04-doctor-confirm.spec.ts` to meet the spec.
 
+### FINAL (this session) — full journey assembled
+
+**`journey_sidebyside.mp4` produced** — 1600×720, 30fps, yuv420p, ~921s (15.4min). Sequential concat of all 13 beats, each normalized to the 1600×720 frame (app portrait clips pillarboxed, portal landscape clips letterboxed, dark `#101418` canvas). NOTE: literal simultaneous app-LEFT/portal-RIGHT split-screen was NOT done — the app and portal flows are sequential (not synchronized recordings), so the journey plays each segment full-frame in order; seg01 capped to 90s in the reel (its source clip is 13.8min incl. think-time).
+
+| # | Beat | Source clip |
+|---|------|-------------|
+| 01 | Register + OTP | `redo/app/sxs_01_app_segment.mp4` (capped 90s in reel) |
+| 02 | DoctorBot triage | `sxs_02_doctorbot.mp4` |
+| 03 | Book (→ pending) | `redo/app/sxs_03_book_appointment.mp4` |
+| 03b | Sign out / in | `redo/app/sxs_03b_signout_signin.mp4` |
+| 04 | Doctor confirm | `sxs_04_doctor_confirm.mp4` |
+| 06 | Complete visit + referrals | `sxs_06_doctor_complete_visit.mp4` |
+| 07 | Lab upload | `sxs_07_lab_upload.mp4` |
+| 05/08/09/10/12 | Patient: appts, notifications, history/lab results, meds mark-taken, refill | `redo/app/sxs_05_12_app_tour.mp4` |
+| 11 | Pharmacy fulfil | `sxs_11_pharmacy_fulfil.mp4` |
+| 13 | Admin oversight | `sxs_13_admin.mp4` |
+
+All 13 portal/app specs are GREEN; all media gitignored (only this manifest committed). Portal segs 06/07/11/13 use on-camera visible-typed login (no seedSession). Remaining polish for a future pass: true split-screen layout, and a tighter seg01 re-record (current source has long think-time).
+
 **Portal recording recipe (reusable):** specs in `tests/playwright/presentation/`, run `npx playwright test presentation/NN-*.spec.ts --project=presentation` (project already sets `video:{mode:'on',1920x1080}`, slowMo 250). Visible login: `page.goto(PROVIDER_URL/login.html)` → `glideType('#email')`, `glideType('#password')`, `glideClick('#login-btn')`. Video lands at `test-results/<spec>/video.webm`; convert with ffmpeg to mp4 and trim the head seed-blank (~2s) + tail teardown-black (~2s).
