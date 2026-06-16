@@ -616,6 +616,13 @@ def _extract_stub(patient_text: str, prior: dict) -> SymptomPayload:
         "dizziness", "heartburn", "abdominal pain", "back pain", "rash",
         "sore throat", "congestion", "palpitations", "joint pain", "aura",
         "light sensitivity", "diarrhea", "sweating",
+        # Cardiac / respiratory red-flag complaints were missing — they are in
+        # RED_FLAG_TRIGGERS but were never extracted as routable symptoms, so the
+        # differentials came back generic. [REC-BOT-EXTRACTOR-LIVE]
+        "chest pain", "chest tightness", "chest pressure", "shortness of breath",
+        "difficulty breathing", "wheezing", "chills", "body aches",
+        "muscle aches", "runny nose", "sneezing", "ear pain", "numbness",
+        "tingling", "swelling", "blurred vision", "frequent urination",
     ]
     # Arabic -> standardized English symptom mapping.
     symptom_lexicon_ar = {
@@ -663,6 +670,21 @@ def _extract_stub(patient_text: str, prior: dict) -> SymptomPayload:
         r"palpit":              "palpitations",
         r"sweat":               "sweating",
         r"tremor|trembl|shak": "tremor",
+        # Cardiac / respiratory phrasings the flat lexicon misses.
+        r"chest\s+(?:pain|discomfort)":        "chest pain",
+        r"chest\s+(?:tightness|tight)":        "chest tightness",
+        r"chest\s+pressure|pressure\s+in.*chest": "chest pressure",
+        r"short(?:ness)?\s+of\s+breath|breathless|out\s+of\s+breath": "shortness of breath",
+        r"can'?t\s+breathe|cannot\s+breathe|difficulty\s+breathing|hard\s+to\s+breathe": "difficulty breathing",
+        r"wheez":               "wheezing",
+        r"chills?":             "chills",
+        r"body\s+ache|muscle\s+ache|aching\s+all\s+over": "body aches",
+        r"runny\s+nose|stuffy\s+nose": "runny nose",
+        r"sneez":               "sneezing",
+        r"ear\s+(?:pain|ache)": "ear pain",
+        r"numb":                "numbness",
+        r"tingl":               "tingling",
+        r"swell|swollen":       "swelling",
     }
     for pattern, en_term in stem_triggers_en.items():
         if re.search(pattern, text):
@@ -2969,6 +2991,17 @@ def intake_node(state: TriageState) -> dict:
     seen = {s.lower() for s in existing if s}
     fresh = [s for s in new_syms if s and s.lower() not in seen]
     merged["symptoms"] = existing + fresh
+    # Deterministic symptom floor: when the extraction model under-extracts (the
+    # live 3B Ollama and the Cerebras fallback were both returning symptoms=[] for
+    # clear complaints like "chest pain and shortness of breath"), union the
+    # keyword stub's symptoms so routing always sees the real chief complaint.
+    # `fresh` is left LLM-only so the negation/no-more logic is unaffected.
+    # [REC-BOT-EXTRACTOR-LIVE]
+    stub_syms = _extract_stub(user_input, {}).symptoms or []
+    seen_all = {s.lower() for s in merged["symptoms"] if s}
+    merged["symptoms"] = merged["symptoms"] + [
+        s for s in stub_syms if s and s.lower() not in seen_all
+    ]
     for key, value in data.items():
         if key == "symptoms":
             continue
