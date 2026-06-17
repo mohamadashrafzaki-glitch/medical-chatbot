@@ -334,6 +334,8 @@ class AppLocalizations {
     // Medical History detail sheets
     'prescriptionDetails': 'Prescription Details',
     'labResultDetails': 'Lab Result Details',
+    'testResults': 'Test Results',
+    'scheduleFollowUp': 'Schedule Follow-Up',
     'referralDetails': 'Referral Details',
     'prescribedItems': 'Prescribed Items',
     'noItemsListed': 'No items listed',
@@ -840,6 +842,8 @@ class AppLocalizations {
     // Medical History detail sheets
     'prescriptionDetails': 'تفاصيل الوصفة',
     'labResultDetails': 'تفاصيل نتيجة المختبر',
+    'testResults': 'نتائج الفحوصات',
+    'scheduleFollowUp': 'جدولة متابعة',
     'referralDetails': 'تفاصيل الإحالة',
     'prescribedItems': 'الأدوية الموصوفة',
     'noItemsListed': 'لا توجد عناصر مدرجة',

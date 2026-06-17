@@ -64,6 +64,63 @@ router.get('/doctor-referrals', authorize('doctor', 'lab', 'admin'), async (req,
   } catch (err) { next(err); }
 });
 
+// GET /api/lab/doctor-results — doctor views released lab results for referrals they created.
+// Relationship guard: lab_orders.referring_doctor_id must equal the caller's doctor id.
+router.get('/doctor-results', authorize('doctor', 'admin'), async (req, res, next) => {
+  try {
+    const doc = await query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+    if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+    const docId = doc.rows[0].id;
+
+    const limit = Math.min(Math.max(parseInt(req.query.limit) || 50, 1), 100);
+    const page = Math.max(parseInt(req.query.page) || 1, 1);
+    const offset = (page - 1) * limit;
+    const { patientId } = req.query;
+
+    const params = [docId];
+    let patientClause = '';
+    if (patientId) { params.push(patientId); patientClause = `AND lr.patient_id = $${params.length}`; }
+    params.push(limit); const limitIdx = params.length;
+    params.push(offset); const offsetIdx = params.length;
+
+    const result = await query(
+      `SELECT lr.id, lr.order_id, TO_CHAR(lr.result_date, 'DD Mon YYYY') AS result_date,
+              lr.notes, lr.file_url, lr.is_released, lr.released_at,
+              lo.order_number,
+              p.first_name, p.last_name,
+              l.name AS lab_name,
+              COALESCE(
+                json_agg(json_build_object(
+                  'id', lri.id, 'testName', lri.test_name, 'value', lri.value,
+                  'unit', lri.unit, 'referenceRange', lri.reference_range, 'flag', COALESCE(lri.flag, 'normal')
+                ) ORDER BY lri.test_name) FILTER (WHERE lri.id IS NOT NULL),
+                '[]'
+              ) AS items
+         FROM lab_results lr
+         JOIN lab_orders lo            ON lo.id = lr.order_id
+         LEFT JOIN user_profiles p     ON p.user_id = lr.patient_id
+         LEFT JOIN labs l              ON l.id = lr.lab_id
+         LEFT JOIN lab_result_items lri ON lri.result_id = lr.id
+        WHERE lr.is_released = true AND lo.referring_doctor_id = $1 ${patientClause}
+        GROUP BY lr.id, lo.order_number, p.first_name, p.last_name, l.name
+        ORDER BY lr.result_date DESC
+        LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+      params
+    );
+
+    // HIPAA audit — metadata only, never PHI. Best-effort.
+    try {
+      await query(
+        `INSERT INTO audit_logs (user_id, action, resource_type, resource_id, details, ip_address)
+         VALUES ($1, 'view_lab_results', 'lab_results', NULL, $2, $3)`,
+        [req.user.id, JSON.stringify({ method: req.method, path: req.path, count: result.rows.length }), req.ip]
+      );
+    } catch (_) { /* audit best-effort */ }
+
+    res.json(result.rows);
+  } catch (err) { next(err); }
+});
+
 // ─── Lab Self-Management ────────────────────────────────────────────────────
 
 // GET /api/lab/info

@@ -87,16 +87,39 @@ router.get('/grouped', authenticate, async (req, res, next) => {
         [pid]
       ),
       query(
-        `SELECT id,
-                COALESCE(NULLIF(diagnosis, ''), NULLIF(notes, ''), 'Lab Result') AS title,
-                notes,
-                document_url,
-                doctor_name,
-                TO_CHAR(event_date, 'DD Mon YYYY') AS date,
-                created_at
-           FROM medical_histories
-          WHERE patient_id = $1 AND event_type = 'lab_result'
-          ORDER BY event_date DESC, created_at DESC
+        `SELECT mh.id,
+                COALESCE(NULLIF(mh.diagnosis, ''), NULLIF(mh.notes, ''), 'Lab Result') AS title,
+                mh.notes,
+                mh.document_url,
+                COALESCE(mh.doctor_name,
+                         NULLIF(TRIM(CONCAT('Dr. ', dp.first_name, ' ', dp.last_name)), 'Dr.')) AS doctor_name,
+                d.id AS doctor_id,
+                l.name AS lab_name,
+                TO_CHAR(mh.event_date, 'DD Mon YYYY') AS date,
+                mh.created_at,
+                COALESCE(
+                  json_agg(
+                    json_build_object(
+                      'testName',        lri.test_name,
+                      'value',           lri.value,
+                      'unit',            lri.unit,
+                      'referenceRange',  lri.reference_range,
+                      'flag',            COALESCE(lri.flag, 'normal')
+                    ) ORDER BY lri.test_name
+                  ) FILTER (WHERE lri.id IS NOT NULL),
+                  '[]'
+                ) AS items
+           FROM medical_histories mh
+           LEFT JOIN referrals r          ON r.id = mh.referral_id
+           LEFT JOIN doctors d            ON d.id = r.from_doctor_id
+           LEFT JOIN user_profiles dp     ON dp.user_id = d.user_id
+           LEFT JOIN lab_orders lo        ON lo.referral_id = mh.referral_id
+           LEFT JOIN lab_results lrs      ON lrs.order_id = lo.id AND lrs.is_released = true
+           LEFT JOIN labs l               ON l.id = lrs.lab_id
+           LEFT JOIN lab_result_items lri ON lri.result_id = lrs.id
+          WHERE mh.patient_id = $1 AND mh.event_type = 'lab_result'
+          GROUP BY mh.id, dp.first_name, dp.last_name, d.id, l.name
+          ORDER BY mh.event_date DESC, mh.created_at DESC
           LIMIT 100`,
         [pid]
       ),

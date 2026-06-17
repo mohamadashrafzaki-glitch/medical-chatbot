@@ -52,6 +52,7 @@ document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
     document.getElementById(`tab-${a.dataset.tab}`).style.display = 'block';
     if (a.dataset.tab === 'prescriptions') loadPrescriptions();
     if (a.dataset.tab === 'referrals') loadLabReferrals();
+    if (a.dataset.tab === 'results') loadLabResults();
     if (a.dataset.tab === 'availability') loadAvailability();
     if (a.dataset.tab === 'staff') loadStaff();
   });
@@ -1039,6 +1040,74 @@ document.getElementById('pp-modal-body')?.addEventListener('click', (e) => {
   const csBtn = e.target.closest('[data-action="view-chat-summaries"]');
   if (csBtn) { openSummariesModal(_ppPatientId, _ppPatientName); return; }
 });
+
+// ── Released Lab Results (doctor view) ────────────────────────────────────────
+let _labResultsCache = [];
+async function loadLabResults() {
+  try {
+    const data = await api.get('/lab/doctor-results');
+    _labResultsCache = Array.isArray(data) ? data : [];
+    const tbody = document.getElementById('results-tbody');
+    if (_labResultsCache.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-secondary)">No results released yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = _labResultsCache.map(r => {
+      const items = Array.isArray(r.items) ? r.items.filter(i => i && i.testName) : [];
+      const doc = r.file_url
+        ? `<a href="${htmlEscape(r.file_url)}" target="_blank" rel="noopener" class="btn btn-sm">View PDF</a>`
+        : '—';
+      const name = `${htmlEscape(r.first_name) || ''} ${htmlEscape(r.last_name) || ''}`.trim() || '—';
+      return `<tr>
+        <td><strong>${htmlEscape(r.order_number)}</strong></td>
+        <td>${name}</td>
+        <td>${htmlEscape(r.lab_name) || '—'}</td>
+        <td>${htmlEscape(r.result_date) || '—'}</td>
+        <td style="font-size:12px">${items.length} test(s)</td>
+        <td>${doc}</td>
+        <td><button class="btn btn-sm btn-primary" onclick="openResultsDetailModal('${htmlEscape(String(r.id))}')">Details</button></td>
+      </tr>`;
+    }).join('');
+  } catch (e) { console.error('loadLabResults', e); }
+}
+
+function openResultsDetailModal(resultId) {
+  const r = _labResultsCache.find(x => String(x.id) === String(resultId));
+  if (!r) return;
+  const items = Array.isArray(r.items) ? r.items.filter(i => i && i.testName) : [];
+  const patient = `${htmlEscape(r.first_name) || ''} ${htmlEscape(r.last_name) || ''}`.trim();
+  const itemsHtml = items.length === 0
+    ? '<p style="color:var(--text-secondary)">No structured items — see attached document.</p>'
+    : items.map(i => {
+        const flag = (i.flag || 'normal').toLowerCase();
+        const abnormal = flag && flag !== 'normal';
+        const val = [htmlEscape(i.value) || '—', htmlEscape(i.unit) || ''].join(' ').trim();
+        return `<div style="border-bottom:1px solid var(--border);padding:10px 0;font-size:13px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>${htmlEscape(i.testName)}</strong>
+            ${abnormal ? `<span class="badge badge-warning">${htmlEscape(flag).toUpperCase()}</span>` : ''}
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px;color:var(--text-secondary)">
+            <div>Value: <strong>${val}</strong></div>
+            <div>Ref: ${htmlEscape(i.referenceRange) || '—'}</div>
+          </div>
+        </div>`;
+      }).join('');
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay show';
+  modal.innerHTML = `<div class="modal" style="max-width:520px;width:100%">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0">Results: ${htmlEscape(r.order_number)}</h3>
+      <button class="btn btn-sm" onclick="this.closest('.modal-overlay').remove()">✕</button>
+    </div>
+    <p style="color:var(--text-secondary);margin:0 0 12px">Patient: <strong>${patient || '—'}</strong></p>
+    <div style="max-height:60vh;overflow-y:auto">${itemsHtml}</div>
+    ${r.file_url ? `<a href="${htmlEscape(r.file_url)}" target="_blank" rel="noopener" class="btn btn-primary" style="margin-top:14px;display:inline-block">Open Document</a>` : ''}
+  </div>`;
+  modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+}
+window.openResultsDetailModal = openResultsDetailModal;
 
 window.openHistoryDetail = openHistoryDetail;
 window.closeHistoryDetail = closeHistoryDetail;

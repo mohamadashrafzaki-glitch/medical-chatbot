@@ -38,6 +38,10 @@
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v11m0 0h10m-10 0H5a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h4m6-6v6m0 0h4a2 2 0 0 0 2-2v-4m-6 6h-4"/></svg>
         Lab Referrals
       </a>
+      <a href="#" data-tab="results" title="Released lab results">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Lab Results
+      </a>
       <a href="/dashboard/crm.html" id="nav-crm" style="display:none" title="Pro CRM workspace">
         <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
         CRM
@@ -192,6 +196,11 @@
     <section id="tab-referrals" style="display:none">
       <h2 style="margin-bottom:20px">Lab Referrals</h2>
       <div class="card"><div class="table-wrap"><table><thead><tr><th>Order #</th><th>Patient</th><th>Lab</th><th>Tests</th><th>Status</th></tr></thead><tbody id="referrals-tbody"></tbody></table></div></div>
+    </section>
+
+    <section id="tab-results" style="display:none">
+      <h2 style="margin-bottom:20px">Released Lab Results</h2>
+      <div class="card"><div class="table-wrap"><table><thead><tr><th>Order #</th><th>Patient</th><th>Lab</th><th>Date</th><th>Tests</th><th>Document</th><th></th></tr></thead><tbody id="results-tbody"></tbody></table></div></div>
     </section>
 
     <section id="tab-crm" style="display:none">
@@ -430,7 +439,7 @@
   });
 </script>
 <script src="/socket.io/socket.io.js"></script>
-<script type="module" src="../js/doctor-dashboard.js?v=rxvis004dedup"></script>
+<script type="module" src="../js/doctor-dashboard.js?v=labresults1"></script>
 <div id="add-staff-modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
   <div class="card" style="width:440px;max-width:95vw;padding:24px">
     <h3 style="margin:0 0 16px">Add Staff Member</h3>

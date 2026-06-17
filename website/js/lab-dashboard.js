@@ -539,15 +539,17 @@ async function loadDoctorReferrals() {
   tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-secondary)">Loading…</td></tr>';
   try {
     const data = await api.get('/lab/doctor-referrals');
-    const pending = data.filter(r => r.status !== 'uploaded' && r.status !== 'results_ready');
-    const uploaded = data.filter(r => r.status === 'uploaded' || r.status === 'results_ready');
+    // A referral no longer needs an upload once results exist or the order is terminal.
+    const DONE_STATUSES = ['uploaded', 'results_ready', 'delivered', 'completed', 'cancelled'];
+    const pending = data.filter(r => !DONE_STATUSES.includes(r.status));
+    const uploaded = data.filter(r => DONE_STATUSES.includes(r.status));
     document.getElementById('ref-stat-pending').textContent = pending.length;
     document.getElementById('ref-stat-uploaded').textContent = uploaded.length;
     tbody.innerHTML = data.length === 0
       ? '<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-secondary)">No doctor referrals yet.</td></tr>'
       : data.map(r => {
           _refMap.set(String(r.id), r);
-          const isPending = r.status !== 'uploaded' && r.status !== 'results_ready';
+          const isPending = !DONE_STATUSES.includes(r.status);
           const bCls = isPending ? 'badge-warning' : 'badge-success';
           const tests = Array.isArray(r.tests) ? r.tests.join(', ') : (r.tests || '—');
           const docName = `Dr. ${r.doctor_first || ''} ${r.doctor_last || ''}`.trim();

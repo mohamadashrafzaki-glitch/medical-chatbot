@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -203,6 +204,12 @@ class _PrescriptionItemTile extends StatelessWidget {
 void showLabResultDetailSheet(BuildContext context, Map<String, dynamic> e) {
   final docUrl = _str(e, ['document_url']);
   final title = _str(e, ['title']);
+  final doctorId = _str(e, ['doctor_id']);
+  final doctorName = _str(e, ['doctor_name']);
+  final items = (e['items'] as List? ?? const [])
+      .whereType<Map>()
+      .map((m) => Map<String, dynamic>.from(m))
+      .toList();
 
   _showSheet(context, (ctx) {
     final l10n = AppLocalizations.of(ctx);
@@ -215,9 +222,45 @@ void showLabResultDetailSheet(BuildContext context, Map<String, dynamic> e) {
                 color: AppColors.textLight1)),
         const SizedBox(height: 12),
       ],
-      _DetailRow(label: l10n.t('doctorLabel'), value: _str(e, ['doctor_name'])),
+      _DetailRow(label: l10n.t('doctorLabel'), value: doctorName),
       _DetailRow(label: l10n.t('dateLabel'), value: _str(e, ['date', 'created_at'])),
       _DetailRow(label: l10n.t('notesLabel'), value: _str(e, ['notes'])),
+      if (items.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(l10n.t('testResults'),
+            style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textLight2)),
+        const SizedBox(height: 8),
+        for (final item in items) _LabItemTile(item: item),
+      ],
+      const SizedBox(height: 8),
+      SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          icon: const Icon(Icons.event_available, size: 18),
+          label: Text(l10n.t('scheduleFollowUp')),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: () {
+            Navigator.of(ctx).pop(); // close the sheet first
+            if (doctorId.isNotEmpty) {
+              context.push('/book/slot', extra: {
+                'doctorId': doctorId,
+                'doctorName': doctorName.isNotEmpty ? doctorName : 'Doctor',
+                'specialty': '',
+              });
+            } else {
+              context.push('/booking'); // walk-in: no referring doctor
+            }
+          },
+        ),
+      ),
       if (docUrl.isNotEmpty) ...[
         const SizedBox(height: 8),
         SizedBox(
@@ -245,6 +288,70 @@ void showLabResultDetailSheet(BuildContext context, Map<String, dynamic> e) {
       ],
     ]);
   });
+}
+
+class _LabItemTile extends StatelessWidget {
+  final Map<String, dynamic> item;
+  const _LabItemTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _str(item, ['testName', 'test_name'], fallback: 'Test');
+    final value = _str(item, ['value']);
+    final unit = _str(item, ['unit']);
+    final range = _str(item, ['referenceRange', 'reference_range']);
+    final flag = _str(item, ['flag'], fallback: 'normal').toLowerCase();
+    final isAbnormal = flag.isNotEmpty && flag != 'normal';
+    final flagColor = (flag == 'critical' || flag == 'high' || flag == 'low')
+        ? AppColors.danger
+        : (isAbnormal ? AppColors.warn : AppColors.primary);
+    final valueLine = [value, unit].where((s) => s.isNotEmpty).join(' ');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.bgLight,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(name,
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textLight1)),
+              ),
+              if (isAbnormal)
+                _Badge(
+                  text: flag.toUpperCase(),
+                  bg: const Color(0x1FEF4444),
+                  fg: flagColor,
+                ),
+            ],
+          ),
+          if (valueLine.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(valueLine,
+                style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: isAbnormal ? flagColor : AppColors.textLight1)),
+          ],
+          if (range.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text('Ref: $range',
+                style: const TextStyle(fontSize: 12, color: AppColors.textLight3)),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 // ── Referral detail + change-lab flow ─────────────────────────────────────────
