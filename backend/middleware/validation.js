@@ -22,7 +22,8 @@ const validate = (schema) => {
     req.body = _deepStrip(req.body);
     req.query = _deepStrip(req.query);
     req.params = _deepStrip(req.params);
-    const { error } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
+    const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
+    if (!error) req.body = value;
     if (error) {
       const errors = error.details.map(d => ({ field: d.path.join('.'), message: d.message }));
       return res.status(400).json({ error: 'Validation failed', details: errors });
@@ -115,9 +116,14 @@ const schemas = {
     emergencyContactName: Joi.string().max(255).allow(null, ''),
     emergencyContactRelationship: Joi.string().max(100).allow(null, ''),
     emergencyContactPhone: Joi.string().max(30).allow(null, ''),
+    // National ID — `nationalId` is the canonical key. The legacy `nationalIdNumber`
+    // key is kept accepted for back-compat; a canonical `nationalId` is renamed into
+    // `nationalIdNumber` (override) so the handler's nationalIdNumber read works for
+    // both without editing the handler. Aliases are mutually overriding, not merged.
     nationalIdNumber: Joi.string().trim().max(50).allow(null, ''),
     idType: Joi.string().valid('national_id', 'ssn').allow(null, ''),
-  }),
+    requireJoinNow: Joi.boolean(),
+  }).rename('nationalId', 'nationalIdNumber', { ignoreUndefined: true, override: true }),
 
   bookAppointment: Joi.object({
     doctorId: Joi.string().uuid().required(),

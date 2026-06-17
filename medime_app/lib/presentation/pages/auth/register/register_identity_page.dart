@@ -132,7 +132,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
 
     final data = Map<String, dynamic>.from(widget.registrationData)
       ..addAll({
-        'dateOfBirth': _selectedDob?.toIso8601String().split('T').first,
+        'dateOfBirth': _selectedDob!.toIso8601String().split('T').first,
         'biologicalSex': _selectedSex!.name,
         'phone': _phoneController.text.trim(),
         'nationalId': _idNumberController.text.trim(),
@@ -397,7 +397,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(l10n.t('gender'),
-                                style: TextStyle(
+                                style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.textLight2)),
@@ -427,7 +427,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(l10n.t('maritalStatus'),
-                                style: TextStyle(
+                                style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600,
                                     color: AppColors.textLight2)),

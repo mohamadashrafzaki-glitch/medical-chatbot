@@ -50,9 +50,12 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
         if (_selectedCity != null) 'city': _selectedCity,
         if (_selectedCountry != null) 'country': _selectedCountry,
         if (_showEmergency) ...{
-          'emergencyContactName': _emergencyNameController.text.trim(),
-          'emergencyContactRelationship': _selectedRelationship ?? '',
-          'emergencyContactPhone': _emergencyPhoneController.text.trim(),
+          if (_emergencyNameController.text.trim().isNotEmpty)
+            'emergencyContactName': _emergencyNameController.text.trim(),
+          if (_selectedRelationship != null && _selectedRelationship!.isNotEmpty)
+            'emergencyContactRelationship': _selectedRelationship,
+          if (_emergencyPhoneController.text.trim().isNotEmpty)
+            'emergencyContactPhone': _emergencyPhoneController.text.trim(),
         },
       });
 

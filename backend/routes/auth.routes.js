@@ -183,7 +183,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            chronic_diseases = COALESCE(EXCLUDED.chronic_diseases, user_profiles.chronic_diseases),
            previous_operations = COALESCE(EXCLUDED.previous_operations, user_profiles.previous_operations),
            transplants = COALESCE(EXCLUDED.transplants, user_profiles.transplants),
-           organ_donor = EXCLUDED.organ_donor,
+           organ_donor = COALESCE(EXCLUDED.organ_donor, user_profiles.organ_donor),
            national_id_encrypted = COALESCE(EXCLUDED.national_id_encrypted, user_profiles.national_id_encrypted),
            national_id_last4 = COALESCE(EXCLUDED.national_id_last4, user_profiles.national_id_last4),
            id_type = COALESCE(EXCLUDED.id_type, user_profiles.id_type),
@@ -194,7 +194,7 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
         [exUser.id, firstName, lastName, phone || null, gender || null, normalizedBiologicalSex, dateOfBirth || null,
          bloodType || null, city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
-         organDonor === true || organDonor === 'true',
+         organDonor != null ? (organDonor === true || organDonor === 'true') : null,
          nationalIdEncrypted, nationalIdLast4, normalizedIdType,
          emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted]
       );
