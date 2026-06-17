@@ -4,7 +4,7 @@ const logger = require('../utils/logger');
 const { pool, query } = require('../config/database');
 const { hardDeleteUser } = require('../utils/deleteUser');
 const { encrypt, decrypt } = require('../utils/crypto');
-const { encryptField, decryptField } = require('../utils/fieldEncryption');
+const { encryptField, decryptField, CLEAR_SENTINEL, clinicalEncParam } = require('../utils/fieldEncryption');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { hashPassword, comparePassword } = require('../utils/jwt');
@@ -25,10 +25,10 @@ router.get('/profile', async (req, res, next) => {
       `SELECT u.id, u.email, u.role, u.is_email_verified, u.mfa_enabled, u.preferred_language, u.created_at,
               p.first_name, p.last_name, p.phone, p.date_of_birth, p.gender,
               p.blood_type, p.avatar_url, p.city, p.country,
-              p.allergies_encrypted AS allergies, p.chronic_diseases,
+              p.allergies_encrypted AS allergies,
               p.chronic_diseases_encrypted, p.previous_operations_encrypted, p.transplants_encrypted,
               p.marital_status,
-              p.previous_operations, p.transplants, p.organ_donor,
+              p.organ_donor,
               p.emergency_contact_name, p.emergency_contact_relationship, p.emergency_contact_phone,
               p.national_id_last4, p.id_type, p.require_join_now
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
@@ -39,14 +39,11 @@ router.get('/profile', async (req, res, next) => {
     const profile = base.rows[0];
     profile.allergies = decrypt(profile.allergies);
 
-    // Dual-read clinical PII: prefer decrypted encrypted col, fall back to
-    // legacy plaintext col for rows not yet backfilled. Never leak ciphertext.
-    profile.chronic_diseases =
-      decryptField(profile.chronic_diseases_encrypted) ?? profile.chronic_diseases;
-    profile.previous_operations =
-      decryptField(profile.previous_operations_encrypted) ?? profile.previous_operations;
-    profile.transplants =
-      decryptField(profile.transplants_encrypted) ?? profile.transplants;
+    // Encrypted-only clinical PII: decrypt the encrypted col (null when null).
+    // Never leak ciphertext.
+    profile.chronic_diseases = decryptField(profile.chronic_diseases_encrypted);
+    profile.previous_operations = decryptField(profile.previous_operations_encrypted);
+    profile.transplants = decryptField(profile.transplants_encrypted);
     delete profile.chronic_diseases_encrypted;
     delete profile.previous_operations_encrypted;
     delete profile.transplants_encrypted;
@@ -90,12 +87,10 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
     const nationalIdEncrypted = nationalIdNumber ? encrypt(nationalIdNumber) : undefined;
     const nationalIdLast4     = nationalIdNumber ? nationalIdNumber.slice(-4) : undefined;
 
-    // Unified null-coercion for clinical PII: an explicit '' clears BOTH the
-    // plaintext and the encrypted column (no stale ciphertext the read fallback
-    // could resurrect). `undefined` (field omitted) leaves both untouched via COALESCE.
-    const chronicV  = chronicDiseases    !== undefined ? (chronicDiseases    || null) : null;
-    const prevOpsV  = previousOperations !== undefined ? (previousOperations || null) : null;
-    const transV    = transplants        !== undefined ? (transplants        || null) : null;
+    // Encrypted-only clinical PII — body-presence semantics via shared helper.
+    const chronicEnc = clinicalEncParam(req.body, 'chronicDiseases');
+    const prevOpsEnc = clinicalEncParam(req.body, 'previousOperations');
+    const transEnc   = clinicalEncParam(req.body, 'transplants');
 
     await query(
       `UPDATE user_profiles SET
@@ -108,13 +103,13 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
          city                           = COALESCE($7,  city),
          country                        = COALESCE($8,  country),
          allergies_encrypted            = COALESCE($9,  allergies_encrypted),
-         chronic_diseases               = COALESCE($10, chronic_diseases),
-         chronic_diseases_encrypted     = COALESCE($23, chronic_diseases_encrypted),
+         chronic_diseases_encrypted     = CASE WHEN $23 IS NULL THEN chronic_diseases_encrypted
+                                               WHEN $23 = '__CLEAR__' THEN NULL ELSE $23 END,
          marital_status                 = COALESCE($11, marital_status),
-         previous_operations            = COALESCE($12, previous_operations),
-         previous_operations_encrypted  = COALESCE($24, previous_operations_encrypted),
-         transplants                    = COALESCE($13, transplants),
-         transplants_encrypted          = COALESCE($25, transplants_encrypted),
+         previous_operations_encrypted  = CASE WHEN $24 IS NULL THEN previous_operations_encrypted
+                                               WHEN $24 = '__CLEAR__' THEN NULL ELSE $24 END,
+         transplants_encrypted          = CASE WHEN $25 IS NULL THEN transplants_encrypted
+                                               WHEN $25 = '__CLEAR__' THEN NULL ELSE $25 END,
          organ_donor                    = CASE WHEN $14::boolean IS NOT NULL THEN $14 ELSE organ_donor END,
          emergency_contact_name         = COALESCE($15, emergency_contact_name),
          emergency_contact_relationship = COALESCE($16, emergency_contact_relationship),
@@ -127,10 +122,10 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
       [
         firstName || null, lastName || null, phone || null, dateOfBirth || null, gender || null, bloodType || null, city || null, country || null,
         allergies !== undefined ? encrypt(allergies) : null,
-        chronicV,
+        null,
         maritalStatus || null,
-        prevOpsV,
-        transV,
+        null,
+        null,
         organDonor !== undefined ? organDonor : null,
         emergencyContactName !== undefined ? emergencyContactName || null : null,
         emergencyContactRelationship !== undefined ? emergencyContactRelationship || null : null,
@@ -140,9 +135,9 @@ router.put('/profile', validate(schemas.updateProfile), async (req, res, next) =
         nationalIdLast4 || null,
         idType || null,
         requireJoinNow !== undefined ? requireJoinNow : null,
-        chronicV ? encryptField(chronicV) : null,
-        prevOpsV ? encryptField(prevOpsV) : null,
-        transV ? encryptField(transV) : null,
+        chronicEnc,
+        prevOpsEnc,
+        transEnc,
       ]
     );
     if (language) {

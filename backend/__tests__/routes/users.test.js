@@ -43,6 +43,25 @@ jest.mock('../../utils/initAdmin', () => ({
   SUPER_ADMIN_EMAIL: 'superadmin@medime.dev',
 }));
 
+// Field-level encryption is now the only source for clinical PII. Mock a
+// deterministic, reversible transform so reads round-trip ciphertext back to
+// plaintext without depending on a real AES key. encryptField prefixes 'enc:',
+// decryptField strips it (null-safe), mirroring the real null semantics.
+jest.mock('../../utils/fieldEncryption', () => ({
+  encryptField: (plaintext) =>
+    plaintext === null || plaintext === undefined ? null : `enc:${plaintext}`,
+  decryptField: (stored) =>
+    stored ? String(stored).replace(/^enc:/, '') : null,
+  CLEAR_SENTINEL: '__CLEAR__',
+  // Mirrors the real implementation: absent key -> null (COALESCE keep path);
+  // present+empty -> sentinel (clear); present+value -> ciphertext.
+  clinicalEncParam: (body, bodyKey) => {
+    if (!Object.prototype.hasOwnProperty.call(body, bodyKey)) return null;
+    const val = body[bodyKey];
+    return val ? `enc:${val}` : '__CLEAR__';
+  },
+}));
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -99,9 +118,9 @@ describe('GET /profile', () => {
         city: 'Cairo',
         country: 'EG',
         allergies: null,
-        chronic_diseases: null,
-        previous_operations: null,
-        transplants: null,
+        chronic_diseases_encrypted: null,
+        previous_operations_encrypted: null,
+        transplants_encrypted: null,
         organ_donor: false,
         emergency_contact_name: 'John Doe',
         emergency_contact_relationship: 'Spouse',
@@ -136,9 +155,10 @@ describe('GET /profile', () => {
         city: null,
         country: null,
         allergies: null,
-        chronic_diseases: 'Diabetes',
-        previous_operations: 'Appendix removal 2010',
-        transplants: null,
+        // Encrypted-only: DB returns ciphertext; the route decrypts it back.
+        chronic_diseases_encrypted: 'enc:Diabetes',
+        previous_operations_encrypted: 'enc:Appendix removal 2010',
+        transplants_encrypted: null,
         organ_donor: true,
         emergency_contact_name: 'Sara Smith',
         emergency_contact_relationship: 'Sister',
@@ -150,6 +170,7 @@ describe('GET /profile', () => {
     expect(res.body.blood_type).toBe('B+');
     expect(res.body.chronic_diseases).toBe('Diabetes');
     expect(res.body.previous_operations).toBe('Appendix removal 2010');
+    expect(res.body.transplants).toBeNull();
     expect(res.body.organ_donor).toBe(true);
     expect(res.body.emergency_contact_name).toBe('Sara Smith');
   });
@@ -174,7 +195,7 @@ describe('GET /profile', () => {
         city: null,
         country: null,
         allergies: null,
-        chronic_diseases: null,
+        chronic_diseases_encrypted: null,
       }],
     });
     // tier query for doctors table
@@ -184,6 +205,8 @@ describe('GET /profile', () => {
     expect(res.status).toBe(200);
     expect(res.body.subscription_tier).toBe('premium');
     expect(res.body.specialization).toBe('Cardiology');
+    // Helper key must be deleted; ciphertext must never leave the route.
+    expect(res.body).not.toHaveProperty('chronic_diseases_encrypted');
   });
 });
 
@@ -242,8 +265,11 @@ describe('PUT /profile', () => {
       });
     expect(res.status).toBe(200);
     const sql = query.mock.calls[0][0];
-    expect(sql).toContain('chronic_diseases');
-    expect(sql).toContain('previous_operations');
+    // Must write the encrypted columns, never the bare plaintext columns.
+    expect(sql).toContain('chronic_diseases_encrypted');
+    expect(sql).toContain('previous_operations_encrypted');
+    expect(sql).not.toMatch(/\bchronic_diseases\b(?!_encrypted)/);
+    expect(sql).not.toMatch(/\bprevious_operations\b(?!_encrypted)/);
     expect(sql).toContain('organ_donor');
   });
 });

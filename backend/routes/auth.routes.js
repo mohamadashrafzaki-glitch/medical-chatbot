@@ -166,11 +166,11 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       // Existing user without patient role — upsert patient profile
       await query(
         `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth,
-           blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor,
+           blood_type, city, country, marital_status, organ_donor,
            national_id_encrypted, national_id_last4, id_type,
            emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted,
            chronic_diseases_encrypted, previous_operations_encrypted, transplants_encrypted)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
          ON CONFLICT (user_id) DO UPDATE SET
            first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
            phone = COALESCE(EXCLUDED.phone, user_profiles.phone),
@@ -181,9 +181,6 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            city = COALESCE(EXCLUDED.city, user_profiles.city),
            country = COALESCE(EXCLUDED.country, user_profiles.country),
            marital_status = COALESCE(EXCLUDED.marital_status, user_profiles.marital_status),
-           chronic_diseases = COALESCE(EXCLUDED.chronic_diseases, user_profiles.chronic_diseases),
-           previous_operations = COALESCE(EXCLUDED.previous_operations, user_profiles.previous_operations),
-           transplants = COALESCE(EXCLUDED.transplants, user_profiles.transplants),
            organ_donor = COALESCE(EXCLUDED.organ_donor, user_profiles.organ_donor),
            national_id_encrypted = COALESCE(EXCLUDED.national_id_encrypted, user_profiles.national_id_encrypted),
            national_id_last4 = COALESCE(EXCLUDED.national_id_last4, user_profiles.national_id_last4),
@@ -197,7 +194,6 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            transplants_encrypted = COALESCE(EXCLUDED.transplants_encrypted, user_profiles.transplants_encrypted)`,
         [exUser.id, firstName, lastName, phone || null, gender || null, normalizedBiologicalSex, dateOfBirth || null,
          bloodType || null, city || null, country || null, maritalStatus || null,
-         chronicDiseases || null, previousOperations || null, transplants || null,
          organDonor != null ? (organDonor === true || organDonor === 'true') : null,
          nationalIdEncrypted, nationalIdLast4, normalizedIdType,
          emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted,
@@ -270,15 +266,14 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       await client.query(
         `INSERT INTO user_profiles
            (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth, blood_type,
-            city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor,
+            city, country, marital_status, organ_donor,
             national_id_encrypted, national_id_last4, id_type,
             emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted,
             chronic_diseases_encrypted, previous_operations_encrypted, transplants_encrypted)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
         [user.id, firstName, lastName, phone || null,
          gender || null, normalizedBiologicalSex, dateOfBirth || null, bloodType || null,
          city || null, country || null, maritalStatus || null,
-         chronicDiseases || null, previousOperations || null, transplants || null,
          organDonor === true || organDonor === 'true',
          nationalIdEncrypted, nationalIdLast4, normalizedIdType,
          emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted,

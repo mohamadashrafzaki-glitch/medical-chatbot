@@ -58,4 +58,28 @@ function decryptField(stored) {
   }
 }
 
-module.exports = { encryptField, decryptField };
+/**
+ * In-band sentinel for encrypted-only profile updates. Routes pass this value
+ * as the SQL param when the body key is present but empty (clear the column).
+ * MUST keep the CASE order intact: IS NULL check before sentinel check before
+ * the ciphertext assignment.
+ */
+const CLEAR_SENTINEL = '__CLEAR__';
+
+/**
+ * Derive the encrypted CASE parameter from a parsed request body.
+ *
+ * @param {object} body    - req.body (or equivalent parsed object)
+ * @param {string} bodyKey - camelCase key as sent by the client
+ * @returns {string|null}
+ *   null           -> key absent: COALESCE keeps the existing encrypted column
+ *   CLEAR_SENTINEL -> key present but empty string: CASE sets column to NULL
+ *   ciphertext     -> key present with value: CASE sets column to ciphertext
+ */
+function clinicalEncParam(body, bodyKey) {
+  if (!Object.prototype.hasOwnProperty.call(body, bodyKey)) return null;
+  const val = body[bodyKey];
+  return val ? encryptField(val) : CLEAR_SENTINEL;
+}
+
+module.exports = { encryptField, decryptField, CLEAR_SENTINEL, clinicalEncParam };

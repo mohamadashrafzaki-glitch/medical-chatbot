@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const logger = require('../utils/logger');
 const { pool, query } = require('../config/database');
 const { encrypt, decrypt } = require('../utils/crypto');
-const { encryptField, decryptField } = require('../utils/fieldEncryption');
+const { encryptField, decryptField, clinicalEncParam } = require('../utils/fieldEncryption');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { sendPushToUser } = require('../utils/fcm');
@@ -259,11 +259,10 @@ router.put('/users/:id/profile', validate(schemas.adminUpdateProfile), async (re
     const { firstName, lastName, phone, dateOfBirth, gender, bloodType, city, country,
             allergies, chronicDiseases, previousOperations, transplants } = req.body;
 
-    // Unified null-coercion for clinical PII: an explicit '' clears BOTH the
-    // plaintext and the encrypted column; `undefined` leaves both untouched via COALESCE.
-    const chronicV = chronicDiseases    !== undefined ? (chronicDiseases    || null) : null;
-    const prevOpsV = previousOperations !== undefined ? (previousOperations || null) : null;
-    const transV   = transplants        !== undefined ? (transplants        || null) : null;
+    // Encrypted-only clinical PII — body-presence semantics via shared helper.
+    const chronicEnc = clinicalEncParam(req.body, 'chronicDiseases');
+    const prevOpsEnc = clinicalEncParam(req.body, 'previousOperations');
+    const transEnc   = clinicalEncParam(req.body, 'transplants');
 
     await query(
       `UPDATE user_profiles SET
@@ -276,18 +275,18 @@ router.put('/users/:id/profile', validate(schemas.adminUpdateProfile), async (re
          city              = COALESCE($7,  city),
          country           = COALESCE($8,  country),
          allergies_encrypted           = COALESCE($9,  allergies_encrypted),
-         chronic_diseases              = COALESCE($10, chronic_diseases),
-         chronic_diseases_encrypted    = COALESCE($12, chronic_diseases_encrypted),
-         previous_operations           = COALESCE($13, previous_operations),
-         previous_operations_encrypted = COALESCE($14, previous_operations_encrypted),
-         transplants                   = COALESCE($15, transplants),
-         transplants_encrypted         = COALESCE($16, transplants_encrypted)
+         chronic_diseases_encrypted    = CASE WHEN $12 IS NULL THEN chronic_diseases_encrypted
+                                              WHEN $12 = '__CLEAR__' THEN NULL ELSE $12 END,
+         previous_operations_encrypted = CASE WHEN $14 IS NULL THEN previous_operations_encrypted
+                                              WHEN $14 = '__CLEAR__' THEN NULL ELSE $14 END,
+         transplants_encrypted         = CASE WHEN $16 IS NULL THEN transplants_encrypted
+                                              WHEN $16 = '__CLEAR__' THEN NULL ELSE $16 END
        WHERE user_id = $11`,
       [firstName, lastName, phone, dateOfBirth || null, gender, bloodType, city, country,
-       allergies !== undefined ? encrypt(allergies) : null, chronicV, req.params.id,
-       chronicV ? encryptField(chronicV) : null,
-       prevOpsV, prevOpsV ? encryptField(prevOpsV) : null,
-       transV, transV ? encryptField(transV) : null]
+       allergies !== undefined ? encrypt(allergies) : null, null, req.params.id,
+       chronicEnc,
+       null, prevOpsEnc,
+       null, transEnc]
     );
     res.json({ message: 'Profile updated' });
   } catch (err) { next(err); }
@@ -511,8 +510,7 @@ router.get('/entity-profile/:userId', async (req, res, next) => {
     const userResult = await query(
       `SELECT u.id, u.email, u.role, u.is_active, u.mfa_enabled, u.created_at, u.last_login_at,
               p.first_name, p.last_name, p.phone, p.city, p.country, p.gender, p.date_of_birth, p.blood_type,
-              p.allergies_encrypted AS allergies, p.chronic_diseases,
-              p.previous_operations, p.transplants,
+              p.allergies_encrypted AS allergies,
               p.chronic_diseases_encrypted, p.previous_operations_encrypted, p.transplants_encrypted,
               p.national_id_last4, p.id_type
        FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id WHERE u.id = $1`,
@@ -521,13 +519,10 @@ router.get('/entity-profile/:userId', async (req, res, next) => {
     if (!userResult.rows.length) return res.status(404).json({ error: 'User not found' });
     const user = userResult.rows[0];
     user.allergies = decrypt(user.allergies);
-    // Dual-read: prefer decrypted encrypted col, fall back to legacy plaintext.
-    user.chronic_diseases =
-      decryptField(user.chronic_diseases_encrypted) ?? user.chronic_diseases;
-    user.previous_operations =
-      decryptField(user.previous_operations_encrypted) ?? user.previous_operations;
-    user.transplants =
-      decryptField(user.transplants_encrypted) ?? user.transplants;
+    // Encrypted-only: decrypt the encrypted col (null when null). No ciphertext leaves.
+    user.chronic_diseases = decryptField(user.chronic_diseases_encrypted);
+    user.previous_operations = decryptField(user.previous_operations_encrypted);
+    user.transplants = decryptField(user.transplants_encrypted);
     delete user.chronic_diseases_encrypted;
     delete user.previous_operations_encrypted;
     delete user.transplants_encrypted;
