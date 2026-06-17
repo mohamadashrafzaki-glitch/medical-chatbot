@@ -77,7 +77,18 @@ const schemas = {
     chronicDiseases: Joi.string().max(2000).allow(null, ''),
     previousOperations: Joi.string().max(2000).allow(null, ''),
     transplants: Joi.string().max(2000).allow(null, ''),
-    organDonor: Joi.boolean()
+    organDonor: Joi.boolean(),
+    // National ID — encrypted at the app layer. Accept the preferred `nationalId`
+    // key plus the legacy `national_id_number` key used by patient-registration.
+    nationalId: Joi.string().max(50).allow(null, ''),
+    national_id_number: Joi.string().max(50).allow(null, ''),
+    idType: Joi.string().valid('national_id', 'ssn', 'passport').allow(null, ''),
+    // Emergency contact
+    emergencyContactName: Joi.string().max(200).allow(null, ''),
+    emergencyContactPhone: Joi.string().max(30).allow(null, ''),
+    emergencyContactRelationship: Joi.string().max(100).allow(null, ''),
+    // Allergies — encrypted at the app layer.
+    allergies: Joi.string().max(2000).allow(null, '')
   }),
 
   login: Joi.object({
@@ -466,7 +477,7 @@ const schemas = {
     nextAction: Joi.string().valid('none', 'followup', 'lab', 'xray').default('none'),
     diagnosis: Joi.string().allow('').max(1000),
     // Legacy single-referral fields (kept as optional fallback)
-    labId: Joi.string().uuid(),
+    labId: Joi.string().uuid().allow(null, ''),
     tests: Joi.array().items(Joi.string().max(255)),
     xrayType: Joi.string().max(100),
     referralNotes: Joi.string().allow('').max(1000),
@@ -474,7 +485,7 @@ const schemas = {
     // Multi-referral payload (preferred): up to 8 referrals per visit
     referrals: Joi.array().items(Joi.object({
       type: Joi.string().valid('lab', 'xray', 'mri', 'other').required(),
-      labId: Joi.string().uuid(),
+      labId: Joi.string().uuid().allow(null, ''),
       tests: Joi.array().items(Joi.string().max(255)).default([]),
       labType: Joi.string().max(100),
       notes: Joi.string().allow('').max(1000)
