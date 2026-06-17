@@ -32,7 +32,7 @@ router.get('/doctor-referrals', authorize('doctor', 'lab', 'admin'), async (req,
               pp.first_name as patient_first, pp.last_name as patient_last,
               json_agg(loi.test_name ORDER BY loi.test_name) FILTER (WHERE loi.id IS NOT NULL) as tests
        FROM lab_orders lo
-       JOIN labs l ON l.id = lo.lab_id
+       LEFT JOIN labs l ON l.id = lo.lab_id
        JOIN user_profiles pp ON pp.user_id = lo.patient_id
        LEFT JOIN lab_order_items loi ON loi.order_id = lo.id`;
     const referralGroupOrder = `GROUP BY lo.id, l.name, l.city, pp.first_name, pp.last_name

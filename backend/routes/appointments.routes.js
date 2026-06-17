@@ -314,25 +314,32 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
       );
       const newRefId = ref.rows[0].id;
 
+      // Validate the chosen lab (if any). A null/invalid lab leaves the order
+      // unassigned so the patient can pick a lab later via
+      // PUT /api/medical-history/referrals/:id/destination.
+      let validLab = null;
       if (refLabId) {
-        // Validate labId; if invalid, skip assignment gracefully (referral stays pending/unassigned)
         const labCheck = await client.query('SELECT id, user_id FROM labs WHERE id = $1', [refLabId]);
         if (labCheck.rows.length > 0) {
+          validLab = labCheck.rows[0];
           await client.query(`UPDATE referrals SET to_lab_id = $1 WHERE id = $2`, [refLabId, newRefId]);
-          const orderNum = (isImaging ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
-          const order = await client.query(
-            `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes, referral_id)
-             VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6) RETURNING id`,
-            [apt.patient_id, refLabId, doctorId, orderNum, notes || null, newRefId]
-          );
-          if (labCheck.rows[0].user_id) {
-            emitToUser(req.app, labCheck.rows[0].user_id, 'new_lab_order', { orderId: order.rows[0].id, orderNum, type: refType });
-          }
-          // TODO batch insert — bounded by Joi .max() on tests; safe to leave
-          for (const t of refTests) {
-            await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
-          }
         }
+      }
+
+      // Always create the lab_order (lab_id is nullable) so the referral is
+      // trackable and visible to the referring doctor, and the requested tests
+      // are preserved even before a lab is chosen.
+      const orderNum = (isImaging ? 'XRAY-' : 'LAB-') + Date.now().toString(36).toUpperCase();
+      const order = await client.query(
+        `INSERT INTO lab_orders (patient_id, lab_id, referring_doctor_id, order_number, source, notes, referral_id)
+         VALUES ($1, $2, $3, $4, 'doctor_referral', $5, $6) RETURNING id`,
+        [apt.patient_id, validLab ? refLabId : null, doctorId, orderNum, notes || null, newRefId]
+      );
+      for (const t of refTests) {
+        await client.query('INSERT INTO lab_order_items (order_id, test_name) VALUES ($1, $2)', [order.rows[0].id, t]);
+      }
+      if (validLab && validLab.user_id) {
+        emitToUser(req.app, validLab.user_id, 'new_lab_order', { orderId: order.rows[0].id, orderNum, type: refType });
       }
 
       // Per-referral medical_histories event row
