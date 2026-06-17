@@ -142,7 +142,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px">
         <h2 style="margin:0">Billing &amp; Invoices</h2>
         <div style="display:flex;gap:8px;align-items:center">
-          <select id="billing-status-filter" class="input" style="padding:6px 10px;font-size:13px">
+          <select id="billing-status-filter" class="input" aria-label="Filter invoices by status" style="padding:6px 10px;font-size:13px">
             <option value="">All Statuses</option>
             <option value="unpaid">Unpaid</option>
             <option value="paid">Paid</option>
@@ -256,7 +256,7 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label class="flex flex-col gap-1.5 text-sm font-medium">Specialization
-  <select id="prof-spec" class="input">
+  <select id="prof-spec" class="input" aria-label="Specialization">
     <option value="">Loading specialties…</option>
   </select>
 </label>
@@ -281,7 +281,7 @@
     <h3>New Prescription</h3>
     <div class="form-group">
       <label>Patient *</label>
-      <select id="rx-patient" class="input"><option value="">Loading...</option></select>
+      <select id="rx-patient" class="input" aria-label="Patient"><option value="">Loading...</option></select>
     </div>
     <div class="form-group">
       <label>Diagnosis *</label>

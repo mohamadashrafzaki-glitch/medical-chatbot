@@ -62,6 +62,32 @@ function hasAccessibleName(openTag: string, inner: string): boolean {
   return false;
 }
 
+// Some dashboard buttons render empty in static HTML and receive their visible
+// label at runtime from the dashboard script (e.g. an Activate/Deactivate toggle
+// whose text flips with row state). A screen reader announces that runtime text,
+// so the element IS named in the deployed app — the static scanner just can't
+// follow JS. Recognise this by checking whether the sibling dashboard JS assigns
+// .textContent / .innerHTML to the element's id.
+function isLabeledAtRuntime(file: string, openTag: string): boolean {
+  const idMatch = /\bid\s*=\s*"([^"]+)"/i.exec(openTag);
+  if (!idMatch) return false;
+  const id = idMatch[1];
+
+  // dashboard/admin.html → js/admin-dashboard.js, etc.
+  const base = path.basename(file, '.html');
+  const candidates = [
+    path.join(WEBSITE, 'js', `${base}-dashboard.js`),
+    path.join(WEBSITE, 'js', `${base}.js`),
+  ];
+  const idLit = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const assignRe = new RegExp(
+    `getElementById\\(\\s*['"\`]${idLit}['"\`]\\s*\\)\\s*\\.(textContent|innerHTML|innerText)\\s*=`,
+  );
+  return candidates.some(
+    (p) => fs.existsSync(p) && assignRe.test(fs.readFileSync(p, 'utf8')),
+  );
+}
+
 interface Finding {
   file: string;
   tag: string;
@@ -76,7 +102,7 @@ function scanInteractive(file: string, html: string): Finding[] {
   let m: RegExpExecArray | null;
   while ((m = btnRe.exec(stripped)) !== null) {
     const open = `<button${m[1]}>`;
-    if (!hasAccessibleName(open, m[2])) {
+    if (!hasAccessibleName(open, m[2]) && !isLabeledAtRuntime(file, open)) {
       findings.push({ file, tag: 'button', snippet: open.slice(0, 200) });
     }
   }
@@ -123,10 +149,20 @@ test.describe('Accessibility static audit', () => {
     expect(css).toMatch(/outline:\s*\d+px[^;]+var\(--border-focus\)/);
   });
 
-  test('admin.html (Tailwind CDN) ships its own focus-visible rules', () => {
+  test('admin.html (Tailwind CDN) gets focus-visible rules via main.css', () => {
+    // admin.html uses the Tailwind CDN for utility classes but links the shared
+    // main.css for design tokens AND the :focus-visible keyboard-focus rings.
+    // Verify the link exists and that main.css supplies an outline-based
+    // focus-visible indicator whose colour token is themed for both light/dark.
     const html = read('dashboard/admin.html');
-    expect(html).toMatch(/:focus-visible[^{]*\{[^}]*outline:/);
-    expect(html).toMatch(/\[data-theme="dark"\][^{]*:focus-visible/);
+    expect(html).toMatch(/<link[^>]+href="[^"]*main\.css[^"]*"/i);
+
+    const css = read('css/main.css');
+    expect(css).toMatch(/:focus-visible\s*\{[^}]*outline:/);
+    expect(css).toMatch(/outline:\s*\d+px[^;]+var\(--border-focus\)/);
+    // --border-focus is redefined under [data-theme="dark"], so the same
+    // :focus-visible outline rule adapts to dark mode via the variable.
+    expect(css).toMatch(/\[data-theme="dark"\][\s\S]*--border-focus\s*:/);
   });
 
   test('no element kills focus outline without a replacement', () => {

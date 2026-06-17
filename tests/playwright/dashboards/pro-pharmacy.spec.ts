@@ -6,6 +6,14 @@
  *
  * NOTE: Pro features require tier='premium' in the subscriptions table.
  * CRUD tests use direct API calls; UI tab checks verify the tab is reachable.
+ *
+ * Contract source of truth: backend/routes/pro-pharmacy.routes.js
+ *  - Suppliers:        body { name, email, phone, address, notes }; resp { supplier }; list { suppliers }
+ *  - Purchase Orders:  body { supplier_id, items:[{ medication_name, quantity_ordered, unit_price }] }; resp { purchase_order }
+ *  - PO receive:       POST /purchase-orders/:id/receive → resp { purchase_order } (status 'received')
+ *  - Batch Lots:       body { medication_name, batch_number, quantity, expiry_date }; resp { batch_lot }
+ *  - Reorder Alerts:   body { inventory_item_id, threshold_quantity }; resp { reorder_alert }
+ *                      (inventory_item_id must reference a real pharmacy_inventory row)
  */
 import { test, expect, Page } from '@playwright/test';
 import { API_URL, PROVIDER_URL } from '../playwright.config';
@@ -32,11 +40,11 @@ test.describe('Pro Pharmacy — Suppliers', () => {
 
     const res = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { name, contact_email: 'supplier@e2e.test', phone: '+1234567890', address: '1 E2E St' },
+      data: { name, email: 'supplier@e2e.test', phone: '+1234567890', address: '1 E2E St' },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const supplierId: string = body.id ?? body.supplier?.id ?? body.data?.id;
+    const supplierId: string = body.supplier?.id ?? body.id ?? body.data?.id;
 
     const listRes = await page.request.get(`${API_URL}/pro-pharmacy/suppliers`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -61,11 +69,11 @@ test.describe('Pro Pharmacy — Suppliers', () => {
 
     const createRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { name: original, contact_email: 'sup@e2e.test' },
+      data: { name: original, email: 'sup@e2e.test' },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const supplierId: string = created.id ?? created.supplier?.id ?? created.data?.id;
+    const supplierId: string = created.supplier?.id ?? created.id ?? created.data?.id;
 
     const editRes = await page.request.put(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -73,7 +81,7 @@ test.describe('Pro Pharmacy — Suppliers', () => {
     });
     expect(editRes.status()).toBe(200);
     const editedBody = await editRes.json();
-    const newName: string = editedBody.name ?? editedBody.supplier?.name ?? editedBody.data?.name ?? '';
+    const newName: string = editedBody.supplier?.name ?? editedBody.name ?? editedBody.data?.name ?? '';
     expect(newName).toBe(updated);
 
     // Cleanup
@@ -89,16 +97,16 @@ test.describe('Pro Pharmacy — Suppliers', () => {
 
     const createRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E Del ${Date.now()}`, contact_email: 'del@e2e.test' },
+      data: { name: `E2E Del ${Date.now()}`, email: 'del@e2e.test' },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const supplierId: string = created.id ?? created.supplier?.id ?? created.data?.id;
+    const supplierId: string = created.supplier?.id ?? created.id ?? created.data?.id;
 
     const delRes = await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    // 200/204 = deleted; 405 = soft-delete via PATCH (acceptable)
+    // 200 = { deleted: true }; 204 = no content; 405 = soft-delete via PUT (acceptable)
     expect([200, 204, 405]).toContain(delRes.status());
 
     if (delRes.status() === 405) {
@@ -122,29 +130,31 @@ test.describe('Pro Pharmacy — Purchase Orders', () => {
     // Ensure a supplier exists
     const supRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E PO Sup ${Date.now()}`, contact_email: 'po@e2e.test' },
+      data: { name: `E2E PO Sup ${Date.now()}`, email: 'po@e2e.test' },
     });
     const supBody = await supRes.json();
-    const supplierId: string = supBody.id ?? supBody.supplier?.id ?? supBody.data?.id;
+    const supplierId: string = supBody.supplier?.id ?? supBody.id ?? supBody.data?.id;
 
     const res = await page.request.post(`${API_URL}/pro-pharmacy/purchase-orders`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         supplier_id: supplierId,
         items: [
-          { item_name: 'Aspirin 100mg', quantity: 10, unit_price: 5.00 },
-          { item_name: 'Ibuprofen 200mg', quantity: 5, unit_price: 8.00 },
+          { medication_name: 'Aspirin 100mg', quantity_ordered: 10, unit_price: 5.00 },
+          { medication_name: 'Ibuprofen 200mg', quantity_ordered: 5, unit_price: 8.00 },
         ],
         notes: 'E2E test order',
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const total: number = body.total_amount ?? body.po?.total_amount ?? body.data?.total_amount ?? 0;
+    const total: number = Number(
+      body.purchase_order?.total_amount ?? body.total_amount ?? body.data?.total_amount ?? 0
+    );
     // 10*5 + 5*8 = 90
     expect(total).toBeGreaterThan(0);
 
-    const poId: string = body.id ?? body.po?.id ?? body.data?.id;
+    const poId: string = body.purchase_order?.id ?? body.id ?? body.data?.id;
 
     // Cleanup
     if (supplierId) {
@@ -165,31 +175,32 @@ test.describe('Pro Pharmacy — Purchase Orders', () => {
     // Create supplier
     const supRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E Rcv Sup ${Date.now()}`, contact_email: 'rcv@e2e.test' },
+      data: { name: `E2E Rcv Sup ${Date.now()}`, email: 'rcv@e2e.test' },
     });
     const supBody = await supRes.json();
-    const supplierId: string = supBody.id ?? supBody.supplier?.id ?? supBody.data?.id;
+    const supplierId: string = supBody.supplier?.id ?? supBody.id ?? supBody.data?.id;
 
     // Create PO
     const createRes = await page.request.post(`${API_URL}/pro-pharmacy/purchase-orders`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         supplier_id: supplierId,
-        items: [{ item_name: 'Paracetamol', quantity: 20, unit_price: 2.50 }],
+        items: [{ medication_name: 'Paracetamol', quantity_ordered: 20, unit_price: 2.50 }],
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const poId: string = created.id ?? created.po?.id ?? created.data?.id;
+    const poId: string = created.purchase_order?.id ?? created.id ?? created.data?.id;
 
-    // Mark received
-    const updateRes = await page.request.put(`${API_URL}/pro-pharmacy/purchase-orders/${poId}`, {
+    // Mark received → POST /purchase-orders/:id/receive
+    const updateRes = await page.request.post(`${API_URL}/pro-pharmacy/purchase-orders/${poId}/receive`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { status: 'received' },
+      data: {},
     });
     expect(updateRes.status()).toBe(200);
     const updated = await updateRes.json();
-    const newStatus: string = updated.status ?? updated.po?.status ?? updated.data?.status ?? '';
+    const newStatus: string =
+      updated.purchase_order?.status ?? updated.status ?? updated.data?.status ?? '';
     expect(newStatus).toBe('received');
 
     // Cleanup
@@ -210,17 +221,17 @@ test.describe('Pro Pharmacy — Batch Lots', () => {
     const res = await page.request.post(`${API_URL}/pro-pharmacy/batch-lots`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        item_name: 'E2E Lot Item',
-        lot_number: `LOT-${Date.now()}`,
+        medication_name: 'E2E Lot Item',
+        batch_number: `LOT-${Date.now()}`,
         quantity: 100,
         expiry_date: expiryDate,
-        manufacturer: 'E2E Pharma',
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const lotId: string = body.id ?? body.lot?.id ?? body.data?.id;
-    const storedExpiry: string = body.expiry_date ?? body.lot?.expiry_date ?? body.data?.expiry_date ?? '';
+    const lotId: string = body.batch_lot?.id ?? body.id ?? body.data?.id;
+    const storedExpiry: string =
+      body.batch_lot?.expiry_date ?? body.expiry_date ?? body.data?.expiry_date ?? '';
     expect(storedExpiry).toContain(expiryDate.slice(0, 7)); // at least YYYY-MM matches
 
     // Cleanup
@@ -238,16 +249,17 @@ test.describe('Pro Pharmacy — Batch Lots', () => {
     const res = await page.request.post(`${API_URL}/pro-pharmacy/batch-lots`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        item_name: 'E2E Near-Exp Item',
-        lot_number: `LOT-NE-${Date.now()}`,
+        medication_name: 'E2E Near-Exp Item',
+        batch_number: `LOT-NE-${Date.now()}`,
         quantity: 50,
         expiry_date: nearExpiry,
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const lotId: string = body.id ?? body.lot?.id ?? body.data?.id;
-    const storedExpiry: string = body.expiry_date ?? body.lot?.expiry_date ?? body.data?.expiry_date ?? '';
+    const lotId: string = body.batch_lot?.id ?? body.id ?? body.data?.id;
+    const storedExpiry: string =
+      body.batch_lot?.expiry_date ?? body.expiry_date ?? body.data?.expiry_date ?? '';
     const daysToExpiry = (new Date(storedExpiry).getTime() - Date.now()) / 86_400_000;
     expect(daysToExpiry).toBeLessThan(30);
 
@@ -267,17 +279,31 @@ test.describe('Pro Pharmacy — Reorder Alerts', () => {
   test('configure alert → toggle active off → is_active=false confirmed', async ({ page }) => {
     const token = await loginProPharmacy(page);
 
+    // Reorder alerts FK to a real inventory item → create one via core pharmacy route
+    const invRes = await page.request.post(`${API_URL}/pharmacy/inventory`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        medicationName: `E2E Alert Item ${Date.now()}`,
+        dosage: '10mg',
+        quantityInStock: 5,
+        unitPrice: 1.50,
+        reorderLevel: 10,
+      },
+    });
+    expect(invRes.status()).toBe(201);
+    const invItem = await invRes.json();
+    const inventoryItemId: string = invItem.id ?? invItem.data?.id;
+
     const createRes = await page.request.post(`${API_URL}/pro-pharmacy/reorder-alerts`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        item_name: 'E2E Alert Item',
-        reorder_threshold: 20,
-        is_active: true,
+        inventory_item_id: inventoryItemId,
+        threshold_quantity: 20,
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const alertId: string = created.id ?? created.alert?.id ?? created.data?.id;
+    const alertId: string = created.reorder_alert?.id ?? created.id ?? created.data?.id;
 
     // Toggle inactive
     const updateRes = await page.request.put(`${API_URL}/pro-pharmacy/reorder-alerts/${alertId}`, {
@@ -286,7 +312,8 @@ test.describe('Pro Pharmacy — Reorder Alerts', () => {
     });
     expect(updateRes.status()).toBe(200);
     const updated = await updateRes.json();
-    const isActive: boolean = updated.is_active ?? updated.alert?.is_active ?? updated.data?.is_active ?? true;
+    const isActive: boolean =
+      updated.reorder_alert?.is_active ?? updated.is_active ?? updated.data?.is_active ?? true;
     expect(isActive).toBe(false);
 
     // Cleanup
@@ -308,6 +335,11 @@ test.describe('Pro Pharmacy — Inventory Analytics', () => {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect([200, 204]).toContain(res.status());
+    if (res.status() === 200) {
+      const body = await res.json();
+      // Route returns named arrays: turnover, dead_stock, top_fast_movers, margin_analysis
+      expect(Array.isArray(body.turnover ?? body.dead_stock)).toBe(true);
+    }
   });
 });
 

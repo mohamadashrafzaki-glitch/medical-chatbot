@@ -27,26 +27,26 @@ async function loginProLab(page: Page): Promise<string> {
 test.describe('Pro Lab — Report Templates', () => {
   test.skip(!process.env.TEST_LAB_EMAIL, 'TEST_LAB_EMAIL not set');
 
-  test('create template with 2 fields → field count shown in list', async ({ page }) => {
+  test('create template with content → returned in template wrapper', async ({ page }) => {
     const token = await loginProLab(page);
-    const testName = `E2E Template ${Date.now()}`;
+    const templateName = `E2E Template ${Date.now()}`;
+    const content = 'Hemoglobin: 12.0-17.5 g/dL\nWBC Count: 4.5-11.0 ×10³/µL';
 
     const res = await page.request.post(`${API_URL}/pro-lab/report-templates`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        test_name: testName,
-        fields: [
-          { label: 'Hemoglobin', unit: 'g/dL', normal_min: 12.0, normal_max: 17.5 },
-          { label: 'WBC Count', unit: '×10³/µL', normal_min: 4.5, normal_max: 11.0 },
-        ],
-        category: 'hematology',
+        name: templateName,
+        content,
+        notes: 'Hematology panel',
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const templateId: string = body.id ?? body.template?.id ?? body.data?.id;
-    const fields: unknown[] = body.fields ?? body.template?.fields ?? body.data?.fields ?? [];
-    expect(fields.length).toBe(2);
+    const template = body.template;
+    expect(template).toBeDefined();
+    expect(template.name).toBe(templateName);
+    expect(template.content).toBe(content);
+    const templateId: string = template.id;
 
     // Cleanup
     if (templateId) {
@@ -56,7 +56,7 @@ test.describe('Pro Lab — Report Templates', () => {
     }
   });
 
-  test('edit template → updated test name confirmed', async ({ page }) => {
+  test('edit template → updated name confirmed', async ({ page }) => {
     const token = await loginProLab(page);
     const original = `E2E Tpl ${Date.now()}`;
     const updated  = `${original} EDIT`;
@@ -64,22 +64,22 @@ test.describe('Pro Lab — Report Templates', () => {
     const createRes = await page.request.post(`${API_URL}/pro-lab/report-templates`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        test_name: original,
-        fields: [{ label: 'Glucose', unit: 'mg/dL', normal_min: 70, normal_max: 100 }],
-        category: 'chemistry',
+        name: original,
+        content: 'Glucose: 70-100 mg/dL',
+        notes: 'Chemistry panel',
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const templateId: string = created.id ?? created.template?.id ?? created.data?.id;
+    const templateId: string = created.template.id;
 
     const editRes = await page.request.put(`${API_URL}/pro-lab/report-templates/${templateId}`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { test_name: updated },
+      data: { name: updated },
     });
     expect(editRes.status()).toBe(200);
     const editedBody = await editRes.json();
-    const newName: string = editedBody.test_name ?? editedBody.template?.test_name ?? editedBody.data?.test_name ?? '';
+    const newName: string = editedBody.template.name;
     expect(newName).toBe(updated);
 
     // Cleanup
@@ -104,20 +104,20 @@ test.describe('Pro Lab — Equipment & Calibration', () => {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         name,
-        equipment_type: 'analyzer',
+        category: 'analyzer',
         serial_number: `SN-LAB-${Date.now()}`,
         next_calibration_at: nextCalibration,
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const equipId: string = body.id ?? body.equipment?.id ?? body.data?.id;
+    const equipId: string = body.equipment.id;
 
     const listRes = await page.request.get(`${API_URL}/pro-lab/equipment`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const listBody = await listRes.json();
-    const items: Array<{ id: string }> = listBody.equipment ?? listBody.data ?? listBody ?? [];
+    const items: Array<{ id: string }> = listBody.equipment;
     expect(items.find((e) => e.id === equipId)).toBeDefined();
 
     // Cleanup
@@ -136,22 +136,22 @@ test.describe('Pro Lab — Equipment & Calibration', () => {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         name: `E2E Cal Equip ${Date.now()}`,
-        equipment_type: 'centrifuge',
+        category: 'centrifuge',
         serial_number: `SN-CAL-${Date.now()}`,
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const equipId: string = created.id ?? created.equipment?.id ?? created.data?.id;
+    const equipId: string = created.equipment.id;
 
-    // Log calibration
-    const calRes = await page.request.post(`${API_URL}/pro-lab/equipment/${equipId}/calibration`, {
+    // Log calibration (route: POST /equipment/:id/calibration-log; schema requires performed_at + pass)
+    const calRes = await page.request.post(`${API_URL}/pro-lab/equipment/${equipId}/calibration-log`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { passed: true, performed_by: 'E2E Tech', notes: 'Routine calibration' },
+      data: { pass: true, performed_at: new Date().toISOString(), notes: 'Routine calibration' },
     });
     expect([200, 201]).toContain(calRes.status());
     const calBody = await calRes.json();
-    const passed: boolean = calBody.passed ?? calBody.calibration?.passed ?? calBody.data?.passed ?? false;
+    const passed: boolean = calBody.log.pass;
     expect(passed).toBe(true);
 
     // Cleanup
@@ -170,15 +170,15 @@ test.describe('Pro Lab — Equipment & Calibration', () => {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         name: `E2E Overdue ${Date.now()}`,
-        equipment_type: 'microscope',
+        category: 'microscope',
         serial_number: `SN-OD-${Date.now()}`,
         next_calibration_at: pastDate,
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const equipId: string = body.id ?? body.equipment?.id ?? body.data?.id;
-    const nextCal: string = body.next_calibration_at ?? body.equipment?.next_calibration_at ?? body.data?.next_calibration_at ?? '';
+    const equipId: string = body.equipment.id;
+    const nextCal: string = body.equipment.next_calibration_at ?? '';
 
     // Verify the stored date is indeed in the past
     if (nextCal) {
@@ -198,58 +198,46 @@ test.describe('Pro Lab — Equipment & Calibration', () => {
 test.describe('Pro Lab — QC Records', () => {
   test.skip(!process.env.TEST_LAB_EMAIL, 'TEST_LAB_EMAIL not set');
 
-  test('add record with actual_value within range → pass result', async ({ page }) => {
+  test('add record with actual_value within range → pass=true', async ({ page }) => {
     const token = await loginProLab(page);
 
     const res = await page.request.post(`${API_URL}/pro-lab/qc-records`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         test_name: 'E2E QC Within Range',
+        target_value: 5.5,
         actual_value: 5.5,
-        expected_min: 4.0,
-        expected_max: 7.0,
-        lot_number: `QC-LOT-${Date.now()}`,
+        acceptable_min: 4.0,
+        acceptable_max: 7.0,
+        performed_at: new Date().toISOString(),
+        control_lot: `QC-LOT-${Date.now()}`,
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const result: string = body.result ?? body.record?.result ?? body.data?.result ?? '';
-    expect(result).toBe('pass');
-
-    const recordId: string = body.id ?? body.record?.id ?? body.data?.id;
-    // Cleanup
-    if (recordId) {
-      await page.request.delete(`${API_URL}/pro-lab/qc-records/${recordId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    const pass: boolean = body.qc_record.pass;
+    expect(pass).toBe(true);
   });
 
-  test('add record outside range → fail result', async ({ page }) => {
+  test('add record outside range → pass=false', async ({ page }) => {
     const token = await loginProLab(page);
 
     const res = await page.request.post(`${API_URL}/pro-lab/qc-records`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         test_name: 'E2E QC Out Of Range',
+        target_value: 5.5,
         actual_value: 15.0,
-        expected_min: 4.0,
-        expected_max: 7.0,
-        lot_number: `QC-OOR-${Date.now()}`,
+        acceptable_min: 4.0,
+        acceptable_max: 7.0,
+        performed_at: new Date().toISOString(),
+        control_lot: `QC-OOR-${Date.now()}`,
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const result: string = body.result ?? body.record?.result ?? body.data?.result ?? '';
-    expect(result).toBe('fail');
-
-    const recordId: string = body.id ?? body.record?.id ?? body.data?.id;
-    // Cleanup
-    if (recordId) {
-      await page.request.delete(`${API_URL}/pro-lab/qc-records/${recordId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    const pass: boolean = body.qc_record.pass;
+    expect(pass).toBe(false);
   });
 });
 
@@ -262,20 +250,12 @@ test.describe('Pro Lab — Sample Batches', () => {
 
     const res = await page.request.post(`${API_URL}/pro-lab/sample-batches`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { batch_name: `E2E Batch ${Date.now()}`, test_type: 'hematology' },
+      data: { batch_code: `E2E-BATCH-${Date.now()}` },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const batchId: string = body.id ?? body.batch?.id ?? body.data?.id;
-    const status: string = body.status ?? body.batch?.status ?? body.data?.status ?? '';
+    const status: string = body.sample_batch.status;
     expect(status).toBe('open');
-
-    // Cleanup
-    if (batchId) {
-      await page.request.delete(`${API_URL}/pro-lab/sample-batches/${batchId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
   });
 
   test('add sample to batch → sample count increments', async ({ page }) => {
@@ -283,35 +263,29 @@ test.describe('Pro Lab — Sample Batches', () => {
 
     const createRes = await page.request.post(`${API_URL}/pro-lab/sample-batches`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { batch_name: `E2E Batch Samples ${Date.now()}`, test_type: 'chemistry' },
+      data: { batch_code: `E2E-BATCH-S-${Date.now()}` },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const batchId: string = created.id ?? created.batch?.id ?? created.data?.id;
+    const batchId: string = created.sample_batch.id;
 
-    // Add sample
-    const sampleRes = await page.request.post(`${API_URL}/pro-lab/sample-batches/${batchId}/samples`, {
+    // Add sample (route: POST /sample-batches/:id/add-sample; requires sample_code)
+    const sampleRes = await page.request.post(`${API_URL}/pro-lab/sample-batches/${batchId}/add-sample`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { sample_id: `SAMP-${Date.now()}`, patient_name: 'E2E Patient' },
+      data: { sample_code: `SAMP-${Date.now()}`, notes: 'E2E sample' },
     });
     expect([200, 201]).toContain(sampleRes.status());
 
-    // Verify batch now has 1 sample
-    const getRes = await page.request.get(`${API_URL}/pro-lab/sample-batches/${batchId}`, {
+    // Verify batch now has 1 sample (list endpoint returns sample_count per batch)
+    const listRes = await page.request.get(`${API_URL}/pro-lab/sample-batches`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    const getBody = await getRes.json();
-    const sampleCount: number =
-      getBody.sample_count ?? getBody.batch?.sample_count ??
-      getBody.samples?.length ?? getBody.data?.samples?.length ?? 0;
+    const listBody = await listRes.json();
+    const batches: Array<{ id: string; sample_count: string | number }> = listBody.sample_batches;
+    const batch = batches.find((b) => b.id === batchId);
+    expect(batch).toBeDefined();
+    const sampleCount = Number(batch!.sample_count);
     expect(sampleCount).toBeGreaterThanOrEqual(1);
-
-    // Cleanup
-    if (batchId) {
-      await page.request.delete(`${API_URL}/pro-lab/sample-batches/${batchId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
   });
 
   test('mark batch complete → status=complete', async ({ page }) => {
@@ -319,11 +293,11 @@ test.describe('Pro Lab — Sample Batches', () => {
 
     const createRes = await page.request.post(`${API_URL}/pro-lab/sample-batches`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { batch_name: `E2E Complete ${Date.now()}`, test_type: 'microbiology' },
+      data: { batch_code: `E2E-BATCH-C-${Date.now()}` },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const batchId: string = created.id ?? created.batch?.id ?? created.data?.id;
+    const batchId: string = created.sample_batch.id;
 
     const completeRes = await page.request.put(`${API_URL}/pro-lab/sample-batches/${batchId}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -331,15 +305,8 @@ test.describe('Pro Lab — Sample Batches', () => {
     });
     expect(completeRes.status()).toBe(200);
     const body = await completeRes.json();
-    const newStatus: string = body.status ?? body.batch?.status ?? body.data?.status ?? '';
+    const newStatus: string = body.sample_batch.status;
     expect(newStatus).toBe('complete');
-
-    // Cleanup
-    if (batchId) {
-      await page.request.delete(`${API_URL}/pro-lab/sample-batches/${batchId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
   });
 });
 
@@ -352,6 +319,8 @@ test.describe('Pro Lab — TAT Analytics', () => {
     const res = await page.request.get(`${API_URL}/pro-lab/analytics/tat`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    expect([200, 204]).toContain(res.status());
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(Array.isArray(body.tat)).toBe(true);
   });
 });

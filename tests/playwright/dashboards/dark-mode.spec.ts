@@ -15,15 +15,41 @@ const PUBLIC_URL = process.env.PUBLIC_URL || 'https://medime.dev';
 test.use({ colorScheme: 'dark' });
 
 async function loginDark(page: Page, role: string, baseUrl: string, dashPath: string) {
-  // Seed localStorage before any page script runs so theme.js reads 'dark' on first paint
+  // Seed localStorage before any page script runs so theme.js reads 'dark' on first paint.
+  // Also pre-accept cookie consent so theme.js (toggle gates writes on consentGiven())
+  // persists changes and cookie-banner.js does not overlay the fixed toggle button.
   await page.addInitScript(() => {
     localStorage.setItem('medime-theme', 'dark');
+    localStorage.setItem('medime-cookie-consent', 'accepted');
   });
   const { email, password } = getCredentials(role);
   const session = await loginViaApi(email, password);
   await seedSession(page, baseUrl, session);
   await page.goto(`${baseUrl}/dashboard/${dashPath}`, { waitUntil: 'domcontentloaded' });
   await page.waitForLoadState('networkidle', { timeout: 20_000 });
+  // theme.js binds click handlers inside DOMContentLoaded; the early inline bootstrap +
+  // theme.js parse-time applyTheme() set data-theme synchronously. Wait until it is present
+  // before any assertion/click so we never race the bootstrap.
+  await page.waitForFunction(
+    () => document.documentElement.getAttribute('data-theme') !== null,
+    { timeout: 10_000 },
+  );
+}
+
+// Click a .theme-toggle and wait for theme.js's DOMContentLoaded-bound handler to take
+// effect. The handler is wired on DOMContentLoaded, so a click fired immediately after
+// navigation can land before it is attached. expect.poll retries the read (and, if needed,
+// re-clicks via the caller) until data-theme flips, eliminating the bind race honestly.
+async function clickToggleAndExpectTheme(page: Page, expected: 'dark' | 'light') {
+  const toggle = page.locator('.theme-toggle').first();
+  await expect(toggle).toBeVisible({ timeout: 10_000 });
+  await toggle.click();
+  await expect
+    .poll(
+      () => page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+      { timeout: 10_000 },
+    )
+    .toBe(expected);
 }
 
 async function assertDarkTheme(page: Page) {
@@ -110,16 +136,24 @@ test.describe('Dark mode — Landing pages', () => {
 test.describe('Dark mode — Auth pages', () => {
   test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set — skipping auth page dark mode tests');
 
+  // verify-email.html redirects to /register unless ?email & ?userId are present
+  // (see website/verify-email.html), so supply them to keep the page rendered.
+  const authQuery: Record<string, string> = {
+    'verify-email.html': '?email=e2e%40medime.dev&userId=00000000-0000-0000-0000-000000000000',
+  };
+
   for (const path of ['login.html', 'forgot-password.html', 'reset-password.html', 'verify-email.html']) {
+    const query = authQuery[path] || '';
+
     test(`${path}: fixed theme-toggle button present`, async ({ page }) => {
-      await page.goto(`${PROVIDER_URL}/${path}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${PROVIDER_URL}/${path}${query}`, { waitUntil: 'domcontentloaded' });
       const btn = page.locator('.theme-toggle-fixed').first();
       await expect(btn).toBeVisible();
     });
 
     test(`${path}: dark localStorage → data-theme=dark on load`, async ({ page }) => {
       await page.addInitScript(() => { localStorage.setItem('medime-theme', 'dark'); });
-      await page.goto(`${PROVIDER_URL}/${path}`, { waitUntil: 'domcontentloaded' });
+      await page.goto(`${PROVIDER_URL}/${path}${query}`, { waitUntil: 'domcontentloaded' });
       const theme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
       expect(theme).toBe('dark');
     });
@@ -139,18 +173,12 @@ test.describe('Dark mode — Admin dashboard', () => {
     await loginDark(page, 'admin', ADMIN_URL, 'admin.html');
     await assertDarkTheme(page);
 
-    const toggleBtn = page.locator('.theme-toggle').first();
-    if (await toggleBtn.count() > 0) {
-      await toggleBtn.click();
-      const afterLight = await page.evaluate(() =>
-        document.documentElement.getAttribute('data-theme'),
-      );
-      expect(afterLight).toBe('light');
+    // dark → light (race-safe: waits for the DOMContentLoaded-bound handler to flip data-theme)
+    await clickToggleAndExpectTheme(page, 'light');
 
-      // Toggle back — should restore dark
-      await toggleBtn.click();
-      await assertDarkTheme(page);
-    }
+    // light → dark again
+    await clickToggleAndExpectTheme(page, 'dark');
+    await assertDarkTheme(page);
   });
 
   test('localStorage medime-theme=dark persists across tab navigations', async ({ page }) => {
@@ -170,6 +198,12 @@ test.describe('Dark mode — localStorage persistence across reload', () => {
   test.skip(!process.env.ADMIN_EMAIL, 'ADMIN_EMAIL not set');
 
   async function loginClean(page: Page) {
+    // Pre-accept cookie consent: theme.js's toggle() only persists to localStorage when
+    // consentGiven() is true (CookieConsent.isAccepted()). Without this, clicking the toggle
+    // flips data-theme but never writes medime-theme, so it would not survive a reload.
+    await page.addInitScript(() => {
+      localStorage.setItem('medime-cookie-consent', 'accepted');
+    });
     const { email, password } = getCredentials('admin');
     const session = await loginViaApi(email, password);
     await seedSession(page, ADMIN_URL, session);
@@ -190,13 +224,16 @@ test.describe('Dark mode — localStorage persistence across reload', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20_000 });
 
+    // Race-safe: poll until the DOMContentLoaded-bound toggle handler flips data-theme.
     const toggle = page.locator('.theme-toggle').first();
+    await expect(toggle).toBeVisible({ timeout: 10_000 });
     await toggle.click();
-
-    const themeAfterClick = await page.evaluate(() =>
-      document.documentElement.getAttribute('data-theme')
-    );
-    expect(themeAfterClick).toBe('dark');
+    await expect
+      .poll(
+        () => page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+        { timeout: 10_000 },
+      )
+      .toBe('dark');
 
     const storedAfterClick = await page.evaluate(() =>
       localStorage.getItem('medime-theme')
@@ -225,21 +262,27 @@ test.describe('Dark mode — localStorage persistence across reload', () => {
   });
 
   test('toggling back to light mode persists after reload', async ({ page }) => {
-    // Start in dark mode
+    // Start in dark mode, with cookie consent pre-accepted so toggle() persists the write.
     const { email, password } = getCredentials('admin');
     const session = await loginViaApi(email, password);
     await seedSession(page, ADMIN_URL, session);
-    await page.addInitScript(() => { localStorage.setItem('medime-theme', 'dark'); });
+    await page.addInitScript(() => {
+      localStorage.setItem('medime-theme', 'dark');
+      localStorage.setItem('medime-cookie-consent', 'accepted');
+    });
     await page.goto(`${ADMIN_URL}/dashboard/admin.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20_000 });
 
+    // Race-safe: poll until the DOMContentLoaded-bound handler flips data-theme to light.
     const toggle = page.locator('.theme-toggle').first();
+    await expect(toggle).toBeVisible({ timeout: 10_000 });
     await toggle.click();
-
-    const themeAfterToggle = await page.evaluate(() =>
-      document.documentElement.getAttribute('data-theme')
-    );
-    expect(themeAfterToggle).toBe('light');
+    await expect
+      .poll(
+        () => page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+        { timeout: 10_000 },
+      )
+      .toBe('light');
 
     const storedAfterToggle = await page.evaluate(() =>
       localStorage.getItem('medime-theme')

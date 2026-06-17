@@ -41,6 +41,23 @@ function daysFromNow(n: number): string {
   return d.toISOString().split('T')[0];
 }
 
+/**
+ * Mirror website/js/api.js `formatDate()` exactly so the parity check asserts on
+ * the SAME human-readable string the admin/doctor dashboards actually render in
+ * their appointment rows (e.g. "Mar 22, 2026"). The admin Appointments table has
+ * NO confirmation-id column — it surfaces an appointment by patient, doctor, and
+ * date — so the date is the deterministic, drift-proof anchor for "admin sees it".
+ */
+function dashboardFormatDate(iso: string): string {
+  if (!iso) return '';
+  const [y, mo, day] = iso.split('T')[0].split('-').map(Number);
+  return new Date(y, mo - 1, day).toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 // ─── SPEC ─────────────────────────────────────────────────────────────────────
 
 test.describe('Cross-platform parity — appointment lifecycle', () => {
@@ -129,7 +146,11 @@ test.describe('Cross-platform parity — appointment lifecycle', () => {
       if (await apptTab.count() > 0) {
         await apptTab.click();
         await expect(page.locator('#tab-appointments')).toBeVisible({ timeout: 15_000 });
-        await expect(page.locator('#tab-appointments')).toContainText(confirmationId, {
+        // The admin Appointments table renders the appointment by patient/doctor/
+        // date (formatDate) — it has no confirmation-id column — so assert the
+        // booking's date appears, exactly as the dashboard formats it.
+        const renderedDate = dashboardFormatDate(resolvedDate);
+        await expect(page.locator('#tab-appointments')).toContainText(renderedDate, {
           timeout: 15_000,
         });
       }

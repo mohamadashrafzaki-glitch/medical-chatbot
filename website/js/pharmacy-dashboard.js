@@ -4,6 +4,36 @@ else { const _u = api.getUser(); if (!_u || _u.role !== 'pharmacy') api.logout()
 let subscriptionTier = 'basic';
 const _staffCache = new Map();
 
+// ── Real-time Socket.IO init (SYNCHRONOUS) ───────────────────────────────────
+// The socket and its `refill_update` listener must exist on window the instant
+// this module finishes executing — before any async loadProfile()/loadOrders()
+// settle — so E2E specs can find window._pharmacySocket and inject events.
+// io() opens the connection asynchronously; the *object* is created and exposed
+// synchronously here. loadOrders/showToast are hoisted (function decl / global),
+// so referencing them from the handler before their source lines is safe.
+if (typeof io !== 'undefined') {
+  const _socket = io({ auth: { token: typeof api.getToken === 'function' ? api.getToken() : api.token } });
+  window._pharmacySocket = _socket;
+
+  _socket.on('notification', (data) => {
+    if (data.type === 'order') {
+      loadOrders();
+      showToast(`New order #${data.orderNumber} received`);
+    }
+  });
+
+  _socket.on('refill_update', (data) => {
+    loadOrders();
+    showToast(`Order #${data.orderNumber} updated: ${data.status}`);
+  });
+
+  _socket.on('connect_error', (err) => {
+    console.error('Socket connection error:', err.message);
+  });
+} else {
+  console.warn('Socket.IO client unavailable — realtime order updates disabled');
+}
+
 document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
@@ -351,31 +381,6 @@ window.submitSale = submitSale;
 
 loadProfile();
 loadOrders();
-
-// Real-time order updates via Socket.IO (optional — page degrades gracefully
-// to manual refresh when the client library failed to load).
-if (typeof io !== 'undefined') {
-  const _socket = io({ auth: { token: typeof api.getToken === 'function' ? api.getToken() : api.token } });
-  window._pharmacySocket = _socket;
-
-  _socket.on('notification', (data) => {
-    if (data.type === 'order') {
-      loadOrders();
-      showToast(`New order #${data.orderNumber} received`);
-    }
-  });
-
-  _socket.on('refill_update', (data) => {
-    loadOrders();
-    showToast(`Order #${data.orderNumber} updated: ${data.status}`);
-  });
-
-  _socket.on('connect_error', (err) => {
-    console.error('Socket connection error:', err.message);
-  });
-} else {
-  console.warn('Socket.IO client unavailable — realtime order updates disabled');
-}
 
 function openEditStaff(staffId) {
   const s = _staffCache.get(staffId);

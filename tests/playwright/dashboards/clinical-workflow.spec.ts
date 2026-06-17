@@ -8,6 +8,22 @@
  * These tests are self-contained: each uses loginViaApi + seedSession and
  * verifies UI state only (no destructive API side-effects requiring cleanup).
  *
+ * Selectors mirror the DEPLOYED dashboards (source of truth):
+ *   - Doctor appointments render a per-row "Complete" button
+ *     (data-action="complete", onclick=openCompleteVisitModal) which opens
+ *     #complete-visit-modal. The modal is a .modal-overlay toggled OPEN via the
+ *     `.show` class (opacity-based; not display/[open]). Next Action is a group
+ *     of checkboxes (#cv-cb-none|followup|lab|medication); checking #cv-cb-lab
+ *     reveals #cv-lab-section (referral type select + tests input).
+ *   - Lab "Doctor Referrals" tab (data-tab="referrals") renders
+ *     #referrals-pending-tbody; pending rows expose a
+ *     button[data-action="upload-referral"] labelled "Upload". Empty state text
+ *     is "No doctor referrals yet."
+ *
+ * NOTE on visibility: .modal-overlay hides via opacity:0 (NOT display:none), and
+ * Playwright treats opacity:0 as "visible". So open/close state is asserted via
+ * the `.show` class — the dashboard's real open-state signal.
+ *
  * Required env vars:
  *   TEST_DOCTOR_EMAIL, TEST_DOCTOR_PASSWORD (or TEST_PASSWORD)
  *   TEST_LAB_EMAIL,    TEST_LAB_PASSWORD    (or TEST_PASSWORD)
@@ -24,6 +40,11 @@ async function loginDashboard(page: Page, role: string, dashPath: string) {
   await page.waitForLoadState('networkidle', { timeout: 20_000 });
 }
 
+// The per-appointment trigger that opens the dispatcher modal. The deployed
+// dashboard labels it "Complete" (not "Complete Visit") and tags it with
+// data-action="complete".
+const COMPLETE_BTN = 'button[data-action="complete"], button:has-text("Complete")';
+
 // ─── POST-VISIT DISPATCHER MODAL ─────────────────────────────────────────────
 
 test.describe('Post-visit dispatcher modal (doctor)', () => {
@@ -34,7 +55,7 @@ test.describe('Post-visit dispatcher modal (doctor)', () => {
     await page.locator('[data-tab="appointments"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    const completeBtn = page.locator('button:has-text("Complete Visit"), button[onclick*="complete"]').first();
+    const completeBtn = page.locator(COMPLETE_BTN).first();
     const hasBtns = await completeBtn.count();
     if (hasBtns === 0) {
       test.skip(); // No confirmed appointments in test account — skip gracefully
@@ -43,9 +64,11 @@ test.describe('Post-visit dispatcher modal (doctor)', () => {
 
     await completeBtn.click();
 
-    // Modal must appear — accept any of the known selector patterns
-    const modal = page.locator('#complete-visit-modal, [id*="complete-visit"], dialog:visible').first();
-    await expect(modal).toBeVisible({ timeout: 8_000 });
+    // Modal opens by gaining the `.show` class (real open-state signal —
+    // opacity:0 hidden state still reads as "visible" to Playwright).
+    const modal = page.locator('#complete-visit-modal');
+    await expect(modal).toHaveClass(/\bshow\b/, { timeout: 8_000 });
+    await expect(modal).toBeVisible();
   });
 
   test('Dispatcher modal contains diagnosis, notes, and nextAction fields', async ({ page }) => {
@@ -53,17 +76,19 @@ test.describe('Post-visit dispatcher modal (doctor)', () => {
     await page.locator('[data-tab="appointments"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    const completeBtn = page.locator('button:has-text("Complete Visit"), button[onclick*="complete"]').first();
+    const completeBtn = page.locator(COMPLETE_BTN).first();
     if (await completeBtn.count() === 0) { test.skip(); return; }
 
     await completeBtn.click();
-    const modal = page.locator('#complete-visit-modal, [id*="complete-visit"], dialog:visible').first();
-    await expect(modal).toBeVisible({ timeout: 8_000 });
+    const modal = page.locator('#complete-visit-modal');
+    await expect(modal).toHaveClass(/\bshow\b/, { timeout: 8_000 });
 
-    // Required form fields per post-visit dispatcher payload spec
-    await expect(modal.locator('textarea[id*="diagnosis"], input[id*="diagnosis"], [name="diagnosis"]').first()).toBeAttached({ timeout: 5_000 });
-    await expect(modal.locator('textarea[id*="notes"], input[id*="notes"], [name="notes"]').first()).toBeAttached({ timeout: 5_000 });
-    await expect(modal.locator('select[id*="action"], input[name="nextAction"], [id*="next-action"]').first()).toBeAttached({ timeout: 5_000 });
+    // Required form fields per post-visit dispatcher payload spec.
+    // diagnosis=#cv-diagnosis, notes=#cv-notes (textareas); nextAction is a
+    // checkbox group (#cv-cb-none|followup|lab|medication).
+    await expect(modal.locator('#cv-diagnosis, textarea[id*="diagnosis"], [name="diagnosis"]').first()).toBeAttached({ timeout: 5_000 });
+    await expect(modal.locator('#cv-notes, textarea[id*="notes"], [name="notes"]').first()).toBeAttached({ timeout: 5_000 });
+    await expect(modal.locator('#cv-cb-lab, input[id^="cv-cb-"], input[name="nextAction"]').first()).toBeAttached({ timeout: 5_000 });
   });
 
   test('Selecting "lab" nextAction reveals test/labType fields', async ({ page }) => {
@@ -71,21 +96,25 @@ test.describe('Post-visit dispatcher modal (doctor)', () => {
     await page.locator('[data-tab="appointments"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    const completeBtn = page.locator('button:has-text("Complete Visit"), button[onclick*="complete"]').first();
+    const completeBtn = page.locator(COMPLETE_BTN).first();
     if (await completeBtn.count() === 0) { test.skip(); return; }
 
     await completeBtn.click();
-    const modal = page.locator('#complete-visit-modal, [id*="complete-visit"], dialog:visible').first();
-    await expect(modal).toBeVisible({ timeout: 8_000 });
+    const modal = page.locator('#complete-visit-modal');
+    await expect(modal).toHaveClass(/\bshow\b/, { timeout: 8_000 });
 
-    const actionSelect = modal.locator('select[id*="action"], [id*="next-action"]').first();
-    if (await actionSelect.count() === 0) { test.skip(); return; }
+    // Next Action is a checkbox group, not a <select>. Checking the lab option
+    // reveals #cv-lab-section (display:block) with referral type + tests fields.
+    const labCheckbox = modal.locator('#cv-cb-lab').first();
+    if (await labCheckbox.count() === 0) { test.skip(); return; }
 
-    await actionSelect.selectOption('lab');
+    await labCheckbox.check();
 
-    // Lab-specific fields must become visible
-    const labFields = modal.locator('[id*="tests"], [id*="lab-type"], [name="tests"], [name="labType"]').first();
-    await expect(labFields).toBeVisible({ timeout: 5_000 });
+    // Lab-specific section must become visible (display-driven, honest visibility),
+    // and it must contain the referral type select + tests input.
+    const labSection = modal.locator('#cv-lab-section');
+    await expect(labSection).toBeVisible({ timeout: 5_000 });
+    await expect(labSection.locator('select.cv-ref-type, .cv-ref-tests').first()).toBeVisible({ timeout: 5_000 });
   });
 
   test('Dispatcher modal can be cancelled without side effects', async ({ page }) => {
@@ -93,24 +122,26 @@ test.describe('Post-visit dispatcher modal (doctor)', () => {
     await page.locator('[data-tab="appointments"]').first().click();
     await page.waitForLoadState('networkidle');
 
-    const completeBtn = page.locator('button:has-text("Complete Visit"), button[onclick*="complete"]').first();
+    const completeBtn = page.locator(COMPLETE_BTN).first();
     if (await completeBtn.count() === 0) { test.skip(); return; }
 
     await completeBtn.click();
-    const modal = page.locator('#complete-visit-modal, [id*="complete-visit"], dialog:visible').first();
-    await expect(modal).toBeVisible({ timeout: 8_000 });
+    const modal = page.locator('#complete-visit-modal');
+    await expect(modal).toHaveClass(/\bshow\b/, { timeout: 8_000 });
 
-    // Cancel / close
-    const cancelBtn = modal.locator('button:has-text("Cancel"), button[data-dismiss], .btn-secondary').first();
+    // Cancel / close — the footer Cancel button calls hideCompleteVisitModal().
+    const cancelBtn = modal.locator('button:has-text("Cancel"), .btn-outline').first();
     if (await cancelBtn.count() > 0) {
       await cancelBtn.click();
     } else {
       await page.keyboard.press('Escape');
     }
 
-    await expect(modal).not.toBeVisible({ timeout: 5_000 });
-    // Appointments tab must still be visible — no navigation occurred
-    await expect(page.locator('#tab-appointments, [id*="appointments"]').first()).toBeVisible();
+    // Closing removes the `.show` class (the real closed-state signal —
+    // opacity:0 alone still reads as visible to Playwright).
+    await expect(modal).not.toHaveClass(/\bshow\b/, { timeout: 5_000 });
+    // Appointments tab must still be visible — no navigation occurred.
+    await expect(page.locator('#tab-appointments').first()).toBeVisible();
   });
 });
 
@@ -129,10 +160,9 @@ test.describe('Referral result upload (lab)', () => {
     await referralsTab.click();
     await page.waitForLoadState('networkidle');
 
-    // Table or empty-state message — either is acceptable
-    const tableOrEmpty = page.locator(
-      '#referrals-table, [id*="referral"] table, table, [id*="referral"] td',
-    ).first();
+    // The "Doctor Referrals" section renders #referrals-pending-tbody (rows,
+    // empty-state, or loading) — any populated cell is acceptable.
+    const tableOrEmpty = page.locator('#referrals-pending-tbody td').first();
     await expect(tableOrEmpty).toBeVisible({ timeout: 10_000 });
   });
 
@@ -147,14 +177,16 @@ test.describe('Referral result upload (lab)', () => {
       await page.waitForLoadState('networkidle');
     }
 
-    const fileInput = page.locator('input[type="file"]').first();
+    // The referral upload file input lives in #ref-upload-modal (#ref-file-input);
+    // it is in the DOM regardless of pending rows.
+    const fileInput = page.locator('#ref-file-input, input[type="file"]').first();
     await expect(fileInput).toBeAttached({ timeout: 10_000 });
 
-    // Verify it accepts the expected MIME types (PDF / image)
+    // Verify it accepts the expected MIME types (PDF / image).
     const accept = await fileInput.getAttribute('accept');
     if (accept) {
-      // Should accept PDF or image types for diagnostic reports
-      expect(accept).toMatch(/pdf|image|\*/i);
+      // Should accept PDF or image types for diagnostic reports.
+      expect(accept).toMatch(/pdf|jpe?g|png|image|\*/i);
     }
   });
 
@@ -169,19 +201,22 @@ test.describe('Referral result upload (lab)', () => {
       await page.waitForLoadState('networkidle');
     }
 
-    const pendingRows = page.locator('[id*="referral"] tr, #referrals-table tr').filter({ hasNotText: 'No referrals' });
-    const rowCount = await pendingRows.count();
-    if (rowCount === 0) {
-      // No pending referrals in test account — verify empty-state is rendered cleanly
-      const emptyMsg = page.locator('td:has-text("No"), p:has-text("No referrals"), .empty-state').first();
-      await expect(emptyMsg).toBeVisible({ timeout: 5_000 });
+    // Pending referral rows expose a per-row Upload trigger
+    // (button[data-action="upload-referral"]).
+    const uploadTrigger = page
+      .locator('button[data-action="upload-referral"], button:has-text("Upload")')
+      .first();
+    const uploadCount = await uploadTrigger.count();
+
+    if (uploadCount === 0) {
+      // No pending referrals in test account — the table must still render a
+      // clean state (empty-state text "No doctor referrals yet." or a row).
+      const stateCell = page.locator('#referrals-pending-tbody td').first();
+      await expect(stateCell).toBeVisible({ timeout: 5_000 });
       return;
     }
 
-    // With referrals present, an upload trigger (button or file input) must exist per row
-    const uploadTrigger = page
-      .locator('button:has-text("Upload"), button[onclick*="upload"], label[for*="file"]')
-      .first();
+    // With at least one pending referral, the upload trigger must be visible.
     await expect(uploadTrigger).toBeVisible({ timeout: 5_000 });
   });
 });

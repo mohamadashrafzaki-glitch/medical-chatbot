@@ -133,22 +133,27 @@ test.describe('Pro Hospital — Shifts', () => {
   test.skip(!process.env.TEST_HOSPITAL_EMAIL, 'TEST_HOSPITAL_EMAIL not set');
 
   test('create shift → entry appears in weekly grid', async ({ page }) => {
-    const token = await loginProHospital(page);
+    const { email, password } = getCredentials('hospital');
+    const session = await loginViaApi(email, password);
+    await seedSession(page, PROVIDER_URL, session);
+    const token = session.accessToken;
+    // staff_id references users(id); the hospital account itself is a valid user.
+    const staffId = session.user.id;
     const shiftDate = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 
     const res = await page.request.post(`${API_URL}/pro-hospital/shifts`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        staff_name: 'E2E Nurse',
+        staff_id: staffId,
         shift_date: shiftDate,
         start_time: '08:00',
         end_time: '16:00',
-        department: 'General',
+        role: 'Nurse',
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const shiftId: string = body.id ?? body.shift?.id ?? body.data?.id;
+    const shiftId: string = body.shift?.id ?? body.id ?? body.data?.id;
 
     const listRes = await page.request.get(`${API_URL}/pro-hospital/shifts`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -166,14 +171,18 @@ test.describe('Pro Hospital — Shifts', () => {
   });
 
   test('create conflicting shift for same staff/date → 409 error', async ({ page }) => {
-    const token = await loginProHospital(page);
+    const { email, password } = getCredentials('hospital');
+    const session = await loginViaApi(email, password);
+    await seedSession(page, PROVIDER_URL, session);
+    const token = session.accessToken;
+    const staffId = session.user.id;
     const shiftDate = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
     const payload = {
-      staff_name: 'E2E Conflict Nurse',
+      staff_id: staffId,
       shift_date: shiftDate,
       start_time: '08:00',
       end_time: '16:00',
-      department: 'General',
+      role: 'Nurse',
     };
 
     const first = await page.request.post(`${API_URL}/pro-hospital/shifts`, {
@@ -182,7 +191,7 @@ test.describe('Pro Hospital — Shifts', () => {
     });
     expect(first.status()).toBe(201);
     const firstBody = await first.json();
-    const firstId: string = firstBody.id ?? firstBody.shift?.id ?? firstBody.data?.id;
+    const firstId: string = firstBody.shift?.id ?? firstBody.id ?? firstBody.data?.id;
 
     // Overlapping shift same staff same date
     const second = await page.request.post(`${API_URL}/pro-hospital/shifts`, {
@@ -211,30 +220,27 @@ test.describe('Pro Hospital — OR Rooms', () => {
     });
     expect([200, 204]).toContain(res.status());
     const body = await res.json();
-    const rooms: unknown[] = body.rooms ?? body.data ?? body ?? [];
+    const rooms: unknown[] = body.operating_rooms ?? body.rooms ?? body.data ?? body ?? [];
     expect(Array.isArray(rooms)).toBe(true);
   });
 
   test('book OR slot → booking entry visible', async ({ page }) => {
     const token = await loginProHospital(page);
-    const bookingDate = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    // scheduled_at is a full timestamp; pick a future weekday slot.
+    const scheduledAt = new Date(Date.now() + 3 * 86_400_000);
+    scheduledAt.setUTCHours(9, 0, 0, 0);
 
-    // Ensure at least one OR exists
+    // Ensure at least one OR exists. POST /operating-rooms requires `name`,
+    // returns { operating_room: { id } }.
     const createOrRes = await page.request.post(`${API_URL}/pro-hospital/operating-rooms`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { room_name: `OR-E2E-${Date.now()}`, capacity: 4 },
+      data: { name: `OR-E2E-${Date.now()}` },
     }).catch(() => null);
-
-    const orId: string | null = createOrRes
-      ? (() => {
-          return null; // will be resolved after json()
-        })()
-      : null;
 
     let resolvedOrId: string | null = null;
     if (createOrRes && [200, 201].includes(createOrRes.status())) {
       const orBody = await createOrRes.json();
-      resolvedOrId = orBody.id ?? orBody.room?.id ?? orBody.data?.id ?? null;
+      resolvedOrId = orBody.operating_room?.id ?? orBody.id ?? orBody.data?.id ?? null;
     }
 
     if (!resolvedOrId) {
@@ -243,7 +249,7 @@ test.describe('Pro Hospital — OR Rooms', () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       const listBody = await listRes.json();
-      const rooms: Array<{ id: string }> = listBody.rooms ?? listBody.data ?? listBody ?? [];
+      const rooms: Array<{ id: string }> = listBody.operating_rooms ?? listBody.rooms ?? listBody.data ?? listBody ?? [];
       if (rooms.length === 0) {
         test.skip(); // No OR rooms available
         return;
@@ -251,17 +257,31 @@ test.describe('Pro Hospital — OR Rooms', () => {
       resolvedOrId = rooms[0].id;
     }
 
-    const bookRes = await page.request.post(`${API_URL}/pro-hospital/operating-rooms`, {
+    // doctor_id is a FK to doctors(id); fetch a real verified doctor.
+    const doctorsRes = await page.request.get(`${API_URL}/doctors`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const doctors: Array<{ id: string }> = await doctorsRes.json().catch(() => []);
+    if (!Array.isArray(doctors) || doctors.length === 0) {
+      test.skip(); // No bookable doctor available in this environment
+      return;
+    }
+    const doctorId = doctors[0].id;
+
+    // Real contract: POST /operating-rooms/:id/book
+    const bookRes = await page.request.post(`${API_URL}/pro-hospital/operating-rooms/${resolvedOrId}/book`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        room_id: resolvedOrId,
-        booking_date: bookingDate,
-        start_time: '09:00',
-        end_time: '11:00',
-        procedure: 'E2E Test Procedure',
+        doctor_id: doctorId,
+        scheduled_at: scheduledAt.toISOString(),
+        duration_minutes: 120,
+        procedure_name: 'E2E Test Procedure',
       },
     });
     expect([200, 201]).toContain(bookRes.status());
+    const bookBody = await bookRes.json();
+    const booking = bookBody.booking ?? bookBody.data ?? bookBody;
+    expect(booking.id).toBeDefined();
   });
 });
 
@@ -299,21 +319,25 @@ test.describe('Pro Hospital — Equipment', () => {
   test('log maintenance → entry appears under equipment', async ({ page }) => {
     const token = await loginProHospital(page);
 
-    // Create equipment first
+    // Create equipment first. Real schema: name, serial_number, category, status.
     const createRes = await page.request.post(`${API_URL}/pro-hospital/equipment`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E-Maint-${Date.now()}`, equipment_type: 'surgical', department: 'OR', serial_number: `SN2-${Date.now()}` },
+      data: { name: `E2E-Maint-${Date.now()}`, category: 'surgical', serial_number: `SN2-${Date.now()}` },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const equipId: string = created.id ?? created.equipment?.id ?? created.data?.id;
+    const equipId: string = created.equipment?.id ?? created.id ?? created.data?.id;
 
-    // Log maintenance
-    const maintRes = await page.request.post(`${API_URL}/pro-hospital/equipment/${equipId}/maintenance`, {
+    // Log maintenance. Real contract: POST /equipment/:id/maintenance-log
+    // requires `type` and `performed_at`; performed_by is an optional users(id) UUID.
+    const maintRes = await page.request.post(`${API_URL}/pro-hospital/equipment/${equipId}/maintenance-log`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { maintenance_type: 'routine', notes: 'E2E routine check', performed_by: 'E2E Tech' },
+      data: { type: 'routine', notes: 'E2E routine check', performed_at: new Date().toISOString() },
     });
     expect([200, 201]).toContain(maintRes.status());
+    const maintBody = await maintRes.json();
+    const log = maintBody.log ?? maintBody.data ?? maintBody;
+    expect(log.id).toBeDefined();
 
     // Cleanup
     if (equipId) {

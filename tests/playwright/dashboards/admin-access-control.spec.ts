@@ -88,6 +88,21 @@ test.describe('Access Control — super admin', () => {
     await openAccessControlTab(page);
 
     const container = page.locator('#acm-container');
+
+    // loadAccessControl() renders one of two healthy terminal states: a table
+    // (sub-admins exist) or the "No sub-admins found." empty-state (none exist).
+    // Wait for whichever settles so the counts below don't race the async render.
+    // The error state ("Failed to load permissions.") is NOT awaited here — it
+    // never satisfies this condition, so a real load failure still fails the test.
+    await expect
+      .poll(
+        async () =>
+          (await container.locator('table').count()) +
+          (await container.locator('text=No sub-admins found').count()),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
+
     const hasTable = await container.locator('table').count();
     const hasNoSubAdmins = await container.locator('text=No sub-admins found').count();
 
@@ -290,11 +305,13 @@ test.describe('Access Control — API auth enforcement', () => {
     const loginRes = await loginCtx.post(`${API_URL}/auth/login`, {
       data: { email: doctorEmail, password: doctorPass },
     });
-    await loginCtx.dispose();
 
-    if (!loginRes.ok()) { test.skip(); return; }
+    if (!loginRes.ok()) { await loginCtx.dispose(); test.skip(); return; }
 
+    // Read the body BEFORE disposing the context — dispose() frees the response,
+    // after which loginRes.json() throws "Response has been disposed".
     const { accessToken } = await loginRes.json();
+    await loginCtx.dispose();
     const ctx = await request.newContext();
     const res = await ctx.put(
       `${API_URL}/admin/users/00000000-0000-0000-0000-000000000001/permissions`,

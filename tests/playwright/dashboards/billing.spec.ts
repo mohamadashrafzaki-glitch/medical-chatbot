@@ -2,12 +2,21 @@
  * Billing Dashboard E2E Tests
  * Covers: Invoice CRUD, payment status, revenue summary, subscription gate, role isolation
  * Requires: TEST_DOCTOR_EMAIL + TEST_PASSWORD (premium tier)
+ *           TEST_PATIENT_EMAIL  (real patient — invoices.patient_id is a users(id) FK)
  *           TEST_BASIC_DOCTOR_EMAIL (basic tier, for gate test — optional)
  *           TEST_LAB_EMAIL (for role isolation test)
  * Target: https://provider.medime.dev
  *
- * NOTE: Billing routes require tier='premium'. Role isolation asserts that
- * provider_id scoping prevents one provider from seeing another's invoices.
+ * Source of truth: backend/routes/billing.routes.js
+ *   - POST   /billing/invoices          → body { patient_id (uuid), items[], tax_rate, due_date?, notes? }
+ *                                          returns { invoice } (201). invoice.total is the computed total.
+ *   - GET    /billing/invoices          → { invoices: [...] }, each row has status 'unpaid'|'paid'
+ *   - PUT    /billing/invoices/:id/mark-paid → { invoice } (200); 409 if already paid
+ *   - DELETE /billing/invoices/:id      → only unpaid deletable (409 otherwise)
+ *   - GET    /billing/analytics/revenue → { revenue: [ { month, revenue, invoice_count } ] }
+ *
+ * All billing routes require an allowed role (doctor/hospital/pharmacy/lab) AND tier='premium'.
+ * Role isolation: provider_id scoping prevents one provider from seeing another's invoices.
  */
 import { test, expect, Page } from '@playwright/test';
 import { API_URL, PROVIDER_URL } from '../playwright.config';
@@ -22,13 +31,21 @@ async function loginAs(page: Page, role: string): Promise<string> {
   return session.accessToken;
 }
 
+// invoices.patient_id references users(id); the patient's own user id is a valid FK.
+async function getPatientId(): Promise<string> {
+  const { email, password } = getCredentials('patient');
+  const session = await loginViaApi(email, password);
+  return session.user.id;
+}
+
 // ─── BILLING NAV ─────────────────────────────────────────────────────────────
 test.describe('Billing — Nav visibility', () => {
   test.skip(!process.env.TEST_DOCTOR_EMAIL, 'TEST_DOCTOR_EMAIL not set');
 
   test('Pro doctor login → Billing nav item visible', async ({ page }) => {
     await loginAs(page, 'doctor');
-    const billingNav = page.locator('[data-tab="billing"], a:has-text("Billing"), nav >> text=Billing').first();
+    // Deployed doctor dashboard renders the Pro Billing nav as <a data-pro-tab="billing">.
+    const billingNav = page.locator('[data-pro-tab="billing"], a:has-text("Billing")').first();
     await expect(billingNav).toBeVisible({ timeout: 10_000 });
   });
 });
@@ -39,29 +56,30 @@ test.describe('Billing — Invoice CRUD', () => {
 
   test('create invoice with 2 line items → total = sum of (qty*unit_price) + tax', async ({ page }) => {
     const token = await loginAs(page, 'doctor');
+    const patientId = await getPatientId();
 
     const item1 = { description: 'Consultation', quantity: 1, unit_price: 150.00 };
     const item2 = { description: 'Lab Panel', quantity: 2, unit_price: 45.00 };
-    const taxRate = 0.0; // tax may be 0; backend calculates total
+    const taxRate = 0; // tax_rate is a percentage (0-100); backend computes total
 
     const res = await page.request.post(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        patient_name: 'E2E Billing Patient',
+        patient_id: patientId,
         items: [item1, item2],
-        tax_amount: taxRate,
+        tax_rate: taxRate,
         notes: 'E2E test invoice',
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const invoiceId: string = body.id ?? body.invoice?.id ?? body.data?.id;
-    const total: number = body.total_amount ?? body.invoice?.total_amount ?? body.data?.total_amount ?? 0;
+    const invoiceId: string = body.invoice?.id ?? body.id ?? body.data?.id;
+    const total = Number(body.invoice?.total ?? body.total ?? body.data?.total ?? 0);
 
-    // 1*150 + 2*45 = 240
+    // 1*150 + 2*45 = 240, tax 0% → total 240
     expect(total).toBeGreaterThanOrEqual(240);
 
-    // Cleanup
+    // Cleanup (unpaid → deletable)
     if (invoiceId) {
       await page.request.delete(`${API_URL}/billing/invoices/${invoiceId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -71,17 +89,18 @@ test.describe('Billing — Invoice CRUD', () => {
 
   test('invoice appears in list with status unpaid', async ({ page }) => {
     const token = await loginAs(page, 'doctor');
+    const patientId = await getPatientId();
 
     const createRes = await page.request.post(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        patient_name: 'E2E List Patient',
+        patient_id: patientId,
         items: [{ description: 'Checkup', quantity: 1, unit_price: 100.00 }],
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const invoiceId: string = created.id ?? created.invoice?.id ?? created.data?.id;
+    const invoiceId: string = created.invoice?.id ?? created.id ?? created.data?.id;
 
     const listRes = await page.request.get(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -103,28 +122,28 @@ test.describe('Billing — Invoice CRUD', () => {
 
   test('mark invoice paid → status badge changes to paid', async ({ page }) => {
     const token = await loginAs(page, 'doctor');
+    const patientId = await getPatientId();
 
     const createRes = await page.request.post(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        patient_name: 'E2E Pay Patient',
+        patient_id: patientId,
         items: [{ description: 'Treatment', quantity: 1, unit_price: 200.00 }],
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const invoiceId: string = created.id ?? created.invoice?.id ?? created.data?.id;
+    const invoiceId: string = created.invoice?.id ?? created.id ?? created.data?.id;
 
-    const payRes = await page.request.put(`${API_URL}/billing/invoices/${invoiceId}`, {
+    const payRes = await page.request.put(`${API_URL}/billing/invoices/${invoiceId}/mark-paid`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { status: 'paid', payment_method: 'cash' },
     });
     expect(payRes.status()).toBe(200);
     const updated = await payRes.json();
-    const newStatus: string = updated.status ?? updated.invoice?.status ?? updated.data?.status ?? '';
+    const newStatus: string = updated.invoice?.status ?? updated.status ?? updated.data?.status ?? '';
     expect(newStatus).toBe('paid');
 
-    // Cleanup
+    // Cleanup (paid invoices are not deletable → 409; catch and ignore)
     if (invoiceId) {
       await page.request.delete(`${API_URL}/billing/invoices/${invoiceId}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -134,31 +153,30 @@ test.describe('Billing — Invoice CRUD', () => {
 
   test('attempt to mark already-paid invoice → appropriate error response', async ({ page }) => {
     const token = await loginAs(page, 'doctor');
+    const patientId = await getPatientId();
 
     // Create and immediately pay
     const createRes = await page.request.post(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        patient_name: 'E2E Double Pay',
+        patient_id: patientId,
         items: [{ description: 'Double Pay Test', quantity: 1, unit_price: 50.00 }],
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const invoiceId: string = created.id ?? created.invoice?.id ?? created.data?.id;
+    const invoiceId: string = created.invoice?.id ?? created.id ?? created.data?.id;
 
-    await page.request.put(`${API_URL}/billing/invoices/${invoiceId}`, {
+    const firstPay = await page.request.put(`${API_URL}/billing/invoices/${invoiceId}/mark-paid`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { status: 'paid' },
     });
+    expect(firstPay.status()).toBe(200);
 
-    // Attempt to pay again
-    const secondPayRes = await page.request.put(`${API_URL}/billing/invoices/${invoiceId}`, {
+    // Attempt to pay again → backend returns 409 (already paid)
+    const secondPayRes = await page.request.put(`${API_URL}/billing/invoices/${invoiceId}/mark-paid`, {
       headers: { Authorization: `Bearer ${token}` },
-      data: { status: 'paid' },
     });
-    // Backend should return 400 (already paid) or 200 with idempotent update
-    expect([200, 400, 409, 422]).toContain(secondPayRes.status());
+    expect([400, 409, 422]).toContain(secondPayRes.status());
 
     // Cleanup
     if (invoiceId) {
@@ -181,12 +199,13 @@ test.describe('Billing — Revenue Summary', () => {
     expect([200, 204]).toContain(res.status());
     if (res.status() === 200) {
       const body = await res.json();
-      // MTD may be at body.mtd, body.data.mtd, body.analytics.mtd, or body.month_to_date
-      const mtd: unknown =
-        body.mtd ?? body.data?.mtd ?? body.analytics?.mtd ?? body.month_to_date ?? body.data?.month_to_date;
-      expect(mtd !== undefined).toBe(true);
-      if (mtd !== null && mtd !== undefined) {
-        expect(typeof (mtd as number | string)).toMatch(/number|string/);
+      // Backend returns { revenue: [ { month, revenue, invoice_count } ] } — monthly buckets.
+      const rows: Array<{ revenue?: number | string }> = body.revenue ?? body.data ?? [];
+      expect(Array.isArray(rows)).toBe(true);
+      // Each bucket (if any) must expose a numeric revenue figure.
+      for (const row of rows) {
+        expect(row.revenue !== undefined && row.revenue !== null).toBe(true);
+        expect(Number.isNaN(Number(row.revenue))).toBe(false);
       }
     }
   });
@@ -204,8 +223,8 @@ test.describe('Billing — Subscription Gate', () => {
     await page.goto(`${PROVIDER_URL}/dashboard/doctor.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20_000 });
 
-    // Either billing nav is absent or an upgrade element is visible
-    const billingNav = page.locator('[data-tab="billing"]:visible, a:visible:has-text("Billing")').first();
+    // Either billing nav is absent/hidden or an upgrade element is visible
+    const billingNav = page.locator('[data-pro-tab="billing"]:visible, a:visible:has-text("Billing")').first();
     const upgradeBanner = page.locator('text=Upgrade, text=upgrade, [class*="upgrade"], [class*="premium"]').first();
 
     const navVisible = await billingNav.isVisible().catch(() => false);
@@ -226,17 +245,18 @@ test.describe('Billing — Role Isolation', () => {
     const doctorCreds = getCredentials('doctor');
     const doctorSession = await loginViaApi(doctorCreds.email, doctorCreds.password);
     const doctorToken = doctorSession.accessToken;
+    const patientId = await getPatientId();
 
     const createRes = await page.request.post(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${doctorToken}` },
       data: {
-        patient_name: 'E2E Isolation Patient',
+        patient_id: patientId,
         items: [{ description: 'Doctor-only service', quantity: 1, unit_price: 75.00 }],
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
-    const invoiceId: string = created.id ?? created.invoice?.id ?? created.data?.id;
+    const invoiceId: string = created.invoice?.id ?? created.id ?? created.data?.id;
 
     // Lab user lists invoices — should not see the doctor's invoice
     const labCreds = getCredentials('lab');
@@ -246,7 +266,8 @@ test.describe('Billing — Role Isolation', () => {
     const labListRes = await page.request.get(`${API_URL}/billing/invoices`, {
       headers: { Authorization: `Bearer ${labToken}` },
     });
-    // 403 (role not allowed) or 200 with empty/filtered list
+    // Lab is an allowed billing role but provider_id-scoped → 200 with no doctor rows.
+    // If the lab account is not premium, requirePremium yields 402/403 (or 401) — also acceptable isolation.
     if (labListRes.status() === 200) {
       const labBody = await labListRes.json();
       const labInvoices: Array<{ id: string }> =
@@ -254,7 +275,7 @@ test.describe('Billing — Role Isolation', () => {
       const found = labInvoices.find((inv) => inv.id === invoiceId);
       expect(found).toBeUndefined();
     } else {
-      expect([403, 401]).toContain(labListRes.status());
+      expect([401, 402, 403]).toContain(labListRes.status());
     }
 
     // Cleanup

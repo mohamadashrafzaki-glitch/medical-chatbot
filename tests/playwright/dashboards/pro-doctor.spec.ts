@@ -30,13 +30,11 @@ test.describe('Pro Doctor — Note Templates', () => {
 
   test('Note Templates tab visible with PRO badge', async ({ page }) => {
     await loginProDoctor(page);
-    const tab = page.locator('[data-tab="note-templates"], [data-tab="noteTemplates"]');
-    await expect(tab.first()).toBeVisible({ timeout: 10_000 });
-    // PRO badge: span or element containing "PRO" near the tab
-    const proBadge = page.locator('text=PRO').first();
-    await expect(proBadge).toBeVisible({ timeout: 5_000 }).catch(() => {
-      // Badge may be inside the tab label — acceptable if tab itself is visible
-    });
+    const tab = page.locator('[data-pro-tab="note-templates"]').first();
+    await expect(tab).toBeVisible({ timeout: 10_000 });
+    // PRO badge lives inside the tab anchor as a <span>PRO</span>
+    const proBadge = tab.locator('span', { hasText: 'PRO' }).first();
+    await expect(proBadge).toBeVisible({ timeout: 5_000 });
   });
 
   test('create note template → title appears in list', async ({ page }) => {
@@ -52,7 +50,7 @@ test.describe('Pro Doctor — Note Templates', () => {
     const templateId: string = body.id ?? body.template?.id ?? body.data?.id;
 
     // Navigate to tab and verify entry visible
-    const tab = page.locator('[data-tab="note-templates"], [data-tab="noteTemplates"]').first();
+    const tab = page.locator('[data-pro-tab="note-templates"]').first();
     if (await tab.count() > 0) {
       await tab.click();
       await expect(page.locator(`text=${title}`)).toBeVisible({ timeout: 10_000 });
@@ -85,7 +83,7 @@ test.describe('Pro Doctor — Note Templates', () => {
     });
     expect(editRes.status()).toBe(200);
 
-    const tab = page.locator('[data-tab="note-templates"], [data-tab="noteTemplates"]').first();
+    const tab = page.locator('[data-pro-tab="note-templates"]').first();
     if (await tab.count() > 0) {
       await tab.click();
       await expect(page.locator(`text=${updated}`)).toBeVisible({ timeout: 10_000 });
@@ -143,13 +141,18 @@ test.describe('Pro Doctor — Telemedicine', () => {
   test('create telemedicine session → session card visible with status badge', async ({ page }) => {
     const token = await loginProDoctor(page);
     const scheduledAt = new Date(Date.now() + 86_400_000).toISOString(); // tomorrow
+    const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
 
+    // Real contract (pro-doctor.routes.js telemedicineSchema): session_url (uri),
+    // scheduled_at (iso), duration_minutes (int 1..480). patient_id ties the
+    // session to a patient. Response envelope is { session }.
     const res = await page.request.post(`${API_URL}/pro-doctor/telemedicine`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        meeting_url: 'https://meet.example.com/e2e-test',
+        patient_id: patientId,
+        session_url: 'https://meet.example.com/e2e-test',
         scheduled_at: scheduledAt,
-        notes: 'E2E test session',
+        duration_minutes: 30,
       },
     });
     expect(res.status()).toBe(201);
@@ -197,14 +200,18 @@ test.describe('Pro Doctor — Insurance Claims', () => {
 
   test('create insurance claim → submitted badge visible', async ({ page }) => {
     const token = await loginProDoctor(page);
+    const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
 
+    // Real contract (pro-doctor.routes.js insuranceClaimSchema): patient_id,
+    // insurer_name, claim_reference, claim_amount required. Server forces
+    // status='submitted' on insert and replies with { claim }.
     const res = await page.request.post(`${API_URL}/pro-doctor/insurance-claims`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        patient_name: 'E2E Patient',
-        insurance_provider: 'E2E Insurer',
+        patient_id: patientId,
+        insurer_name: 'E2E Insurer',
+        claim_reference: `E2E-REF-${Date.now()}`,
         claim_amount: 250.00,
-        diagnosis_code: 'Z00.00',
         notes: 'E2E test claim',
       },
     });
@@ -224,21 +231,23 @@ test.describe('Pro Doctor — Insurance Claims', () => {
 
   test('insurance claim status update → badge changes', async ({ page }) => {
     const token = await loginProDoctor(page);
+    const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
 
     const createRes = await page.request.post(`${API_URL}/pro-doctor/insurance-claims`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
-        patient_name: 'E2E Patient',
-        insurance_provider: 'E2E Insurer',
+        patient_id: patientId,
+        insurer_name: 'E2E Insurer',
+        claim_reference: `E2E-REF-${Date.now()}`,
         claim_amount: 100.00,
-        diagnosis_code: 'Z00.00',
       },
     });
     expect(createRes.status()).toBe(201);
     const created = await createRes.json();
     const claimId: string = created.id ?? created.claim?.id ?? created.data?.id;
 
-    const updateRes = await page.request.put(`${API_URL}/pro-doctor/insurance-claims/${claimId}`, {
+    // Real route is PUT /insurance-claims/:id/status (not /:id); replies { claim }.
+    const updateRes = await page.request.put(`${API_URL}/pro-doctor/insurance-claims/${claimId}/status`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { status: 'approved' },
     });
@@ -267,9 +276,13 @@ test.describe('Pro Doctor — Revenue Analytics', () => {
     });
     const token = await loginProDoctor(page);
 
-    const res = await page.request.get(`${API_URL}/pro-doctor/analytics/revenue`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    // Real contract: from + to date params are REQUIRED (400 without them).
+    const to = new Date().toISOString().slice(0, 10);
+    const from = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
+    const res = await page.request.get(
+      `${API_URL}/pro-doctor/analytics/revenue?from=${from}&to=${to}`,
+      { headers: { Authorization: `Bearer ${token}` } },
+    );
     expect([200, 204]).toContain(res.status());
 
     const filtered = consoleErrors.filter((e) => !e.includes('favicon'));

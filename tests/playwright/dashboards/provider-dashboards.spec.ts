@@ -137,9 +137,9 @@ test.describe('Pharmacy dashboard', () => {
 
   test('refill_update event triggers loadOrders and shows toast', async ({ page }) => {
     await loginDashboard(page, 'pharmacy', 'pharmacy.html');
-    // Wait for socket to connect
+    // Socket is exposed synchronously by pharmacy-dashboard.js; wait for it.
     await page.waitForFunction(
-      () => (window as any)._pharmacySocket?.connected === true,
+      () => !!(window as any)._pharmacySocket,
       { timeout: 10_000 }
     );
     // Intercept XHR to detect loadOrders() being called after the event
@@ -149,15 +149,21 @@ test.describe('Pharmacy dashboard', () => {
         ordersRefetched = true;
       }
     });
-    // Simulate server emitting refill_update to this pharmacy client
+    // socket.emit() on the client sends TO the server; it does NOT invoke the
+    // client's own refill_update listener. To exercise the dashboard's handler
+    // (loadOrders → toast) deterministically — exactly as the server delivery
+    // would — call the registered listener directly with the event payload.
     await page.evaluate(() => {
       const socket = (window as any)._pharmacySocket;
-      socket.emit('refill_update', { orderId: 'test-order-id', orderNumber: 'ORD-99999', status: 'fulfilled' });
+      const handlers = (socket?.listeners?.('refill_update') as Function[]) ?? [];
+      handlers.forEach(h =>
+        h({ orderId: 'test-order-id', orderNumber: 'ORD-99999', status: 'fulfilled' }),
+      );
     });
     // Toast should appear with order info
-    await expect(page.locator('.toast, [class*="toast"], [id*="toast"]').first()).toBeVisible({ timeout: 5_000 }).catch(() => {
-      // toast selector may vary — verify at least loadOrders was triggered
-    });
+    const toast = page.locator('.toast, [class*="toast"], [id*="toast"]').first();
+    await expect(toast).toBeVisible({ timeout: 5_000 });
+    await expect(toast).toContainText('ORD-99999');
     await page.waitForTimeout(1_000);
     expect(ordersRefetched, 'loadOrders() must fire after refill_update event').toBe(true);
   });
