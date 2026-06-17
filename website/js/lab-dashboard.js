@@ -250,7 +250,7 @@ async function loadOrders(status = '') {
             <td style="font-size:12px">${htmlEscape(doctor)}</td>
             <td style="font-size:12px;max-width:180px">${htmlEscape(tests)}</td>
             <td><span class="badge badge-${o.status === 'pending' ? 'warning' : ['results_ready','delivered'].includes(o.status) ? 'success' : 'info'}">${htmlEscape(o.status.replace(/_/g,' '))}</span></td>
-            <td style="display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</td>
+            <td><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${actions.join('')}</div></td>
           </tr>`;
         }).join('');
   } catch (e) { console.error(e); }
@@ -273,6 +273,10 @@ async function advanceOrder(id, status) {
   } catch (e) { showToast(e.message || 'Failed to update order', 'error'); }
 }
 
+// Results modal mode: 'manual' (per-item rows) or 'pdf' (uploaded result file).
+let _resultsMode = 'manual';
+let _resultsPdfFile = null;
+
 function showUploadResultsModal(orderId) {
   document.getElementById('modal-order-id').value = orderId;
   document.getElementById('res-date').value = new Date().toISOString().split('T')[0];
@@ -284,6 +288,14 @@ function showUploadResultsModal(orderId) {
   const rows = items.length > 0 ? items : [{ test_name: '' }];
   rows.forEach(item => addResultRow(item.test_name || ''));
 
+  // Reset to manual mode + clear any prior PDF selection.
+  _resultsPdfFile = null;
+  setResultsMode('manual');
+  const dropLabel = document.getElementById('res-drop-label');
+  if (dropLabel) dropLabel.textContent = 'Drop file here or browse';
+  const dz = document.getElementById('res-drop-zone');
+  if (dz) { dz.style.borderColor = 'var(--border)'; dz.style.background = ''; }
+
   document.getElementById('results-modal').classList.add('show');
 }
 
@@ -293,7 +305,7 @@ function addResultRow(testName = '') {
   tr.innerHTML = `
     <td><input class="input" style="padding:4px 8px;font-size:12px;min-width:120px" placeholder="Test name" value="${escaped}"></td>
     <td><input class="input" style="padding:4px 8px;font-size:12px;width:70px" placeholder="Value"></td>
-    <td><select class="input" style="padding:4px 8px;font-size:12px;width:75px">
+    <td><select class="input unit-select" style="padding:4px 8px;font-size:12px;width:75px" onchange="toggleUnitOther(this)">
       <option value="">—</option>
       <option value="g/L">g/L</option>
       <option value="mg/dL">mg/dL</option>
@@ -311,7 +323,7 @@ function addResultRow(testName = '') {
       <option value="ng/mL">ng/mL</option>
       <option value="mIU/mL">mIU/mL</option>
       <option value="other">other</option>
-    </select></td>
+    </select><input class="input unit-other" type="text" maxlength="50" placeholder="unit" style="display:none;margin-top:4px;padding:4px 8px;font-size:12px;width:75px"></td>
     <td><input class="input" style="padding:4px 8px;font-size:12px;width:90px" placeholder="4.0–5.5"></td>
     <td><select class="input" style="padding:4px 8px;font-size:12px;width:80px">
       <option value="normal">Normal</option>
@@ -323,6 +335,58 @@ function addResultRow(testName = '') {
   document.getElementById('result-rows').appendChild(tr);
 }
 
+function setResultsMode(mode) {
+  _resultsMode = mode;
+  const manual = mode === 'manual';
+  const manualPane = document.getElementById('res-manual-pane');
+  const pdfPane = document.getElementById('res-pdf-pane');
+  if (manualPane) manualPane.style.display = manual ? 'block' : 'none';
+  if (pdfPane) pdfPane.style.display = manual ? 'none' : 'block';
+  document.getElementById('res-mode-manual').className = `btn btn-sm ${manual ? 'btn-primary' : 'btn-outline'}`;
+  document.getElementById('res-mode-pdf').className = `btn btn-sm ${manual ? 'btn-outline' : 'btn-primary'}`;
+}
+
+function handleResFileDrop(e) {
+  e.preventDefault();
+  document.getElementById('res-drop-zone').style.borderColor = 'var(--primary)';
+  document.getElementById('res-drop-zone').style.background = 'rgba(0,201,167,.04)';
+  const file = e.dataTransfer.files[0];
+  if (file) { _resultsPdfFile = file; document.getElementById('res-drop-label').textContent = file.name; }
+}
+
+function handleResFileSelect(input) {
+  const file = input.files[0];
+  if (file) {
+    _resultsPdfFile = file;
+    document.getElementById('res-drop-label').textContent = file.name;
+    document.getElementById('res-drop-zone').style.borderColor = 'var(--primary)';
+    document.getElementById('res-drop-zone').style.background = 'rgba(0,201,167,.04)';
+  }
+}
+
+// Reveal a free-text input when the unit "other" option is chosen.
+function toggleUnitOther(sel) {
+  const txt = sel.parentElement.querySelector('.unit-other');
+  if (!txt) return;
+  if (sel.value === 'other') {
+    txt.style.display = 'block';
+    txt.focus();
+  } else {
+    txt.style.display = 'none';
+    txt.value = '';
+  }
+}
+
+// Returns the typed custom unit when "other" is selected, else the select value.
+function resolveUnit(unitSelect) {
+  if (!unitSelect) return '';
+  if (unitSelect.value === 'other') {
+    const txt = unitSelect.parentElement.querySelector('.unit-other');
+    return (txt && txt.value.trim()) || '';
+  }
+  return unitSelect.value.trim();
+}
+
 function hideResultsModal() {
   document.getElementById('results-modal').classList.remove('show');
 }
@@ -331,15 +395,52 @@ async function submitResults() {
   const orderId = document.getElementById('modal-order-id').value;
   const resultDate = document.getElementById('res-date').value;
   const notes = document.getElementById('res-notes').value.trim();
+  // The mode-toggle buttons also carry .btn-primary, so target the submit button by its handler.
+  const btn = document.querySelector('#results-modal button[onclick="submitResults()"]');
 
+  // PDF mode — upload via the same /api/upload transport the referral upload uses,
+  // then attach the returned file URL to the order results.
+  if (_resultsMode === 'pdf') {
+    if (!_resultsPdfFile) { showToast('Select a result file first', 'error'); return; }
+    btn.disabled = true;
+    try {
+      const fd = new FormData();
+      fd.append('file', _resultsPdfFile);
+      const doUpload = async () => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 12000);
+        try {
+          return await fetch('/api/upload', { method: 'POST', headers: { Authorization: `Bearer ${api.getToken()}` }, body: fd, signal: ctrl.signal });
+        } finally { clearTimeout(tid); }
+      };
+      let uploadRes = await doUpload();
+      // Raw fetch bypasses ApiClient's 401 auto-refresh — retry once after refresh.
+      if (uploadRes.status === 401 && await api.ensureFreshToken()) uploadRes = await doUpload();
+      if (!uploadRes.ok) { showToast('File upload failed — try again', 'error'); return; }
+      const uploadData = await uploadRes.json();
+      const fileUrl = uploadData.url || uploadData.key || '';
+      await api.post(`/lab/orders/${orderId}/results`, { resultDate, notes, fileUrl, items: [] });
+      hideResultsModal();
+      showToast('Results uploaded — go to Results tab to release to patient');
+      loadOrders();
+    } catch (e) {
+      showToast(e.message || 'Failed to upload results', 'error');
+    } finally { btn.disabled = false; }
+    return;
+  }
+
+  // Manual per-item entry. Column selectors (td:nth-child) stay correct despite
+  // the extra hidden "other" unit input added to the unit cell.
   const allRows = Array.from(document.querySelectorAll('#result-rows tr')).map(tr => {
     const inputs = tr.querySelectorAll('input, select');
+    const refRange = tr.querySelector('td:nth-child(4) input');
+    const flagSelect = tr.querySelector('td:nth-child(5) select');
     return {
       testName: inputs[0].value.trim(),
       value: inputs[1].value.trim(),
-      unit: inputs[2].value.trim(),
-      referenceRange: inputs[3].value.trim(),
-      flag: inputs[4].value,
+      unit: resolveUnit(tr.querySelector('.unit-select')),
+      referenceRange: refRange ? refRange.value.trim() : '',
+      flag: flagSelect ? flagSelect.value : 'normal',
     };
   });
 
@@ -351,7 +452,6 @@ async function submitResults() {
   const items = allRows.filter(i => i.testName && i.value);
   if (items.length === 0) { showToast('Add at least one result row with a test name and value', 'error'); return; }
 
-  const btn = document.querySelector('#results-modal .btn-primary');
   btn.disabled = true;
   try {
     await api.post(`/lab/orders/${orderId}/results`, { resultDate, notes, items });
@@ -579,6 +679,10 @@ window.submitReferralUpload = submitReferralUpload;
 window.addResultRow = addResultRow;
 window.hideResultsModal = hideResultsModal;
 window.submitResults = submitResults;
+window.setResultsMode = setResultsMode;
+window.handleResFileDrop = handleResFileDrop;
+window.handleResFileSelect = handleResFileSelect;
+window.toggleUnitOther = toggleUnitOther;
 window.advanceOrder = advanceOrder;
 window.showUploadResultsModal = showUploadResultsModal;
 window.releaseResult = releaseResult;

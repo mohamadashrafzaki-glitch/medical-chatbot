@@ -173,13 +173,21 @@ const schemas = {
   labResult: Joi.object({
     resultDate: Joi.date().required(),
     notes: Joi.string().max(2000),
+    fileUrl: Joi.string().max(2048).allow(null, ''),
     items: Joi.array().items(Joi.object({
       testName: Joi.string().required(),
       value: Joi.string().required(),
       unit: Joi.string().max(50),
       referenceRange: Joi.string().max(100),
       flag: Joi.string().valid('normal', 'high', 'low', 'critical').default('normal')
-    })).min(1).required()
+    })).default([])
+  }).custom((v, helpers) => {
+    const hasFile = v.fileUrl && v.fileUrl.trim();
+    const hasItems = Array.isArray(v.items) && v.items.length > 0;
+    if (!hasFile && !hasItems) {
+      return helpers.message('Provide a result file or at least one test item');
+    }
+    return v;
   }),
 
   labReferral: Joi.object({

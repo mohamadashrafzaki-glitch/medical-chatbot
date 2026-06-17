@@ -83,7 +83,9 @@ class _AppShellState extends State<AppShell> {
         content: Text(AppLocalizations.of(context).t('labResultsAvailable')),
         action: SnackBarAction(
           label: AppLocalizations.of(context).t('viewAction'),
-          onPressed: () => context.push('/lab-results'),
+          // Lab results land in the medical-history grouped feed (medical_histories
+          // table), not /lab-results which reads the legacy reports table.
+          onPressed: () => context.push('/medical-history'),
         ),
         duration: const Duration(seconds: 6),
       ),
