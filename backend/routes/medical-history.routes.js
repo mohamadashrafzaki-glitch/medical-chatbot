@@ -4,7 +4,7 @@ const logger = require('../utils/logger');
 const { pool, query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
-const { fileViewUrl } = require('../utils/fileToken');
+const { resultDocumentUrl } = require('../utils/fileToken');
 
 // GET /api/medical-history
 // Returns the authenticated patient's medical history sorted by event_date DESC
@@ -96,6 +96,7 @@ router.get('/grouped', authenticate, async (req, res, next) => {
                          NULLIF(TRIM(CONCAT('Dr. ', dp.first_name, ' ', dp.last_name)), 'Dr.')) AS doctor_name,
                 d.id AS doctor_id,
                 l.name AS lab_name,
+                MIN(lrs.id) AS result_id,
                 TO_CHAR(mh.event_date, 'DD Mon YYYY') AS date,
                 mh.created_at,
                 COALESCE(
@@ -154,7 +155,10 @@ router.get('/grouped', authenticate, async (req, res, next) => {
 
     res.json({
       prescriptions: prescriptions.rows,
-      labResults: labResults.rows.map(r => ({ ...r, documentUrl: fileViewUrl(req, r.document_url, pid) })),
+      labResults: labResults.rows.map(r => ({
+        ...r,
+        documentUrl: resultDocumentUrl(req, { storedFileUrl: r.document_url, userId: pid, resultId: r.result_id }),
+      })),
       pendingReferrals: pendingReferrals.rows,
     });
   } catch (err) {

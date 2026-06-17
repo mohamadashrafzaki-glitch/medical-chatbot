@@ -4,7 +4,7 @@ const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
 const { sendPushToUser } = require('../utils/fcm');
 const { emitToUser } = require('../utils/realtime');
-const { fileViewUrl } = require('../utils/fileToken');
+const { resultDocumentUrl } = require('../utils/fileToken');
 
 router.use(authenticate);
 
@@ -118,7 +118,10 @@ router.get('/doctor-results', authorize('doctor', 'admin'), async (req, res, nex
       );
     } catch (_) { /* audit best-effort */ }
 
-    res.json(result.rows.map(r => ({ ...r, documentUrl: fileViewUrl(req, r.file_url, req.user.id) })));
+    res.json(result.rows.map(r => ({
+      ...r,
+      documentUrl: resultDocumentUrl(req, { storedFileUrl: r.file_url, userId: req.user.id, resultId: r.id }),
+    })));
   } catch (err) { next(err); }
 });
 

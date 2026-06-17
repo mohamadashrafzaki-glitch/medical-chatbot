@@ -36,4 +36,33 @@ function fileViewUrl(req, stored, userId) {
   return `${base}/api/files/view?token=${signFileToken(key, userId)}`;
 }
 
-module.exports = { signFileToken, keyFromStored, fileViewUrl };
+// Short-lived token to render a structured lab result (lab_results.id) as a PDF
+// on the fly, for results entered item-by-item (no uploaded document).
+function labResultPdfToken(resultId) {
+  if (!resultId) return null;
+  return jwt.sign({ rid: resultId, p: 'lab-pdf' }, process.env.JWT_SECRET, { expiresIn: '20m' });
+}
+
+function labResultPdfUrl(req, resultId) {
+  if (!resultId) return null;
+  const base = `${req.protocol}://${req.get('host')}`;
+  return `${base}/api/files/lab-result-pdf?token=${labResultPdfToken(resultId)}`;
+}
+
+// Pick the right viewable document URL for a result row: a decrypted view of an
+// uploaded file when present, otherwise an on-the-fly PDF of the structured
+// items, otherwise null.
+function resultDocumentUrl(req, { storedFileUrl, userId, resultId }) {
+  if (storedFileUrl) return fileViewUrl(req, storedFileUrl, userId);
+  if (resultId) return labResultPdfUrl(req, resultId);
+  return null;
+}
+
+module.exports = {
+  signFileToken,
+  keyFromStored,
+  fileViewUrl,
+  labResultPdfToken,
+  labResultPdfUrl,
+  resultDocumentUrl,
+};
