@@ -262,16 +262,30 @@ test.describe('Dark mode — localStorage persistence across reload', () => {
   });
 
   test('toggling back to light mode persists after reload', async ({ page }) => {
-    // Start in dark mode, with cookie consent pre-accepted so toggle() persists the write.
+    // Pre-accept cookie consent so toggle() persists writes (consentGiven() must be true).
+    // NOTE: only consent goes through addInitScript — it must survive the reload below.
+    // The dark seed must NOT use addInitScript: that runs on every navigation (including
+    // page.reload()), so it would re-write medime-theme='dark' on reload and clobber the
+    // 'light' value the toggle persisted, defeating the very persistence under test.
     const { email, password } = getCredentials('admin');
     const session = await loginViaApi(email, password);
     await seedSession(page, ADMIN_URL, session);
     await page.addInitScript(() => {
-      localStorage.setItem('medime-theme', 'dark');
       localStorage.setItem('medime-cookie-consent', 'accepted');
     });
     await page.goto(`${ADMIN_URL}/dashboard/admin.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20_000 });
+
+    // Seed dark via evaluate (runs once, not on reload), then reload so theme.js boots dark.
+    await page.evaluate(() => localStorage.setItem('medime-theme', 'dark'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+    await expect
+      .poll(
+        () => page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+        { timeout: 10_000 },
+      )
+      .toBe('dark');
 
     // Race-safe: poll until the DOMContentLoaded-bound handler flips data-theme to light.
     const toggle = page.locator('.theme-toggle').first();
@@ -284,10 +298,14 @@ test.describe('Dark mode — localStorage persistence across reload', () => {
       )
       .toBe('light');
 
-    const storedAfterToggle = await page.evaluate(() =>
-      localStorage.getItem('medime-theme')
-    );
-    expect(storedAfterToggle).toBe('light');
+    // Wait for the toggle's localStorage write to land before reloading (the real
+    // persistence signal). Poll the key so we never race the write against the reload.
+    await expect
+      .poll(
+        () => page.evaluate(() => localStorage.getItem('medime-theme')),
+        { timeout: 10_000 },
+      )
+      .toBe('light');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('networkidle', { timeout: 20_000 });

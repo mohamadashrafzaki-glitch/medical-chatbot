@@ -299,7 +299,7 @@ a { text-decoration: none; color: var(--primary-text); }
 #lab-name,
 #hospital-name,
 #staff-name {
-  color: #64748b;
+  color: #94a3b8; /* WCAG AA: 5.3:1 on #0f172a sidebar (was #64748b = 3.75) */
   font-size: 13px;
   padding: 0 20px 16px;
 }

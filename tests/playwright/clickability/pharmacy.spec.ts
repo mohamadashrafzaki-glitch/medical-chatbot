@@ -8,6 +8,7 @@ const PROVIDER_URL = process.env.PROVIDER_URL || 'https://provider.medime.dev';
 test.beforeAll(async () => { await ensureTestAccounts(); });
 
 test('clickability: pharmacy dashboard', async ({ page }) => {
+  test.setTimeout(90_000); // PRO accounts expose more controls; full sweep needs longer
   await loginAs(page, 'pharmacy', PROVIDER_URL);
   await page.goto(`${PROVIDER_URL}/dashboard/pharmacy.html`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 });

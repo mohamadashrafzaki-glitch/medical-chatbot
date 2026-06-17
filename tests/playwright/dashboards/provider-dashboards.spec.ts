@@ -10,7 +10,13 @@ import { PROVIDER_URL } from '../playwright.config';
 import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('medime-theme', 'dark'));
+  await page.addInitScript(() => {
+    localStorage.setItem('medime-theme', 'dark');
+    // Pre-accept cookie consent so the fixed bottom banner (z-index:9999) never
+    // renders — it otherwise overlays the lower sidebar nav links and intercepts
+    // pointer events, making tab clicks (sales/staff/profile) time out.
+    localStorage.setItem('medime-cookie-consent', 'accepted');
+  });
 });
 
 async function loginDashboard(page: Page, role: string, dashPath: string) {
@@ -18,7 +24,9 @@ async function loginDashboard(page: Page, role: string, dashPath: string) {
   const session = await loginViaApi(email, password);
   await seedSession(page, PROVIDER_URL, session);
   await page.goto(`${PROVIDER_URL}/dashboard/${dashPath}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle', { timeout: 20_000 });
+  // A live Socket.IO connection (pharmacy realtime) can keep the network busy so
+  // 'networkidle' never settles — treat it as best-effort, not a hard gate.
+  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
 }
 
 // ─── DOCTOR DASHBOARD ────────────────────────────────────────────────────────
@@ -106,16 +114,20 @@ test.describe('Pharmacy dashboard', () => {
 
   test('orders tab visible', async ({ page }) => {
     await loginDashboard(page, 'pharmacy', 'pharmacy.html');
-    const ordersTab = page.locator('[data-tab="orders"], .tab:has-text("Orders")').first();
-    if (await ordersTab.count() > 0) {
-      await ordersTab.click();
-      await expect(page.locator('#tab-orders, [id*="order"]').first()).toBeVisible();
-    }
+    const ordersTab = page.locator('[data-tab="orders"]').first();
+    await expect(ordersTab).toBeVisible({ timeout: 10_000 });
+    await ordersTab.scrollIntoViewIfNeeded();
+    await ordersTab.click();
+    // #tab-orders is the default-active section; clicking re-shows it (display:block).
+    await expect(page.locator('#tab-orders')).toBeVisible();
   });
 
   test('sales tab renders on click', async ({ page }) => {
     await loginDashboard(page, 'pharmacy', 'pharmacy.html');
-    await page.click('[data-tab="sales"]');
+    const salesTab = page.locator('[data-tab="sales"]').first();
+    await expect(salesTab).toBeVisible({ timeout: 10_000 });
+    await salesTab.scrollIntoViewIfNeeded();
+    await salesTab.click();
     await expect(page.locator('#tab-sales')).toBeVisible();
   });
 

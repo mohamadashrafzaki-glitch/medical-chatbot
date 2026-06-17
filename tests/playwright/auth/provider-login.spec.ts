@@ -52,7 +52,9 @@ test('provider login: cross-role URL access redirects to own dashboard', async (
   await page.click('#login-btn');
   await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 10_000 });
 
-  // lab dashboard guards: if (_user.role !== 'lab') redirect to own role dashboard
-  await page.goto(`${PROVIDER_URL}/lab/dashboard`);
-  await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 5_000 });
+  // lab dashboard guards: if (_user.role !== 'lab') redirect to own role dashboard.
+  // The guard runs via JS after page load, so wait for domcontentloaded then allow
+  // ample time for the client-side redirect back to the doctor dashboard.
+  await page.goto(`${PROVIDER_URL}/lab/dashboard`, { waitUntil: 'domcontentloaded' });
+  await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 15_000 });
 });

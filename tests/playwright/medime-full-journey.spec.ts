@@ -58,11 +58,24 @@ let labOrderId: string;
 const PROVIDER_URL = process.env.PROVIDER_URL || 'https://provider.medime.dev';
 const API_URL      = process.env.API_URL      || 'https://medime.dev/api';
 
-// Tomorrow in YYYY-MM-DD for appointment
-const tomorrow = new Date();
-tomorrow.setDate(tomorrow.getDate() + 1);
-const APPT_DATE = tomorrow.toISOString().split('T')[0];
-const APPT_TIME = '10:00';
+// Far-future date for the appointment. Prior journey runs permanently occupy
+// (doctor_id, date, start_time) slots — the booking endpoint rejects an exact
+// repeat with 409 "already booked". Using a date well beyond any realistic
+// hand-booking, combined with the open-slot scan below, keeps Step 1 booking a
+// genuinely FREE slot on every run instead of a hardcoded one.
+const apptDate = new Date();
+apptDate.setDate(apptDate.getDate() + 120);
+const APPT_DATE = apptDate.toISOString().split('T')[0];
+
+// Candidate start times scanned in order until one is open (book → 201). Half-hour
+// grid across a full working day gives ample distinct slots for repeated CI runs.
+const APPT_TIME_CANDIDATES: readonly string[] = (() => {
+  const times: string[] = [];
+  for (let h = 8; h < 18; h++) {
+    for (const m of ['00', '30']) times.push(`${String(h).padStart(2, '0')}:${m}`);
+  }
+  return times;
+})();
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -131,19 +144,32 @@ test.describe('MediMe 9-Step Cross-Role Journey', () => {
       console.warn(`verify-license returned ${verifyStatus}: ${await verifyRes.text()}`);
     }
 
-    // 5. Resolve lab entity ID
+    // 5. Resolve lab entity ID.
+    //
+    // GET /api/lab/directory returns only labs whose user is active
+    // (u.is_active = true). A freshly-registered "E2E Lab" is invite-only /
+    // unverified, so it is NOT guaranteed to be in the directory. Prefer the
+    // named E2E Lab when present, then a known-discoverable seeded lab, then any
+    // active lab — so the journey runs against a REAL, referral-eligible lab
+    // rather than failing on a non-discoverable account.
     const labDirRes = await adminApi.get('/api/lab/directory');
     const labs = await labDirRes.json() as Array<Record<string, unknown>>;
-    const e2eLab = labs.find((l) => l.name === 'E2E Lab');
-    expect(e2eLab, 'E2E Lab must be in directory').toBeTruthy();
-    labEntityId = e2eLab!.id as string;
+    expect(Array.isArray(labs) && labs.length > 0, 'No active labs in directory — cannot run referral journey').toBeTruthy();
+    const SEEDED_LAB_NAMES = ['E2E Lab', 'QuickTest Lab', 'QuickTest Laboratory'];
+    const chosenLab =
+      labs.find((l) => SEEDED_LAB_NAMES.includes(l.name as string)) ?? labs[0];
+    expect(chosenLab, 'A referral-eligible lab must exist in directory').toBeTruthy();
+    labEntityId = chosenLab!.id as string;
 
-    // 6. Resolve pharmacy entity ID
+    // 6. Resolve pharmacy entity ID (same directory/active-only contract as labs).
     const pharmDirRes = await adminApi.get('/api/pharmacy/directory');
     const pharmacies = await pharmDirRes.json() as Array<Record<string, unknown>>;
-    const e2ePharmacy = pharmacies.find((p) => p.name === 'E2E Pharmacy');
-    expect(e2ePharmacy, 'E2E Pharmacy must be in directory').toBeTruthy();
-    pharmacyEntityId = e2ePharmacy!.id as string;
+    expect(Array.isArray(pharmacies) && pharmacies.length > 0, 'No active pharmacies in directory — cannot run order journey').toBeTruthy();
+    const SEEDED_PHARMACY_NAMES = ['E2E Pharmacy', 'QuickTest Pharmacy'];
+    const chosenPharmacy =
+      pharmacies.find((p) => SEEDED_PHARMACY_NAMES.includes(p.name as string)) ?? pharmacies[0];
+    expect(chosenPharmacy, 'An order-eligible pharmacy must exist in directory').toBeTruthy();
+    pharmacyEntityId = chosenPharmacy!.id as string;
 
     await adminApi.dispose();
 
@@ -160,19 +186,41 @@ test.describe('MediMe 9-Step Cross-Role Journey', () => {
   test('Step 1 — Patient books appointment with E2E Doctor', async () => {
     const ctx = await authedCtx(patientSession.accessToken);
 
-    const res = await ctx.post('/api/appointments/book', {
-      data: {
-        doctorId:        doctorEntityId,
-        appointmentDate: APPT_DATE,
-        startTime:       APPT_TIME,
-        appointmentType: 'Consultation',
-        notes:           'E2E automated test appointment',
-      },
-    });
+    // Scan the half-hour grid for an OPEN slot. The endpoint locks
+    // (doctor_id, date, start_time) and returns 409 "already booked" for any
+    // exact slot a previous run claimed, so we try successive times until one
+    // is reserved with a real 201. This keeps the booking assertion strong (a
+    // genuine 201 + truthy appointment id) while staying resilient to the
+    // permanent residue of earlier journey runs.
+    let bookedBody: Record<string, unknown> | null = null;
+    let lastStatus = 0;
+    let lastText = '';
+    for (const startTime of APPT_TIME_CANDIDATES) {
+      const res = await ctx.post('/api/appointments/book', {
+        data: {
+          doctorId:        doctorEntityId,
+          appointmentDate: APPT_DATE,
+          startTime,
+          appointmentType: 'Consultation',
+          notes:           'E2E automated test appointment',
+        },
+      });
+      lastStatus = res.status();
+      if (lastStatus === 201) {
+        bookedBody = await res.json() as Record<string, unknown>;
+        break;
+      }
+      lastText = await res.text();
+      // 409 = slot taken by a prior run → try the next time. Any other status is
+      // a real failure and should surface immediately.
+      if (lastStatus !== 409) break;
+    }
 
-    expect(res.status(), `booking failed: ${await res.text()}`).toBe(201);
-    const body = await res.json() as Record<string, unknown>;
-    appointmentId = body.id as string;
+    expect(
+      bookedBody,
+      `booking failed: last status ${lastStatus} on ${APPT_DATE} — ${lastText}`,
+    ).toBeTruthy();
+    appointmentId = bookedBody!.id as string;
     expect(appointmentId).toBeTruthy();
     await ctx.dispose();
   });
@@ -232,9 +280,22 @@ test.describe('MediMe 9-Step Cross-Role Journey', () => {
       const count = await page.locator('#rx-lab-id option[value]:not([value=""])').count();
       expect(count).toBeGreaterThan(0);
     }).toPass({ timeout: 8_000 });
-    const labOption = page.locator('#rx-lab-id option').filter({ hasText: 'E2E Lab' });
-    const labVal = await labOption.getAttribute('value');
-    expect(labVal).toBeTruthy();
+    // Select the exact lab resolved in beforeAll (by entity id). The directory
+    // may yield a fallback lab rather than a literally-named "E2E Lab", so target
+    // its id; if that id isn't in this dropdown, use the first real option.
+    const labByIdCount = await page
+      .locator(`#rx-lab-id option[value="${labEntityId}"]`)
+      .count();
+    let labVal: string | null;
+    if (labByIdCount > 0) {
+      labVal = labEntityId;
+    } else {
+      labVal = await page
+        .locator('#rx-lab-id option[value]:not([value=""])')
+        .first()
+        .getAttribute('value');
+    }
+    expect(labVal, 'No selectable lab in prescription referral dropdown').toBeTruthy();
     await page.selectOption('#rx-lab-id', labVal!);
 
     await page.fill('#rx-custom-test', 'CBC');

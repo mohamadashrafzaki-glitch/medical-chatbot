@@ -39,11 +39,18 @@ test.describe('Pharmacy real-time order updates via refill_update socket event',
   test.skip(!process.env.TEST_PHARMACY_EMAIL, SKIP_REASON);
 
   async function loginPharmacy(page: Page): Promise<void> {
+    // Pre-accept cookie consent so the fixed bottom banner never overlays the
+    // dashboard, and so it cannot intercept any later interaction.
+    await page.addInitScript(() =>
+      localStorage.setItem('medime-cookie-consent', 'accepted'),
+    );
     const { email, password } = getCredentials('pharmacy');
     const session = await loginViaApi(email, password);
     await seedSession(page, PROVIDER_URL, session);
     await page.goto(`${PROVIDER_URL}/dashboard/pharmacy.html`, { waitUntil: 'domcontentloaded' });
-    await page.waitForLoadState('networkidle', { timeout: 20_000 });
+    // A live Socket.IO connection can keep the network busy so 'networkidle'
+    // never settles — treat it as best-effort, not a hard gate.
+    await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {});
   }
 
   // ── T1: listener registration ─────────────────────────────────────────────

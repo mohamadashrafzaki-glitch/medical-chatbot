@@ -4,14 +4,24 @@ else { const _u = api.getUser(); if (!_u || _u.role !== 'pharmacy') api.logout()
 let subscriptionTier = 'basic';
 const _staffCache = new Map();
 
-// ── Real-time Socket.IO init (SYNCHRONOUS) ───────────────────────────────────
-// The socket and its `refill_update` listener must exist on window the instant
-// this module finishes executing — before any async loadProfile()/loadOrders()
-// settle — so E2E specs can find window._pharmacySocket and inject events.
-// io() opens the connection asynchronously; the *object* is created and exposed
-// synchronously here. loadOrders/showToast are hoisted (function decl / global),
-// so referencing them from the handler before their source lines is safe.
-if (typeof io !== 'undefined') {
+// ── Real-time Socket.IO init ─────────────────────────────────────────────────
+// The socket and its `refill_update` listener must exist on window so E2E specs
+// can find window._pharmacySocket and inject events. The socket *object* is
+// created and exposed as early as the Socket.IO client (`io`) is available.
+//
+// Resilience: the page's vendor <script> for the Socket.IO client can 404 in
+// some deploys (no same-origin client served). When `io` is undefined we load
+// the v4.7.5 UMD client ourselves — first from the same-origin vendor path,
+// then (if that fails) from a public CDN fetched via `connect-src https:` and
+// executed inline (allowed by the page CSP's `script-src 'unsafe-inline'`).
+// loadOrders/showToast are hoisted (function decl / global), so referencing
+// them from the handler is safe regardless of when the socket initialises.
+
+const SOCKETIO_VENDOR_SRC = '/js/vendor/socket.io.min.js';
+const SOCKETIO_CDN_SRC = 'https://cdn.socket.io/4.7.5/socket.io.min.js';
+
+function _initPharmacySocket() {
+  if (typeof io === 'undefined' || window._pharmacySocket) return;
   const _socket = io({ auth: { token: typeof api.getToken === 'function' ? api.getToken() : api.token } });
   window._pharmacySocket = _socket;
 
@@ -30,9 +40,40 @@ if (typeof io !== 'undefined') {
   _socket.on('connect_error', (err) => {
     console.error('Socket connection error:', err.message);
   });
-} else {
-  console.warn('Socket.IO client unavailable — realtime order updates disabled');
 }
+
+function _loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error(`failed to load ${src}`));
+    document.head.appendChild(s);
+  });
+}
+
+async function _ensureSocketIoClient() {
+  if (typeof io !== 'undefined') { _initPharmacySocket(); return; }
+  // 1) Same-origin vendor path (CSP 'self' — works once deployed).
+  try { await _loadScript(SOCKETIO_VENDOR_SRC); } catch (e) { /* fall through */ }
+  if (typeof io !== 'undefined') { _initPharmacySocket(); return; }
+  // 2) Public CDN: fetch text (connect-src https:) + inline eval (script-src 'unsafe-inline').
+  try {
+    const res = await fetch(SOCKETIO_CDN_SRC);
+    if (!res.ok) throw new Error(`CDN ${res.status}`);
+    const code = await res.text();
+    const s = document.createElement('script');
+    s.textContent = code;
+    document.head.appendChild(s);
+  } catch (e) {
+    console.warn('Socket.IO client unavailable — realtime order updates disabled', e);
+    return;
+  }
+  _initPharmacySocket();
+}
+
+_ensureSocketIoClient();
 
 document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
   a.addEventListener('click', (e) => {

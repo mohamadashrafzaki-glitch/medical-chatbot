@@ -41,9 +41,12 @@ async function loginDashboard(page: Page, role: string, dashPath: string) {
 }
 
 // The per-appointment trigger that opens the dispatcher modal. The deployed
-// dashboard labels it "Complete" (not "Complete Visit") and tags it with
-// data-action="complete".
-const COMPLETE_BTN = 'button[data-action="complete"], button:has-text("Complete")';
+// dashboard tags it with data-action="complete" (doctor-dashboard.js:218).
+// We match ONLY that attribute — a bare button:has-text("Complete") would also
+// substring-match the hidden modal submit button "Complete Visit"
+// (doctor.html:380, inside #complete-visit-modal, opacity:0/no .show), and
+// clicking that hidden button times out.
+const COMPLETE_BTN = 'button[data-action="complete"]';
 
 // ─── POST-VISIT DISPATCHER MODAL ─────────────────────────────────────────────
 
@@ -202,9 +205,12 @@ test.describe('Referral result upload (lab)', () => {
     }
 
     // Pending referral rows expose a per-row Upload trigger
-    // (button[data-action="upload-referral"]).
+    // (button[data-action="upload-referral"], lab-dashboard.js:565). Match ONLY
+    // that attribute — a bare button:has-text("Upload") would also substring-match
+    // the hidden modal submit button "Upload Result" (lab.html:273, inside
+    // #ref-upload-modal, opacity:0/no .show), which is never a visible per-row CTA.
     const uploadTrigger = page
-      .locator('button[data-action="upload-referral"], button:has-text("Upload")')
+      .locator('button[data-action="upload-referral"]')
       .first();
     const uploadCount = await uploadTrigger.count();
 

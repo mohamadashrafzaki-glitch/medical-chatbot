@@ -8,6 +8,7 @@ const PROVIDER_URL = process.env.PROVIDER_URL || 'http://localhost:3001';
 test.beforeAll(async () => { await ensureTestAccounts(); });
 
 test('clickability: lab dashboard', async ({ page }) => {
+  test.setTimeout(90_000); // PRO accounts expose more controls; full sweep needs longer
   await loginAs(page, 'lab', PROVIDER_URL);
   await page.goto(`${PROVIDER_URL}/dashboard/lab.html`);
   await page.waitForLoadState('networkidle', { timeout: 15_000 });

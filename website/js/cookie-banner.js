@@ -48,7 +48,7 @@
     var text = document.createElement('p');
     text.style.cssText = 'margin:0;flex:1;min-width:260px';
     text.innerHTML = 'We use localStorage to remember your theme preference.'
-      + ' See our <a href="/cookies" style="color:var(--primary,#0d9488);text-decoration:underline">Cookie Policy</a>.';
+      + ' See our <a href="/cookies" style="color:#0B6B5E;text-decoration:underline">Cookie Policy</a>.';
 
     var actions = document.createElement('div');
     actions.style.cssText = 'display:flex;gap:8px;flex-shrink:0';
@@ -77,7 +77,7 @@
       'padding:8px 16px',
       'border:none',
       'border-radius:6px',
-      'background:var(--primary,#0d9488)',
+      'background:#0B6B5E',
       'color:#ffffff',
       'font-size:14px',
       'font-family:inherit',

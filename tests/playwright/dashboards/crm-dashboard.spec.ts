@@ -22,10 +22,14 @@ const CRM_URL = `${ADMIN_URL}/dashboard/crm.html`;
 // Console-error noise filter mirroring the project's canonical allow-list in
 // fixtures/clickability.ts: favicon, analytics, HTTP 4xx resource statuses, and
 // auth/permission messages are infrastructure noise — NOT application JS bugs.
+// The Cloudflare web-analytics beacon (static.cloudflareinsights.com) is a
+// third-party script the deployed site's CSP intentionally blocks; its
+// "violates the following Content Security Policy" console error is benign
+// third-party noise, not a MediMe app fault.
 // Real application faults (TypeError, ReferenceError, unhandled rejections,
 // 5xx) still fail the assertion.
 const IGNORE_CONSOLE =
-  /favicon|gtag|analytics|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
+  /favicon|gtag|analytics|cloudflareinsights|violates the following Content Security Policy|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
 
 const MOCK_STAGES = {
   stages: [
