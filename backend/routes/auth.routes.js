@@ -8,6 +8,7 @@ const { authenticate } = require('../middleware/auth');
 const { generateAccessToken, generateRefreshToken, hashPassword, comparePassword, hashToken, generateMfaToken, verifyMfaToken } = require('../utils/jwt');
 const { encryptSecret, generateTotpSecret, generateQrCodeDataUrl, verifyTotp } = require('../utils/mfa');
 const { sendMail } = require('../utils/mailer');
+const { encryptField } = require('../utils/fieldEncryption');
 const { sendPushToUser, sendPushNotification } = require('../utils/fcm');
 const { emitToUser } = require('../utils/realtime');
 const jwt = require('jsonwebtoken');
@@ -104,7 +105,10 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
             specialization, licenseNumber, hospitalName, pharmacyName, labName,
             availableServices,
             gender, biologicalSex, dateOfBirth, bloodType, city, country, maritalStatus,
-            chronicDiseases, previousOperations, transplants, organDonor } = req.body;
+            chronicDiseases, previousOperations, transplants, organDonor,
+            nationalId, national_id_number, idType,
+            emergencyContactName, emergencyContactPhone, emergencyContactRelationship,
+            allergies } = req.body;
 
     // Boundary validation (fail-loud): reject a non-ISO dateOfBirth BEFORE any
     // insert so neither the existing-user upsert path nor the new-user path ever
@@ -115,6 +119,36 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
 
     // Normalize incoming biologicalSex to the CHECK set before any insert.
     const normalizedBiologicalSex = normalizeBiologicalSex(biologicalSex);
+
+    // National ID, emergency contact and allergies — derive once, persist in both
+    // the existing-user upsert and the new-user transactional insert. The raw
+    // national ID is encrypted (AES-256-CBC) the same way patient-registration's
+    // step2 handler does it via encryptField(); only the last 4 chars are kept in
+    // plaintext for display/lookup. Allergies are likewise encrypted at rest.
+    // Prefer the `nationalId` key, fall back to the legacy `national_id_number`.
+    const rawNationalId = (typeof nationalId === 'string' && nationalId.trim() !== '')
+      ? nationalId.trim()
+      : (typeof national_id_number === 'string' && national_id_number.trim() !== ''
+          ? national_id_number.trim()
+          : null);
+    const nationalIdEncrypted = rawNationalId ? encryptField(rawNationalId) : null;
+    const nationalIdLast4 = rawNationalId ? rawNationalId.slice(-4) : null;
+    const normalizedIdType = (typeof idType === 'string' && idType.trim() !== '')
+      ? idType.trim()
+      : null;
+    const rawAllergies = (typeof allergies === 'string' && allergies.trim() !== '')
+      ? allergies.trim()
+      : null;
+    const allergiesEncrypted = rawAllergies ? encryptField(rawAllergies) : null;
+    const emergencyName = (typeof emergencyContactName === 'string' && emergencyContactName.trim() !== '')
+      ? emergencyContactName.trim()
+      : null;
+    const emergencyPhone = (typeof emergencyContactPhone === 'string' && emergencyContactPhone.trim() !== '')
+      ? emergencyContactPhone.trim()
+      : null;
+    const emergencyRelationship = (typeof emergencyContactRelationship === 'string' && emergencyContactRelationship.trim() !== '')
+      ? emergencyContactRelationship.trim()
+      : null;
 
     // Check if email exists (case-insensitive)
     const existing = await query(
@@ -132,8 +166,10 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       // Existing user without patient role — upsert patient profile
       await query(
         `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth,
-           blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+           blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor,
+           national_id_encrypted, national_id_last4, id_type,
+           emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
          ON CONFLICT (user_id) DO UPDATE SET
            first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
            phone = COALESCE(EXCLUDED.phone, user_profiles.phone),
@@ -147,11 +183,20 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            chronic_diseases = COALESCE(EXCLUDED.chronic_diseases, user_profiles.chronic_diseases),
            previous_operations = COALESCE(EXCLUDED.previous_operations, user_profiles.previous_operations),
            transplants = COALESCE(EXCLUDED.transplants, user_profiles.transplants),
-           organ_donor = EXCLUDED.organ_donor`,
+           organ_donor = EXCLUDED.organ_donor,
+           national_id_encrypted = COALESCE(EXCLUDED.national_id_encrypted, user_profiles.national_id_encrypted),
+           national_id_last4 = COALESCE(EXCLUDED.national_id_last4, user_profiles.national_id_last4),
+           id_type = COALESCE(EXCLUDED.id_type, user_profiles.id_type),
+           emergency_contact_name = COALESCE(EXCLUDED.emergency_contact_name, user_profiles.emergency_contact_name),
+           emergency_contact_phone = COALESCE(EXCLUDED.emergency_contact_phone, user_profiles.emergency_contact_phone),
+           emergency_contact_relationship = COALESCE(EXCLUDED.emergency_contact_relationship, user_profiles.emergency_contact_relationship),
+           allergies_encrypted = COALESCE(EXCLUDED.allergies_encrypted, user_profiles.allergies_encrypted)`,
         [exUser.id, firstName, lastName, phone || null, gender || null, normalizedBiologicalSex, dateOfBirth || null,
          bloodType || null, city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
-         organDonor === true || organDonor === 'true']
+         organDonor === true || organDonor === 'true',
+         nationalIdEncrypted, nationalIdLast4, normalizedIdType,
+         emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted]
       );
 
       if (exUser.is_email_verified) {
@@ -218,13 +263,17 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
       await client.query(
         `INSERT INTO user_profiles
            (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth, blood_type,
-            city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+            city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor,
+            national_id_encrypted, national_id_last4, id_type,
+            emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
         [user.id, firstName, lastName, phone || null,
          gender || null, normalizedBiologicalSex, dateOfBirth || null, bloodType || null,
          city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
-         organDonor === true || organDonor === 'true']
+         organDonor === true || organDonor === 'true',
+         nationalIdEncrypted, nationalIdLast4, normalizedIdType,
+         emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted]
       );
 
       // Role-specific records

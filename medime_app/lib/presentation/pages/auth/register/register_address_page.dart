@@ -42,20 +42,18 @@ class _RegisterAddressPageState extends State<RegisterAddressPage> {
   void _continue() {
     if (!_formKey.currentState!.validate()) return;
 
+    // Backend reads city/country as TOP-LEVEL keys (not nested under address).
+    // Keep the street string flat too so it is still captured.
     final data = Map<String, dynamic>.from(widget.registrationData)
       ..addAll({
-        'address': {
-          'street': _streetController.text.trim(),
-          'city': _selectedCity ?? '',
-          'state': _selectedCity ?? '',
-          'country': _selectedCountry ?? '',
+        'street': _streetController.text.trim(),
+        if (_selectedCity != null) 'city': _selectedCity,
+        if (_selectedCountry != null) 'country': _selectedCountry,
+        if (_showEmergency) ...{
+          'emergencyContactName': _emergencyNameController.text.trim(),
+          'emergencyContactRelationship': _selectedRelationship ?? '',
+          'emergencyContactPhone': _emergencyPhoneController.text.trim(),
         },
-        if (_showEmergency)
-          'emergencyContact': {
-            'name': _emergencyNameController.text.trim(),
-            'relationship': _selectedRelationship ?? '',
-            'phone': _emergencyPhoneController.text.trim(),
-          },
       });
 
     context.go('/register/clinical', extra: data);

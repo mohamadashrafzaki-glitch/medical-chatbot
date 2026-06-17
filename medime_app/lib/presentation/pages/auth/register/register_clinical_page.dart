@@ -54,11 +54,13 @@ class _RegisterClinicalPageState extends State<RegisterClinicalPage> {
       return;
     }
 
+    // Backend persists chronic_diseases / allergies_encrypted from comma-joined
+    // strings (allergies is read as a String, not a List). Keep them flat.
     final data = Map<String, dynamic>.from(widget.registrationData)
       ..addAll({
         'bloodType': _selectedBloodType,
-        'chronicConditions': _selectedConditions.toList(),
-        'allergies': _selectedAllergies.toList(),
+        'chronicDiseases': _selectedConditions.join(', '),
+        'allergies': _selectedAllergies.join(', '),
         'height': _heightController.text.trim(),
         'heightUnit': _heightUnit,
         'weight': _weightController.text.trim(),

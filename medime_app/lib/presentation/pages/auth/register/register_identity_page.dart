@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/constants/profile_constants.dart';
 import '../../../widgets/widgets.dart';
 
 enum _BiologicalSex { male, female, other }
@@ -50,6 +51,12 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
   String _selectedCountryCode = 'US';
   String _selectedCountryName = 'United States';
   String _selectedIdType = 'National ID';
+  String? _selectedGender;
+  String? _selectedMaritalStatus;
+
+  // Display label for a lowercase gender/marital value (e.g. 'male' -> 'Male').
+  static String _capitalize(String v) =>
+      v.isEmpty ? v : '${v[0].toUpperCase()}${v.substring(1)}';
 
   String get _idLabel {
     switch (_selectedIdType) {
@@ -132,6 +139,8 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
         'country': _selectedCountryName,
         'countryCode': _selectedCountryCode,
         'idType': _selectedIdType,
+        if (_selectedGender != null) 'gender': _selectedGender,
+        if (_selectedMaritalStatus != null) 'maritalStatus': _selectedMaritalStatus,
       });
 
     context.go('/register/address', extra: data);
@@ -377,6 +386,66 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
                               Text(_sexError!,
                                   style: const TextStyle(fontSize: 12, color: AppColors.danger)),
                             ],
+                          ],
+                        ),
+                      ),
+
+                      // 3b. Gender
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l10n.t('gender'),
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight2)),
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              value: _selectedGender,
+                              decoration: _dropdownDecoration,
+                              isExpanded: true,
+                              hint: const Text('Select gender'),
+                              style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+                              items: kGenderOptions
+                                  .map((g) => DropdownMenuItem(
+                                        value: g,
+                                        child: Text(g == 'other' ? l10n.t('other') : _capitalize(g)),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) => setState(() => _selectedGender = v),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // 3c. Marital Status
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(l10n.t('maritalStatus'),
+                                style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textLight2)),
+                            const SizedBox(height: 6),
+                            DropdownButtonFormField<String>(
+                              value: _selectedMaritalStatus,
+                              decoration: _dropdownDecoration,
+                              isExpanded: true,
+                              hint: const Text('Select marital status'),
+                              style: const TextStyle(fontSize: 16, color: AppColors.textLight1),
+                              items: kMaritalStatusOptions
+                                  .map((m) => DropdownMenuItem(
+                                        value: m,
+                                        child: Text(_capitalize(m)),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) => setState(() => _selectedMaritalStatus = v),
+                            ),
                           ],
                         ),
                       ),
