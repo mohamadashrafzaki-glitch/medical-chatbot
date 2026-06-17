@@ -168,8 +168,9 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
         `INSERT INTO user_profiles (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth,
            blood_type, city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor,
            national_id_encrypted, national_id_last4, id_type,
-           emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)
+           emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted,
+           chronic_diseases_encrypted, previous_operations_encrypted, transplants_encrypted)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
          ON CONFLICT (user_id) DO UPDATE SET
            first_name = EXCLUDED.first_name, last_name = EXCLUDED.last_name,
            phone = COALESCE(EXCLUDED.phone, user_profiles.phone),
@@ -190,13 +191,19 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            emergency_contact_name = COALESCE(EXCLUDED.emergency_contact_name, user_profiles.emergency_contact_name),
            emergency_contact_phone = COALESCE(EXCLUDED.emergency_contact_phone, user_profiles.emergency_contact_phone),
            emergency_contact_relationship = COALESCE(EXCLUDED.emergency_contact_relationship, user_profiles.emergency_contact_relationship),
-           allergies_encrypted = COALESCE(EXCLUDED.allergies_encrypted, user_profiles.allergies_encrypted)`,
+           allergies_encrypted = COALESCE(EXCLUDED.allergies_encrypted, user_profiles.allergies_encrypted),
+           chronic_diseases_encrypted = COALESCE(EXCLUDED.chronic_diseases_encrypted, user_profiles.chronic_diseases_encrypted),
+           previous_operations_encrypted = COALESCE(EXCLUDED.previous_operations_encrypted, user_profiles.previous_operations_encrypted),
+           transplants_encrypted = COALESCE(EXCLUDED.transplants_encrypted, user_profiles.transplants_encrypted)`,
         [exUser.id, firstName, lastName, phone || null, gender || null, normalizedBiologicalSex, dateOfBirth || null,
          bloodType || null, city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
          organDonor != null ? (organDonor === true || organDonor === 'true') : null,
          nationalIdEncrypted, nationalIdLast4, normalizedIdType,
-         emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted]
+         emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted,
+         chronicDiseases ? encryptField(chronicDiseases) : null,
+         previousOperations ? encryptField(previousOperations) : null,
+         transplants ? encryptField(transplants) : null]
       );
 
       if (exUser.is_email_verified) {
@@ -265,15 +272,19 @@ router.post('/register', authRateLimiter, validate(schemas.register), async (req
            (user_id, first_name, last_name, phone, gender, biological_sex, date_of_birth, blood_type,
             city, country, marital_status, chronic_diseases, previous_operations, transplants, organ_donor,
             national_id_encrypted, national_id_last4, id_type,
-            emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22)`,
+            emergency_contact_name, emergency_contact_phone, emergency_contact_relationship, allergies_encrypted,
+            chronic_diseases_encrypted, previous_operations_encrypted, transplants_encrypted)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
         [user.id, firstName, lastName, phone || null,
          gender || null, normalizedBiologicalSex, dateOfBirth || null, bloodType || null,
          city || null, country || null, maritalStatus || null,
          chronicDiseases || null, previousOperations || null, transplants || null,
          organDonor === true || organDonor === 'true',
          nationalIdEncrypted, nationalIdLast4, normalizedIdType,
-         emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted]
+         emergencyName, emergencyPhone, emergencyRelationship, allergiesEncrypted,
+         chronicDiseases ? encryptField(chronicDiseases) : null,
+         previousOperations ? encryptField(previousOperations) : null,
+         transplants ? encryptField(transplants) : null]
       );
 
       // Role-specific records

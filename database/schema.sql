@@ -89,6 +89,10 @@ CREATE TABLE user_profiles (
     known_allergies_encrypted TEXT,
     current_medications_encrypted TEXT,
     chronic_conditions_encrypted TEXT,
+    -- Encrypted clinical PII at-rest (migration 059); plaintext previous_operations/transplants/chronic_diseases retained until backfill verified
+    previous_operations_encrypted TEXT,
+    transplants_encrypted TEXT,
+    chronic_diseases_encrypted TEXT,
     registration_step_completed SMALLINT DEFAULT NULL,
     -- National ID last-4 + type (migration 049)
     national_id_last4 VARCHAR(4),

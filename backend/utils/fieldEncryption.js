@@ -43,8 +43,11 @@ function encryptField(plaintext) {
 function decryptField(stored) {
   if (!stored) return null;
   try {
-    const [ivHex, ctHex] = stored.split(':');
-    if (!ivHex || !ctHex) return null;
+    const colonIdx = stored.indexOf(':');
+    if (colonIdx !== 32) return null;           // IV hex is always 32 chars (16 bytes)
+    const ivHex = stored.slice(0, colonIdx);
+    const ctHex = stored.slice(colonIdx + 1);
+    if (!ctHex) return null;
     const key = getKey();
     const iv  = Buffer.from(ivHex, 'hex');
     const ct  = Buffer.from(ctHex, 'hex');

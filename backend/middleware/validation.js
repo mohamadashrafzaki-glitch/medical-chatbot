@@ -380,7 +380,9 @@ const schemas = {
     city: Joi.string().max(100).allow(null, ''),
     country: Joi.string().max(100).allow(null, ''),
     allergies: Joi.string().max(2000).allow(null, ''),
-    chronicDiseases: Joi.string().max(2000).allow(null, '')
+    chronicDiseases: Joi.string().max(2000).allow(null, ''),
+    previousOperations: Joi.string().max(2000).allow(null, ''),
+    transplants: Joi.string().max(2000).allow(null, '')
   }),
 
   // PUT /api/admin/users/:id/permissions

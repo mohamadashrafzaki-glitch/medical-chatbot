@@ -6,6 +6,7 @@ const { validate, validateQuery, schemas } = require('../middleware/validation')
 const { v4: uuidv4 } = require('uuid');
 const { sendPushToUser } = require('../utils/fcm');
 const { emitToUser } = require('../utils/realtime');
+const { decryptField } = require('../utils/fieldEncryption');
 
 router.use(authenticate);
 
@@ -612,7 +613,8 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
       query(
         `SELECT p.first_name, p.last_name, p.date_of_birth, p.gender, p.blood_type,
                 p.allergies_encrypted AS allergies, p.chronic_diseases, p.previous_operations,
-                p.transplants, p.organ_donor, p.emergency_contact_name, p.emergency_contact_phone
+                p.transplants, p.organ_donor, p.emergency_contact_name, p.emergency_contact_phone,
+                p.chronic_diseases_encrypted, p.previous_operations_encrypted, p.transplants_encrypted
          FROM user_profiles p WHERE p.user_id = $1`,
         [patient_id]
       ),
@@ -667,6 +669,17 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
     const profile = profileResult.rows[0];
     const { decrypt } = require('../utils/crypto');
     profile.allergies = decrypt(profile.allergies);
+    // Dual-read clinical PII: prefer decrypted encrypted col, fall back to
+    // legacy plaintext col. Never return raw ciphertext to the doctor.
+    profile.chronic_diseases =
+      decryptField(profile.chronic_diseases_encrypted) ?? profile.chronic_diseases;
+    profile.previous_operations =
+      decryptField(profile.previous_operations_encrypted) ?? profile.previous_operations;
+    profile.transplants =
+      decryptField(profile.transplants_encrypted) ?? profile.transplants;
+    delete profile.chronic_diseases_encrypted;
+    delete profile.previous_operations_encrypted;
+    delete profile.transplants_encrypted;
 
     res.json({
       profile,
