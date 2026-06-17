@@ -1054,8 +1054,8 @@ async function loadLabResults() {
     }
     tbody.innerHTML = _labResultsCache.map(r => {
       const items = Array.isArray(r.items) ? r.items.filter(i => i && i.testName) : [];
-      const doc = r.file_url
-        ? `<a href="${htmlEscape(r.file_url)}" target="_blank" rel="noopener" class="btn btn-sm">View PDF</a>`
+      const doc = r.documentUrl
+        ? `<a href="${htmlEscape(r.documentUrl)}" target="_blank" rel="noopener" class="btn btn-sm">View PDF</a>`
         : '—';
       const name = `${htmlEscape(r.first_name) || ''} ${htmlEscape(r.last_name) || ''}`.trim() || '—';
       return `<tr>
@@ -1102,7 +1102,7 @@ function openResultsDetailModal(resultId) {
     </div>
     <p style="color:var(--text-secondary);margin:0 0 12px">Patient: <strong>${patient || '—'}</strong></p>
     <div style="max-height:60vh;overflow-y:auto">${itemsHtml}</div>
-    ${r.file_url ? `<a href="${htmlEscape(r.file_url)}" target="_blank" rel="noopener" class="btn btn-primary" style="margin-top:14px;display:inline-block">Open Document</a>` : ''}
+    ${r.documentUrl ? `<a href="${htmlEscape(r.documentUrl)}" target="_blank" rel="noopener" class="btn btn-primary" style="margin-top:14px;display:inline-block">Open Document</a>` : ''}
   </div>`;
   modal.addEventListener('click', (ev) => { if (ev.target === modal) modal.remove(); });
   document.body.appendChild(modal);

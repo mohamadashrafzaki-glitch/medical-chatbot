@@ -202,7 +202,7 @@ class _PrescriptionItemTile extends StatelessWidget {
 // ── Lab result detail ─────────────────────────────────────────────────────────
 
 void showLabResultDetailSheet(BuildContext context, Map<String, dynamic> e) {
-  final docUrl = _str(e, ['document_url']);
+  final docUrl = _str(e, ['documentUrl', 'document_url']);
   final title = _str(e, ['title']);
   final doctorId = _str(e, ['doctor_id']);
   final doctorName = _str(e, ['doctor_name']);

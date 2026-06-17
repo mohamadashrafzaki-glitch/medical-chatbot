@@ -132,6 +132,7 @@ app.use('/api/gdpr', require('./routes/gdpr.routes'));
 app.use('/api/staff', require('./routes/staff.routes'));
 app.use('/api/medical-history', require('./routes/medical-history.routes'));
 app.use('/api/upload', require('./routes/upload.routes'));
+app.use('/api/files', require('./routes/files.routes'));
 app.use('/api/crm', require('./routes/crm.routes'));
 app.use('/api/waitlist', require('./routes/waitlist.routes'));
 app.use('/api/pro-doctor',   require('./routes/pro-doctor.routes'));

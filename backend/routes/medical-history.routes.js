@@ -4,6 +4,7 @@ const logger = require('../utils/logger');
 const { pool, query } = require('../config/database');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validate, schemas } = require('../middleware/validation');
+const { fileViewUrl } = require('../utils/fileToken');
 
 // GET /api/medical-history
 // Returns the authenticated patient's medical history sorted by event_date DESC
@@ -153,7 +154,7 @@ router.get('/grouped', authenticate, async (req, res, next) => {
 
     res.json({
       prescriptions: prescriptions.rows,
-      labResults: labResults.rows,
+      labResults: labResults.rows.map(r => ({ ...r, documentUrl: fileViewUrl(req, r.document_url, pid) })),
       pendingReferrals: pendingReferrals.rows,
     });
   } catch (err) {
