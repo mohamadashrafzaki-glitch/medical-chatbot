@@ -1,6 +1,7 @@
 import { Page, request } from '@playwright/test';
 import { API_URL } from '../playwright.config';
 import { TEST_PASSWORD } from './seed';
+import { ciHeaders } from './ci';
 
 export interface Session {
   accessToken: string;
@@ -16,7 +17,7 @@ export async function loginViaApi(
 ): Promise<Session> {
   const key = `${API_URL}|${email}`;
   if (_cache.has(key)) return _cache.get(key)!;
-  const ctx = await request.newContext();
+  const ctx = await request.newContext({ extraHTTPHeaders: ciHeaders });
   const res = await ctx.post(`${API_URL}/auth/login`, { data: { email, password } });
   if (!res.ok()) {
     const body = await res.text();

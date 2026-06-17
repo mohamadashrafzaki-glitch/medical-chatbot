@@ -7,6 +7,18 @@ import '../utils/device_id.dart';
 class ApiClient {
   static const String baseUrl = 'https://medime.dev/api';
 
+  /// Test-only rate-limit bypass. Empty in release builds; set via
+  /// `--dart-define=CI_BYPASS_SECRET=...` for integration_test runs so the
+  /// emulator suite isn't throttled by the per-IP auth limiter. Matched
+  /// against RATE_LIMIT_CI_SECRET server-side (backend skips limiters).
+  static const String _ciBypassSecret =
+      String.fromEnvironment('CI_BYPASS_SECRET');
+
+  static Map<String, String> get _baseHeaders => {
+        'Content-Type': 'application/json',
+        if (_ciBypassSecret.isNotEmpty) 'x-ci-bypass-secret': _ciBypassSecret,
+      };
+
   /// Called when a token refresh fails — wire this in service_locator.dart
   /// to dispatch CheckAuthStatus so the BLoC redirects to login.
   static void Function()? onSessionExpired;
@@ -31,14 +43,14 @@ class ApiClient {
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 15),
           receiveTimeout: const Duration(seconds: 15),
-          headers: {'Content-Type': 'application/json'},
+          headers: _baseHeaders,
         ));
     _refreshDio = refreshDio ??
         Dio(BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 15),
           receiveTimeout: const Duration(seconds: 15),
-          headers: {'Content-Type': 'application/json'},
+          headers: _baseHeaders,
         ));
 
     _dio.interceptors.add(OfflineCacheInterceptor());

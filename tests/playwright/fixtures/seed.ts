@@ -1,5 +1,6 @@
 import { request, APIRequestContext } from '@playwright/test';
 import { API_URL } from '../playwright.config';
+import { ciHeaders } from './ci';
 
 export type Role = 'patient' | 'doctor' | 'pharmacy' | 'lab' | 'hospital';
 
@@ -19,7 +20,10 @@ const API_BASE = API_URL.replace(/\/api\/?$/, '');
 
 // Idempotent: ignores "email already registered" errors so re-runs are safe.
 export async function ensureTestAccounts(): Promise<void> {
-  const ctx: APIRequestContext = await request.newContext({ baseURL: API_BASE });
+  const ctx: APIRequestContext = await request.newContext({
+    baseURL: API_BASE,
+    extraHTTPHeaders: ciHeaders,
+  });
 
   const seeds: Array<Record<string, unknown>> = [
     { email: TEST_EMAILS.patient,  password: TEST_PASSWORD, role: 'patient',

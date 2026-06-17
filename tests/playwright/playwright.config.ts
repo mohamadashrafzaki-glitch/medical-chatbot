@@ -13,6 +13,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import * as path from 'path';
 import * as fs from 'fs';
+import { ciHeaders } from './fixtures/ci';
 
 const envFile = path.resolve(__dirname, '../../.env');
 if (fs.existsSync(envFile)) {
@@ -50,6 +51,9 @@ export default defineConfig({
     video: 'retain-on-failure',
     actionTimeout: 15_000,
     navigationTimeout: 20_000,
+    // CI/e2e rate-limit bypass: backend skips limiters when this secret header
+    // matches RATE_LIMIT_CI_SECRET. Applies to browser contexts + page.request.
+    extraHTTPHeaders: ciHeaders,
   },
   projects: [
     {
@@ -139,11 +143,42 @@ export default defineConfig({
       },
     },
     {
+      name: 'tc-clin-001',
+      testMatch: /tc-clin-001-video\.spec\.ts/,
+      timeout: 180_000,
+      retries: 0,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+        launchOptions: { slowMo: 150 },
+        navigationTimeout: 45_000,
+        actionTimeout: 20_000,
+      },
+    },
+    {
       name: 'journey',
       testMatch: /medime-full-journey\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         baseURL: PROVIDER_URL,
+      },
+    },
+    {
+      // Presentation/demo capture — continuous 1080p video, human-paced cursor.
+      // Run: npx playwright test --project=presentation
+      name: 'presentation',
+      testMatch: /presentation\/.*\.spec\.ts/,
+      timeout: 600_000,
+      retries: 0,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: PROVIDER_URL,
+        viewport: { width: 1920, height: 1080 },
+        video: { mode: 'on', size: { width: 1920, height: 1080 } },
+        trace: 'on',
+        launchOptions: { slowMo: 250, args: ['--start-maximized'] },
+        navigationTimeout: 45_000,
+        actionTimeout: 25_000,
       },
     },
     {

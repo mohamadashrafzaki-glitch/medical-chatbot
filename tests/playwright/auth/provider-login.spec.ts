@@ -5,11 +5,13 @@ const PROVIDER_URL = process.env.PROVIDER_URL || 'https://provider.medime.dev';
 
 type ProviderRole = 'doctor' | 'pharmacy' | 'lab' | 'hospital';
 
+// Provider portal redirects to clean URLs (/<role>/dashboard); /dashboard/<role>.html
+// 301-redirects to these. Verified on prod 2026-06-17.
 const expectedDashboard: Record<ProviderRole, RegExp> = {
-  doctor:   /dashboard\/doctor\.html$/,
-  pharmacy: /dashboard\/pharmacy\.html$/,
-  lab:      /dashboard\/lab\.html$/,
-  hospital: /dashboard\/hospital\.html$/,
+  doctor:   /\/doctor\/dashboard$/,
+  pharmacy: /\/pharmacy\/dashboard$/,
+  lab:      /\/lab\/dashboard$/,
+  hospital: /\/hospital\/dashboard$/,
 };
 
 test.beforeAll(async () => { await ensureTestAccounts(); });
@@ -48,9 +50,9 @@ test('provider login: cross-role URL access redirects to own dashboard', async (
   await page.fill('#email', TEST_EMAILS.doctor);
   await page.fill('#password', TEST_PASSWORD);
   await page.click('#login-btn');
-  await page.waitForURL(/dashboard\/doctor\.html$/, { timeout: 10_000 });
+  await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 10_000 });
 
-  // lab.html guards: if (_user.role !== 'lab') redirect to own role dashboard
-  await page.goto(`${PROVIDER_URL}/dashboard/lab.html`);
-  await page.waitForURL(/dashboard\/doctor\.html$/, { timeout: 5_000 });
+  // lab dashboard guards: if (_user.role !== 'lab') redirect to own role dashboard
+  await page.goto(`${PROVIDER_URL}/lab/dashboard`);
+  await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 5_000 });
 });

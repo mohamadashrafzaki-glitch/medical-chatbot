@@ -38,18 +38,18 @@ test.describe('Homepage — high-tech dark design', () => {
     expect(badgeText?.toLowerCase()).toContain('medical');
   });
 
-  test('primary CTA button links to App Store', async ({ page }) => {
-    const btn = page.locator('.btn-hero-primary');
+  test('primary CTA button routes to coming-soon (apps not yet published)', async ({ page }) => {
+    const btn = page.locator('.btn-hero-primary').first();
     await expect(btn).toBeVisible();
     const href = await btn.getAttribute('href');
-    expect(href).toContain('apps.apple.com');
+    expect(href).toContain('coming-soon');
   });
 
   test('provider sign-in button is present', async ({ page }) => {
     const btn = page.locator('.btn-hero-ghost');
     await expect(btn).toBeVisible();
     const href = await btn.getAttribute('href');
-    expect(href).toContain('provider.medime.dev');
+    expect(href).toContain('coming-soon');
   });
 
   test('marquee bar renders with tech metrics', async ({ page }) => {
@@ -104,7 +104,7 @@ test.describe('Homepage — high-tech dark design', () => {
 
   test('footer has logo and links', async ({ page }) => {
     await expect(page.locator('footer')).toBeVisible();
-    await expect(page.locator('.footer-wordmark')).toBeVisible();
+    await expect(page.locator('footer .logo-mark')).toBeVisible();
     const links = page.locator('.footer-links a');
     expect(await links.count()).toBeGreaterThanOrEqual(4);
   });
