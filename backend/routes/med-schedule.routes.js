@@ -23,7 +23,7 @@ const HHMM = Joi.string().pattern(/^([01]\d|2[0-3]):[0-5]\d$/);
 const ANCHOR = Joi.string().valid('wake', 'breakfast', 'lunch', 'dinner', 'bedtime');
 
 const profileSchema = Joi.object({
-  timezone: Joi.string().max(64).default('UTC'),
+  timezone: Joi.string().max(64).allow(null, '').default('UTC'),
   mealOffsetMinutes: Joi.number().integer().min(0).max(180).default(30),
   times: Joi.object({
     wake: HHMM.required(), breakfast: HHMM.required(), lunch: HHMM.required(),

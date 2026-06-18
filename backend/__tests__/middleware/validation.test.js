@@ -358,3 +358,34 @@ describe('validate middleware — familyInvitationToken schema', () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe('BUG-JOI-EMPTYSTR-001 — optional scalar free-form fields accept empty string', () => {
+  it('labResult accepts empty notes (optional scalar free-form)', () => {
+    const { error } = schemas.labResult.validate({
+      resultDate: new Date().toISOString(),
+      fileUrl: 'pending:x.pdf',
+      notes: '',
+    });
+    expect(error).toBeUndefined();
+  });
+
+  it('bookAppointment accepts empty notes (optional scalar free-form)', () => {
+    const { error } = schemas.bookAppointment.validate({
+      doctorId: '550e8400-e29b-41d4-a716-446655440000',
+      appointmentDate: '2026-06-15',
+      startTime: '09:00',
+      notes: '',
+    });
+    expect(error).toBeUndefined();
+  });
+
+  it('still rejects missing required field (labResult.resultDate)', () => {
+    const { error } = schemas.labResult.validate({});
+    expect(error).toBeDefined();
+  });
+
+  it('still rejects empty string on a .min(1) field (updateInsurance.provider)', () => {
+    const { error } = schemas.updateInsurance.validate({ provider: '' });
+    expect(error).toBeDefined();
+  });
+});

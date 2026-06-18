@@ -53,7 +53,7 @@ const schemas = {
     role: Joi.string().valid('patient', 'doctor', 'hospital', 'pharmacy', 'lab').default('patient'),
     firstName: Joi.string().min(1).max(100).required(),
     lastName: Joi.string().min(1).max(100).required(),
-    phone: Joi.string().max(20),
+    phone: Joi.string().max(20).allow(null, ''),
     language: Joi.string().valid('en', 'ar').default('en'),
     // Doctor-specific
     specialization: Joi.string().max(100).when('role', { is: 'doctor', then: Joi.required() }),
@@ -130,16 +130,16 @@ const schemas = {
     locationId: Joi.string().uuid(),
     appointmentDate: Joi.date().required(),
     startTime: Joi.string().required(),
-    appointmentType: Joi.string().max(100),
-    notes: Joi.string().max(1000),
+    appointmentType: Joi.string().max(100).allow(null, ''),
+    notes: Joi.string().max(1000).allow(null, ''),
     chatSessionId: Joi.string().uuid().optional().allow(null)
   }),
 
   addMedication: Joi.object({
     name: Joi.string().max(255).required(),
-    dosage: Joi.string().max(100),
-    frequency: Joi.string().max(100),
-    prescribingDoctor: Joi.string().max(255),
+    dosage: Joi.string().max(100).allow(null, ''),
+    frequency: Joi.string().max(100).allow(null, ''),
+    prescribingDoctor: Joi.string().max(255).allow(null, ''),
     stockDoses: Joi.number().integer().min(0),
     totalDoses: Joi.number().integer().min(0),
     price: Joi.number().min(0),
@@ -154,7 +154,7 @@ const schemas = {
   addFamilyMember: Joi.object({
     name: Joi.string().max(255).required(),
     relationship: Joi.string().max(50).required(),
-    contact: Joi.string().max(255)
+    contact: Joi.string().max(255).allow(null, '')
   }),
 
   refillOrder: Joi.object({
@@ -165,13 +165,13 @@ const schemas = {
   prescription: Joi.object({
     patientId: Joi.string().uuid().required(),
     diagnosis: Joi.string().required(),
-    symptoms: Joi.string(),
+    symptoms: Joi.string().allow(null, ''),
     medications: Joi.array().items(Joi.object({
       name: Joi.string().required(),
-      dosage: Joi.string(),
-      frequency: Joi.string(),
-      duration: Joi.string(),
-      instructions: Joi.string()
+      dosage: Joi.string().allow(null, ''),
+      frequency: Joi.string().allow(null, ''),
+      duration: Joi.string().allow(null, ''),
+      instructions: Joi.string().allow(null, '')
     })).min(1).required()
   }),
 
@@ -179,23 +179,23 @@ const schemas = {
     labId: Joi.string().uuid().required(),
     tests: Joi.array().items(Joi.object({
       testName: Joi.string().required(),
-      testCode: Joi.string().max(50),
+      testCode: Joi.string().max(50).allow(null, ''),
       unitPrice: Joi.number().min(0)
     })).min(1).required(),
-    notes: Joi.string().max(1000),
+    notes: Joi.string().max(1000).allow(null, ''),
     scheduledDate: Joi.date(),
-    scheduledTime: Joi.string()
+    scheduledTime: Joi.string().allow(null, '')
   }),
 
   labResult: Joi.object({
     resultDate: Joi.date().required(),
-    notes: Joi.string().max(2000),
+    notes: Joi.string().max(2000).allow(null, ''),
     fileUrl: Joi.string().max(2048).allow(null, ''),
     items: Joi.array().items(Joi.object({
       testName: Joi.string().required(),
       value: Joi.string().required(),
-      unit: Joi.string().max(50),
-      referenceRange: Joi.string().max(100),
+      unit: Joi.string().max(50).allow(null, ''),
+      referenceRange: Joi.string().max(100).allow(null, ''),
       flag: Joi.string().valid('normal', 'high', 'low', 'critical').default('normal')
     })).default([])
   }).custom((v, helpers) => {
@@ -283,7 +283,7 @@ const schemas = {
   // PUT /api/users/fcm-token
   fcmToken: Joi.object({
     fcmToken: Joi.string().min(1).max(4096).required(),
-    deviceId: Joi.string().max(128)
+    deviceId: Joi.string().max(128).allow(null, '')
   }),
 
   // POST /api/schedule
@@ -426,7 +426,7 @@ const schemas = {
     status: Joi.string().valid('confirmed', 'completed', 'cancelled', 'no_show', 'pending'),
     appointmentDate: Joi.date().iso(),
     startTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/),
-    appointmentType: Joi.string().max(100),
+    appointmentType: Joi.string().max(100).allow(null, ''),
     notes: Joi.string().max(1000).allow(null, '')
   }).min(1),
 
@@ -487,7 +487,7 @@ const schemas = {
     // Legacy single-referral fields (kept as optional fallback)
     labId: Joi.string().uuid().allow(null, ''),
     tests: Joi.array().items(Joi.string().max(255)),
-    xrayType: Joi.string().max(100),
+    xrayType: Joi.string().max(100).allow(null, ''),
     referralNotes: Joi.string().allow('').max(1000),
     followupDate: Joi.string().isoDate(),
     // Multi-referral payload (preferred): up to 8 referrals per visit
@@ -495,7 +495,7 @@ const schemas = {
       type: Joi.string().valid('lab', 'xray', 'mri', 'other').required(),
       labId: Joi.string().uuid().allow(null, ''),
       tests: Joi.array().items(Joi.string().max(255)).default([]),
-      labType: Joi.string().max(100),
+      labType: Joi.string().max(100).allow(null, ''),
       notes: Joi.string().allow('').max(1000)
     })).max(8).default([]),
     // Prescriptions written at visit completion. Each drug fans out to a
