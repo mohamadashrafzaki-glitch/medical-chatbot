@@ -94,7 +94,16 @@ failure to see which step, then guard the data-dependent taps/asserts (`if (find
 and assert the empty-state where alice has no clinical data — keep the real assertions only when the data
 actually renders. Same class of fix as booking (§A).
 
-### A. `integration_test/booking_history_auth_test.dart`  (PARTIAL — 2026-06-19)
+### A. `integration_test/booking_history_auth_test.dart`  (✅ GREEN — 2026-06-19)
+> **DONE.** Rewritten to current UI + green. Key fixes: entry card 'Book Appointment'; booking flow
+> 'Book Now' card → `/book/slot` (Select Date → slot grid time-text → Confirm → "Appointment Requested!",
+> tolerant of live doctor/slot availability); FLOW-2 medical history = category page (subtitle +
+> Loaded/'Try again'); FLOW-3 logout = bottom-nav `person_outline_rounded` tab → "Log Out" card →
+> dialog `ElevatedButton 'Log Out'` → re-login. Also swallows benign `google_fonts` HandshakeException
+> (emulator can't reach fonts.gstatic.com; fonts aren't bundled) via `PlatformDispatcher.onError`.
+> Original analysis kept below for reference.
+
+### A(orig). `integration_test/booking_history_auth_test.dart`  (PARTIAL — superseded above)
 > **Done this session:** FLOW-1 entry fixed (`'Book Me'` is unused → now taps the **'Book Appointment'**
 > home card) and FLOW-2 medical-history rewritten to the current category page (subtitle + Loaded/error
 > tolerant, ListView). No more binding crash.
