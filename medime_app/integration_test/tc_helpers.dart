@@ -56,9 +56,12 @@ Future<void> holdForCamera(WidgetTester tester, int halfSeconds) async {
   }
 }
 
-/// carol.white login including the TOTP MFA gate. Ends on the home page.
+/// Patient login that ends on the home page. carol.white has new-device
+/// sign-in APPROVAL MFA that cannot be satisfied on an unattended emulator
+/// (needs a second already-approved device), so this uses the MFA-free
+/// alice.johnson account for deterministic, unattended runs.
 Future<void> loginAsCarol(WidgetTester tester) =>
-    loginAsPatient(tester, 'carol.white@medime-test.com', 'Test1234!');
+    loginAsPatient(tester, 'alice.johnson@medime-test.com', 'password123');
 
 /// Generic patient login. Ends on the home page.
 ///
@@ -96,8 +99,11 @@ Future<void> loginAsPatient(
   await tester.pump(const Duration(milliseconds: 600));
 
   // The sign-in CTA is a custom GradientButton (not an ElevatedButton); tap it
-  // by its label text.
-  await tester.tap(find.text('Sign In').last);
+  // by its label text. ensureVisible guards against the soft keyboard pushing
+  // it partly off-screen.
+  await tester.ensureVisible(find.text('Sign In').last);
+  await tester.pump(const Duration(milliseconds: 200));
+  await tester.tap(find.text('Sign In').last, warnIfMissed: false);
 
   // Wait for either home (no MFA) or the single OTP field.
   bool mfaShown = false;

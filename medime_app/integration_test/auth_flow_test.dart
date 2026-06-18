@@ -12,8 +12,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:medime_app/main.dart' as app;
 
+// alice.johnson is MFA-free (carol.white has new-device approval MFA that can't
+// complete on an unattended emulator).
 const String email = String.fromEnvironment('TEST_EMAIL',
-    defaultValue: 'carol.white@medime-test.com');
+    defaultValue: 'alice.johnson@medime-test.com');
 const String pass = String.fromEnvironment('TEST_PASS',
     defaultValue: 'password123');
 
@@ -41,7 +43,9 @@ void main() {
 
     await tester.enterText(find.byType(TextField).first, email);
     await tester.enterText(find.byType(TextField).at(1), pass);
-    await tester.tap(find.text('Sign In').first);
+    await tester.ensureVisible(find.text('Sign In').first);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Sign In').first, warnIfMissed: false);
 
     // Wait for home shell nav bar to appear after successful login
     await _waitFor(tester, find.byIcon(Icons.home_rounded), maxSeconds: 30);
