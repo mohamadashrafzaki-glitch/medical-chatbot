@@ -915,16 +915,10 @@ async function openPatientProfileModal(appointmentId, patientName, patientId) {
     const rxList = data.prescriptions || [];
     const pastApts = data.pastAppointments || [];
 
-    // Lab Results — fetched separately so a failure here never blanks the whole profile.
-    // Backend GET /api/lab/doctor-results already supports ?patientId (released results only).
-    let labResults = [];
-    let labError = false;
-    if (_ppPatientId) {
-      try {
-        const lr = await api.get(`/lab/doctor-results?patientId=${encodeURIComponent(_ppPatientId)}`);
-        labResults = Array.isArray(lr) ? lr : [];
-      } catch (e) { labError = true; console.error('patient-profile labResults', e); }
-    }
+    // Lab Results — all released results for this patient (any referring doctor),
+    // returned by the access-gated patient-profile endpoint.
+    const labResults = data.labResults || [];
+    const labError = false;
 
     const sectionHeader = (title, icon, count) =>
       `<div style="display:flex;align-items:center;gap:8px;margin:22px 0 10px">

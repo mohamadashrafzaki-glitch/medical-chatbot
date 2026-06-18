@@ -7,6 +7,7 @@ const { v4: uuidv4 } = require('uuid');
 const { sendPushToUser } = require('../utils/fcm');
 const { emitToUser } = require('../utils/realtime');
 const { decryptField } = require('../utils/fieldEncryption');
+const { resultDocumentUrl } = require('../utils/fileToken');
 
 router.use(authenticate);
 
@@ -609,7 +610,7 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
       return res.status(403).json({ error: 'Patient has not joined yet' });
     }
 
-    const [profileResult, historyResult, medsResult, rxResult, pastApptResult] = await Promise.all([
+    const [profileResult, historyResult, medsResult, rxResult, pastApptResult, labResult] = await Promise.all([
       query(
         `SELECT p.first_name, p.last_name, p.date_of_birth, p.gender, p.blood_type,
                 p.allergies_encrypted AS allergies,
@@ -662,6 +663,28 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
          ORDER BY a.appointment_date DESC LIMIT 10`,
         [patient_id]
       ),
+      // All released lab results for the patient — ANY referring doctor.
+      // Access already gated above (caller is the patient's treating doctor for this appt).
+      query(
+        `SELECT lr.id, TO_CHAR(lr.result_date, 'DD Mon YYYY') AS result_date,
+                lr.file_url, lo.order_number, l.name AS lab_name,
+                COALESCE(
+                  json_agg(json_build_object(
+                    'id', lri.id, 'testName', lri.test_name, 'value', lri.value,
+                    'unit', lri.unit, 'referenceRange', lri.reference_range,
+                    'flag', COALESCE(lri.flag, 'normal')
+                  ) ORDER BY lri.test_name) FILTER (WHERE lri.id IS NOT NULL),
+                  '[]'
+                ) AS items
+           FROM lab_results lr
+           JOIN lab_orders lo             ON lo.id = lr.order_id
+           LEFT JOIN labs l               ON l.id = lr.lab_id
+           LEFT JOIN lab_result_items lri ON lri.result_id = lr.id
+          WHERE lr.patient_id = $1 AND lr.is_released = true
+          GROUP BY lr.id, lo.order_number, l.name
+          ORDER BY lr.result_date DESC LIMIT 30`,
+        [patient_id]
+      ),
     ]);
 
     if (profileResult.rows.length === 0) return res.status(404).json({ error: 'Patient profile not found' });
@@ -684,6 +707,10 @@ router.get('/:id/patient-profile', authorize('doctor'), async (req, res, next) =
       medications: medsResult.rows,
       prescriptions: rxResult.rows,
       pastAppointments: pastApptResult.rows,
+      labResults: labResult.rows.map(r => ({
+        ...r,
+        documentUrl: resultDocumentUrl(req, { storedFileUrl: r.file_url, userId: req.user.id, resultId: r.id }),
+      })),
     });
   } catch (err) { next(err); }
 });
