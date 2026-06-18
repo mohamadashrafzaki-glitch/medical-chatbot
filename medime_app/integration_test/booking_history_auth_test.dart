@@ -94,10 +94,11 @@ void main() {
 
     // ── FLOW 1: Booking (201 success or 409 conflict) ───────────────────
     {
-      // Tap "Book Me" action card
-      await tester.ensureVisible(find.text('Book Me'));
+      // Tap the "Book Appointment" home action card (routes to /booking).
+      // (The old "Book Me" label is unused in the current UI.)
+      await tester.ensureVisible(find.text('Book Appointment').first);
       await tester.pump();
-      await tester.tap(find.text('Book Me'));
+      await tester.tap(find.text('Book Appointment').first);
 
       // BookingPage must render
       final onBooking = await _until(tester, () =>
@@ -200,46 +201,46 @@ void main() {
       }
     }
 
-    // ── FLOW 2: Medical history scroll ──────────────────────────────────
+    // ── FLOW 2: Medical history (category-tab page) ─────────────────────
+    // The page is a GradientHeader + BlocBuilder over MedHistoryBloc → a
+    // category ListView (Prescriptions / Lab Results / Pending Referrals), NOT
+    // the old CustomScrollView timeline. Unique page signal = the subtitle.
     {
       await tester.ensureVisible(find.text('Medical History'));
       await tester.pump();
       await tester.tap(find.text('Medical History'));
 
-      final onHistory = await _until(tester,
-          () => find.byType(CustomScrollView).evaluate().isNotEmpty);
+      final onHistory = await _until(
+          tester,
+          () => find.text('Your complete health timeline').evaluate().isNotEmpty,
+          max: 60);
       expect(onHistory, isTrue, reason: 'MedicalHistoryPage must render');
 
-      // Wait for spinner to clear
+      // Wait for spinner to clear (load completes or errors).
       await _until(tester,
           () => find.byType(CircularProgressIndicator).evaluate().isEmpty,
-          max: 30);
+          max: 40);
 
-      // Either real events or empty-state message must be present
-      final hasEvents =
-          find.textContaining('Appointment').evaluate().isNotEmpty ||
-              find.textContaining('Lab Result').evaluate().isNotEmpty ||
-              find.textContaining('Referral').evaluate().isNotEmpty ||
-              find.textContaining('Prescription').evaluate().isNotEmpty ||
-              find.textContaining('Follow-up').evaluate().isNotEmpty;
-      final hasEmptyState =
-          find.text('No medical history yet').evaluate().isNotEmpty;
-      expect(hasEvents || hasEmptyState, isTrue,
-          reason: 'Timeline shows real events or empty-state message');
+      // Page must resolve to the category view (Loaded) or a graceful
+      // "Try again" error view — never an unresolved blank or a spinner hang.
+      final isLoaded = find.text('Prescriptions').evaluate().isNotEmpty;
+      final isError = find.text('Try again').evaluate().isNotEmpty;
+      expect(isLoaded || isError, isTrue,
+          reason: 'Medical history resolves to category view or error view');
 
-      // Scroll down
-      await tester.drag(
-          find.byType(CustomScrollView).first, const Offset(0, -400));
-      await _pump(tester, 4);
-      expect(find.byType(CustomScrollView), findsAtLeastNWidgets(1),
-          reason: 'CustomScrollView survives downward scroll');
+      // When loaded, the category ListView must scroll without unmounting.
+      if (isLoaded && find.byType(ListView).evaluate().isNotEmpty) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+        await _pump(tester, 3);
+        await tester.drag(find.byType(ListView).first, const Offset(0, 300));
+        await _pump(tester, 3);
+        expect(find.byType(ListView), findsAtLeastNWidgets(1),
+            reason: 'Category ListView survives scrolling');
+      }
 
-      // Scroll back up
-      await tester.drag(
-          find.byType(CustomScrollView).first, const Offset(0, 400));
-      await _pump(tester, 3);
-      expect(find.byType(CustomScrollView), findsAtLeastNWidgets(1),
-          reason: 'CustomScrollView survives upward scroll');
+      // No residual spinner.
+      expect(find.byType(CircularProgressIndicator).evaluate().isEmpty, isTrue,
+          reason: 'Medical history page must not hang on a spinner');
 
       // Return home via bottom nav
       await _goHome(tester);

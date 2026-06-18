@@ -94,7 +94,25 @@ failure to see which step, then guard the data-dependent taps/asserts (`if (find
 and assert the empty-state where alice has no clinical data — keep the real assertions only when the data
 actually renders. Same class of fix as booking (§A).
 
-### A. `integration_test/booking_history_auth_test.dart`  (HANGS)
+### A. `integration_test/booking_history_auth_test.dart`  (PARTIAL — 2026-06-19)
+> **Done this session:** FLOW-1 entry fixed (`'Book Me'` is unused → now taps the **'Book Appointment'**
+> home card) and FLOW-2 medical-history rewritten to the current category page (subtitle + Loaded/error
+> tolerant, ListView). No more binding crash.
+>
+> **Still red — the booking FLOW itself targets an OLD multi-page design.** Verified vs current
+> `book_appointment_page.dart`:
+> - Booking page has **no `DropdownButtonFormField`** — it's a `_SpecialtyRow` (chips) + `_CityFilterRow`.
+>   Page signal that works: subtitle **'Schedule Doctor'**.
+> - Doctors render as **`_DoctorCard`** whose CTA is a **`GestureDetector` + `Text`** that pushes
+>   **`/book/slot`** directly — there is **no `ElevatedButton 'Book'`** and **no doctor-detail page** with
+>   a "Book Appointment" button. Empty state is **"No doctors found for this specialty."** (the test's
+>   exact `'No doctors found'` misses).
+> - Date/slot/confirm now live on **`select_time_slot_page.dart`** (`/book/slot`), not a bottom sheet.
+> - **To finish:** rewrite FLOW-1 to: tap a doctor card (`find.text('Book')`/first `_DoctorCard` tap) →
+>   `/book/slot` → pick date + first slot → Confirm → assert result (201/409) — all guarded for live
+>   doctor/slot availability. Needs live doctors+slots in prod for alice's city.
+
+### A(old). booking — original notes (stale flow, kept for reference)
 Login is already fixed (alice + deleteAll + Sign In + home_rounded). It **hangs in the booking flow itself**
 (after home). The flow taps: `Book Me` card → a doctor's `Book` (ElevatedButton) → `Book Appointment` →
 date picker `OK` → time `ChoiceChip` → `Confirm Booking` → result page. It stalls because one of these is
