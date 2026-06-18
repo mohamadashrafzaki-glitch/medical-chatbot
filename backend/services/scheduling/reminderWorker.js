@@ -36,7 +36,7 @@ async function reminderTick(app, now = new Date()) {
        LIMIT ${BATCH}
        FOR UPDATE OF d SKIP LOCKED`, [now]);
 
-    for (const row of due) {
+    for (const row of due.rows) {
       const rule = mapRuleRow(row);
       const rem = computeReminder({ reminderCount: row.reminder_count }, rule, now);
 
