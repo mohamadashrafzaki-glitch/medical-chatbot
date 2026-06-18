@@ -34,8 +34,13 @@ const CRM_URL = `${ADMIN_URL}/dashboard/crm.html`;
 // is allow-listed alongside the other gstatic/cloudflareinsights infra noise.
 // Real application faults (TypeError, ReferenceError, unhandled rejections,
 // 5xx) still fail the assertion.
+// `Pipeline load failed` / `Insufficient permissions` is the EXPECTED 403 the
+// subscription-gate test deliberately injects: crmLoadStages logs the denied
+// /crm/stages 403 via console.error while handling it gracefully. That logged
+// line is the very behavior under test (graceful 403 handling) — not an app
+// fault — so it is allow-listed alongside the other auth/permission noise.
 const IGNORE_CONSOLE =
-  /favicon|gtag|analytics|cloudflareinsights|gstatic|googleapis|Access to font at .*blocked by CORS|violates the following Content Security Policy|ERR_FAILED|Failed to load resource|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
+  /favicon|gtag|analytics|cloudflareinsights|gstatic|googleapis|Access to font at .*blocked by CORS|violates the following Content Security Policy|ERR_FAILED|Failed to load resource|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pipeline load failed|Insufficient permissions|Pro subscription required|Premium (subscription )?required/i;
 
 const MOCK_STAGES = {
   stages: [

@@ -90,13 +90,19 @@ export async function exerciseAllClickables(
     }
 
     try {
-      await h.scrollIntoViewIfNeeded({ timeout: 1500 }).catch(() => {});
-      await h.click({ timeout: 2500, trial: false });
+      await h.scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
+      await h.click({ timeout: 2000, trial: false });
       report.clicked++;
-      await page.waitForTimeout(300);
+      // Short fixed settle instead of a per-click network wait. PRO accounts now
+      // expose 50+ controls; a long settle (or networkidle) per click blows the
+      // per-dashboard timeout against prod latency. A brief 120ms lets sync DOM
+      // reactions (modal open, view swap) land — any console error / failed
+      // request the click triggered is still captured below — without paying a
+      // multi-hundred-ms tax on every one of the dozens of controls.
+      await page.waitForTimeout(120);
       const closeBtn = page.locator('[data-close], .modal-close, .close-btn, [aria-label="Close"]').first();
-      if (await closeBtn.isVisible().catch(() => false)) {
-        await closeBtn.click({ timeout: 1000 }).catch(() => {});
+      if (await closeBtn.isVisible({ timeout: 200 }).catch(() => false)) {
+        await closeBtn.click({ timeout: 800 }).catch(() => {});
       } else {
         await page.keyboard.press('Escape').catch(() => {});
       }

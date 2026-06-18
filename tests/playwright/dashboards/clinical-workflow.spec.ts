@@ -132,8 +132,13 @@ test.describe('Post-visit dispatcher modal (doctor)', () => {
     const modal = page.locator('#complete-visit-modal');
     await expect(modal).toHaveClass(/\bshow\b/, { timeout: 8_000 });
 
-    // Cancel / close — the footer Cancel button calls hideCompleteVisitModal().
-    const cancelBtn = modal.locator('button:has-text("Cancel"), .btn-outline').first();
+    // Cancel / close — the footer Cancel button calls hideCompleteVisitModal()
+    // (doctor.html:379, `<button class="btn btn-outline" onclick="hideCompleteVisitModal()">Cancel</button>`).
+    // Match it by VISIBLE text only: a bare `.btn-outline` fallback would also
+    // grab #cv-add-referral-btn ("+ Add Referral"), which lives inside the
+    // display:none #cv-lab-section and precedes Cancel in DOM order — clicking
+    // that hidden control times out. getByRole(name:"Cancel") is exact + visible.
+    const cancelBtn = modal.getByRole('button', { name: 'Cancel' });
     if (await cancelBtn.count() > 0) {
       await cancelBtn.click();
     } else {

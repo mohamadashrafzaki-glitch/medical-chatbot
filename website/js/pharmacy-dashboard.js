@@ -371,6 +371,14 @@ function _orderSkeleton() {
 async function loadOrders() {
   document.getElementById('orders-tbody').innerHTML = _orderSkeleton();
   try {
+    // Always fetch fresh. The orders table is a real-time view: it is reloaded
+    // on page load, after fulfillOrder(), and from the `refill_update` /
+    // `notification` socket handlers. api.get() caches GETs for 60s, so without
+    // busting first, a socket-driven reload within that window would be served
+    // from a stale cache — firing NO network request and showing outdated order
+    // state after a server push. Bust the pharmacy cache so each reload reflects
+    // the current server truth (and so the network refetch is observable).
+    api._bust('/pharmacy');
     const data = await api.get('/pharmacy/orders');
     document.getElementById('stat-pending').textContent = data.filter(o => o.status === 'pending').length;
     document.getElementById('stat-fulfilled').textContent = data.filter(o => o.status === 'delivered').length;
