@@ -129,6 +129,7 @@ class MedicationBuilder {
     const routeLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
     routeLbl.textContent = 'Form / Route';
     const routeSel = this._el('select', '');
+    routeSel.setAttribute('aria-label', 'Medication form');
     routeSel.className = 'input';
     MB_ROUTES.forEach(r => {
       const opt = document.createElement('option');
@@ -185,6 +186,7 @@ class MedicationBuilder {
     const unitLbl = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:4px;display:block');
     unitLbl.textContent = 'Unit';
     const unitSel = this._el('select', '');
+    unitSel.setAttribute('aria-label', 'Dosage unit');
     unitSel.className = 'input';
     this._syncUnitSel(unitSel, state.route, state.unit);
     unitSel.addEventListener('change', () => { state.unit = unitSel.value; });
@@ -256,6 +258,7 @@ class MedicationBuilder {
     const durLbl   = this._el('label', 'font-size:13px;font-weight:600;margin-bottom:6px;display:block');
     durLbl.textContent = 'Duration';
     const durSel = this._el('select', '');
+    durSel.setAttribute('aria-label', 'Treatment duration');
     durSel.className = 'input'; durSel.style.marginBottom = '8px';
     [['ongoing','Ongoing / Chronic'],['days','For a number of days'],['untilDate','Until a specific date']].forEach(([v, t]) => {
       const opt = document.createElement('option');
