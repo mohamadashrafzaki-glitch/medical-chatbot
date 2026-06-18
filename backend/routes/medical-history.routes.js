@@ -96,7 +96,7 @@ router.get('/grouped', authenticate, async (req, res, next) => {
                          NULLIF(TRIM(CONCAT('Dr. ', dp.first_name, ' ', dp.last_name)), 'Dr.')) AS doctor_name,
                 d.id AS doctor_id,
                 l.name AS lab_name,
-                MIN(lrs.id) AS result_id,
+                (array_agg(lrs.id ORDER BY lrs.id) FILTER (WHERE lrs.id IS NOT NULL))[1] AS result_id,
                 TO_CHAR(mh.event_date, 'DD Mon YYYY') AS date,
                 mh.created_at,
                 COALESCE(
