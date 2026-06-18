@@ -134,7 +134,15 @@ and pick the **first available** time chip instead of hard-requiring `09:00`; if
 assert the empty-state (the agent already relaxed `_waitForHome`). Keep the 201/409 result assertion only
 when the flow actually reaches the result page. Likely also needs a longer/guarded slot wait.
 
-### B. `integration_test/journey_app_test.dart`  (FAILS at register wizard)
+### B. `integration_test/journey_app_test.dart`  (✅ GREEN — 2026-06-19)
+> **DONE via handoff option (b).** No server-side OTP bypass exists and no automated inbox is available,
+> so the register-wizard + real-email-OTP path can't run unattended. Rewritten as the **full patient
+> journey for an existing user**: login as alice → Home → DoctorBot ("Ask DoctorBot →" CTA → /chatbot,
+> send a symptom, assert it echoes into the transcript) → Medical History (category page) →
+> Notifications → Home. Self-contained (no tc_helpers / OTP polling), font-guarded, deterministic.
+> Registration coverage lives in `auth_flow` / `reg_signup_test`. Original notes kept below.
+
+### B(orig). journey_app — register-wizard notes (superseded above)
 This is the **full register → email-OTP → home journey** (NOT a login test — it drives the register wizard).
 Error trace points at lines ~26/95/96/106/113 (the OTP-entry / wizard steps). It registers `REG_EMAIL`
 (`reg.e2e.itest@medime-test.com`) which **409s on re-run** (already registered) and needs a **real email OTP**
