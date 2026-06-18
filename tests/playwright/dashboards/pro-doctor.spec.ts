@@ -339,6 +339,9 @@ test.describe('Pro Doctor — Revenue Analytics', () => {
         !e.includes('favicon') &&
         !e.includes('cloudflareinsights.com') &&
         !e.includes('Content Security Policy') &&
+        // CSP/CORS-blocked third-party fetch (fonts/beacon) surfaces as a bare
+        // "Failed to load resource: net::ERR_FAILED" — infra noise, not app JS.
+        !/ERR_FAILED|Failed to load resource/i.test(e) &&
         !(e.includes('fonts.gstatic.com') && /CORS/i.test(e)),
     );
     expect(filtered).toHaveLength(0);

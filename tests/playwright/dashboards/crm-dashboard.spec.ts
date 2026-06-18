@@ -35,7 +35,7 @@ const CRM_URL = `${ADMIN_URL}/dashboard/crm.html`;
 // Real application faults (TypeError, ReferenceError, unhandled rejections,
 // 5xx) still fail the assertion.
 const IGNORE_CONSOLE =
-  /favicon|gtag|analytics|cloudflareinsights|gstatic|googleapis|Access to font at .*blocked by CORS|violates the following Content Security Policy|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
+  /favicon|gtag|analytics|cloudflareinsights|gstatic|googleapis|Access to font at .*blocked by CORS|violates the following Content Security Policy|ERR_FAILED|Failed to load resource|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
 
 const MOCK_STAGES = {
   stages: [

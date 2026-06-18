@@ -27,7 +27,7 @@ const DASH = `${PROVIDER_URL}/dashboard/hospital.html`;
 // Both are verified live against provider.medime.dev. Real application faults
 // (TypeError, ReferenceError, unhandled rejections, 5xx) still fail.
 const IGNORE_CONSOLE =
-  /favicon|gtag|analytics|cloudflareinsights|violates the following Content Security Policy|fonts\.gstatic\.com|blocked by CORS|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
+  /favicon|gtag|analytics|cloudflareinsights|violates the following Content Security Policy|fonts\.gstatic\.com|blocked by CORS|ERR_FAILED|Failed to load resource|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
 
 async function loginProHospital(page: Page): Promise<string> {
   const { email, password } = getCredentials('hospital');

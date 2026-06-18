@@ -265,9 +265,13 @@ test.describe('MediMe 9-Step Cross-Role Journey', () => {
 
     await navTab(page, 'prescriptions');
 
+    // Open the real prescription modal. The "+ New Prescription" button calls
+    // showPrescriptionModal(), which populates #rx-patient, inits the lab
+    // combobox (#rx-lab-combobox → hidden #rx-lab), and adds the `show` class.
     await page.getByRole('button', { name: /New Prescription/i }).first().click();
     await expect(page.locator('#rx-modal')).toHaveClass(/show/, { timeout: 5_000 });
 
+    // Patient <select> is filled from the doctor's /appointments roster.
     await page.locator('#rx-patient').waitFor({ state: 'visible' });
     await expect(async () => {
       const count = await page.locator('#rx-patient option[value]:not([value=""])').count();
@@ -276,49 +280,60 @@ test.describe('MediMe 9-Step Cross-Role Journey', () => {
     await page.selectOption('#rx-patient', { value: patientUserId });
 
     await page.fill('#rx-diagnosis', 'E2E Automated Test — Upper Respiratory Infection');
-    await page.fill('#rx-symptoms', 'Cough, sore throat, mild fever');
 
-    const medRow = page.locator('#rx-med-rows > div').first();
-    await medRow.locator('.rx-med-name').fill('Amoxicillin');
-    await medRow.locator('.rx-med-dosage').selectOption('500mg');
-    await medRow.locator('.rx-med-freq').selectOption('Three Times Daily');
-    await medRow.locator('.rx-med-duration').selectOption('7 days');
+    // Medications are built by the MedicationBuilder (medication-builder.js) into
+    // #rx-med-builder — one blank card is created on DOMContentLoaded
+    // (window.rxMedBuilder). Fill the FIRST card's real fields. Defaults:
+    // route=tablet, dosageType=quantity (quantity input visible), freqType=meals
+    // (meal checkboxes visible), durationType=ongoing. Price is required.
+    const medCard = page.locator('#rx-med-builder > div').first();
+    await medCard.locator('input.input[type="text"]').first().fill('Amoxicillin');
+    // Quantity section is the default dosage mode — fill "Number of units".
+    await medCard.locator('input[type="number"]').first().fill('2');
+    // Frequency defaults to "Meals" — validation requires at least one selected.
+    await medCard.locator('input[type="checkbox"]').first().check();
+    // Price is mandatory (aria-label="Medication price").
+    await medCard.locator('input[aria-label="Medication price"]').fill('12.50');
 
-    await page.locator('#rx-include-lab').check();
-    await expect(page.locator('#rx-lab-section')).toBeVisible({ timeout: 5_000 });
+    // Toggle the lab-referral section, then pick the lab via the combobox. The
+    // combobox writes the selected lab id into the hidden #rx-lab input on click.
+    await page.locator('#rx-referral-toggle').check();
+    await expect(page.locator('#rx-referral-section')).toBeVisible({ timeout: 5_000 });
 
+    const labSearch = page.locator('#rx-lab-search');
+    await labSearch.click();
     await expect(async () => {
-      const count = await page.locator('#rx-lab-id option[value]:not([value=""])').count();
+      const count = await page.locator('#rx-lab-list .combobox-item[data-id]:not([data-id=""])').count();
       expect(count).toBeGreaterThan(0);
     }).toPass({ timeout: 8_000 });
-    // Select the exact lab resolved in beforeAll (by entity id). The directory
-    // may yield a fallback lab rather than a literally-named "E2E Lab", so target
-    // its id; if that id isn't in this dropdown, use the first real option.
-    const labByIdCount = await page
-      .locator(`#rx-lab-id option[value="${labEntityId}"]`)
-      .count();
-    let labVal: string | null;
-    if (labByIdCount > 0) {
-      labVal = labEntityId;
-    } else {
-      labVal = await page
-        .locator('#rx-lab-id option[value]:not([value=""])')
-        .first()
-        .getAttribute('value');
-    }
-    expect(labVal, 'No selectable lab in prescription referral dropdown').toBeTruthy();
-    await page.selectOption('#rx-lab-id', labVal!);
+    // Prefer the exact lab resolved in beforeAll (by entity id); fall back to the
+    // first real lab option if that id isn't present in this directory listing.
+    const labItemById = page.locator(`#rx-lab-list .combobox-item[data-id="${labEntityId}"]`);
+    const labItem = (await labItemById.count()) > 0
+      ? labItemById.first()
+      : page.locator('#rx-lab-list .combobox-item[data-id]:not([data-id=""])').first();
+    await labItem.click();
+    // Confirm a real lab id landed in the hidden field (submit requires it).
+    await expect(page.locator('#rx-lab')).not.toHaveValue('');
 
-    await page.fill('#rx-custom-test', 'CBC');
+    await page.fill('#rx-tests', 'CBC');
 
+    // "Create" is the modal's .btn-primary → submitPrescription(): POSTs the
+    // prescription, then POSTs /appointments/refer-lab for the referral, then
+    // hideModal() (removes `show`) + loadPrescriptions() (re-renders #rx-list).
     await page.locator('#rx-modal .btn-primary').first().click();
     await expect(page.locator('#rx-modal')).not.toHaveClass(/show/, { timeout: 12_000 });
 
+    // loadPrescriptions() renders cards into #rx-list. A real prescription row
+    // must appear (and the empty-state placeholder must be gone).
     await expect(async () => {
-      const rows = await page.locator('#rx-tbody tr').count();
-      expect(rows).toBeGreaterThan(0);
-      const emptyCell = await page.locator('#rx-tbody td').filter({ hasText: 'No prescriptions found' }).count();
-      expect(emptyCell).toBe(0);
+      const cards = await page.locator('#rx-list > div').count();
+      expect(cards).toBeGreaterThan(0);
+      const emptyState = await page
+        .locator('#rx-list')
+        .filter({ hasText: 'No prescriptions yet' })
+        .count();
+      expect(emptyState).toBe(0);
     }).toPass({ timeout: 10_000 });
 
     // Capture lab order ID for later steps
