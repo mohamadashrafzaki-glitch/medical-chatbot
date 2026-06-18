@@ -915,6 +915,17 @@ async function openPatientProfileModal(appointmentId, patientName, patientId) {
     const rxList = data.prescriptions || [];
     const pastApts = data.pastAppointments || [];
 
+    // Lab Results — fetched separately so a failure here never blanks the whole profile.
+    // Backend GET /api/lab/doctor-results already supports ?patientId (released results only).
+    let labResults = [];
+    let labError = false;
+    if (_ppPatientId) {
+      try {
+        const lr = await api.get(`/lab/doctor-results?patientId=${encodeURIComponent(_ppPatientId)}`);
+        labResults = Array.isArray(lr) ? lr : [];
+      } catch (e) { labError = true; console.error('patient-profile labResults', e); }
+    }
+
     const sectionHeader = (title, icon, count) =>
       `<div style="display:flex;align-items:center;gap:8px;margin:22px 0 10px">
          <span style="font-size:14px">${icon || ''}</span>
@@ -1003,6 +1014,35 @@ async function openPatientProfileModal(appointmentId, patientName, patientId) {
             ${itemsHtml}`;
         }));
 
+    const labHtml = labError
+      ? emptyState('Could not load lab results — try again')
+      : labResults.length === 0
+        ? emptyState('No released lab results')
+        : listCard(labResults.map(r => {
+            const items = Array.isArray(r.items) ? r.items.filter(i => i && i.testName) : [];
+            const abnormal = items.filter(i => (i.flag || 'normal').toLowerCase() !== 'normal');
+            const itemsHtml = items.length === 0 ? '' :
+              `<div style="margin-top:6px;padding-left:10px;border-left:2px solid var(--border);display:flex;flex-direction:column;gap:2px">` +
+              items.map(i => {
+                const isAbn = (i.flag || 'normal').toLowerCase() !== 'normal';
+                const val = [htmlEscape(i.value) || '—', htmlEscape(i.unit) || ''].join(' ').trim();
+                return `<div style="font-size:12px;color:var(--text-secondary);display:flex;justify-content:space-between;gap:8px">
+                    <span>${htmlEscape(i.testName)}</span>
+                    <span style="flex-shrink:0;${isAbn ? 'color:var(--danger);font-weight:700' : ''}">${val}${isAbn ? ` (${htmlEscape(String(i.flag)).toUpperCase()})` : ''}</span>
+                  </div>`;
+              }).join('') + `</div>`;
+            const pdf = r.documentUrl
+              ? `<a href="${htmlEscape(r.documentUrl)}" target="_blank" rel="noopener" style="font-size:12px;color:var(--primary);font-weight:600">View PDF ↗</a>`
+              : '';
+            return `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+                <span style="font-size:13px;font-weight:600">${htmlEscape(r.lab_name) || 'Lab'}${r.order_number ? ` · #${htmlEscape(r.order_number)}` : ''}</span>
+                <span style="font-size:11px;color:var(--text-secondary);flex-shrink:0">${htmlEscape(r.result_date) || ''}</span>
+              </div>
+              ${abnormal.length ? `<div style="font-size:11px;color:var(--danger);font-weight:700;margin-top:2px">${abnormal.length} abnormal</div>` : ''}
+              ${itemsHtml}
+              ${pdf ? `<div style="margin-top:6px">${pdf}</div>` : ''}`;
+          }));
+
     const pastAptsHtml = pastApts.length === 0
       ? emptyState('No completed appointments')
       : listCard(pastApts.map(a => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
@@ -1036,6 +1076,7 @@ async function openPatientProfileModal(appointmentId, patientName, patientId) {
       sectionHeader('Patient Info', '🧑') + profileHtml +
       sectionHeader('Current Medications', '💊', meds.length) + medsHtml +
       sectionHeader('Prescription History', '📋', rxList.length) + rxHtml +
+      sectionHeader('Lab Results', '🧪', labResults.length) + labHtml +
       sectionHeader('Past Appointments', '📅', pastApts.length) + pastAptsHtml +
       sectionHeader('Medical History', '🩺', hist.length) + histHtml;
   } catch (e) {
