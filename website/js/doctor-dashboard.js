@@ -551,7 +551,7 @@ function cvAddReferralRow() {
      </div>
      <div class="form-group" style="margin-bottom:12px">
        <label>Referral Type</label>
-       <select class="input cv-ref-type">
+       <select class="input cv-ref-type" aria-label="Referral type">
          <option value="lab">Blood / Urine Lab</option>
          <option value="xray">X-Ray / Imaging</option>
          <option value="mri">MRI / CT Scan</option>
