@@ -175,7 +175,7 @@ router.get('/waitlist', async (req, res, next) => {
     if (!doctorId) return res.status(404).json({ error: 'Doctor profile not found' });
 
     const { rows } = await pool.query(
-      `SELECT aw.*, u.full_name AS patient_name
+      `SELECT aw.*, (COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS patient_name
        FROM appointment_waitlist aw
        LEFT JOIN users u ON u.id = aw.patient_id
        WHERE aw.doctor_id = $1 AND aw.status = 'waiting'
@@ -240,7 +240,7 @@ router.get('/insurance-claims', async (req, res, next) => {
     const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 50, 1), 200);
     const offset = Math.max(parseInt(req.query.offset) || 0, 0);
     const { rows } = await pool.query(
-      `SELECT ic.*, u.full_name AS patient_name
+      `SELECT ic.*, (COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS patient_name
        FROM insurance_claims ic
        LEFT JOIN users u ON u.id = ic.patient_id
        WHERE ic.doctor_id = $1

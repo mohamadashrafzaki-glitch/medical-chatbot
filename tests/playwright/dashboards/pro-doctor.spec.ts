@@ -321,17 +321,25 @@ test.describe('Pro Doctor — Revenue Analytics', () => {
     );
     expect([200, 204]).toContain(res.status());
 
-    // Production provider pages emit a CSP violation for the Cloudflare beacon
-    // script (static.cloudflareinsights.com/beacon.min.js) on every load — the
-    // CSP script-src does not allowlist that host, so the browser blocks and
-    // logs it. This is infra-level noise (not a dashboard JS error), observed
-    // live and identical to the crm-dashboard suite's known filter. Exclude it
-    // and favicon; assert zero genuine JS errors remain.
+    // Production provider pages emit two classes of benign third-party console
+    // noise on every load, both verified live against provider.medime.dev:
+    //   1. The Cloudflare web-analytics beacon
+    //      (static.cloudflareinsights.com/beacon.min.js) is blocked by the
+    //      site's CSP script-src, which logs a "Content Security Policy"
+    //      violation. Infra-level, not a dashboard JS fault.
+    //   2. Google Fonts woff2 files served from fonts.gstatic.com are fetched
+    //      without the CORS headers the browser wants for a cross-origin font,
+    //      so it logs an "Access to font ... blocked by CORS" error. The font
+    //      still renders from cache; this is third-party delivery noise, not an
+    //      application error.
+    // Both are excluded (mirroring the crm-dashboard suite's canonical filter);
+    // any genuine JS error (TypeError, ReferenceError, etc.) still fails.
     const filtered = consoleErrors.filter(
       (e) =>
         !e.includes('favicon') &&
         !e.includes('cloudflareinsights.com') &&
-        !e.includes('Content Security Policy'),
+        !e.includes('Content Security Policy') &&
+        !(e.includes('fonts.gstatic.com') && /CORS/i.test(e)),
     );
     expect(filtered).toHaveLength(0);
   });

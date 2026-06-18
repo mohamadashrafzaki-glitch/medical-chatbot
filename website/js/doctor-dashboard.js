@@ -812,7 +812,7 @@ function renderAvailability() {
       <td style="padding:12px 8px"><input type="time" id="avail-start-${dow}" class="input" value="${htmlEscape(start)}" style="padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums;min-width:110px"></td>
       <td style="padding:12px 8px"><input type="time" id="avail-end-${dow}" class="input" value="${htmlEscape(end)}" style="padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums;min-width:110px"></td>
       <td style="padding:12px 8px">
-        <select id="avail-dur-${dow}" class="input" style="padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums">
+        <select id="avail-dur-${dow}" aria-label="Availability slot duration for ${dow}" class="input" style="padding:6px 8px;font-size:13px;font-variant-numeric:tabular-nums">
           ${[15,20,30,45,60].map(m => `<option value="${m}" ${dur===m?'selected':''}>${m} min/slot</option>`).join('')}
         </select>
       </td>

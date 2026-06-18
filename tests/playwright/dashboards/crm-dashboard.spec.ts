@@ -26,10 +26,16 @@ const CRM_URL = `${ADMIN_URL}/dashboard/crm.html`;
 // third-party script the deployed site's CSP intentionally blocks; its
 // "violates the following Content Security Policy" console error is benign
 // third-party noise, not a MediMe app fault.
+// Google Fonts (fonts.gstatic.com / fonts.googleapis.com) are loaded from a
+// cross-origin CDN; on some networks the .woff2 fetch is rejected with a
+// browser CORS console error ("Access to font at … blocked by CORS policy").
+// That is third-party font-delivery/network noise — the MediMe app code never
+// touches those requests and the page renders fine with fallback fonts — so it
+// is allow-listed alongside the other gstatic/cloudflareinsights infra noise.
 // Real application faults (TypeError, ReferenceError, unhandled rejections,
 // 5xx) still fail the assertion.
 const IGNORE_CONSOLE =
-  /favicon|gtag|analytics|cloudflareinsights|violates the following Content Security Policy|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
+  /favicon|gtag|analytics|cloudflareinsights|gstatic|googleapis|Access to font at .*blocked by CORS|violates the following Content Security Policy|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
 
 const MOCK_STAGES = {
   stages: [

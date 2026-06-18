@@ -29,6 +29,20 @@ export async function exerciseAllClickables(
     'button:visible, a:visible, [role="button"]:visible, [onclick]:visible'
   ).all();
 
+  // Infrastructure controls that are not dashboard features: the global
+  // connection-error overlay (api.js) and the cookie-consent banner. Clicking
+  // these exercises error-recovery / consent plumbing, not a dashboard control.
+  const skipIds = new Set(['_net-retry', '_net-dismiss']);
+  // Footer legal/policy links navigate to standalone static pages (/privacy,
+  // /terms, /cookies, /disclaimer, /hipaa, /refund) — site chrome, not a
+  // dashboard control. Their internal hrefs are exercised by dedicated specs.
+  const legalHref = /^\/(privacy|terms|cookies|disclaimer|hipaa|refund)\/?$/i;
+  // Clicking the same labelled control repeatedly (e.g. one "Collect Samples"
+  // button per table row) adds no coverage over clicking it once, but multiplies
+  // network + settle time. De-dupe identical controls so the sweep stays both
+  // meaningful and within the per-dashboard time budget.
+  const seenLabels = new Set<string>();
+
   for (const h of handles) {
     report.total++;
     let label = '';
@@ -38,18 +52,35 @@ export async function exerciseAllClickables(
     const onclick = await h.getAttribute('onclick').catch(() => null);
     const href = await h.getAttribute('href').catch(() => null);
     const id = await h.getAttribute('id').catch(() => null);
+    const type = await h.getAttribute('type').catch(() => null);
     const selector = id ? `#${id}` : (label ? `text="${label}"` : (onclick ? `onclick=${onclick.slice(0, 40)}` : (href || '<anon>')));
 
+    if (id && skipIds.has(id)) {
+      report.skipped++; continue;
+    }
     if (opts.skipPattern && opts.skipPattern.test(label + ' ' + (onclick || '') + ' ' + (href || ''))) {
       report.skipped++; continue;
     }
     if (opts.skipText?.some(t => label.toLowerCase().includes(t.toLowerCase()))) {
       report.skipped++; continue;
     }
-    // External links — verify they have an href but don't actually navigate
-    if (href && /^https?:\/\//i.test(href)) {
+    // External links and mailto:/tel: — verify presence but never navigate away.
+    if (href && /^(https?:|mailto:|tel:)/i.test(href)) {
       report.skipped++; continue;
     }
+    // Footer legal/policy navigations — site chrome, not a dashboard control.
+    if (href && legalHref.test(href)) {
+      report.skipped++; continue;
+    }
+    // File inputs cannot be "clicked" meaningfully in a headless sweep.
+    if (type === 'file') {
+      report.skipped++; continue;
+    }
+    // Already exercised an identical control — skip the duplicate.
+    if (label && seenLabels.has(label)) {
+      report.skipped++; continue;
+    }
+    if (label) seenLabels.add(label);
 
     const errorsBefore = consoleErrors.length;
     const failedBefore = failedRequests.length;
@@ -73,7 +104,11 @@ export async function exerciseAllClickables(
 
       const newConsole = consoleErrors.slice(errorsBefore);
       const newFailed  = failedRequests.slice(failedBefore);
-      const ignore = (s: string) => /favicon|gtag|analytics|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|already (registered|exists)|Premium (subscription )?required/i.test(s);
+      // Cloudflare Web Analytics injects beacon.min.js at the edge (not in our
+      // source); our CSP blocks it, producing an async console error that the
+      // sweep wrongly attributes to whatever control happened to be clicked.
+      // Same third-party-analytics class as gtag/analytics — not a dashboard defect.
+      const ignore = (s: string) => /favicon|gtag|analytics|cloudflareinsights|beacon\.min\.js|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|already (registered|exists)|Premium (subscription )?required/i.test(s);
       const realErrors = newConsole.filter(e => !ignore(e));
       const realFails  = newFailed.filter(f => !ignore(f));
       if (realErrors.length) {

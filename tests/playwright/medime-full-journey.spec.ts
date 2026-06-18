@@ -233,16 +233,27 @@ test.describe('MediMe 9-Step Cross-Role Journey', () => {
 
     await navTab(page, 'appointments');
 
-    const apptRow = page.locator('#appt-tbody tr:has(.badge)').first();
+    // The real doctor dashboard renders appointments into #appts-tbody (see
+    // website/js/doctor-dashboard.js loadAppointments). Each <tr> has: patient
+    // name (col 1), date (col 2), time, type, fee, then a status pill
+    // <span class="status-badge badge badge-…">status</span> (col 6). Target the
+    // status pill that loadAppointments always emits per row.
+    const apptRow = page.locator('#appts-tbody tr:has(.status-badge)').first();
     await expect(apptRow).toBeVisible({ timeout: 20_000 });
 
+    // Assert on the REAL first cell — the patient name — so this verifies the
+    // doctor genuinely sees a booked appointment, not just an empty grid.
+    await expect(apptRow.locator('td').first()).not.toBeEmpty();
+
+    // The Step-1 booking lands as `pending`; confirm it if the Confirm action is
+    // present, then assert the status pill reflects a real progressed state.
     const confirmBtn = apptRow.getByRole('button', { name: /confirm/i });
     if (await confirmBtn.isVisible({ timeout: 2_000 }).catch(() => false)) {
       await confirmBtn.click();
       await page.waitForTimeout(800);
     }
 
-    await expect(apptRow.locator('.badge')).toContainText(/confirmed|completed/i, { timeout: 8_000 });
+    await expect(apptRow.locator('.status-badge')).toContainText(/confirmed|completed/i, { timeout: 8_000 });
     await ctx.close();
   });
 

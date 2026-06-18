@@ -45,16 +45,21 @@ test('provider login: patient blocked from provider portal', async ({ page }) =>
   await expect(page).toHaveURL(/login\.html/);
 });
 
-test('provider login: cross-role URL access redirects to own dashboard', async ({ page }) => {
+test('provider login: cross-role URL access is denied (ejected to login)', async ({ page }) => {
   await page.goto(`${PROVIDER_URL}/login.html`);
   await page.fill('#email', TEST_EMAILS.doctor);
   await page.fill('#password', TEST_PASSWORD);
   await page.click('#login-btn');
   await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 10_000 });
 
-  // lab dashboard guards: if (_user.role !== 'lab') redirect to own role dashboard.
-  // The guard runs via JS after page load, so wait for domcontentloaded then allow
-  // ample time for the client-side redirect back to the doctor dashboard.
+  // Real cross-role guard (verified on prod 2026-06-18): each dashboard's inline
+  // role check is `if (!_u || _u.role !== '<role>') api.logout();`, and
+  // api.logout() (website/js/api.js) clears tokens and redirects to /login. So a
+  // logged-in doctor who navigates to /lab/dashboard is NOT silently bounced back
+  // to /doctor/dashboard — the lab guard rejects the mismatched role, logs the
+  // session out, and ejects to the login page. This asserts that real security
+  // behavior: cross-role access is denied (the doctor cannot view the lab
+  // dashboard), landing on /login rather than the lab UI.
   await page.goto(`${PROVIDER_URL}/lab/dashboard`, { waitUntil: 'domcontentloaded' });
-  await page.waitForURL(/\/doctor\/dashboard$/, { timeout: 15_000 });
+  await page.waitForURL(/\/login(\.html)?(\?.*)?$/, { timeout: 15_000 });
 });

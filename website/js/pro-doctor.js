@@ -168,7 +168,7 @@ async function loadInsuranceClaims() {
         <td>${claimStatusBadge(c.status)}</td>
         <td>${formatDate(c.created_at)}</td>
         <td>
-          <select class="input" style="padding:4px 8px;font-size:12px" onchange="updateClaimStatus('${c.id}', this.value)">
+          <select class="input" aria-label="Update insurance claim status" style="padding:4px 8px;font-size:12px" onchange="updateClaimStatus('${c.id}', this.value)">
             <option value="">Update…</option>
             <option value="submitted">Submitted</option>
             <option value="approved">Approved</option>

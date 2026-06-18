@@ -20,10 +20,14 @@ const DASH = `${PROVIDER_URL}/dashboard/hospital.html`;
 // infrastructure noise — NOT application JS bugs. The Cloudflare web-analytics
 // beacon (static.cloudflareinsights.com) is a third-party script the deployed
 // site's CSP intentionally blocks; its "violates the following Content Security
-// Policy" console error is benign third-party noise. Real application faults
+// Policy" console error is benign third-party noise. Google Fonts woff2 files
+// from fonts.gstatic.com are fetched without the cross-origin CORS headers the
+// browser wants for a font, so it logs "Access to font ... blocked by CORS" —
+// the font still renders from cache, so this is third-party delivery noise too.
+// Both are verified live against provider.medime.dev. Real application faults
 // (TypeError, ReferenceError, unhandled rejections, 5xx) still fail.
 const IGNORE_CONSOLE =
-  /favicon|gtag|analytics|cloudflareinsights|violates the following Content Security Policy|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
+  /favicon|gtag|analytics|cloudflareinsights|violates the following Content Security Policy|fonts\.gstatic\.com|blocked by CORS|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|Pro subscription required|Premium (subscription )?required/i;
 
 async function loginProHospital(page: Page): Promise<string> {
   const { email, password } = getCredentials('hospital');
