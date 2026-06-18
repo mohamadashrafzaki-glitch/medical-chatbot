@@ -322,9 +322,9 @@ router.put('/sample-batches/:id', async (req, res, next) => {
     const { rows: [batch] } = await pool.query(
       `UPDATE sample_batches
        SET status       = $3,
-           completed_at = CASE WHEN $3 = 'complete' THEN NOW() ELSE completed_at END
+           completed_at = CASE WHEN $4 THEN NOW() ELSE completed_at END
        WHERE id = $1 AND lab_id = $2 RETURNING *`,
-      [req.params.id, labId, status]
+      [req.params.id, labId, status, status === 'complete']
     );
     if (!batch) return res.status(404).json({ error: 'Batch not found' });
     res.json({ sample_batch: batch });

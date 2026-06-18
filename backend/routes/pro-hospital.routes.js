@@ -215,10 +215,10 @@ router.get('/shifts', async (req, res, next) => {
     }
 
     const { rows } = await pool.query(
-      `SELECT ss.*, hd.name AS department_name, (COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS staff_name
+      `SELECT ss.*, hd.name AS department_name, (COALESCE(up.first_name,'') || ' ' || COALESCE(up.last_name,'')) AS staff_name
        FROM shift_schedules ss
        LEFT JOIN hospital_departments hd ON hd.id = ss.department_id
-       LEFT JOIN users u ON u.id = ss.staff_id
+       LEFT JOIN user_profiles up ON up.user_id = ss.staff_id
        WHERE ss.hospital_id = $1${dateFilter}
        ORDER BY ss.shift_date, ss.start_time`,
       params

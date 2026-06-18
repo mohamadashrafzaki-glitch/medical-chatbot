@@ -175,9 +175,9 @@ router.get('/waitlist', async (req, res, next) => {
     if (!doctorId) return res.status(404).json({ error: 'Doctor profile not found' });
 
     const { rows } = await pool.query(
-      `SELECT aw.*, (COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS patient_name
+      `SELECT aw.*, (COALESCE(up.first_name,'') || ' ' || COALESCE(up.last_name,'')) AS patient_name
        FROM appointment_waitlist aw
-       LEFT JOIN users u ON u.id = aw.patient_id
+       LEFT JOIN user_profiles up ON up.user_id = aw.patient_id
        WHERE aw.doctor_id = $1 AND aw.status = 'waiting'
        ORDER BY aw.preferred_date, aw.created_at`,
       [doctorId]
@@ -240,9 +240,9 @@ router.get('/insurance-claims', async (req, res, next) => {
     const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 50, 1), 200);
     const offset = Math.max(parseInt(req.query.offset) || 0, 0);
     const { rows } = await pool.query(
-      `SELECT ic.*, (COALESCE(u.first_name,'') || ' ' || COALESCE(u.last_name,'')) AS patient_name
+      `SELECT ic.*, (COALESCE(up.first_name,'') || ' ' || COALESCE(up.last_name,'')) AS patient_name
        FROM insurance_claims ic
-       LEFT JOIN users u ON u.id = ic.patient_id
+       LEFT JOIN user_profiles up ON up.user_id = ic.patient_id
        WHERE ic.doctor_id = $1
        ORDER BY ic.created_at DESC
        LIMIT $2 OFFSET $3`,
@@ -292,10 +292,10 @@ router.put('/insurance-claims/:id/status', async (req, res, next) => {
     const { rows: [claim] } = await pool.query(
       `UPDATE insurance_claims
        SET status      = $3,
-           approved_at = CASE WHEN $3 = 'approved' THEN NOW() ELSE approved_at END
+           approved_at = CASE WHEN $4 THEN NOW() ELSE approved_at END
        WHERE id = $1 AND doctor_id = $2
        RETURNING *`,
-      [req.params.id, doctorId, status]
+      [req.params.id, doctorId, status, status === 'approved']
     );
     if (!claim) return res.status(404).json({ error: 'Claim not found' });
     res.json({ claim: { ...claim, claim_reference: decrypt(claim.claim_reference_encrypted) } });
