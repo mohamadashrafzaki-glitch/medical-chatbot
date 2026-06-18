@@ -69,6 +69,21 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
     }
   }
 
+  // Backend `register` schema accepts only national_id | ssn | passport. The
+  // dropdown shows display labels, so map label -> enum value at submit time.
+  // Driver's License has no backend enum → national_id (it is a government-
+  // issued national identity document).
+  static String _idTypeValue(String label) {
+    switch (label) {
+      case 'Passport':
+        return 'passport';
+      case "Driver's License":
+      case 'National ID':
+      default:
+        return 'national_id';
+    }
+  }
+
   static const _dropdownDecoration = InputDecoration(
     filled: true,
     fillColor: AppColors.surfaceLight,
@@ -138,7 +153,7 @@ class _RegisterIdentityPageState extends State<RegisterIdentityPage> {
         'nationalId': _idNumberController.text.trim(),
         'country': _selectedCountryName,
         'countryCode': _selectedCountryCode,
-        'idType': _selectedIdType,
+        'idType': _idTypeValue(_selectedIdType),
         if (_selectedGender != null) 'gender': _selectedGender,
         if (_selectedMaritalStatus != null) 'maritalStatus': _selectedMaritalStatus,
       });
