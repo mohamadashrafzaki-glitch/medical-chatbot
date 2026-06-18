@@ -11,7 +11,7 @@ test('clickability: hospital dashboard', async ({ page }) => {
   test.setTimeout(300_000); // PRO accounts expose many more controls; full sweep needs longer
   await loginAs(page, 'hospital', PROVIDER_URL);
   await page.goto(`${PROVIDER_URL}/dashboard/hospital.html`);
-  await page.waitForLoadState('networkidle', { timeout: 15_000 });
+  await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(1500);
   const report = await exerciseAllClickables(page, {
     skipText: ['Sign Out', 'Logout', 'Delete', 'Deactivate', 'Cancel'],
   });

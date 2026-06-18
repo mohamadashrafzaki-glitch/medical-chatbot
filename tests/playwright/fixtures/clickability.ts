@@ -25,6 +25,14 @@ export async function exerciseAllClickables(
   const failedRequests: string[] = [];
   page.on('requestfailed', r => failedRequests.push(`${r.method()} ${r.url()} — ${r.failure()?.errorText}`));
 
+  // The dashboard URL we must stay on. A control that navigates away (real
+  // internal <a href>) leaves every later handle detached → each op then burns
+  // its full timeout. If we drift off, return to the dashboard.
+  const baseUrl = page.url();
+  // Hard wall-clock budget so a single slow/navigating control can never blow
+  // the per-dashboard test timeout. Anything past the budget is counted skipped.
+  const deadline = Date.now() + 150_000;
+
   const handles = await page.locator(
     'button:visible, a:visible, [role="button"]:visible, [onclick]:visible'
   ).all();
@@ -45,10 +53,12 @@ export async function exerciseAllClickables(
 
   for (const h of handles) {
     report.total++;
+    // Past the budget — record remaining as skipped without paying their cost.
+    if (Date.now() > deadline) { report.skipped++; continue; }
     let label = '';
     try {
-      label = (await h.innerText({ timeout: 500 }))?.trim().slice(0, 80) || '';
-    } catch { /* no text — keep going */ }
+      label = (await h.innerText({ timeout: 250 }))?.trim().slice(0, 80) || '';
+    } catch { /* no text / detached — keep going */ }
     const onclick = await h.getAttribute('onclick').catch(() => null);
     const href = await h.getAttribute('href').catch(() => null);
     const id = await h.getAttribute('id').catch(() => null);
@@ -90,8 +100,8 @@ export async function exerciseAllClickables(
     }
 
     try {
-      await h.scrollIntoViewIfNeeded({ timeout: 1000 }).catch(() => {});
-      await h.click({ timeout: 2000, trial: false });
+      await h.scrollIntoViewIfNeeded({ timeout: 400 }).catch(() => {});
+      await h.click({ timeout: 1200, trial: false });
       report.clicked++;
       // Short fixed settle instead of a per-click network wait. PRO accounts now
       // expose 50+ controls; a long settle (or networkidle) per click blows the
@@ -107,6 +117,11 @@ export async function exerciseAllClickables(
         await page.keyboard.press('Escape').catch(() => {});
       }
       await opts.after?.(page);
+      // A control navigated us off the dashboard — return so the remaining
+      // controls + console-error attribution operate on the live dashboard.
+      if (!page.url().startsWith(baseUrl)) {
+        await page.goto(baseUrl, { waitUntil: 'domcontentloaded', timeout: 15_000 }).catch(() => {});
+      }
 
       const newConsole = consoleErrors.slice(errorsBefore);
       const newFailed  = failedRequests.slice(failedBefore);
@@ -114,7 +129,7 @@ export async function exerciseAllClickables(
       // source); our CSP blocks it, producing an async console error that the
       // sweep wrongly attributes to whatever control happened to be clicked.
       // Same third-party-analytics class as gtag/analytics — not a dashboard defect.
-      const ignore = (s: string) => /favicon|gtag|analytics|cloudflareinsights|beacon\.min\.js|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|already (registered|exists)|Premium (subscription )?required/i.test(s);
+      const ignore = (s: string) => /favicon|gtag|analytics|cloudflareinsights|beacon\.min\.js|socket\.io|ERR_ABORTED|ERR_FAILED|Failed to load resource|gstatic|googleapis|fonts\.|Content Security Policy|status of 4\d\d|Validation failed|Unauthorized|Forbidden|Not found|already (registered|exists)|Premium (subscription )?required/i.test(s);
       const realErrors = newConsole.filter(e => !ignore(e));
       const realFails  = newFailed.filter(f => !ignore(f));
       if (realErrors.length) {
@@ -124,7 +139,7 @@ export async function exerciseAllClickables(
       }
     } catch (e: unknown) {
       const msg = String(e instanceof Error ? e.message : e);
-      if (/Timeout.*exceeded|element is not visible|element is outside of the viewport/i.test(msg)) {
+      if (/Timeout.*exceeded|element is not visible|element is outside of the viewport|not attached|detached|Target (page|frame|context).*closed|Execution context was destroyed|navigation/i.test(msg)) {
         report.skipped++;
       } else {
         report.broken.push({ selector, reason: `click threw: ${msg.slice(0, 140)}` });

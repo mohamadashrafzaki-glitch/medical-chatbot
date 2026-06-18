@@ -11,7 +11,7 @@ test('clickability: pharmacy dashboard', async ({ page }) => {
   test.setTimeout(300_000); // PRO accounts expose 50+ controls; match the other clickability sweeps
   await loginAs(page, 'pharmacy', PROVIDER_URL);
   await page.goto(`${PROVIDER_URL}/dashboard/pharmacy.html`);
-  await page.waitForLoadState('networkidle', { timeout: 15_000 });
+  await page.waitForLoadState('domcontentloaded'); await page.waitForTimeout(1500);
   const report = await exerciseAllClickables(page, {
     skipText: ['Sign Out', 'Logout', 'Delete', 'Deactivate', 'Cancel'],
   });
