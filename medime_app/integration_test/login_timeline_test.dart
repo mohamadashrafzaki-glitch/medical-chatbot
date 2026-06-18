@@ -24,16 +24,18 @@ void main() {
           reason: 'Login screen must have email + password TextField');
 
       // Inject email — tester.enterText bypasses ADB @ char limitation
-      await tester.enterText(fields.first, 'carol.white@medime-test.com');
+      // alice.johnson is MFA-free (carol.white has unsatisfiable device-approval MFA).
+      await tester.enterText(fields.first, 'alice.johnson@medime-test.com');
       await tester.pump();
 
       await tester.enterText(fields.last, 'password123');
       await tester.pump();
 
-      // Tap Sign In (ElevatedButton on login screen)
-      final signInBtn = find.byType(ElevatedButton).first;
-      expect(signInBtn, findsOneWidget, reason: 'Sign In ElevatedButton must be present');
-      await tester.tap(signInBtn);
+      // Sign In is a custom GradientButton (not ElevatedButton); tap by label,
+      // ensureVisible so the soft keyboard doesn't swallow it.
+      await tester.ensureVisible(find.text('Sign In').last);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tap(find.text('Sign In').last, warnIfMissed: false);
 
       // Wait for auth + home page render (network call)
       for (int i = 0; i < 60; i++) {

@@ -7,7 +7,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:medime_app/main.dart' as app;
 
 const String email = String.fromEnvironment('TEST_EMAIL',
-    defaultValue: 'carol.white@medime-test.com');
+    defaultValue: 'alice.johnson@medime-test.com');
 const String pass = String.fromEnvironment('TEST_PASS',
     defaultValue: 'password123');
 
