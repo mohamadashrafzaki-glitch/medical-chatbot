@@ -300,17 +300,51 @@ async function loadPrescriptions() {
     const el = document.getElementById('rx-list');
     el.innerHTML = data.length === 0
       ? '<p style="color:var(--text-secondary);padding:24px">No prescriptions yet.</p>'
-      : data.map(rx => `<div style="border-bottom:1px solid var(--border);padding:16px">
+      : data.map(rx => {
+          const status = rx.status || 'active';
+          const rxDate = rx.prescribed_at || rx.created_at;
+          const dateLabel = rxDate ? new Date(rxDate).toLocaleDateString() : '';
+          const name = `${htmlEscape(rx.patient_first || rx.first_name)} ${htmlEscape(rx.patient_last || rx.last_name)}`.trim() || 'Patient';
+          const meds = (rx.items || []).filter(Boolean)
+            .map(i => `${htmlEscape(i.medication_name)}${i.dosage ? ` ${htmlEscape(i.dosage)}` : ''}`).join(' · ');
+          return `<div class="rx-row" data-rx='${htmlEscape(JSON.stringify(rx.items || []))}'
+            style="border-bottom:1px solid var(--border);padding:16px;cursor:pointer">
           <div style="display:flex;justify-content:space-between;align-items:start">
             <div>
-              <strong>${htmlEscape(rx.first_name) || ''} ${htmlEscape(rx.last_name) || ''}</strong>
-              <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">${new Date(rx.created_at).toLocaleDateString()}</span>
+              <strong>${name}</strong>
+              <span style="font-size:12px;color:var(--text-secondary);margin-left:8px">${dateLabel}</span>
             </div>
-            <span class="badge badge-${rx.status === 'active' ? 'success' : 'info'}">${htmlEscape(rx.status) || 'active'}</span>
+            <span class="badge badge-${status === 'active' ? 'success' : 'info'}">${htmlEscape(status)}</span>
           </div>
-          <p style="margin:6px 0;font-size:13px;color:var(--text-secondary)"><em>${htmlEscape(rx.diagnosis) || ''}</em></p>
-          ${rx.items ? `<p style="font-size:12px;color:var(--text-secondary)">${rx.items.filter(Boolean).map(i => htmlEscape(i.medication_name)).join(' · ')}</p>` : ''}
-        </div>`).join('');
+          <p style="margin:6px 0;font-size:13px;color:var(--text-secondary)"><em>${htmlEscape(rx.diagnosis)}</em></p>
+          ${meds ? `<p style="font-size:12px;color:var(--text-secondary)">${meds}</p>` : ''}
+        </div>`; }).join('');
+    el.querySelectorAll('.rx-row').forEach(row => {
+      row.addEventListener('click', () => {
+        let items = [];
+        try { items = JSON.parse(row.dataset.rx || '[]'); } catch (_) {}
+        const body = items.length
+          ? items.filter(Boolean).map(i => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+              <strong>${htmlEscape(i.medication_name)}</strong>${i.dosage ? ` — ${htmlEscape(i.dosage)}` : ''}
+              ${i.frequency ? `<br><span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(i.frequency)}${i.duration ? ` · ${htmlEscape(i.duration)}` : ''}</span>` : ''}
+              ${i.instructions ? `<br><span style="font-size:12px;color:var(--text-secondary)">${htmlEscape(i.instructions)}</span>` : ''}
+            </div>`).join('')
+          : '<p style="color:var(--text-secondary)">No medication items recorded.</p>';
+        document.getElementById('_rx-detail')?.remove();
+        const ov = document.createElement('div');
+        ov.id = '_rx-detail';
+        ov.className = 'modal-overlay show';
+        ov.innerHTML = `<div class="modal" style="max-width:480px;width:100%">
+            <div class="modal-header"><h3>Prescription Items</h3>
+              <button class="modal-close" type="button" aria-label="Close">&times;</button></div>
+            <div>${body}</div>
+          </div>`;
+        const close = () => ov.remove();
+        ov.addEventListener('click', e => { if (e.target === ov) close(); });
+        ov.querySelector('.modal-close').addEventListener('click', close);
+        document.body.appendChild(ov);
+      });
+    });
   } catch (e) { console.error(e); }
 }
 
