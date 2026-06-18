@@ -54,15 +54,15 @@ router.post('/invoices', async (req, res, next) => {
 
     const { rows: [invoice] } = await client.query(
       `INSERT INTO invoices
-         (provider_id, patient_id, due_date, tax_rate, subtotal, tax, total, notes, status, issue_date)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'unpaid', NOW())
+         (provider_id, patient_id, due_date, tax_rate, subtotal, tax_amount, total, notes, status, issue_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'unpaid', CURRENT_DATE)
        RETURNING *`,
       [req.user.id, value.patient_id, value.due_date || null,
        value.tax_rate, subtotal, tax, total, value.notes || null]
     );
     for (const item of value.items) {
       await client.query(
-        `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, line_total)
+        `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, subtotal)
          VALUES ($1, $2, $3, $4, $5)`,
         [invoice.id, item.description, item.quantity, item.unit_price, item.quantity * item.unit_price]
       );
@@ -111,16 +111,16 @@ router.post('/invoices/:id/items', async (req, res, next) => {
 
     const lineTotal = quantity * unit_price;
     const { rows: [item] } = await client.query(
-      `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, line_total)
+      `INSERT INTO invoice_items (invoice_id, description, quantity, unit_price, subtotal)
        VALUES ($1, $2, $3, $4, $5) RETURNING *`,
       [req.params.id, description, quantity, unit_price, lineTotal]
     );
 
     const { rows: [updated] } = await client.query(
       `UPDATE invoices
-       SET subtotal = subtotal + $2,
-           tax      = (subtotal + $2) * (tax_rate / 100),
-           total    = (subtotal + $2) * (1 + tax_rate / 100)
+       SET subtotal   = subtotal + $2,
+           tax_amount = (subtotal + $2) * (tax_rate / 100),
+           total      = (subtotal + $2) * (1 + tax_rate / 100)
        WHERE id = $1 RETURNING *`,
       [req.params.id, lineTotal]
     );
@@ -162,7 +162,7 @@ router.delete('/invoices/:id', async (req, res, next) => {
     if (!existing) return res.status(404).json({ error: 'Invoice not found' });
     if (existing.status !== 'unpaid') return res.status(409).json({ error: 'Only unpaid invoices can be deleted' });
 
-    await pool.query('DELETE FROM invoices WHERE id = $1', [req.params.id]);
+    await pool.query('DELETE FROM invoices WHERE id = $1 AND provider_id = $2', [req.params.id, req.user.id]);
     res.json({ deleted: true });
   } catch (err) { next(err); }
 });

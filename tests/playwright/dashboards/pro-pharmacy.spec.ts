@@ -7,27 +7,57 @@
  * NOTE: Pro features require tier='premium' in the subscriptions table.
  * CRUD tests use direct API calls; UI tab checks verify the tab is reachable.
  *
- * Contract source of truth: backend/routes/pro-pharmacy.routes.js
- *  - Suppliers:        body { name, email, phone, address, notes }; resp { supplier }; list { suppliers }
- *  - Purchase Orders:  body { supplier_id, items:[{ medication_name, quantity_ordered, unit_price }] }; resp { purchase_order }
- *  - PO receive:       POST /purchase-orders/:id/receive → resp { purchase_order } (status 'received')
- *  - Batch Lots:       body { medication_name, batch_number, quantity, expiry_date }; resp { batch_lot }
- *  - Reorder Alerts:   body { inventory_item_id, threshold_quantity }; resp { reorder_alert }
- *                      (inventory_item_id must reference a real pharmacy_inventory row)
+ * Routes write to the real deployed schema:
+ *   suppliers.email_encrypted / phone_encrypted (AES-256-CBC at the app layer),
+ *   purchase_order_items.po_id, medication_batch_lots(inventory_item_id, lot_number,
+ *   batch_number), and analytics joins on refill_order_items.order_id /
+ *   purchase_order_items.po_id. Each write asserts real success (201/200) and the
+ *   named response wrapper.
  */
 import { test, expect, Page } from '@playwright/test';
 import { API_URL, PROVIDER_URL } from '../playwright.config';
 import { loginViaApi, seedSession, getCredentials } from '../fixtures/auth';
+import { ciHeaders } from '../fixtures/ci';
 
 const DASH = `${PROVIDER_URL}/dashboard/pharmacy.html`;
+const NIL_UUID = '00000000-0000-0000-0000-000000000000';
+const AUTH = (token: string) => ({ ...ciHeaders, Authorization: `Bearer ${token}` });
 
 async function loginProPharmacy(page: Page): Promise<string> {
   const { email, password } = getCredentials('pharmacy');
   const session = await loginViaApi(email, password);
   await seedSession(page, PROVIDER_URL, session);
   await page.goto(DASH, { waitUntil: 'domcontentloaded' });
-  await page.waitForLoadState('networkidle', { timeout: 20_000 });
   return session.accessToken;
+}
+
+// Create a real inventory item (FK target for batch lots + reorder alerts) via the
+// core pharmacy route. Returns the new inventory item id.
+async function createInventoryItem(page: Page, token: string, label: string): Promise<string> {
+  const invRes = await page.request.post(`${API_URL}/pharmacy/inventory`, {
+    headers: AUTH(token),
+    data: {
+      medicationName: `${label} ${Date.now()}`,
+      dosage: '10mg',
+      quantityInStock: 5,
+      unitPrice: 1.5,
+      reorderLevel: 10,
+    },
+  });
+  expect(invRes.status()).toBe(201);
+  const invItem = await invRes.json();
+  return invItem.id ?? invItem.data?.id;
+}
+
+// Create a real supplier and return its id.
+async function createSupplier(page: Page, token: string, name: string): Promise<string> {
+  const res = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
+    headers: AUTH(token),
+    data: { name, email: 'supplier@e2e.com', phone: '+1234567890', address: '1 E2E St' },
+  });
+  expect(res.status()).toBe(201);
+  const body = await res.json();
+  return body.supplier.id;
 }
 
 // ─── SUPPLIERS ────────────────────────────────────────────────────────────────
@@ -38,85 +68,66 @@ test.describe('Pro Pharmacy — Suppliers', () => {
     const token = await loginProPharmacy(page);
     const name = `E2E Supplier ${Date.now()}`;
 
+    // Insert encrypts email/phone into email_encrypted/phone_encrypted and decrypts on read.
     const res = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { name, email: 'supplier@e2e.test', phone: '+1234567890', address: '1 E2E St' },
+      headers: AUTH(token),
+      data: { name, email: 'supplier@e2e.com', phone: '+1234567890', address: '1 E2E St' },
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    const supplierId: string = body.supplier?.id ?? body.id ?? body.data?.id;
+    const created = (await res.json()).supplier;
+    expect(created.id).toBeTruthy();
+    expect(created.name).toBe(name);
+    // Round-trips through encrypt/decrypt — the plaintext is returned, not the cipher.
+    expect(created.email).toBe('supplier@e2e.com');
+    expect(created.phone).toBe('+1234567890');
 
+    // READ side returns the named wrapper and includes the newly persisted supplier.
     const listRes = await page.request.get(`${API_URL}/pro-pharmacy/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
     });
-    const listBody = await listRes.json();
-    const suppliers: Array<{ id: string; name: string }> =
-      listBody.suppliers ?? listBody.data ?? listBody ?? [];
-    expect(suppliers.find((s) => s.id === supplierId)).toBeDefined();
-
-    // Cleanup
-    if (supplierId) {
-      await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    expect(listRes.status()).toBe(200);
+    const suppliers: Array<{ id: string; name: string; email: string }> =
+      (await listRes.json()).suppliers;
+    expect(Array.isArray(suppliers)).toBe(true);
+    const found = suppliers.find((s) => s.id === created.id);
+    expect(found).toBeDefined();
+    expect(found?.name).toBe(name);
+    expect(found?.email).toBe('supplier@e2e.com');
   });
 
   test('edit supplier → name updated', async ({ page }) => {
     const token = await loginProPharmacy(page);
     const original = `E2E Sup ${Date.now()}`;
-    const updated  = `${original} EDIT`;
-
-    const createRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { name: original, email: 'sup@e2e.test' },
-    });
-    expect(createRes.status()).toBe(201);
-    const created = await createRes.json();
-    const supplierId: string = created.supplier?.id ?? created.id ?? created.data?.id;
+    const supplierId = await createSupplier(page, token, original);
 
     const editRes = await page.request.put(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { name: updated },
+      headers: AUTH(token),
+      data: { name: `${original} EDIT` },
     });
     expect(editRes.status()).toBe(200);
-    const editedBody = await editRes.json();
-    const newName: string = editedBody.supplier?.name ?? editedBody.name ?? editedBody.data?.name ?? '';
-    expect(newName).toBe(updated);
-
-    // Cleanup
-    if (supplierId) {
-      await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    const updated = (await editRes.json()).supplier;
+    expect(updated.id).toBe(supplierId);
+    expect(updated.name).toBe(`${original} EDIT`);
+    // Unchanged encrypted fields still decrypt correctly (COALESCE keeps prior value).
+    expect(updated.email).toBe('supplier@e2e.com');
   });
 
   test('delete supplier (or toggle inactive)', async ({ page }) => {
     const token = await loginProPharmacy(page);
-
-    const createRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E Del ${Date.now()}`, email: 'del@e2e.test' },
-    });
-    expect(createRes.status()).toBe(201);
-    const created = await createRes.json();
-    const supplierId: string = created.supplier?.id ?? created.id ?? created.data?.id;
+    const supplierId = await createSupplier(page, token, `E2E Del ${Date.now()}`);
 
     const delRes = await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
     });
-    // 200 = { deleted: true }; 204 = no content; 405 = soft-delete via PUT (acceptable)
-    expect([200, 204, 405]).toContain(delRes.status());
+    expect(delRes.status()).toBe(200);
+    expect(await delRes.json()).toMatchObject({ deleted: true });
 
-    if (delRes.status() === 405) {
-      // Soft-delete: toggle inactive
-      const patchRes = await page.request.put(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        data: { is_active: false },
-      });
-      expect(patchRes.status()).toBe(200);
-    }
+    // Deleting an unknown id returns a clean 404.
+    const missRes = await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${NIL_UUID}`, {
+      headers: AUTH(token),
+    });
+    expect(missRes.status()).toBe(404);
+    expect(await missRes.json()).toMatchObject({ error: 'Supplier not found' });
   });
 });
 
@@ -126,87 +137,58 @@ test.describe('Pro Pharmacy — Purchase Orders', () => {
 
   test('create PO with 2 line items → total computed', async ({ page }) => {
     const token = await loginProPharmacy(page);
-
-    // Ensure a supplier exists
-    const supRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E PO Sup ${Date.now()}`, email: 'po@e2e.test' },
-    });
-    const supBody = await supRes.json();
-    const supplierId: string = supBody.supplier?.id ?? supBody.id ?? supBody.data?.id;
+    const supplierId = await createSupplier(page, token, `E2E PO Sup ${Date.now()}`);
 
     const res = await page.request.post(`${API_URL}/pro-pharmacy/purchase-orders`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
       data: {
         supplier_id: supplierId,
         items: [
-          { medication_name: 'Aspirin 100mg', quantity_ordered: 10, unit_price: 5.00 },
-          { medication_name: 'Ibuprofen 200mg', quantity_ordered: 5, unit_price: 8.00 },
+          { medication_name: 'Aspirin 100mg', quantity_ordered: 10, unit_price: 5.0 },
+          { medication_name: 'Ibuprofen 200mg', quantity_ordered: 5, unit_price: 8.0 },
         ],
         notes: 'E2E test order',
       },
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    const total: number = Number(
-      body.purchase_order?.total_amount ?? body.total_amount ?? body.data?.total_amount ?? 0
-    );
-    // 10*5 + 5*8 = 90
-    expect(total).toBeGreaterThan(0);
-
-    const poId: string = body.purchase_order?.id ?? body.id ?? body.data?.id;
-
-    // Cleanup
-    if (supplierId) {
-      await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
-    if (poId) {
-      await page.request.delete(`${API_URL}/pro-pharmacy/purchase-orders/${poId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    const po = (await res.json()).purchase_order;
+    expect(po.id).toBeTruthy();
+    expect(po.status).toBe('pending');
+    // total = 10*5 + 5*8 = 90
+    expect(Number(po.total_amount)).toBe(90);
   });
 
   test('mark PO received → status updates to received', async ({ page }) => {
     const token = await loginProPharmacy(page);
+    const supplierId = await createSupplier(page, token, `E2E Recv Sup ${Date.now()}`);
 
-    // Create supplier
-    const supRes = await page.request.post(`${API_URL}/pro-pharmacy/suppliers`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { name: `E2E Rcv Sup ${Date.now()}`, email: 'rcv@e2e.test' },
-    });
-    const supBody = await supRes.json();
-    const supplierId: string = supBody.supplier?.id ?? supBody.id ?? supBody.data?.id;
-
-    // Create PO
     const createRes = await page.request.post(`${API_URL}/pro-pharmacy/purchase-orders`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
       data: {
         supplier_id: supplierId,
-        items: [{ medication_name: 'Paracetamol', quantity_ordered: 20, unit_price: 2.50 }],
+        items: [{ medication_name: 'Paracetamol 500mg', quantity_ordered: 20, unit_price: 2.0 }],
       },
     });
     expect(createRes.status()).toBe(201);
-    const created = await createRes.json();
-    const poId: string = created.purchase_order?.id ?? created.id ?? created.data?.id;
+    const poId = (await createRes.json()).purchase_order.id;
 
-    // Mark received → POST /purchase-orders/:id/receive
-    const updateRes = await page.request.post(`${API_URL}/pro-pharmacy/purchase-orders/${poId}/receive`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: {},
-    });
+    const updateRes = await page.request.post(
+      `${API_URL}/pro-pharmacy/purchase-orders/${poId}/receive`,
+      { headers: AUTH(token), data: {} },
+    );
     expect(updateRes.status()).toBe(200);
-    const updated = await updateRes.json();
-    const newStatus: string =
-      updated.purchase_order?.status ?? updated.status ?? updated.data?.status ?? '';
-    expect(newStatus).toBe('received');
+    const received = (await updateRes.json()).purchase_order;
+    expect(received.id).toBe(poId);
+    expect(received.status).toBe('received');
+    expect(received.received_at).toBeTruthy();
 
-    // Cleanup
-    await page.request.delete(`${API_URL}/pro-pharmacy/suppliers/${supplierId}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    }).catch(() => {});
+    // Receiving an unknown id returns a clean 404.
+    const missRes = await page.request.post(
+      `${API_URL}/pro-pharmacy/purchase-orders/${NIL_UUID}/receive`,
+      { headers: AUTH(token), data: {} },
+    );
+    expect(missRes.status()).toBe(404);
+    expect(await missRes.json()).toMatchObject({ error: 'Order not found or already received' });
   });
 });
 
@@ -216,59 +198,59 @@ test.describe('Pro Pharmacy — Batch Lots', () => {
 
   test('add lot for existing inventory item → row with expiry date visible', async ({ page }) => {
     const token = await loginProPharmacy(page);
+    const inventoryItemId = await createInventoryItem(page, token, 'E2E Lot Item');
     const expiryDate = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
 
+    // Lots key off inventory_item_id + lot_number (+ batch_number) on the real schema.
     const res = await page.request.post(`${API_URL}/pro-pharmacy/batch-lots`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
       data: {
-        medication_name: 'E2E Lot Item',
-        batch_number: `LOT-${Date.now()}`,
+        inventory_item_id: inventoryItemId,
+        lot_number: `LOT-${Date.now()}`,
+        batch_number: `BN-${Date.now()}`,
         quantity: 100,
         expiry_date: expiryDate,
       },
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    const lotId: string = body.batch_lot?.id ?? body.id ?? body.data?.id;
-    const storedExpiry: string =
-      body.batch_lot?.expiry_date ?? body.expiry_date ?? body.data?.expiry_date ?? '';
-    expect(storedExpiry).toContain(expiryDate.slice(0, 7)); // at least YYYY-MM matches
+    const lot = (await res.json()).batch_lot;
+    expect(lot.id).toBeTruthy();
+    expect(lot.inventory_item_id).toBe(inventoryItemId);
+    expect(lot.quantity).toBe(100);
+    expect(String(lot.expiry_date).slice(0, 10)).toBe(expiryDate);
 
-    // Cleanup
-    if (lotId) {
-      await page.request.delete(`${API_URL}/pro-pharmacy/batch-lots/${lotId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    // READ side returns the named wrapper and includes the new lot.
+    const listRes = await page.request.get(`${API_URL}/pro-pharmacy/batch-lots`, {
+      headers: AUTH(token),
+    });
+    expect(listRes.status()).toBe(200);
+    const lots: Array<{ id: string }> = (await listRes.json()).batch_lots;
+    expect(Array.isArray(lots)).toBe(true);
+    expect(lots.find((l) => l.id === lot.id)).toBeDefined();
   });
 
   test('lot with expiry < 30 days → expiry_date within 30 days of now', async ({ page }) => {
     const token = await loginProPharmacy(page);
+    const inventoryItemId = await createInventoryItem(page, token, 'E2E Near-Exp Item');
     const nearExpiry = new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 10);
 
     const res = await page.request.post(`${API_URL}/pro-pharmacy/batch-lots`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
       data: {
-        medication_name: 'E2E Near-Exp Item',
-        batch_number: `LOT-NE-${Date.now()}`,
+        inventory_item_id: inventoryItemId,
+        lot_number: `LOT-NE-${Date.now()}`,
+        batch_number: `BN-NE-${Date.now()}`,
         quantity: 50,
         expiry_date: nearExpiry,
       },
     });
     expect(res.status()).toBe(201);
-    const body = await res.json();
-    const lotId: string = body.batch_lot?.id ?? body.id ?? body.data?.id;
-    const storedExpiry: string =
-      body.batch_lot?.expiry_date ?? body.expiry_date ?? body.data?.expiry_date ?? '';
+    const lot = (await res.json()).batch_lot;
+    const storedExpiry = String(lot.expiry_date).slice(0, 10);
+    expect(storedExpiry).toBe(nearExpiry);
+
     const daysToExpiry = (new Date(storedExpiry).getTime() - Date.now()) / 86_400_000;
     expect(daysToExpiry).toBeLessThan(30);
-
-    // Cleanup
-    if (lotId) {
-      await page.request.delete(`${API_URL}/pro-pharmacy/batch-lots/${lotId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
   });
 });
 
@@ -278,24 +260,10 @@ test.describe('Pro Pharmacy — Reorder Alerts', () => {
 
   test('configure alert → toggle active off → is_active=false confirmed', async ({ page }) => {
     const token = await loginProPharmacy(page);
-
-    // Reorder alerts FK to a real inventory item → create one via core pharmacy route
-    const invRes = await page.request.post(`${API_URL}/pharmacy/inventory`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: {
-        medicationName: `E2E Alert Item ${Date.now()}`,
-        dosage: '10mg',
-        quantityInStock: 5,
-        unitPrice: 1.50,
-        reorderLevel: 10,
-      },
-    });
-    expect(invRes.status()).toBe(201);
-    const invItem = await invRes.json();
-    const inventoryItemId: string = invItem.id ?? invItem.data?.id;
+    const inventoryItemId = await createInventoryItem(page, token, 'E2E Alert Item');
 
     const createRes = await page.request.post(`${API_URL}/pro-pharmacy/reorder-alerts`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
       data: {
         inventory_item_id: inventoryItemId,
         threshold_quantity: 20,
@@ -307,7 +275,7 @@ test.describe('Pro Pharmacy — Reorder Alerts', () => {
 
     // Toggle inactive
     const updateRes = await page.request.put(`${API_URL}/pro-pharmacy/reorder-alerts/${alertId}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
       data: { is_active: false },
     });
     expect(updateRes.status()).toBe(200);
@@ -319,7 +287,7 @@ test.describe('Pro Pharmacy — Reorder Alerts', () => {
     // Cleanup
     if (alertId) {
       await page.request.delete(`${API_URL}/pro-pharmacy/reorder-alerts/${alertId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: AUTH(token),
       }).catch(() => {});
     }
   });
@@ -331,15 +299,17 @@ test.describe('Pro Pharmacy — Inventory Analytics', () => {
 
   test('analytics tab loads; turnover/dead stock response is valid', async ({ page }) => {
     const token = await loginProPharmacy(page);
+    // Aggregation joins on the real columns (refill_order_items.order_id,
+    // purchase_order_items.po_id) → 200 with named arrays (may be empty).
     const res = await page.request.get(`${API_URL}/pro-pharmacy/analytics/inventory`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: AUTH(token),
     });
-    expect([200, 204]).toContain(res.status());
-    if (res.status() === 200) {
-      const body = await res.json();
-      // Route returns named arrays: turnover, dead_stock, top_fast_movers, margin_analysis
-      expect(Array.isArray(body.turnover ?? body.dead_stock)).toBe(true);
-    }
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(Array.isArray(body.turnover)).toBe(true);
+    expect(Array.isArray(body.dead_stock)).toBe(true);
+    expect(Array.isArray(body.top_fast_movers)).toBe(true);
+    expect(Array.isArray(body.margin_analysis)).toBe(true);
   });
 });
 
@@ -349,15 +319,14 @@ test.describe('Pharmacy — Core FREE tab regression', () => {
 
   test('core inventory tab still accessible (FREE tier not broken)', async ({ page }) => {
     await loginProPharmacy(page);
-    const tab = page.locator('[data-tab="inventory"], [data-tab="orders"]').first();
-    if (await tab.count() > 0) {
-      await tab.click();
-      await expect(
-        page.locator('#tab-inventory, #tab-orders, [id*="inventory"], [id*="order"]').first()
-      ).toBeVisible({ timeout: 10_000 });
-    } else {
-      // Fallback: dashboard root renders without error
-      await expect(page.locator('.dashboard, main.main-content').first()).toBeVisible();
-    }
+
+    // Sidebar nav binds click handlers to `.sidebar nav a[data-tab]` and toggles
+    // `#tab-<name>` to display:block (website/js/pharmacy-dashboard.js).
+    const navInventory = page.locator('.sidebar nav a[data-tab="inventory"]');
+    await expect(navInventory).toBeVisible({ timeout: 15_000 });
+    await navInventory.scrollIntoViewIfNeeded();
+    await navInventory.click();
+
+    await expect(page.locator('#tab-inventory')).toBeVisible({ timeout: 10_000 });
   });
 });

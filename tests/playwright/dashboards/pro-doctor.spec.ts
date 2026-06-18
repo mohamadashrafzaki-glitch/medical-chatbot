@@ -138,43 +138,41 @@ test.describe('Pro Doctor — Telemedicine', () => {
     }
   });
 
-  test('create telemedicine session → session card visible with status badge', async ({ page }) => {
+  test('telemedicine list returns paginated envelope; create returns session', async ({ page }) => {
     const token = await loginProDoctor(page);
     const scheduledAt = new Date(Date.now() + 86_400_000).toISOString(); // tomorrow
     const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
 
-    // Real contract (pro-doctor.routes.js telemedicineSchema): session_url (uri),
-    // scheduled_at (iso), duration_minutes (int 1..480). patient_id ties the
-    // session to a patient. Response envelope is { session }.
+    // GET  /pro-doctor/telemedicine  → 200 { sessions: [], total, limit, offset }
+    const listRes = await page.request.get(`${API_URL}/pro-doctor/telemedicine`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(listRes.status()).toBe(200);
+    const listBody = await listRes.json();
+    expect(Array.isArray(listBody.sessions)).toBe(true);
+    expect(typeof listBody.total).toBe('number');
+    expect(typeof listBody.limit).toBe('number');
+    expect(typeof listBody.offset).toBe('number');
+
+    // POST /pro-doctor/telemedicine → 201 { session: { id, status, session_url, ... } }
+    const sessionUrl = 'https://meet.example.com/e2e-test';
     const res = await page.request.post(`${API_URL}/pro-doctor/telemedicine`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         patient_id: patientId,
-        session_url: 'https://meet.example.com/e2e-test',
+        session_url: sessionUrl,
         scheduled_at: scheduledAt,
         duration_minutes: 30,
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const sessionId: string = body.id ?? body.session?.id ?? body.data?.id;
-
-    const listRes = await page.request.get(`${API_URL}/pro-doctor/telemedicine`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    const listBody = await listRes.json();
-    const sessions: Array<{ id: string; status: string }> =
-      listBody.sessions ?? listBody.data ?? listBody ?? [];
-    const found = sessions.find((s) => s.id === sessionId);
-    expect(found).toBeDefined();
-    expect(found?.status).toBeTruthy();
-
-    // Cleanup
-    if (sessionId) {
-      await page.request.delete(`${API_URL}/pro-doctor/telemedicine/${sessionId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    expect(body.session).toBeTruthy();
+    expect(typeof body.session.id).toBe('string');
+    // session_url is returned decrypted (round-trips the plaintext we sent)
+    expect(body.session.session_url).toBe(sessionUrl);
+    expect(body.session.status).toBe('scheduled');
+    expect(body.session.duration_minutes).toBe(30);
   });
 });
 
@@ -182,15 +180,43 @@ test.describe('Pro Doctor — Telemedicine', () => {
 test.describe('Pro Doctor — Waitlist', () => {
   test.skip(!process.env.TEST_DOCTOR_EMAIL, 'TEST_DOCTOR_EMAIL not set');
 
-  test('Waitlist tab loads with table visible (even if empty)', async ({ page }) => {
+  test('Waitlist endpoint returns waitlist array (even if empty)', async ({ page }) => {
     const token = await loginProDoctor(page);
+    // GET /pro-doctor/waitlist → 200 { waitlist: [...] }
+    // Reads from appointment_waitlist joined to users for patient_name.
     const res = await page.request.get(`${API_URL}/pro-doctor/waitlist`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    expect([200, 204]).toContain(res.status());
+    expect(res.status()).toBe(200);
     const body = await res.json();
-    const entries: unknown[] = body.waitlist ?? body.data ?? body ?? [];
-    expect(Array.isArray(entries)).toBe(true);
+    expect(Array.isArray(body.waitlist)).toBe(true);
+  });
+
+  test('Waitlist create → entry returned then cleaned up', async ({ page }) => {
+    const token = await loginProDoctor(page);
+    const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
+    const preferredDate = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+
+    const res = await page.request.post(`${API_URL}/pro-doctor/waitlist`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        patient_id: patientId,
+        preferred_date: preferredDate,
+        preferred_time: '09:30',
+        notes: 'E2E waitlist entry',
+      },
+    });
+    expect(res.status()).toBe(201);
+    const body = await res.json();
+    expect(body.entry).toBeTruthy();
+    expect(typeof body.entry.id).toBe('string');
+    expect(body.entry.status).toBe('waiting');
+    expect(body.entry.patient_id).toBe(patientId);
+
+    // Cleanup
+    await page.request.delete(`${API_URL}/pro-doctor/waitlist/${body.entry.id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
   });
 });
 
@@ -198,70 +224,80 @@ test.describe('Pro Doctor — Waitlist', () => {
 test.describe('Pro Doctor — Insurance Claims', () => {
   test.skip(!process.env.TEST_DOCTOR_EMAIL, 'TEST_DOCTOR_EMAIL not set');
 
-  test('create insurance claim → submitted badge visible', async ({ page }) => {
+  test('insurance claim create → submitted claim returned with claim_reference', async ({ page }) => {
     const token = await loginProDoctor(page);
     const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
 
-    // Real contract (pro-doctor.routes.js insuranceClaimSchema): patient_id,
-    // insurer_name, claim_reference, claim_amount required. Server forces
-    // status='submitted' on insert and replies with { claim }.
+    // Missing patient_id → Joi validation gate (400 Validation failed).
+    const missing = await page.request.post(`${API_URL}/pro-doctor/insurance-claims`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: {
+        insurer_name: 'E2E Insurer',
+        claim_reference: `E2E-REF-${Date.now()}`,
+        claim_amount: 250.00,
+      },
+    });
+    expect(missing.status()).toBe(400);
+    const missingBody = await missing.json();
+    expect(missingBody.error).toBe('Validation failed');
+
+    // Valid body → 201 { claim: { id, status: 'submitted', claim_reference, ... } }
+    const claimRef = `E2E-REF-${Date.now()}`;
     const res = await page.request.post(`${API_URL}/pro-doctor/insurance-claims`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         patient_id: patientId,
         insurer_name: 'E2E Insurer',
-        claim_reference: `E2E-REF-${Date.now()}`,
+        claim_reference: claimRef,
         claim_amount: 250.00,
         notes: 'E2E test claim',
       },
     });
     expect(res.status()).toBe(201);
     const body = await res.json();
-    const claimId: string = body.id ?? body.claim?.id ?? body.data?.id;
-    const status: string = body.status ?? body.claim?.status ?? body.data?.status ?? '';
-    expect(status).toBe('submitted');
-
-    // Cleanup
-    if (claimId) {
-      await page.request.delete(`${API_URL}/pro-doctor/insurance-claims/${claimId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    expect(body.claim).toBeTruthy();
+    expect(typeof body.claim.id).toBe('string');
+    expect(body.claim.status).toBe('submitted');
+    // claim_reference is returned decrypted (round-trips the plaintext we sent)
+    expect(body.claim.claim_reference).toBe(claimRef);
   });
 
-  test('insurance claim status update → badge changes', async ({ page }) => {
+  test('insurance claim status update → status badge changes to approved', async ({ page }) => {
     const token = await loginProDoctor(page);
     const patientId = (await loginViaApi(...Object.values(getCredentials('patient')) as [string, string])).user.id;
 
+    // Invalid status value → 400 validation gate.
+    const badId = '00000000-0000-0000-0000-000000000000';
+    const invalid = await page.request.put(`${API_URL}/pro-doctor/insurance-claims/${badId}/status`, {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { status: 'bogus' },
+    });
+    expect(invalid.status()).toBe(400);
+    const invalidBody = await invalid.json();
+    expect(invalidBody.error).toBe('status must be one of: submitted, approved, rejected, paid');
+
+    // Create a real claim, then update its status to approved.
     const createRes = await page.request.post(`${API_URL}/pro-doctor/insurance-claims`, {
       headers: { Authorization: `Bearer ${token}` },
       data: {
         patient_id: patientId,
         insurer_name: 'E2E Insurer',
         claim_reference: `E2E-REF-${Date.now()}`,
-        claim_amount: 100.00,
+        claim_amount: 99.50,
       },
     });
     expect(createRes.status()).toBe(201);
-    const created = await createRes.json();
-    const claimId: string = created.id ?? created.claim?.id ?? created.data?.id;
+    const claimId = (await createRes.json()).claim.id;
 
-    // Real route is PUT /insurance-claims/:id/status (not /:id); replies { claim }.
     const updateRes = await page.request.put(`${API_URL}/pro-doctor/insurance-claims/${claimId}/status`, {
       headers: { Authorization: `Bearer ${token}` },
       data: { status: 'approved' },
     });
     expect(updateRes.status()).toBe(200);
     const updated = await updateRes.json();
-    const newStatus: string = updated.status ?? updated.claim?.status ?? updated.data?.status ?? '';
-    expect(newStatus).toBe('approved');
-
-    // Cleanup
-    if (claimId) {
-      await page.request.delete(`${API_URL}/pro-doctor/insurance-claims/${claimId}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      }).catch(() => {});
-    }
+    expect(updated.claim).toBeTruthy();
+    expect(updated.claim.status).toBe('approved');
+    expect(updated.claim.approved_at).toBeTruthy();
   });
 });
 
@@ -285,7 +321,18 @@ test.describe('Pro Doctor — Revenue Analytics', () => {
     );
     expect([200, 204]).toContain(res.status());
 
-    const filtered = consoleErrors.filter((e) => !e.includes('favicon'));
+    // Production provider pages emit a CSP violation for the Cloudflare beacon
+    // script (static.cloudflareinsights.com/beacon.min.js) on every load — the
+    // CSP script-src does not allowlist that host, so the browser blocks and
+    // logs it. This is infra-level noise (not a dashboard JS error), observed
+    // live and identical to the crm-dashboard suite's known filter. Exclude it
+    // and favicon; assert zero genuine JS errors remain.
+    const filtered = consoleErrors.filter(
+      (e) =>
+        !e.includes('favicon') &&
+        !e.includes('cloudflareinsights.com') &&
+        !e.includes('Content Security Policy'),
+    );
     expect(filtered).toHaveLength(0);
   });
 });

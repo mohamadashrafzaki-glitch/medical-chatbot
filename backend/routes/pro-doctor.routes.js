@@ -91,6 +91,7 @@ router.delete('/note-templates/:id', async (req, res, next) => {
 // ─── TELEMEDICINE ─────────────────────────────────────────────────────────────
 
 const telemedicineSchema = Joi.object({
+  patient_id:       Joi.string().uuid().required(),
   appointment_id:   Joi.string().uuid().allow(null, ''),
   session_url:      Joi.string().uri().max(2048).required(),
   status:           Joi.string().valid('scheduled', 'active', 'completed', 'cancelled').default('scheduled'),
@@ -114,7 +115,7 @@ router.get('/telemedicine', async (req, res, next) => {
       `SELECT COUNT(*) FROM telemedicine_sessions WHERE doctor_id = $1`,
       [doctorId]
     );
-    const sessions = rows.map(r => ({ ...r, session_url: decrypt(r.session_url) }));
+    const sessions = rows.map(({ session_url_encrypted, ...r }) => ({ ...r, session_url: decrypt(session_url_encrypted) }));
     res.json({ sessions, total: parseInt(count), limit, offset });
   } catch (err) { next(err); }
 });
@@ -130,10 +131,10 @@ router.post('/telemedicine', async (req, res, next) => {
     const encryptedUrl = encrypt(value.session_url);
     const { rows: [session] } = await pool.query(
       `INSERT INTO telemedicine_sessions
-         (doctor_id, appointment_id, session_url, status, scheduled_at, duration_minutes)
-       VALUES ($1, $2, $3, $4, $5, $6)
+         (doctor_id, patient_id, appointment_id, session_url_encrypted, status, scheduled_at, duration_minutes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
-      [doctorId, value.appointment_id || null, encryptedUrl, value.status, value.scheduled_at, value.duration_minutes]
+      [doctorId, value.patient_id, value.appointment_id || null, encryptedUrl, value.status, value.scheduled_at, value.duration_minutes]
     );
     res.status(201).json({ session: { ...session, session_url: value.session_url } });
   } catch (err) { next(err); }
@@ -155,7 +156,7 @@ router.put('/telemedicine/:id', async (req, res, next) => {
       [req.params.id, doctorId, status || null, scheduled_at || null, duration_minutes || null]
     );
     if (!session) return res.status(404).json({ error: 'Session not found' });
-    res.json({ session: { ...session, session_url: decrypt(session.session_url) } });
+    res.json({ session: { ...session, session_url: decrypt(session.session_url_encrypted) } });
   } catch (err) { next(err); }
 });
 
@@ -251,7 +252,7 @@ router.get('/insurance-claims', async (req, res, next) => {
       `SELECT COUNT(*) FROM insurance_claims WHERE doctor_id = $1`,
       [doctorId]
     );
-    const claims = rows.map(r => ({ ...r, claim_reference: decrypt(r.claim_reference) }));
+    const claims = rows.map(r => ({ ...r, claim_reference: decrypt(r.claim_reference_encrypted) }));
     res.json({ claims, total: parseInt(count), limit, offset });
   } catch (err) { next(err); }
 });
@@ -267,7 +268,7 @@ router.post('/insurance-claims', async (req, res, next) => {
     const encRef = encrypt(value.claim_reference);
     const { rows: [claim] } = await pool.query(
       `INSERT INTO insurance_claims
-         (doctor_id, patient_id, appointment_id, insurer_name, claim_reference, claim_amount, submitted_at, notes, status)
+         (doctor_id, patient_id, appointment_id, insurer_name, claim_reference_encrypted, claim_amount, submitted_at, notes, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'submitted')
        RETURNING *`,
       [doctorId, value.patient_id, value.appointment_id || null, value.insurer_name, encRef,
@@ -297,7 +298,7 @@ router.put('/insurance-claims/:id/status', async (req, res, next) => {
       [req.params.id, doctorId, status]
     );
     if (!claim) return res.status(404).json({ error: 'Claim not found' });
-    res.json({ claim: { ...claim, claim_reference: decrypt(claim.claim_reference) } });
+    res.json({ claim: { ...claim, claim_reference: decrypt(claim.claim_reference_encrypted) } });
   } catch (err) { next(err); }
 });
 

@@ -75,9 +75,13 @@ test.describe('Billing — Invoice CRUD', () => {
     const body = await res.json();
     const invoiceId: string = body.invoice?.id ?? body.id ?? body.data?.id;
     const total = Number(body.invoice?.total ?? body.total ?? body.data?.total ?? 0);
+    const subtotal = Number(body.invoice?.subtotal ?? 0);
+    const taxAmount = Number(body.invoice?.tax_amount ?? 0);
 
-    // 1*150 + 2*45 = 240, tax 0% → total 240
-    expect(total).toBeGreaterThanOrEqual(240);
+    // 1*150 + 2*45 = 240, tax 0% → subtotal 240, tax_amount 0, total 240
+    expect(subtotal).toBe(240);
+    expect(taxAmount).toBe(0);
+    expect(total).toBe(240);
 
     // Cleanup (unpaid → deletable)
     if (invoiceId) {

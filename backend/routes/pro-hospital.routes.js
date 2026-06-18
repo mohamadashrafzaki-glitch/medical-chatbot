@@ -132,7 +132,7 @@ router.post('/beds/:id/admit', async (req, res, next) => {
     const encDiagnosis = encrypt(value.diagnosis);
     const { rows: [admission] } = await client.query(
       `INSERT INTO bed_admissions
-         (bed_id, patient_id, admitted_at, expected_discharge_at, diagnosis, notes)
+         (bed_id, patient_id, admitted_at, expected_discharge_at, diagnosis_encrypted, notes)
        VALUES ($1, $2, $3, $4, $5, $6)
        RETURNING *`,
       [req.params.id, value.patient_id, value.admitted_at, value.expected_discharge_at || null, encDiagnosis, value.notes || null]
@@ -140,7 +140,8 @@ router.post('/beds/:id/admit', async (req, res, next) => {
     await client.query(`UPDATE beds SET status = 'occupied' WHERE id = $1`, [req.params.id]);
 
     await client.query('COMMIT');
-    res.status(201).json({ admission: { ...admission, diagnosis: value.diagnosis } });
+    const { diagnosis_encrypted, ...rest } = admission;
+    res.status(201).json({ admission: { ...rest, diagnosis: value.diagnosis } });
   } catch (err) {
     await client.query('ROLLBACK');
     next(err);
@@ -175,7 +176,8 @@ router.post('/beds/:id/discharge', async (req, res, next) => {
     await client.query(`UPDATE beds SET status = 'available' WHERE id = $1`, [req.params.id]);
 
     await client.query('COMMIT');
-    res.json({ admission });
+    const { diagnosis_encrypted, ...rest } = admission;
+    res.json({ admission: { ...rest, diagnosis: diagnosis_encrypted ? decrypt(diagnosis_encrypted) : null } });
   } catch (err) {
     await client.query('ROLLBACK');
     next(err);

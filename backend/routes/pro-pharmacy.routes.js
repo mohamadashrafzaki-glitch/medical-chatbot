@@ -26,7 +26,9 @@ const supplierSchema = Joi.object({
 });
 
 function decryptSupplier(row) {
-  return { ...row, email: decrypt(row.email), phone: decrypt(row.phone) };
+  if (!row) return row;
+  const { email_encrypted, phone_encrypted, ...rest } = row;
+  return { ...rest, email: decrypt(email_encrypted), phone: decrypt(phone_encrypted) };
 }
 
 router.get('/suppliers', async (req, res, next) => {
@@ -48,7 +50,7 @@ router.post('/suppliers', async (req, res, next) => {
     const pharmacyId = await getPharmacyId(req.user.id);
     if (!pharmacyId) return res.status(404).json({ error: 'Pharmacy profile not found' });
     const { rows: [supplier] } = await pool.query(
-      `INSERT INTO suppliers (pharmacy_id, name, email, phone, address, notes)
+      `INSERT INTO suppliers (pharmacy_id, name, email_encrypted, phone_encrypted, address, notes)
        VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
       [pharmacyId, value.name, encrypt(value.email), encrypt(value.phone),
        value.address || null, value.notes || null]
@@ -64,11 +66,11 @@ router.put('/suppliers/:id', async (req, res, next) => {
     if (!pharmacyId) return res.status(404).json({ error: 'Pharmacy profile not found' });
     const { rows: [supplier] } = await pool.query(
       `UPDATE suppliers
-       SET name    = COALESCE($3, name),
-           email   = COALESCE($4, email),
-           phone   = COALESCE($5, phone),
-           address = COALESCE($6, address),
-           notes   = COALESCE($7, notes)
+       SET name            = COALESCE($3, name),
+           email_encrypted = COALESCE($4, email_encrypted),
+           phone_encrypted = COALESCE($5, phone_encrypted),
+           address         = COALESCE($6, address),
+           notes           = COALESCE($7, notes)
        WHERE id = $1 AND pharmacy_id = $2 RETURNING *`,
       [req.params.id, pharmacyId, name || null,
        email ? encrypt(email) : null, phone ? encrypt(phone) : null,
@@ -144,7 +146,7 @@ router.post('/purchase-orders', async (req, res, next) => {
     for (const item of value.items) {
       await client.query(
         `INSERT INTO purchase_order_items
-           (purchase_order_id, medication_name, dosage, quantity_ordered, unit_price)
+           (po_id, medication_name, dosage, quantity_ordered, unit_price)
          VALUES ($1, $2, $3, $4, $5)`,
         [po.id, item.medication_name, item.dosage || null, item.quantity_ordered, item.unit_price]
       );
@@ -181,7 +183,7 @@ router.post('/purchase-orders/:id/receive', async (req, res, next) => {
     for (const item of items) {
       if (item.id && item.quantity_received != null) {
         await client.query(
-          `UPDATE purchase_order_items SET quantity_received = $1 WHERE id = $2 AND purchase_order_id = $3`,
+          `UPDATE purchase_order_items SET quantity_received = $1 WHERE id = $2 AND po_id = $3`,
           [item.quantity_received, item.id, req.params.id]
         );
         if (item.inventory_item_id) {
@@ -219,14 +221,14 @@ router.get('/batch-lots', async (req, res, next) => {
 
 router.post('/batch-lots', async (req, res, next) => {
   try {
-    const { medication_name, batch_number, quantity, expiry_date, notes } = req.body;
-    if (!medication_name || !batch_number) return res.status(400).json({ error: 'medication_name and batch_number required' });
+    const { inventory_item_id, lot_number, batch_number, quantity, expiry_date, notes } = req.body;
+    if (!inventory_item_id || !lot_number) return res.status(400).json({ error: 'inventory_item_id and lot_number required' });
     const pharmacyId = await getPharmacyId(req.user.id);
     if (!pharmacyId) return res.status(404).json({ error: 'Pharmacy profile not found' });
     const { rows: [lot] } = await pool.query(
-      `INSERT INTO medication_batch_lots (pharmacy_id, medication_name, batch_number, quantity, expiry_date, notes)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-      [pharmacyId, medication_name, batch_number, quantity || 0, expiry_date || null, notes || null]
+      `INSERT INTO medication_batch_lots (pharmacy_id, inventory_item_id, lot_number, batch_number, quantity, expiry_date, notes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [pharmacyId, inventory_item_id, lot_number, batch_number || null, quantity || 0, expiry_date || null, notes || null]
     );
     res.status(201).json({ batch_lot: lot });
   } catch (err) { next(err); }
@@ -310,7 +312,7 @@ router.get('/analytics/inventory', async (req, res, next) => {
       pool.query(
         `SELECT roi.medication_name, SUM(roi.quantity) AS total_dispensed
          FROM refill_order_items roi
-         JOIN refill_orders ro ON ro.id = roi.refill_order_id
+         JOIN refill_orders ro ON ro.id = roi.order_id
          JOIN pharmacies ph ON ph.id = ro.pharmacy_id
          WHERE ph.id = $1 AND ro.created_at >= NOW() - INTERVAL '90 days'
          GROUP BY roi.medication_name
@@ -323,7 +325,7 @@ router.get('/analytics/inventory', async (req, res, next) => {
          WHERE pi.pharmacy_id = $1
            AND NOT EXISTS (
              SELECT 1 FROM refill_order_items roi
-             JOIN refill_orders ro ON ro.id = roi.refill_order_id
+             JOIN refill_orders ro ON ro.id = roi.order_id
              WHERE ro.pharmacy_id = $1
                AND roi.medication_name = pi.medication_name
                AND ro.created_at >= NOW() - INTERVAL '90 days'
@@ -333,7 +335,7 @@ router.get('/analytics/inventory', async (req, res, next) => {
       pool.query(
         `SELECT roi.medication_name, COUNT(DISTINCT ro.id) AS order_count
          FROM refill_order_items roi
-         JOIN refill_orders ro ON ro.id = roi.refill_order_id
+         JOIN refill_orders ro ON ro.id = roi.order_id
          WHERE ro.pharmacy_id = $1 AND ro.created_at >= NOW() - INTERVAL '90 days'
          GROUP BY roi.medication_name
          ORDER BY order_count DESC
@@ -350,7 +352,7 @@ router.get('/analytics/inventory', async (req, res, next) => {
                 END AS margin_pct
          FROM pharmacy_inventory pi
          JOIN purchase_order_items poi ON poi.medication_name = pi.medication_name
-         JOIN purchase_orders po ON po.id = poi.purchase_order_id
+         JOIN purchase_orders po ON po.id = poi.po_id
          WHERE po.pharmacy_id = $1
          GROUP BY pi.id, pi.medication_name, pi.unit_price
          ORDER BY margin_pct DESC`,
