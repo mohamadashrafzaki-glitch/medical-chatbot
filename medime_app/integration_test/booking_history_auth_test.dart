@@ -4,7 +4,8 @@ import 'package:integration_test/integration_test.dart';
 
 import 'package:medime_app/main.dart' as app;
 
-const _email = 'carol.white@medime-test.com';
+// alice.johnson is MFA-free (carol.white has unsatisfiable device-approval MFA).
+const _email = 'alice.johnson@medime-test.com';
 const _password = 'password123';
 
 // Pump N×500ms — avoids pumpAndSettle timer-driven timeout failures.
