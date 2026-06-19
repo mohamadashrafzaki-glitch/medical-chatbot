@@ -53,6 +53,7 @@ document.querySelectorAll('.sidebar nav a[data-tab]').forEach(a => {
     if (a.dataset.tab === 'prescriptions') loadPrescriptions();
     if (a.dataset.tab === 'referrals') loadLabReferrals();
     if (a.dataset.tab === 'results') loadLabResults();
+    if (a.dataset.tab === 'followups') loadFollowups();
     if (a.dataset.tab === 'availability') loadAvailability();
     if (a.dataset.tab === 'staff') loadStaff();
   });
@@ -373,6 +374,30 @@ async function loadLabReferrals() {
           <td><span class="badge badge-${r.status === 'results_ready' ? 'success' : r.status === 'pending' ? 'warning' : 'info'}">${htmlEscape(r.status)}</span></td>
         </tr>`).join('');
   } catch (e) { console.error(e); }
+}
+
+async function loadFollowups() {
+  const tbody = document.getElementById('followups-tbody');
+  if (!tbody) return;
+  try {
+    const data = await api.get('/followups?scope=doctor');
+    const list = data.followups || data || [];
+    if (!Array.isArray(list) || list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--text-secondary)">No follow-ups scheduled</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(f => {
+      const patient = `${htmlEscape(f.first_name) || ''} ${htmlEscape(f.last_name) || ''}`.trim() || '—';
+      return `<tr>
+        <td>${patient}</td>
+        <td style="font-variant-numeric:tabular-nums">${formatDate(f.fire_at)}</td>
+        <td>${htmlEscape(f.appointment_id) || '—'}</td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    console.error('loadFollowups', e);
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:24px;color:var(--danger,#ef4444)">Could not load follow-ups — try again</td></tr>';
+  }
 }
 
 async function ensureLabDirectory() {
