@@ -1215,6 +1215,7 @@ window.cvRemoveReferralRow = cvRemoveReferralRow;
 window.submitCompleteVisit = submitCompleteVisit;
 window.saveProfile = saveProfile;
 window.updateApptStatus = updateApptStatus;
+window.loadAppointments = loadAppointments;
 window.openCompleteVisitModal = openCompleteVisitModal;
 window.cancelAppt = cancelAppt;
 window.saveAllAvailability = saveAllAvailability;
