@@ -68,6 +68,11 @@ router.get('/orders', async (req, res, next) => {
 router.put('/orders/:id/status', authorize('pharmacy', 'admin'), validate(schemas.refillOrderStatus), async (req, res, next) => {
   try {
     const { status } = req.body;
+    // Read prior status first so the stock top-up only fires on the transition
+    // INTO 'delivered' (prevents double-adding on repeat saves).
+    const prior = await query('SELECT patient_id, status FROM refill_orders WHERE id = $1', [req.params.id]);
+    const wasDelivered = prior.rows.length > 0 && prior.rows[0].status === 'delivered';
+
     let updateResult;
     if (req.user.role === 'pharmacy') {
       updateResult = await query(
@@ -79,6 +84,28 @@ router.put('/orders/:id/status', authorize('pharmacy', 'admin'), validate(schema
     } else {
       await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
     }
+
+    // On delivery, return each ordered quantity to the matching medication's
+    // remaining stock (match by patient + medication name, case-insensitive).
+    if (status === 'delivered' && !wasDelivered && prior.rows.length > 0) {
+      const patientId = prior.rows[0].patient_id;
+      const items = await query(
+        'SELECT medication_name, quantity FROM refill_order_items WHERE order_id = $1',
+        [req.params.id]
+      );
+      for (const it of items.rows) {
+        const qty = parseInt(it.quantity, 10) || 0;
+        if (qty <= 0) continue;
+        await query(
+          `UPDATE medications
+             SET stock_doses = COALESCE(stock_doses, 0) + $1,
+                 total_doses = GREATEST(COALESCE(total_doses, 0), COALESCE(stock_doses, 0) + $1)
+           WHERE patient_id = $2 AND LOWER(name) = LOWER($3)`,
+          [qty, patientId, it.medication_name]
+        );
+      }
+    }
+
     const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
     if (order.rows.length > 0) {
       emitToUser(req.app, order.rows[0].patient_id, 'refill_update', {
