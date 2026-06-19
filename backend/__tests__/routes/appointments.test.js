@@ -370,6 +370,7 @@ describe('PUT /:id/complete-visit', () => {
     queueBase();
     mockClient.query
       .mockResolvedValueOnce({ rows: [] })   // INSERT followup_reminders
+      .mockResolvedValueOnce({ rows: [] })   // INSERT medical_histories (followup event)
       .mockResolvedValueOnce({ rows: [] })   // INSERT notifications
       .mockResolvedValueOnce({ rows: [] });  // COMMIT
 
@@ -392,6 +393,17 @@ describe('PUT /:id/complete-visit', () => {
     expect(reminderCall[1][0]).toBe('pat-1');        // patient_id
     expect(reminderCall[1][1]).toBe('apt-1');        // appointment_id
     expect(reminderCall[1][2]).toBeInstanceOf(Date); // fire_at ~7 days from now
+
+    // The followup branch also writes a 'followup' medical_histories event so
+    // the patient timeline surfaces it (mirrors referral/prescription paths).
+    const mhCalls = mockClient.query.mock.calls.filter(c =>
+      typeof c[0] === 'string' && c[0].includes('INSERT INTO medical_histories')
+    );
+    const followupMh = mhCalls.find(c => Array.isArray(c[1]) && c[1].includes('Follow-up recommended'));
+    expect(followupMh).toBeDefined();
+    expect(followupMh[1][0]).toBe('pat-1');                 // patient_id
+    expect(followupMh[1][1]).toBeInstanceOf(Date);          // event_date = fire_at
+    expect(followupMh[1][2]).toBe('apt-1');                 // appointment_id
   });
 
   test('200 — nextAction=lab: writes medical_histories, referrals(type=lab), lab_orders, and all lab_order_items', async () => {

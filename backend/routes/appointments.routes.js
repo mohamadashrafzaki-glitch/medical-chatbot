@@ -396,6 +396,15 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
          VALUES ($1, $2, $3)`,
         [apt.patient_id, req.params.id, fireAt]
       );
+      // Surface the follow-up on the patient timeline (mirrors referral/prescription paths).
+      // event_date uses the same date driving fire_at so the timeline matches the reminder.
+      await client.query(
+        `INSERT INTO medical_histories (patient_id, event_type, event_date, appointment_id, doctor_name, diagnosis, notes)
+         VALUES ($1, 'followup', $2, $3, $4, $5, $6)`,
+        [apt.patient_id, fireAt, req.params.id,
+         `Dr. ${apt.doc_first} ${apt.doc_last}`, diagnosis || null,
+         'Follow-up recommended']
+      );
       await client.query(
         `INSERT INTO notifications (user_id, type, title, message)
          VALUES ($1, 'appointment', 'Follow-up Recommended', $2)`,

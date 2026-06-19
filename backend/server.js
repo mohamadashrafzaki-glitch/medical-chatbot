@@ -143,6 +143,7 @@ app.use('/api/pro-staff',    require('./routes/pro-staff.routes'));
 app.use('/api/billing',      require('./routes/billing.routes'));
 app.use('/api/patient-registration', require('./routes/patient-registration.routes'));
 app.use('/api/med-schedule', require('./routes/med-schedule.routes'));
+app.use('/api/followups', require('./routes/followups.routes'));
 
 // ── API Docs ──
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
