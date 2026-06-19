@@ -7,6 +7,17 @@ async function initCrm() {
   const user = api.getUser();
   if (!user) { window.location.href = '/login.html'; return; }
   const role = user.role || '';
+  // Pro-only workspace: block direct page access for non-premium tiers.
+  try {
+    const profile = await crmApiGet('/api/users/profile');
+    if ((profile.subscription_tier || 'basic') !== 'premium') {
+      window.location.href = role ? `/dashboard/${role}.html` : '/login.html';
+      return;
+    }
+  } catch (e) {
+    window.location.href = role ? `/dashboard/${role}.html` : '/login.html';
+    return;
+  }
   document.getElementById('crm-role-label').textContent =
     role.charAt(0).toUpperCase() + role.slice(1) + ' · PRO';
   await crmLoadStages();
