@@ -161,6 +161,8 @@ async function loadProfile() {
     subscriptionTier = info.subscription_tier || 'basic';
     const navCrm = document.getElementById('nav-crm');
     if (navCrm) navCrm.style.display = subscriptionTier === 'premium' ? '' : 'none';
+    const navSales = document.getElementById('nav-sales');
+    if (navSales) navSales.style.display = subscriptionTier === 'premium' ? '' : 'none';
 
     const name = info.name || 'My Pharmacy';
     document.getElementById('pharmacy-name').textContent = name;
