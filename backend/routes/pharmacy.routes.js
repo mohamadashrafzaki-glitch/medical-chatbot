@@ -250,8 +250,36 @@ router.put('/orders/:id/status', async (req, res, next) => {
     if (!ALLOWED_ORDER_STATUSES.includes(status)) {
       return res.status(400).json({ error: `Invalid status. Allowed: ${ALLOWED_ORDER_STATUSES.join(', ')}` });
     }
+    // Read prior status first so the stock top-up only fires on the
+    // transition INTO 'delivered' (prevents double-adding on repeat saves).
+    const prior = await query('SELECT patient_id, order_number, status FROM refill_orders WHERE id = $1', [req.params.id]);
+    if (prior.rows.length === 0) return res.status(404).json({ error: 'Order not found' });
+    const wasDelivered = prior.rows[0].status === 'delivered';
+
     await query('UPDATE refill_orders SET status = $1 WHERE id = $2', [status, req.params.id]);
-    const order = await query('SELECT patient_id, order_number FROM refill_orders WHERE id = $1', [req.params.id]);
+
+    // On delivery, return the ordered quantity to each matching medication's
+    // remaining stock (match by patient + medication name, case-insensitive).
+    if (status === 'delivered' && !wasDelivered) {
+      const patientId = prior.rows[0].patient_id;
+      const items = await query(
+        'SELECT medication_name, quantity FROM refill_order_items WHERE order_id = $1',
+        [req.params.id]
+      );
+      for (const it of items.rows) {
+        const qty = parseInt(it.quantity, 10) || 0;
+        if (qty <= 0) continue;
+        await query(
+          `UPDATE medications
+             SET stock_doses = COALESCE(stock_doses, 0) + $1,
+                 total_doses = GREATEST(COALESCE(total_doses, 0), COALESCE(stock_doses, 0) + $1)
+           WHERE patient_id = $2 AND LOWER(name) = LOWER($3)`,
+          [qty, patientId, it.medication_name]
+        );
+      }
+    }
+
+    const order = prior;
     if (order.rows.length > 0) {
       await query(
         `INSERT INTO notifications (user_id, type, title, message, icon_name, color_class, bg_class)
