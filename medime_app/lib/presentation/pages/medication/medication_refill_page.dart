@@ -119,7 +119,8 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
       if (item is! Map) continue;
       final name = (item['name'] ?? '').toString().trim().toLowerCase();
       if (name == target) {
-        return (item['price'] as num?)?.toDouble() ?? 0;
+        // Postgres NUMERIC arrives as a String — never `as num`.
+        return num.tryParse('${item['price'] ?? ''}')?.toDouble() ?? 0;
       }
     }
     return 0;
