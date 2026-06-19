@@ -398,10 +398,10 @@ class MedicationRepository {
     double price = 0,
     String deliveryAddress = '',
     String notes = '',
-  }) async {
-    final r = await _api.post('/pharmacy/patient-order', data: {
-      'pharmacyId': pharmacyId,
-      'items': [
+  }) {
+    return orderRefillBatch(
+      pharmacyId: pharmacyId,
+      items: [
         {
           'name': medicationName,
           'dosage': dosage,
@@ -409,6 +409,24 @@ class MedicationRepository {
           'price': price,
         }
       ],
+      deliveryAddress: deliveryAddress,
+      notes: notes,
+    );
+  }
+
+  /// Place a real medication order for MULTIPLE medications in ONE order.
+  /// Backend: POST /api/pharmacy/patient-order accepts the full items array
+  /// { pharmacyId, items:[{name,dosage,quantity,price}], deliveryAddress, notes }
+  /// and loops the inserts server-side. Same 201 contract as orderRefill.
+  Future<Map<String, dynamic>> orderRefillBatch({
+    required String pharmacyId,
+    required List<Map<String, dynamic>> items,
+    String deliveryAddress = '',
+    String notes = '',
+  }) async {
+    final r = await _api.post('/pharmacy/patient-order', data: {
+      'pharmacyId': pharmacyId,
+      'items': items,
       'deliveryAddress': deliveryAddress,
       'notes': notes,
     });

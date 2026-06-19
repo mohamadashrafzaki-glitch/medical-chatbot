@@ -7,19 +7,25 @@ import '../../../core/utils/error_parser.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../widgets/widgets.dart';
 
-class MedicationRefillPage extends StatefulWidget {
-  final String medicationId;
-  final String medicationName;
+/// One medication line in a (possibly multi-med) refill order.
+class RefillMed {
+  final String id;
+  final String name;
   final String dosage;
   final int daysRemaining;
-
-  const MedicationRefillPage({
-    super.key,
-    required this.medicationId,
-    required this.medicationName,
-    required this.dosage,
-    required this.daysRemaining,
+  const RefillMed({
+    required this.id,
+    required this.name,
+    this.dosage = '',
+    this.daysRemaining = 0,
   });
+}
+
+class MedicationRefillPage extends StatefulWidget {
+  /// The medications to refill together in ONE order (>= 1).
+  final List<RefillMed> meds;
+
+  const MedicationRefillPage({super.key, required this.meds});
 
   @override
   State<MedicationRefillPage> createState() => _MedicationRefillPageState();
@@ -29,19 +35,23 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
   final MedicationRepository _repo = GetIt.I<MedicationRepository>();
   final TextEditingController _notesController = TextEditingController();
 
-  // Single-select: the backend order contract takes exactly one pharmacyId.
+  // Single shared pharmacy for the whole order (backend takes one pharmacyId).
   String? _selectedPharmacyId;
+  List<Map<String, dynamic>> _pharmacyRows = const [];
   List<_PharmacyOption> _pharmacies = const [];
   bool _loadingPharmacies = true;
   String? _loadError;
   bool _submitting = false;
 
-  // Patient-chosen amount to order. Min 1, defaults to 1.
-  int _quantity = 1;
+  // Per-med ordered quantity, keyed by med id. Min 1, defaults to 1.
+  final Map<String, int> _quantities = {};
 
   @override
   void initState() {
     super.initState();
+    for (final m in widget.meds) {
+      _quantities[m.id] = 1;
+    }
     _loadPharmacies();
   }
 
@@ -63,12 +73,12 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                 id: (p['id'] ?? '').toString(),
                 name: (p['name'] ?? 'Pharmacy').toString(),
                 area: (p['city'] ?? p['address'] ?? '').toString(),
-                unitPrice: _priceForMedication(p['inventory']),
               ))
           .where((p) => p.id.isNotEmpty)
           .toList();
       if (!mounted) return;
       setState(() {
+        _pharmacyRows = rows;
         _pharmacies = options;
         _selectedPharmacyId = options.isNotEmpty ? options.first.id : null;
         _loadingPharmacies = false;
@@ -86,12 +96,19 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
     setState(() => _selectedPharmacyId = id);
   }
 
-  /// Pulls the unit price for this medication from a pharmacy's inventory
-  /// array (directory shape: [{name, dosage, price, ...}]). Falls back to 0
-  /// when the drug isn't found — the backend then records a 0 line price.
-  double _priceForMedication(dynamic inventory) {
+  /// Per-med unit price resolved from the selected pharmacy's inventory
+  /// (directory shape: [{name, dosage, price, ...}]). Falls back to 0 when
+  /// the drug isn't found — the backend then records a 0 line price.
+  double _priceFor(String medicationName) {
+    final pharmacyId = _selectedPharmacyId;
+    if (pharmacyId == null) return 0;
+    final row = _pharmacyRows.firstWhere(
+      (p) => (p['id'] ?? '').toString() == pharmacyId,
+      orElse: () => const {},
+    );
+    final inventory = row['inventory'];
     if (inventory is! List) return 0;
-    final target = widget.medicationName.trim().toLowerCase();
+    final target = medicationName.trim().toLowerCase();
     for (final item in inventory) {
       if (item is! Map) continue;
       final name = (item['name'] ?? '').toString().trim().toLowerCase();
@@ -102,25 +119,29 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
     return 0;
   }
 
-  void _changeQuantity(int delta) {
-    setState(() => _quantity = (_quantity + delta).clamp(1, 999));
+  void _changeQuantity(String medId, int delta) {
+    setState(() {
+      final current = _quantities[medId] ?? 1;
+      _quantities[medId] = (current + delta).clamp(1, 999);
+    });
   }
 
   Future<void> _submit() async {
     final pharmacyId = _selectedPharmacyId;
     if (pharmacyId == null || _submitting) return;
-    final selected = _pharmacies.firstWhere(
-      (p) => p.id == pharmacyId,
-      orElse: () => const _PharmacyOption(id: '', name: '', area: ''),
-    );
     setState(() => _submitting = true);
     try {
-      await _repo.orderRefill(
+      final items = widget.meds
+          .map((m) => {
+                'name': m.name,
+                'dosage': m.dosage,
+                'quantity': _quantities[m.id] ?? 1,
+                'price': _priceFor(m.name),
+              })
+          .toList();
+      await _repo.orderRefillBatch(
         pharmacyId: pharmacyId,
-        medicationName: widget.medicationName,
-        quantity: _quantity,
-        dosage: widget.dosage,
-        price: selected.unitPrice,
+        items: items,
         notes: _notesController.text.trim(),
       );
       if (!mounted) return;
@@ -140,7 +161,7 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final count = _selectedPharmacyId != null ? 1 : 0;
+    final canSubmit = _selectedPharmacyId != null && !_submitting;
 
     return Scaffold(
       backgroundColor: AppColors.bgLight,
@@ -165,96 +186,29 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
             sliver: SliverList(
               delegate: SliverChildListDelegate([
 
-                // Medication info card (from constructor params)
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.primary, width: 1.5),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40, height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.medication, color: AppColors.primary, size: 20),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.medicationName,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
-                            ),
-                            const SizedBox(height: 2),
-                            if (widget.dosage.isNotEmpty)
-                              Text(
-                                widget.dosage,
-                                style: const TextStyle(fontSize: 13, color: AppColors.textLight3),
-                              ),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        '${widget.daysRemaining}d left',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: widget.daysRemaining <= 7 ? AppColors.danger : AppColors.textLight3,
-                        ),
-                      ),
-                    ],
+                // Section label
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    l10n.t('medications').toUpperCase(),
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.8),
                   ),
                 ),
-                const SizedBox(height: 16),
 
-                // Quantity stepper
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.borderLight),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
+                // One row per medication: info + its own quantity stepper.
+                for (final med in widget.meds) ...[
+                  _MedRow(
+                    med: med,
+                    quantity: _quantities[med.id] ?? 1,
+                    onDecrease: () => _changeQuantity(med.id, -1),
+                    onIncrease: () => _changeQuantity(med.id, 1),
+                    quantityLabel: l10n.t('quantity'),
                   ),
-                  child: Row(
-                    children: [
-                      Text(
-                        l10n.t('quantity').toUpperCase(),
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.8),
-                      ),
-                      const Spacer(),
-                      _QtyButton(
-                        icon: Icons.remove,
-                        enabled: _quantity > 1,
-                        onTap: () => _changeQuantity(-1),
-                      ),
-                      Container(
-                        width: 48,
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$_quantity',
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
-                        ),
-                      ),
-                      _QtyButton(
-                        icon: Icons.add,
-                        enabled: true,
-                        onTap: () => _changeQuantity(1),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
+                  const SizedBox(height: 12),
+                ],
+                const SizedBox(height: 4),
 
-                // Pharmacy selection
+                // Shared pharmacy selection
                 Container(
                   decoration: BoxDecoration(
                     color: AppColors.surfaceLight,
@@ -361,7 +315,7 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Notes
+                // Shared notes
                 Container(
                   decoration: BoxDecoration(
                     color: AppColors.surfaceLight,
@@ -396,7 +350,7 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          '$count pharmacy${count == 1 ? '' : ' locations'} selected · ~2–4 hours',
+                          '${widget.meds.length} ${widget.meds.length == 1 ? 'medication' : 'medications'} · ~2–4 hours',
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.blue),
                         ),
                       ),
@@ -407,13 +361,116 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
 
                 GradientButton(
                   label: _submitting ? '...' : l10n.t('submitRefillRequest'),
-                  onTap: (count > 0 && !_submitting) ? _submit : null,
+                  onTap: canSubmit ? _submit : null,
                   margin: EdgeInsets.zero,
                   height: 56,
                   fontSize: 16,
                 ),
               ]),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A single medication row with its own quantity stepper.
+class _MedRow extends StatelessWidget {
+  final RefillMed med;
+  final int quantity;
+  final VoidCallback onDecrease;
+  final VoidCallback onIncrease;
+  final String quantityLabel;
+  const _MedRow({
+    required this.med,
+    required this.quantity,
+    required this.onDecrease,
+    required this.onIncrease,
+    required this.quantityLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceLight,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderLight),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 6, offset: const Offset(0, 2))],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40, height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.medication, color: AppColors.primary, size: 20),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      med.name,
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                    ),
+                    if (med.dosage.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        med.dosage,
+                        style: const TextStyle(fontSize: 13, color: AppColors.textLight3),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Text(
+                '${med.daysRemaining}d left',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: med.daysRemaining <= 7 ? AppColors.danger : AppColors.textLight3,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1, color: AppColors.borderLight),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Text(
+                quantityLabel.toUpperCase(),
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.8),
+              ),
+              const Spacer(),
+              _QtyButton(
+                icon: Icons.remove,
+                enabled: quantity > 1,
+                onTap: onDecrease,
+              ),
+              Container(
+                width: 48,
+                alignment: Alignment.center,
+                child: Text(
+                  '$quantity',
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textLight1),
+                ),
+              ),
+              _QtyButton(
+                icon: Icons.add,
+                enabled: true,
+                onTap: onIncrease,
+              ),
+            ],
           ),
         ],
       ),
@@ -449,11 +506,9 @@ class _PharmacyOption {
   final String id;
   final String name;
   final String area;
-  final double unitPrice;
   const _PharmacyOption({
     required this.id,
     required this.name,
     required this.area,
-    this.unitPrice = 0,
   });
 }

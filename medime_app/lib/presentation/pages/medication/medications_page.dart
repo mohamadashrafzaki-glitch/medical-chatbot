@@ -8,6 +8,7 @@ import '../../../data/models/medication_dto.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../blocs/medications/medications_bloc.dart';
 import '../../widgets/widgets.dart';
+import 'medication_refill_page.dart';
 
 class MedicationsPage extends StatelessWidget {
   const MedicationsPage({super.key});
@@ -21,19 +22,50 @@ class MedicationsPage extends StatelessWidget {
   }
 }
 
-class _MedicationsView extends StatelessWidget {
+class _MedicationsView extends StatefulWidget {
   const _MedicationsView();
+
+  @override
+  State<_MedicationsView> createState() => _MedicationsViewState();
+}
+
+class _MedicationsViewState extends State<_MedicationsView> {
+  // Ids of medications the patient ticked for a combined refill order.
+  final Set<String> _selectedIds = {};
+
+  void _toggleSelected(String id) {
+    setState(() {
+      if (!_selectedIds.remove(id)) _selectedIds.add(id);
+    });
+  }
+
+  void _refillSelected(List<MedicationDto> meds) {
+    final chosen = meds
+        .where((m) => m.id != null && _selectedIds.contains(m.id))
+        .map((m) => RefillMed(
+              id: m.id!,
+              name: m.name ?? 'Medication',
+              dosage: m.dosage ?? '',
+              daysRemaining: m.stockDoses ?? 0,
+            ))
+        .toList();
+    if (chosen.isEmpty) return;
+    // Reuse the existing route; multi-med list rides in extra['meds'].
+    context.go('/medication-refill/${chosen.first.id}', extra: {'meds': chosen});
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: AppColors.bgLight,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/add-medication'),
-        backgroundColor: AppColors.primary,
-        child: const Icon(Icons.add, color: Colors.white),
-      ),
+      floatingActionButton: _selectedIds.isEmpty
+          ? FloatingActionButton(
+              onPressed: () => context.push('/add-medication'),
+              backgroundColor: AppColors.primary,
+              child: const Icon(Icons.add, color: Colors.white),
+            )
+          : null,
       body: Column(
         children: [
           GradientHeader(
@@ -98,112 +130,133 @@ class _MedicationsView extends StatelessWidget {
                   final lowStockMeds = meds
                       .where((m) => m.stockDoses != null && m.stockDoses! < 5)
                       .toList();
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      context.read<MedicationsBloc>().add(LoadMedications());
-                      await context.read<MedicationsBloc>().stream
-                          .firstWhere((s) => s is! MedsLoading);
-                    },
-                    child: meds.isEmpty
-                        ? ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            children: [
-                              SizedBox(
-                                height: 400,
-                                child: Center(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(32),
-                                    child: Text(
-                                      l10n.t('noMedications'),
-                                      textAlign: TextAlign.center,
-                                      style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
+                  // Drop selections for meds that no longer exist.
+                  _selectedIds.removeWhere(
+                    (id) => !meds.any((m) => m.id == id),
+                  );
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: RefreshIndicator(
+                          onRefresh: () async {
+                            context.read<MedicationsBloc>().add(LoadMedications());
+                            await context.read<MedicationsBloc>().stream
+                                .firstWhere((s) => s is! MedsLoading);
+                          },
+                          child: meds.isEmpty
+                              ? ListView(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  children: [
+                                    SizedBox(
+                                      height: 400,
+                                      child: Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(32),
+                                          child: Text(
+                                            l10n.t('noMedications'),
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(fontSize: 15, color: AppColors.textLight2),
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.only(top: 16, bottom: 32),
-                            children: [
-                              if (lowStockMeds.isNotEmpty)
-                                AppCard(
-                                  variant: AppCardVariant.warn,
-                                  margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                                  child: Row(
-                                    crossAxisAlignment: CrossAxisAlignment.center,
-                                    children: [
-                                      const Text('⚠️', style: TextStyle(fontSize: 20)),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                  ],
+                                )
+                              : ListView(
+                                  physics: const AlwaysScrollableScrollPhysics(),
+                                  padding: const EdgeInsets.only(top: 16, bottom: 32),
+                                  children: [
+                                    if (lowStockMeds.isNotEmpty)
+                                      AppCard(
+                                        variant: AppCardVariant.warn,
+                                        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.center,
                                           children: [
-                                            Text(
-                                              l10n.t('refillNeededSoon'),
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.w700,
-                                                color: Color(0xFF78350F),
+                                            const Text('⚠️', style: TextStyle(fontSize: 20)),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    l10n.t('refillNeededSoon'),
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight: FontWeight.w700,
+                                                      color: Color(0xFF78350F),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    '${lowStockMeds.first.name ?? 'Medication'} — ${lowStockMeds.first.stockDoses ?? 0} ${l10n.t('dosesRemaining')}',
+                                                    style: const TextStyle(
+                                                      fontSize: 13,
+                                                      color: Color(0xFF92400E),
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              '${lowStockMeds.first.name ?? 'Medication'} — ${lowStockMeds.first.stockDoses ?? 0} ${l10n.t('dosesRemaining')}',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                color: Color(0xFF92400E),
+                                            const SizedBox(width: 10),
+                                            GestureDetector(
+                                              onTap: () => context.go(
+                                                '/medication-refill/${lowStockMeds.first.id ?? ''}',
+                                                extra: {
+                                                  'medicationName': lowStockMeds.first.name ?? 'Medication',
+                                                  'dosage': lowStockMeds.first.dosage ?? '',
+                                                  'daysRemaining': lowStockMeds.first.stockDoses ?? 0,
+                                                },
+                                              ),
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                                decoration: BoxDecoration(
+                                                  color: const Color(0xFFF59E0B),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  l10n.t('refill'),
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
-                                      GestureDetector(
-                                        onTap: () => context.go(
-                                          '/medication-refill/${lowStockMeds.first.id ?? ''}',
-                                          extra: {
-                                            'medicationName': lowStockMeds.first.name ?? 'Medication',
-                                            'dosage': lowStockMeds.first.dosage ?? '',
-                                            'daysRemaining': lowStockMeds.first.stockDoses ?? 0,
-                                          },
-                                        ),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF59E0B),
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                          child: Text(
-                                            l10n.t('refill'),
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w700,
-                                              color: Colors.white,
-                                            ),
-                                          ),
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                                      child: Text(
+                                        l10n.t('activePrescriptions'),
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textLight1,
                                         ),
                                       ),
-                                    ],
-                                  ),
+                                    ),
+                                    for (final med in meds)
+                                      _MedicationCard(
+                                        med: med,
+                                        selected: med.id != null && _selectedIds.contains(med.id),
+                                        onToggleSelect: med.id != null
+                                            ? () => _toggleSelected(med.id!)
+                                            : null,
+                                      ),
+                                  ],
                                 ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                                child: Text(
-                                  l10n.t('activePrescriptions'),
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.textLight1,
-                                  ),
-                                ),
-                              ),
-                              for (final med in meds)
-                                _MedicationCard(med: med),
-                            ],
-                          ),
+                        ),
+                      ),
+                      if (_selectedIds.isNotEmpty)
+                        _RefillSelectedBar(
+                          count: _selectedIds.length,
+                          onTap: () => _refillSelected(meds),
+                        ),
+                    ],
                   );
                 }
                 return const SizedBox.shrink();
@@ -216,9 +269,45 @@ class _MedicationsView extends StatelessWidget {
   }
 }
 
+/// Sticky bottom action bar shown when >= 1 medication is selected.
+class _RefillSelectedBar extends StatelessWidget {
+  final int count;
+  final VoidCallback onTap;
+  const _RefillSelectedBar({required this.count, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      top: false,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceLight,
+          border: const Border(top: BorderSide(color: AppColors.borderLight)),
+          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 10, offset: const Offset(0, -2))],
+        ),
+        child: GradientButton(
+          label: '${l10n.t('refillSelected')} ($count)',
+          onTap: onTap,
+          margin: EdgeInsets.zero,
+          height: 52,
+          fontSize: 16,
+        ),
+      ),
+    );
+  }
+}
+
 class _MedicationCard extends StatelessWidget {
   final MedicationDto med;
-  const _MedicationCard({required this.med});
+  final bool selected;
+  final VoidCallback? onToggleSelect;
+  const _MedicationCard({
+    required this.med,
+    this.selected = false,
+    this.onToggleSelect,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -238,6 +327,26 @@ class _MedicationCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
+                // Multi-select checkbox for combined refill.
+                GestureDetector(
+                  onTap: onToggleSelect,
+                  child: Container(
+                    width: 24,
+                    height: 24,
+                    margin: const EdgeInsets.only(right: 10),
+                    decoration: BoxDecoration(
+                      color: selected ? AppColors.primary.withOpacity(0.12) : Colors.transparent,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(
+                        color: selected ? AppColors.primary : AppColors.borderLight,
+                        width: 2,
+                      ),
+                    ),
+                    child: selected
+                        ? const Icon(Icons.check, color: AppColors.primary, size: 16)
+                        : null,
+                  ),
+                ),
                 const Text('💊', style: TextStyle(fontSize: 18)),
                 const SizedBox(width: 8),
                 Expanded(

@@ -274,12 +274,21 @@ class AppRouter {
             path: '/medication-refill/:id',
             builder: (_, state) {
               final extra = (state.extra as Map<String, dynamic>?) ?? {};
-              return MedicationRefillPage(
-                medicationId: state.pathParameters['id']!,
-                medicationName: (extra['medicationName'] as String?) ?? '',
-                dosage: (extra['dosage'] as String?) ?? '',
-                daysRemaining: (extra['daysRemaining'] as int?) ?? 0,
-              );
+              // Multi-med flow: extra['meds'] is a List<RefillMed>.
+              final medsExtra = extra['meds'];
+              final meds = medsExtra is List<RefillMed>
+                  ? medsExtra
+                  : <RefillMed>[
+                      // Single-med (low-stock banner) back-compat: id in path,
+                      // details flat in extra.
+                      RefillMed(
+                        id: state.pathParameters['id']!,
+                        name: (extra['medicationName'] as String?) ?? '',
+                        dosage: (extra['dosage'] as String?) ?? '',
+                        daysRemaining: (extra['daysRemaining'] as int?) ?? 0,
+                      ),
+                    ];
+              return MedicationRefillPage(meds: meds);
             },
           ),
           GoRoute(
