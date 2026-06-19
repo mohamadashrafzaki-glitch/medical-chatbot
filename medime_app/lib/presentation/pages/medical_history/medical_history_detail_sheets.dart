@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
@@ -566,6 +567,47 @@ class _LabTile extends StatelessWidget {
       ),
     );
   }
+}
+
+// ── Follow-up detail ──────────────────────────────────────────────────────────
+
+void showFollowupDetailSheet(BuildContext context, Map<String, dynamic> e) {
+  final doctorName = [_str(e, ['first_name']), _str(e, ['last_name'])]
+      .where((s) => s.isNotEmpty)
+      .join(' ')
+      .trim();
+  final doctorLabel = doctorName.isEmpty ? '' : 'Dr. $doctorName';
+  final rawDate = _str(e, ['fire_at']);
+  final parsed = DateTime.tryParse(rawDate);
+  final dateLabel =
+      parsed == null ? rawDate : DateFormat('EEE, MMM d, yyyy').format(parsed.toLocal());
+
+  _showSheet(context, (ctx) {
+    final l10n = AppLocalizations.of(ctx);
+    return _sheetBody(ctx, l10n.t('followUpDetails'), [
+      _DetailRow(label: l10n.t('followUpDetails'), value: l10n.t('followUpRecommended')),
+      _DetailRow(label: l10n.t('doctorLabel'), value: doctorLabel),
+      _DetailRow(label: l10n.t('dateLabel'), value: dateLabel),
+      const SizedBox(height: 8),
+      SizedBox(
+        width: double.infinity,
+        child: ElevatedButton.icon(
+          icon: const Icon(Icons.event_available, size: 18),
+          label: Text(l10n.t('scheduleFollowUp')),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            context.push('/booking');
+          },
+        ),
+      ),
+    ]);
+  });
 }
 
 Future<void> _confirmAndChangeLab({

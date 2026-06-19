@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import '../../../core/l10n/app_localizations.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/repositories/auth_repository.dart';
@@ -8,25 +9,28 @@ import '../../blocs/medical_history/medical_history_bloc.dart';
 import '../../widgets/widgets.dart';
 import 'medical_history_detail_sheets.dart';
 
-enum MedHistoryCategory { prescriptions, labResults, pendingReferrals }
+enum MedHistoryCategory { prescriptions, labResults, pendingReferrals, followups }
 
 extension on MedHistoryCategory {
   String label(AppLocalizations l10n) => switch (this) {
         MedHistoryCategory.prescriptions => l10n.t('prescriptions'),
         MedHistoryCategory.labResults => l10n.t('labResults'),
         MedHistoryCategory.pendingReferrals => l10n.t('pendingReferrals'),
+        MedHistoryCategory.followups => l10n.t('upcomingFollowups'),
       };
 
   IconData get icon => switch (this) {
         MedHistoryCategory.prescriptions => Icons.medication_outlined,
         MedHistoryCategory.labResults => Icons.science_outlined,
         MedHistoryCategory.pendingReferrals => Icons.pending_actions_outlined,
+        MedHistoryCategory.followups => Icons.event_available_outlined,
       };
 
   Color get color => switch (this) {
         MedHistoryCategory.prescriptions => AppColors.success,
         MedHistoryCategory.labResults => AppColors.blue,
         MedHistoryCategory.pendingReferrals => AppColors.warn,
+        MedHistoryCategory.followups => AppColors.primary,
       };
 }
 
@@ -58,6 +62,15 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
       if (v != null && v.toString().trim().isNotEmpty) return v.toString();
     }
     return fallback;
+  }
+
+  // Renders an ISO 8601 timestamp human-readable (e.g. "Sun, Jun 7, 2026").
+  // Falls back to the raw string when null/empty or unparseable.
+  String _formatDate(String raw) {
+    if (raw.isEmpty) return raw;
+    final parsed = DateTime.tryParse(raw);
+    if (parsed == null) return raw;
+    return DateFormat('EEE, MMM d, yyyy').format(parsed.toLocal());
   }
 
   @override
@@ -160,6 +173,7 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
       MedHistoryCategory.prescriptions => (bundle.prescriptions, l10n.t('noPrescriptionsYet')),
       MedHistoryCategory.labResults => (bundle.labResults, l10n.t('noLabResultsHistory')),
       MedHistoryCategory.pendingReferrals => (bundle.pendingReferrals, l10n.t('noPendingReferrals')),
+      MedHistoryCategory.followups => (bundle.followups, l10n.t('noUpcomingFollowups')),
     };
 
     if (items.isEmpty) return _emptyState(empty, l10n);
@@ -189,8 +203,15 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
           _str(e, ['lab_name'], fallback: l10n.t('awaitingResults')),
           _str(e, ['doctor_name']),
         ),
+      MedHistoryCategory.followups => (
+          l10n.t('followUpRecommended'),
+          '',
+          _followupDoctorName(e),
+        ),
     };
-    final date = _str(e, ['date', 'created_at']);
+    final date = _selected == MedHistoryCategory.followups
+        ? _formatDate(_str(e, ['fire_at']))
+        : _str(e, ['date', 'created_at']);
     final color = _selected.color;
 
     return GestureDetector(
@@ -268,6 +289,15 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
     );
   }
 
+  // "Dr. Jane Doe" from the followups payload (first_name/last_name = doctor).
+  String _followupDoctorName(Map<String, dynamic> e) {
+    final name = [_str(e, ['first_name']), _str(e, ['last_name'])]
+        .where((s) => s.isNotEmpty)
+        .join(' ')
+        .trim();
+    return name.isEmpty ? '' : 'Dr. $name';
+  }
+
   void _openDetailSheet(Map<String, dynamic> e) {
     switch (_selected) {
       case MedHistoryCategory.prescriptions:
@@ -276,6 +306,8 @@ class _MedicalHistoryViewState extends State<_MedicalHistoryView> {
         showLabResultDetailSheet(context, e);
       case MedHistoryCategory.pendingReferrals:
         showReferralDetailSheet(context, e);
+      case MedHistoryCategory.followups:
+        showFollowupDetailSheet(context, e);
     }
   }
 

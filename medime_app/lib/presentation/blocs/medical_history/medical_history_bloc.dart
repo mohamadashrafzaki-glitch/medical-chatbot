@@ -35,8 +35,21 @@ class MedHistoryBloc extends Bloc<MedHistoryEvent, MedHistoryState> {
   Future<void> _onLoad(LoadMedicalHistory event, Emitter<MedHistoryState> emit) async {
     emit(MedHistoryLoading());
     try {
-      final bundle = await _repo.getMedicalHistoryGrouped();
-      emit(MedHistoryLoaded(bundle));
+      final grouped = await _repo.getMedicalHistoryGrouped();
+      // Follow-ups come from a separate endpoint; a failure there must not
+      // break the rest of the timeline.
+      List<Map<String, dynamic>> followups = const [];
+      try {
+        followups = await _repo.getFollowups();
+      } catch (_) {
+        followups = const [];
+      }
+      emit(MedHistoryLoaded(MedicalHistoryBundle(
+        prescriptions: grouped.prescriptions,
+        labResults: grouped.labResults,
+        pendingReferrals: grouped.pendingReferrals,
+        followups: followups,
+      )));
     } catch (e) {
       emit(MedHistoryError(parseApiError(e)));
     }

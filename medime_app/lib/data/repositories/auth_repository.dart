@@ -269,6 +269,17 @@ class UserRepository {
     );
   }
 
+  /// Upcoming (not-yet-fired) follow-ups for the authenticated patient.
+  /// Backend: GET /api/followups → JSON array of
+  /// [{fire_at, appointment_id, first_name, last_name}] where the name is the
+  /// referring DOCTOR. Empty → []. Returns raw maps; the UI parses fire_at.
+  Future<List<Map<String, dynamic>>> getFollowups() async {
+    final r = await _api.get('/followups');
+    return (r.data as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
   /// Flat list of labs the patient can redirect a referral to.
   /// Backend: GET /api/lab/directory → [{id, name, city, address, phone}].
   Future<List<Map<String, dynamic>>> getLabDirectory() async {
@@ -297,11 +308,13 @@ class MedicalHistoryBundle {
   final List<Map<String, dynamic>> prescriptions;
   final List<Map<String, dynamic>> labResults;
   final List<Map<String, dynamic>> pendingReferrals;
+  final List<Map<String, dynamic>> followups;
 
   const MedicalHistoryBundle({
     required this.prescriptions,
     required this.labResults,
     required this.pendingReferrals,
+    this.followups = const [],
   });
 }
 
