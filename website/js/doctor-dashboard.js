@@ -175,19 +175,19 @@ async function refreshAppointments(btn) {
   const label = btn ? btn.textContent : null;
   if (btn) { btn.disabled = true; btn.textContent = 'Refreshing…'; }
   try {
-    await loadAppointments(status);
+    await loadAppointments(status, true);
     if (typeof showToast === 'function') showToast('Appointments updated', 'success');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = label; }
   }
 }
 
-async function loadAppointments(status = '') {
+async function loadAppointments(status = '', bust = false) {
   document.getElementById('appts-tbody').innerHTML = _apptSkeleton();
   document.getElementById('patients-tbody').innerHTML = _patientSkeleton();
   try {
     const q = status ? `?status=${status}` : '';
-    const data = await api.get(`/appointments${q}`);
+    const data = await api.get(`/appointments${q}`, { bust });
     const today = new Date().toISOString().split('T')[0];
     const todayAppts = data.filter(a => a.appointment_date?.startsWith(today));
 
