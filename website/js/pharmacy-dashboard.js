@@ -385,7 +385,11 @@ async function loadOrders() {
 
     const tbody = document.getElementById('orders-tbody');
     tbody.innerHTML = data.map(o => {
-      const items = (o.items || []).map(i => `${htmlEscape(i.name)} (${htmlEscape(i.dosage)})`).join(', ');
+      const items = (o.items || []).map(i => {
+        const qty = parseInt(i.qty) || 1;
+        const dose = i.dosage ? ` ${htmlEscape(i.dosage)}` : '';
+        return `${htmlEscape(i.name)}${dose} ×${qty}`;
+      }).join(', ');
       return `<tr>
         <td><strong>${htmlEscape(o.order_number)}</strong></td>
         <td>${htmlEscape(o.first_name) || ''} ${htmlEscape(o.last_name) || ''}</td>
