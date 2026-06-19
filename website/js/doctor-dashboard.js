@@ -251,7 +251,7 @@ async function loadAppointments(status = '') {
         <td>${htmlEscape(a.appointment_type) || 'Consultation'}</td>
         <td>${a.consultation_fee ? '$' + parseFloat(a.consultation_fee).toFixed(2) : '—'}</td>
         <td><span class="status-badge badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : a.status === 'completed' ? 'info' : 'error'}">${htmlEscape(a.status)}</span></td>
-        <td style="display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</td>
+        <td><div style="display:flex;gap:6px;flex-wrap:wrap">${actions.join('')}</div></td>
       </tr>`;
     }).join('');
 
