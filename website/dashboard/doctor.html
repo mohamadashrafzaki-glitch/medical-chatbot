@@ -172,7 +172,7 @@
     <section id="tab-appointments" style="display:none">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
         <h2 style="margin:0">Appointments</h2>
-        <button class="btn btn-sm btn-outline" onclick="loadAppointments(document.querySelector('#tab-appointments .tab.active')?.dataset.status || '')" title="Refresh appointments">Refresh</button>
+        <button class="btn btn-sm btn-outline" onclick="refreshAppointments(this)" title="Refresh appointments">Refresh</button>
       </div>
       <div class="tabs">
         <div class="tab active" data-status="">All</div>
@@ -442,7 +442,7 @@
   });
 </script>
 <script src="/socket.io/socket.io.js"></script>
-<script type="module" src="../js/doctor-dashboard.js?v=apptrefresh3"></script>
+<script type="module" src="../js/doctor-dashboard.js?v=apptrefresh4"></script>
 <div id="add-staff-modal" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(0,0,0,0.5);align-items:center;justify-content:center">
   <div class="card" style="width:440px;max-width:95vw;padding:24px">
     <h3 style="margin:0 0 16px">Add Staff Member</h3>

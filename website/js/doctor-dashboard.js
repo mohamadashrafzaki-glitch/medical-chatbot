@@ -170,6 +170,18 @@ function renderCRMSection(tier) {
   }
 }
 
+async function refreshAppointments(btn) {
+  const status = document.querySelector('#tab-appointments .tab.active')?.dataset.status || '';
+  const label = btn ? btn.textContent : null;
+  if (btn) { btn.disabled = true; btn.textContent = 'Refreshing…'; }
+  try {
+    await loadAppointments(status);
+    if (typeof showToast === 'function') showToast('Appointments updated', 'success');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+  }
+}
+
 async function loadAppointments(status = '') {
   document.getElementById('appts-tbody').innerHTML = _apptSkeleton();
   document.getElementById('patients-tbody').innerHTML = _patientSkeleton();
@@ -1216,6 +1228,7 @@ window.submitCompleteVisit = submitCompleteVisit;
 window.saveProfile = saveProfile;
 window.updateApptStatus = updateApptStatus;
 window.loadAppointments = loadAppointments;
+window.refreshAppointments = refreshAppointments;
 window.openCompleteVisitModal = openCompleteVisitModal;
 window.cancelAppt = cancelAppt;
 window.saveAllAvailability = saveAllAvailability;
