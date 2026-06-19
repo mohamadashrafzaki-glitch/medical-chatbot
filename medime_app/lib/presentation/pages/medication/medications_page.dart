@@ -38,23 +38,47 @@ class _MedicationsView extends StatelessWidget {
         children: [
           GradientHeader(
             title: l10n.t('myMedications'),
-            trailing: GestureDetector(
-              onTap: () => context.push('/pharmacy-order'),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(16),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GestureDetector(
+                  onTap: () => context.push('/my-orders'),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.receipt_long, size: 14, color: Colors.white),
+                        const SizedBox(width: 4),
+                        Text(l10n.t('myOrders'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                      ],
+                    ),
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('💊', style: TextStyle(fontSize: 14)),
-                    const SizedBox(width: 4),
-                    Text(l10n.t('order'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
-                  ],
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => context.push('/pharmacy-order'),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white24,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('💊', style: TextStyle(fontSize: 14)),
+                        const SizedBox(width: 4),
+                        Text(l10n.t('order'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.white)),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
           Expanded(

@@ -384,19 +384,45 @@ class MedicationRepository {
         .toList();
   }
 
-  /// Place a real refill order. Backend contract (POST /api/refills/order,
-  /// validate schemas.refillOrder): { pharmacyId: uuid, medications: [name] }.
-  /// Pricing/fees/totals are computed server-side. Returns the created order
-  /// row on 201; a non-2xx surfaces as a DioException for the caller to show.
+  /// Place a real medication order with an explicit per-item quantity.
+  /// Backend: POST /api/pharmacy/patient-order accepts
+  /// { pharmacyId, items:[{name,dosage,quantity,price}], deliveryAddress, notes }.
+  /// The server computes total = Σ(price × quantity), persists each item's
+  /// quantity, notifies the patient, and returns { orderId, orderNumber, total }
+  /// on 201. A non-2xx surfaces as a DioException for the caller to show.
   Future<Map<String, dynamic>> orderRefill({
     required String pharmacyId,
-    required List<String> medications,
+    required String medicationName,
+    required int quantity,
+    String dosage = '',
+    double price = 0,
+    String deliveryAddress = '',
+    String notes = '',
   }) async {
-    final r = await _api.post('/refills/order', data: {
+    final r = await _api.post('/pharmacy/patient-order', data: {
       'pharmacyId': pharmacyId,
-      'medications': medications,
+      'items': [
+        {
+          'name': medicationName,
+          'dosage': dosage,
+          'quantity': quantity,
+          'price': price,
+        }
+      ],
+      'deliveryAddress': deliveryAddress,
+      'notes': notes,
     });
     return Map<String, dynamic>.from(r.data as Map);
+  }
+
+  /// Patient's own medication orders with status + items.
+  /// Backend: GET /api/pharmacy/my-orders → [{order_number, status, total,
+  /// pharmacy_name, items:[{name,dosage,qty,price}], created_at}].
+  Future<List<Map<String, dynamic>>> getMyOrders() async {
+    final r = await _api.get('/pharmacy/my-orders');
+    return (r.data as List? ?? const [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
   }
 }
 

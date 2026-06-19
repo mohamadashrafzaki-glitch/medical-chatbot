@@ -41,6 +41,7 @@ import '../../presentation/pages/lab/lab_results_page.dart';
 import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/medication/medication_refill_page.dart';
+import '../../presentation/pages/medication/my_orders_page.dart';
 import '../../presentation/pages/medication/add_medication_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/lifestyle/lifestyle_onboarding_page.dart';
@@ -228,6 +229,7 @@ class AppRouter {
           GoRoute(path: '/profile', builder: (_, __) => const ProfilePage()),
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
+          GoRoute(path: '/my-orders', builder: (_, __) => const MyOrdersPage()),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
           GoRoute(path: '/personal-info', builder: (_, __) => const PersonalInfoPage()),
           GoRoute(path: '/mfa-setup', builder: (_, __) => const MfaSetupPage()),
