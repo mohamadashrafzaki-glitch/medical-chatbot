@@ -448,6 +448,19 @@ td {
 tr:last-child td { border-bottom: none; }
 tr:hover td { background: rgba(0,201,167,.03); }
 
+/* Pharmacy orders: keep table from clipping the first column and stop the
+   Actions buttons from wrap-stacking. Scoped to #tab-orders so the other
+   dashboards are unaffected. The .table-wrap (overflow-x:auto) contains the
+   horizontal scroll when the viewport is narrow. */
+#tab-orders table { min-width: 760px; }
+#tab-orders td:last-child {
+  white-space: nowrap;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
 .empty-state {
   text-align: center;
   padding: 40px 16px;
