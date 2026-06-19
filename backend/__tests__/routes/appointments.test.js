@@ -404,6 +404,18 @@ describe('PUT /:id/complete-visit', () => {
     expect(followupMh[1][0]).toBe('pat-1');                 // patient_id
     expect(followupMh[1][1]).toBeInstanceOf(Date);          // event_date = fire_at
     expect(followupMh[1][2]).toBe('apt-1');                 // appointment_id
+
+    // The followup branch also materializes a real pending 'Follow-up' appointment
+    // (start_time NULL) so it surfaces in the doctor's schedule/list.
+    const apptInsert = mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string'
+      && c[0].includes('INSERT INTO appointments')
+      && c[0].includes("'pending', 'Follow-up'")
+    );
+    expect(apptInsert).toBeDefined();
+    expect(apptInsert[0]).toMatch(/start_time/);
+    expect(apptInsert[0]).toMatch(/NULL/);
+    expect(apptInsert[1][0]).toBe('pat-1'); // patient_id
   });
 
   test('200 — nextAction=lab: writes medical_histories, referrals(type=lab), lab_orders, and all lab_order_items', async () => {
@@ -784,6 +796,99 @@ describe('POST /:id/reschedule', () => {
     expect(calls).toContain('ROLLBACK');
     expect(findUpdateCall()).toBeUndefined();
     expect(mockClient.release).toHaveBeenCalled();
+  });
+});
+
+// ── PUT /:id/set-time ─────────────────────────────────────────────────────────
+
+describe('PUT /:id/set-time', () => {
+  let mockClient;
+
+  beforeEach(() => {
+    mockClient = makeMockClient();
+    pool.connect.mockResolvedValue(mockClient);
+    // Default: authenticate as a doctor
+    mockAuthenticate.mockImplementation((req, _res, next) => {
+      req.user = { id: 'user-123', email: 'doc@example.com', role: 'doctor', is_active: true };
+      next();
+    });
+  });
+
+  function findUpdateCall() {
+    return mockClient.query.mock.calls.find(c =>
+      typeof c[0] === 'string' && c[0].includes('UPDATE appointments') && c[0].includes('SET start_time')
+    );
+  }
+
+  test('200 — doctor sets start_time on own appointment, inserts reminders', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1' }] })                                        // doctors lookup
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', doctor_id: 'doc-1', patient_id: 'pat-1', appointment_date: '2026-07-01', status: 'pending' }] }) // appt lookup
+      .mockResolvedValueOnce({ rows: [] })  // BEGIN
+      .mockResolvedValueOnce({ rows: [] })  // conflict check → free
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', start_time: '10:00', status: 'pending' }] }) // UPDATE RETURNING
+      .mockResolvedValueOnce({ rows: [] })  // DELETE reminders
+      .mockResolvedValueOnce({ rows: [] })  // INSERT reminders
+      .mockResolvedValueOnce({ rows: [] }); // COMMIT
+
+    const res = await request(app)
+      .put('/apt-1/set-time')
+      .send({ startTime: '10:00' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.start_time).toBe('10:00');
+    const calls = mockClient.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+    expect(calls.some(s => s.includes('INSERT INTO appointment_reminders'))).toBe(true);
+    expect(findUpdateCall()).toBeDefined();
+    expect(emitToUser).toHaveBeenCalledWith(
+      expect.anything(), 'pat-1', 'appointment_status_changed', expect.objectContaining({ id: 'apt-1' })
+    );
+  });
+
+  test('409 — slot conflict rolls back, no UPDATE', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1' }] })                                        // doctors lookup
+      .mockResolvedValueOnce({ rows: [{ id: 'apt-1', doctor_id: 'doc-1', patient_id: 'pat-1', appointment_date: '2026-07-01', status: 'pending' }] }) // appt lookup
+      .mockResolvedValueOnce({ rows: [] })                  // BEGIN
+      .mockResolvedValueOnce({ rows: [{ id: 'taken' }] });  // conflict!
+
+    const res = await request(app)
+      .put('/apt-1/set-time')
+      .send({ startTime: '10:00' });
+
+    expect(res.status).toBe(409);
+    const calls = mockClient.query.mock.calls.map(c => (typeof c[0] === 'string' ? c[0] : ''));
+    expect(calls).toContain('ROLLBACK');
+    expect(findUpdateCall()).toBeUndefined();
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+
+  test('404 — doctor cannot set time on an appointment they do not own', async () => {
+    mockClient.query
+      .mockResolvedValueOnce({ rows: [{ id: 'doc-1' }] }) // doctors lookup
+      .mockResolvedValueOnce({ rows: [] });               // appt lookup → not theirs
+
+    const res = await request(app)
+      .put('/apt-other/set-time')
+      .send({ startTime: '10:00' });
+
+    expect(res.status).toBe(404);
+    expect(findUpdateCall()).toBeUndefined();
+  });
+
+  test('404 — staff: appointment must exist (no silent cross-clinic allow)', async () => {
+    mockAuthenticate.mockImplementation((req, _res, next) => {
+      req.user = { id: 'staff-1', email: 'staff@example.com', role: 'staff', is_active: true };
+      next();
+    });
+    mockClient.query.mockResolvedValueOnce({ rows: [] }); // appt lookup → not found
+
+    const res = await request(app)
+      .put('/apt-x/set-time')
+      .send({ startTime: '10:00' });
+
+    expect(res.status).toBe(404);
+    expect(findUpdateCall()).toBeUndefined();
   });
 });
 

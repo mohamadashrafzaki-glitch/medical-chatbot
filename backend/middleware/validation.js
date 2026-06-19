@@ -480,6 +480,13 @@ const schemas = {
     status: Joi.string().valid('confirmed', 'completed', 'no_show').required()
   }),
 
+  // PUT /api/appointments/:id/set-time — doctor/staff assign a time to a time-less appointment (e.g. follow-up)
+  setAppointmentTime: Joi.object({
+    startTime: Joi.string().pattern(/^\d{2}:\d{2}(:\d{2})?$/).required(),
+    appointmentDate: Joi.date().iso(),
+    notes: Joi.string().max(1000).allow(null, '')
+  }),
+
   // PUT /api/appointments/:id/complete-visit
   completeVisit: Joi.object({
     nextAction: Joi.string().valid('none', 'followup', 'lab', 'xray').default('none'),

@@ -141,9 +141,9 @@ router.get('/', validateQuery(schemas.listAppointments), async (req, res, next) 
     // upcoming=true → future non-cancelled appointments sorted nearest-first
     if (req.query.upcoming === 'true') {
       sql += ` AND a.appointment_date >= CURRENT_DATE AND a.status NOT IN ('cancelled', 'completed')`;
-      sql += ' ORDER BY a.appointment_date ASC, a.start_time ASC';
+      sql += ' ORDER BY a.appointment_date ASC, a.start_time ASC NULLS LAST';
     } else {
-      sql += ' ORDER BY a.appointment_date DESC, a.start_time DESC';
+      sql += ' ORDER BY a.appointment_date DESC, a.start_time DESC NULLS LAST';
     }
 
     // limit=N support (used by homepage to fetch the single next appointment);
@@ -410,6 +410,15 @@ router.put('/:id/complete-visit', authorize('doctor'), validate(schemas.complete
          VALUES ($1, 'appointment', 'Follow-up Recommended', $2)`,
         [apt.patient_id, `Your doctor recommends a follow-up consultation.`]
       );
+      // Materialize the follow-up as a real (time-less) appointment so it surfaces in the
+      // doctor's GET / list + schedule. start_time stays NULL until a doctor/staff sets it
+      // via PUT /:id/set-time; no appointment_reminders yet (no time). Same txn client →
+      // rolls back with the rest if completion fails.
+      await client.query(
+        `INSERT INTO appointments (patient_id, doctor_id, location_id, appointment_date, start_time, status, appointment_type)
+         VALUES ($1, $2, $3, $4, NULL, 'pending', 'Follow-up')`,
+        [apt.patient_id, apt.doctor_id, apt.location_id || null, followupDate || fireAt]
+      );
     }
 
     // Prescriptions: persist the visit's medication list so the patient's
@@ -575,6 +584,88 @@ router.post('/:id/reschedule', authorize('patient'), async (req, res, next) => {
 
     sendPushToUser(req.user.id, 'Appointment Rescheduled', `Your appointment has been moved to ${newDate} at ${newTime}.`).catch(() => {});
     res.json({ message: 'Appointment rescheduled', newDate, newTime });
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err.code === '23505') {
+      return res.status(409).json({ error: 'This time slot is already booked' });
+    }
+    next(err);
+  } finally {
+    client.release();
+  }
+});
+
+// PUT /api/appointments/:id/set-time — doctor/staff assign a time to a time-less appointment (e.g. follow-up)
+// Doctor: may set time only on their own appointment. Staff: no clinic-scope model exists, so
+// the appointment must simply exist (404 otherwise) — never silently allow cross-clinic writes.
+router.put('/:id/set-time', authorize('doctor', 'staff'), validate(schemas.setAppointmentTime), async (req, res, next) => {
+  const client = await pool.connect();
+  try {
+    const { startTime, appointmentDate, notes } = req.body;
+
+    // Resolve ownership/scope.
+    let appt;
+    if (req.user.role === 'doctor') {
+      const doc = await client.query('SELECT id FROM doctors WHERE user_id = $1', [req.user.id]);
+      if (doc.rows.length === 0) return res.status(403).json({ error: 'Not a doctor' });
+      appt = await client.query(
+        `SELECT * FROM appointments WHERE id = $1 AND doctor_id = $2 AND status NOT IN ('cancelled','completed')`,
+        [req.params.id, doc.rows[0].id]
+      );
+    } else {
+      // staff
+      appt = await client.query(
+        `SELECT * FROM appointments WHERE id = $1 AND status NOT IN ('cancelled','completed')`,
+        [req.params.id]
+      );
+    }
+    if (appt.rows.length === 0) return res.status(404).json({ error: 'Appointment not found' });
+
+    const row = appt.rows[0];
+    const targetDate = appointmentDate || row.appointment_date;
+
+    await client.query('BEGIN');
+
+    // Pessimistic double-booking guard — same pattern as POST /book + reschedule.
+    const conflict = await client.query(
+      `SELECT id FROM appointments
+       WHERE doctor_id = $1 AND appointment_date = $2 AND start_time = $3
+       AND status NOT IN ('cancelled', 'no_show') AND id != $4
+       FOR UPDATE`,
+      [row.doctor_id, targetDate, startTime, req.params.id]
+    );
+    if (conflict.rows.length > 0) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'This time slot is already booked. Please choose another time.' });
+    }
+
+    // COALESCE on date keeps existing when appointmentDate absent; notes optional.
+    const updated = await client.query(
+      `UPDATE appointments
+       SET start_time = $1, appointment_date = COALESCE($2, appointment_date), notes = COALESCE($4, notes)
+       WHERE id = $3 RETURNING *`,
+      [startTime, appointmentDate || null, req.params.id, typeof notes === 'string' ? notes : null]
+    );
+
+    // (Re)insert the 3 reminder rows now that the appointment has a concrete time.
+    await client.query(
+      `DELETE FROM appointment_reminders WHERE appointment_id = $1 AND sent_at IS NULL`,
+      [req.params.id]
+    );
+    await client.query(
+      `INSERT INTO appointment_reminders (appointment_id, patient_id, remind_at, stage) VALUES
+       ($1, $2, ($3::date + $4::time) - INTERVAL '24 hours', '24h'),
+       ($1, $2, ($3::date + $4::time) - INTERVAL '2 hours',  '2h'),
+       ($1, $2, ($3::date + $4::time) - INTERVAL '30 minutes', '30min')`,
+      [req.params.id, row.patient_id, targetDate, startTime]
+    );
+
+    await client.query('COMMIT');
+
+    emitToUser(req.app, row.patient_id, 'appointment_status_changed', { id: req.params.id, status: row.status });
+    sendPushToUser(row.patient_id, 'Appointment Scheduled', `Your appointment is set for ${targetDate} at ${startTime}.`).catch(() => {});
+
+    res.json(updated.rows[0]);
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     if (err.code === '23505') {
