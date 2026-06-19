@@ -260,10 +260,17 @@ async function loadAppointments(status = '', bust = false) {
       if (a.patient_id && a.chat_session_id) {
         actions.push(`<button class="btn btn-sm btn-outline" data-action="summaries" data-appt-id="${idAttr}" data-patient-id="${htmlEscape(String(a.patient_id))}" data-patient-name="${nameAttr}">Chat Summaries</button>`);
       }
+      const needsTime = !a.start_time;
+      if (needsTime && a.status !== 'cancelled' && a.status !== 'completed') {
+        actions.push(`<button class="btn btn-sm btn-outline" data-action="set-time" data-appt-id="${idAttr}" data-appt-date="${htmlEscape(String(a.appointment_date || ''))}">Set time</button>`);
+      }
+      const timeCell = needsTime
+        ? '<span style="color:var(--text-secondary)">Time TBD</span>'
+        : `<span style="font-variant-numeric:tabular-nums">${formatTime(a.start_time)}</span>`;
       return `<tr>
         <td>${htmlEscape(a.patient_first) || ''} ${htmlEscape(a.patient_last) || ''}</td>
         <td>${formatDate(a.appointment_date)}</td>
-        <td>${formatTime(a.start_time)}</td>
+        <td>${timeCell}</td>
         <td>${a.appointment_type && a.appointment_type !== 'null' ? htmlEscape(a.appointment_type) : 'Consultation'}</td>
         <td>${a.consultation_fee ? '$' + parseFloat(a.consultation_fee).toFixed(2) : '—'}</td>
         <td><span class="status-badge badge badge-${a.status === 'confirmed' ? 'success' : a.status === 'pending' ? 'warning' : a.status === 'completed' ? 'info' : 'error'}">${htmlEscape(a.status)}</span></td>
@@ -283,13 +290,68 @@ async function loadAppointments(status = '', bust = false) {
 document.getElementById('appts-tbody')?.addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-action]');
   if (!btn || btn.disabled) return;
-  const { action, apptId, patientId, patientName } = btn.dataset;
+  const { action, apptId, patientId, patientName, apptDate } = btn.dataset;
   if (action === 'confirm') updateApptStatus(btn, apptId, 'confirmed');
   else if (action === 'complete') openCompleteVisitModal(apptId, patientName || '', patientId || '');
   else if (action === 'view-profile') openPatientProfileModal(apptId, patientName || '', patientId || '');
   else if (action === 'cancel') cancelAppt(apptId);
   else if (action === 'summaries') openSummariesModal(patientId, patientName || '', apptId);
+  else if (action === 'set-time') openSetTimeModal(apptId, apptDate || '');
 });
+
+// Set-time modal for materialized Follow-up appointments (start_time null).
+// PUT /api/appointments/:id/set-time { startTime, appointmentDate } — auth doctor/staff.
+function openSetTimeModal(id, apptDate) {
+  document.getElementById('_set-time-modal')?.remove();
+  const dateVal = htmlEscape(String(apptDate || '').split('T')[0]);
+  const ov = document.createElement('div');
+  ov.id = '_set-time-modal';
+  ov.className = 'modal-overlay show';
+  ov.innerHTML = `<div class="modal" style="max-width:420px;width:100%">
+      <div class="modal-header"><h3>Set Appointment Time</h3>
+        <button class="modal-close" type="button" aria-label="Close">&times;</button></div>
+      <div class="form-group">
+        <label for="_st-date">Date</label>
+        <input id="_st-date" class="input" type="date" value="${dateVal}" style="font-variant-numeric:tabular-nums">
+      </div>
+      <div class="form-group">
+        <label for="_st-time">Time</label>
+        <input id="_st-time" class="input" type="time" style="font-variant-numeric:tabular-nums">
+      </div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <button class="btn btn-outline" style="flex:1" type="button" id="_st-cancel">Cancel</button>
+        <button class="btn btn-primary" style="flex:1" type="button" id="_st-save">Save Time</button>
+      </div>
+    </div>`;
+  const close = () => ov.remove();
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  ov.querySelector('.modal-close').addEventListener('click', close);
+  ov.querySelector('#_st-cancel').addEventListener('click', close);
+  ov.querySelector('#_st-save').addEventListener('click', () => submitSetTime(id, ov));
+  document.body.appendChild(ov);
+}
+
+async function submitSetTime(id, ov) {
+  const startTime = ov.querySelector('#_st-time').value;
+  const appointmentDate = ov.querySelector('#_st-date').value;
+  if (!startTime) { showToast('Please pick a time', 'error'); return; }
+  const saveBtn = ov.querySelector('#_st-save');
+  saveBtn.disabled = true;
+  try {
+    const body = { startTime };
+    if (appointmentDate) body.appointmentDate = appointmentDate;
+    await api.put(`/appointments/${id}/set-time`, body);
+    ov.remove();
+    const status = document.querySelector('#tab-appointments .tab.active')?.dataset.status || '';
+    await loadAppointments(status, true);
+    showToast('Appointment time set', 'success');
+  } catch (e) {
+    saveBtn.disabled = false;
+    const msg = (e && e.message) || '';
+    if (/booked|taken|slot|conflict|already/i.test(msg)) showToast('That time slot is already booked', 'error');
+    else showToast(msg || 'Failed to set time', 'error');
+  }
+}
 
 async function updateApptStatus(btn, id, status) {
   const tr = btn.closest('tr');
