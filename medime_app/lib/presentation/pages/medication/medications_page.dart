@@ -436,9 +436,7 @@ class _MedicationCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 GestureDetector(
-                  onTap: () => context.read<MedicationsBloc>().add(
-                        DeleteMedication(med.id!),
-                      ),
+                  onTap: () => _confirmDelete(context, l10n),
                   child: const Icon(Icons.delete_outline, size: 18, color: AppColors.textLight3),
                 ),
               ],
@@ -447,5 +445,33 @@ class _MedicationCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context, AppLocalizations l10n) async {
+    final bloc = context.read<MedicationsBloc>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.surfaceLight,
+        title: Text(l10n.t('deleteMedicationTitle')),
+        content: Text(
+          l10n.t('deleteMedicationConfirm').replaceFirst('{name}', med.name ?? ''),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.t('cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            child: Text(l10n.t('deleteBtn')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && med.id != null) {
+      bloc.add(DeleteMedication(med.id!));
+    }
   }
 }
