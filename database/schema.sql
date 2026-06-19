@@ -232,7 +232,7 @@ CREATE TABLE appointments (
     doctor_id UUID REFERENCES doctors(id) ON DELETE SET NULL,
     location_id UUID REFERENCES doctor_locations(id) ON DELETE SET NULL,
     appointment_date DATE NOT NULL,
-    start_time TIME NOT NULL,
+    start_time TIME,
     status appointment_status DEFAULT 'pending',
     appointment_type VARCHAR(100),
     notes TEXT,
