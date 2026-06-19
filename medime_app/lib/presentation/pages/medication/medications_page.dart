@@ -10,6 +10,24 @@ import '../../blocs/medications/medications_bloc.dart';
 import '../../widgets/widgets.dart';
 import 'medication_refill_page.dart';
 
+/// Derive doses-per-day for refill duration math:
+/// 1) number of scheduled times if any; else
+/// 2) a leading integer parsed from the frequency string; else
+/// 3) default of 1.
+int _dosesPerDay(MedicationDto m) {
+  final times = m.scheduleTimes;
+  if (times != null && times.isNotEmpty) return times.length;
+  final freq = m.frequency;
+  if (freq != null) {
+    final match = RegExp(r'\d+').firstMatch(freq);
+    if (match != null) {
+      final n = int.tryParse(match.group(0)!);
+      if (n != null && n > 0) return n;
+    }
+  }
+  return 1;
+}
+
 class MedicationsPage extends StatelessWidget {
   const MedicationsPage({super.key});
 
@@ -47,6 +65,7 @@ class _MedicationsViewState extends State<_MedicationsView> {
               name: m.name ?? 'Medication',
               dosage: m.dosage ?? '',
               daysRemaining: m.stockDoses ?? 0,
+              dosesPerDay: _dosesPerDay(m),
             ))
         .toList();
     if (chosen.isEmpty) return;
@@ -204,9 +223,15 @@ class _MedicationsViewState extends State<_MedicationsView> {
                                               onTap: () => context.go(
                                                 '/medication-refill/${lowStockMeds.first.id ?? ''}',
                                                 extra: {
-                                                  'medicationName': lowStockMeds.first.name ?? 'Medication',
-                                                  'dosage': lowStockMeds.first.dosage ?? '',
-                                                  'daysRemaining': lowStockMeds.first.stockDoses ?? 0,
+                                                  'meds': [
+                                                    RefillMed(
+                                                      id: lowStockMeds.first.id ?? '',
+                                                      name: lowStockMeds.first.name ?? 'Medication',
+                                                      dosage: lowStockMeds.first.dosage ?? '',
+                                                      daysRemaining: lowStockMeds.first.stockDoses ?? 0,
+                                                      dosesPerDay: _dosesPerDay(lowStockMeds.first),
+                                                    ),
+                                                  ],
                                                 },
                                               ),
                                               child: Container(

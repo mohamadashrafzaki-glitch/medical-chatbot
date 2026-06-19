@@ -143,7 +143,8 @@ class _OrderCard extends StatelessWidget {
     final items = (order['items'] as List?) ?? const [];
     final orderNumber = (order['order_number'] ?? '').toString();
     final pharmacy = (order['pharmacy_name'] ?? '').toString();
-    final total = (order['total'] as num?)?.toDouble() ?? 0;
+    // Postgres NUMERIC comes back as a String via the pg driver — never `as num`.
+    final total = num.tryParse('${order['total'] ?? ''}')?.toDouble() ?? 0;
 
     return AppCard(
       margin: const EdgeInsets.only(bottom: 12),

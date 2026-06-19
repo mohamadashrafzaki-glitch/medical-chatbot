@@ -13,11 +13,13 @@ class RefillMed {
   final String name;
   final String dosage;
   final int daysRemaining;
+  final int dosesPerDay;
   const RefillMed({
     required this.id,
     required this.name,
     this.dosage = '',
     this.daysRemaining = 0,
+    this.dosesPerDay = 1,
   });
 }
 
@@ -45,6 +47,10 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
 
   // Per-med ordered quantity, keyed by med id. Min 1, defaults to 1.
   final Map<String, int> _quantities = {};
+
+  // Per-med applied duration in days (for the "N/day × D days" hint). Cleared
+  // when the user manually overrides via the +/- stepper.
+  final Map<String, int> _appliedDays = {};
 
   @override
   void initState() {
@@ -123,6 +129,15 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
     setState(() {
       final current = _quantities[medId] ?? 1;
       _quantities[medId] = (current + delta).clamp(1, 999);
+      _appliedDays.remove(medId); // manual override clears the duration hint
+    });
+  }
+
+  void _applyDuration(RefillMed med, int days) {
+    setState(() {
+      final dpd = med.dosesPerDay < 1 ? 1 : med.dosesPerDay;
+      _quantities[med.id] = (dpd * days).clamp(1, 999);
+      _appliedDays[med.id] = days;
     });
   }
 
@@ -200,9 +215,14 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                   _MedRow(
                     med: med,
                     quantity: _quantities[med.id] ?? 1,
+                    appliedDays: _appliedDays[med.id],
                     onDecrease: () => _changeQuantity(med.id, -1),
                     onIncrease: () => _changeQuantity(med.id, 1),
+                    onApplyDuration: (days) => _applyDuration(med, days),
                     quantityLabel: l10n.t('quantity'),
+                    durationLabel: l10n.t('duration'),
+                    daysLabel: l10n.t('days'),
+                    perDayLabel: l10n.t('perDay'),
                   ),
                   const SizedBox(height: 12),
                 ],
@@ -379,16 +399,28 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
 class _MedRow extends StatelessWidget {
   final RefillMed med;
   final int quantity;
+  final int? appliedDays;
   final VoidCallback onDecrease;
   final VoidCallback onIncrease;
+  final ValueChanged<int> onApplyDuration;
   final String quantityLabel;
+  final String durationLabel;
+  final String daysLabel;
+  final String perDayLabel;
   const _MedRow({
     required this.med,
     required this.quantity,
+    required this.appliedDays,
     required this.onDecrease,
     required this.onIncrease,
+    required this.onApplyDuration,
     required this.quantityLabel,
+    required this.durationLabel,
+    required this.daysLabel,
+    required this.perDayLabel,
   });
+
+  static const List<int> _presets = [7, 14, 30, 90];
 
   @override
   Widget build(BuildContext context) {
@@ -445,6 +477,32 @@ class _MedRow extends StatelessWidget {
           const SizedBox(height: 12),
           const Divider(height: 1, color: AppColors.borderLight),
           const SizedBox(height: 10),
+          // Duration presets — tapping sets quantity = dosesPerDay × days.
+          Text(
+            durationLabel.toUpperCase(),
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textLight3, letterSpacing: 0.8),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final days in _presets)
+                _DurationChip(
+                  label: '$days $daysLabel',
+                  selected: appliedDays == days,
+                  onTap: () => onApplyDuration(days),
+                ),
+            ],
+          ),
+          if (appliedDays != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${med.dosesPerDay < 1 ? 1 : med.dosesPerDay}$perDayLabel × $appliedDays $daysLabel',
+              style: const TextStyle(fontSize: 12, color: AppColors.textLight3, fontWeight: FontWeight.w500),
+            ),
+          ],
+          const SizedBox(height: 12),
           Row(
             children: [
               Text(
@@ -497,6 +555,39 @@ class _QtyButton extends StatelessWidget {
           border: Border.all(color: enabled ? AppColors.primary : AppColors.borderLight),
         ),
         child: Icon(icon, size: 18, color: enabled ? AppColors.primary : AppColors.textLight3),
+      ),
+    );
+  }
+}
+
+class _DurationChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _DurationChip({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary.withOpacity(0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.borderLight,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: selected ? AppColors.primary : AppColors.textLight2,
+          ),
+        ),
       ),
     );
   }
