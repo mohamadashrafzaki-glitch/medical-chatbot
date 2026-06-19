@@ -217,6 +217,8 @@ class AppLocalizations {
     'keep': 'Keep',
     'joinNow': 'Join Now',
     'reschedule': 'Reschedule',
+    'timeTbd': 'Time TBD',
+    'setApptTime': 'Set Time',
     'cancelAppointment': 'Cancel Appointment',
     // Settings
     'notificationsSection': 'NOTIFICATIONS',
@@ -748,6 +750,8 @@ class AppLocalizations {
     'keep': 'احتفظ',
     'joinNow': 'انضم الآن',
     'reschedule': 'إعادة الجدولة',
+    'timeTbd': 'الوقت لاحقاً',
+    'setApptTime': 'تحديد الوقت',
     'cancelAppointment': 'إلغاء الموعد',
     // Settings
     'notificationsSection': 'الإشعارات',

@@ -295,7 +295,10 @@ class _AppointmentCard extends StatelessWidget {
     final specialty = apt.specialization ?? 'Specialty';
     final dateStr = _formatDate(apt.appointmentDate);
     final timeStr = _formatTime(apt.startTime);
-    final dateLine = '📅  $dateStr${timeStr.isNotEmpty ? ' · $timeStr' : ''}';
+    final isFollowup = (apt.appointmentType ?? '').toLowerCase() == 'follow-up';
+    final needsTime = isFollowup && (apt.startTime == null || apt.startTime!.isEmpty);
+    final timeLabel = needsTime ? l10n.t('timeTbd') : timeStr;
+    final dateLine = '📅  $dateStr${timeLabel.isNotEmpty ? ' · $timeLabel' : ''}';
     final statusLabel = apt.status != null
         ? apt.status![0].toUpperCase() + apt.status!.substring(1)
         : 'Unknown';
@@ -384,10 +387,12 @@ class _AppointmentCard extends StatelessWidget {
                   ],
                   Expanded(
                     child: _ActionBtn(
-                      label: l10n.t('reschedule'),
-                      bg: null,
-                      fg: AppColors.textLight2,
-                      borderColor: AppColors.borderLight,
+                      label: needsTime
+                          ? l10n.t('setApptTime')
+                          : l10n.t('reschedule'),
+                      bg: needsTime ? AppColors.gradientPrimary : null,
+                      fg: needsTime ? Colors.white : AppColors.textLight2,
+                      borderColor: needsTime ? null : AppColors.borderLight,
                       onTap: onReschedule,
                     ),
                   ),
