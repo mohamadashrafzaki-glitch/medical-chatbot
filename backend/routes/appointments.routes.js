@@ -16,6 +16,8 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
   const client = await pool.connect();
   try {
     const { doctorId, locationId, appointmentDate, startTime, appointmentType, notes, chatSessionId } = req.body;
+    // Coerce missing/"null"-string types to a sane default (client may send literal "null").
+    const apptType = appointmentType && appointmentType !== 'null' ? appointmentType : 'Consultation';
 
     const doctor = await client.query(
       `SELECT d.consultation_price, d.currency, p.first_name, p.last_name, d.user_id as doctor_user_id
@@ -59,13 +61,13 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
       `INSERT INTO appointments (patient_id, doctor_id, location_id, appointment_date, start_time,
        status, appointment_type, notes, consultation_fee, total_due, confirmation_id, chat_session_id)
        VALUES ($1,$2,$3,$4,$5,'pending',$6,$7,$8,$9,$10,$11) RETURNING *`,
-      [req.user.id, doctorId, locationId, appointmentDate, startTime, appointmentType, notes, fee, totalDue, confirmationId, chatSessionId || null]
+      [req.user.id, doctorId, locationId, appointmentDate, startTime, apptType, notes, fee, totalDue, confirmationId, chatSessionId || null]
     );
 
     await client.query(
       `INSERT INTO schedule_items (patient_id, item_date, item_time, item_type, title, detail, doctor_name, icon_name, color_class, text_color_class)
        VALUES ($1,$2,$3,'appointment',$4,$5,$6,'Stethoscope','bg-purple-100','text-purple-800')`,
-      [req.user.id, appointmentDate, startTime, appointmentType || 'Consultation', notes || '',
+      [req.user.id, appointmentDate, startTime, apptType, notes || '',
        `Dr. ${doctor.rows[0].first_name || ''} ${doctor.rows[0].last_name || ''}`.trim() || null]
     );
 
@@ -92,7 +94,7 @@ router.post('/book', validate(schemas.bookAppointment), async (req, res, next) =
       appointmentId: newApptId,
       appointmentDate,
       startTime,
-      appointmentType: appointmentType || 'Consultation',
+      appointmentType: apptType,
     });
     sendPushToUser(req.user.id, 'Appointment Requested', `Your appointment request for ${appointmentDate} at ${startTime} is pending doctor confirmation.`).catch(() => {});
 
