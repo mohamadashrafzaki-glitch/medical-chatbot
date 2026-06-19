@@ -1,5 +1,9 @@
 # Mobile App — Open Items
 
+- [ ] [BUG-SCHED-SAT-001] Weekly schedule strip hides Saturday (shows Sun–Fri only).
+  app_localizations.dart: add daySat key (EN 'SAT', AR 'السبت') to both _en and _ar maps.
+  schedule_page.dart: _buildDays() append l10n.t('daySat') to labels + List.generate(6→7); _todayIndexInWeek() drop `i>5?5:i` clamp, return i so Saturday self-highlights; fix stale Sun–Fri comments. flutter analyze clean. Rebuild APK + deploy.
+
 ## 2026-06-16 — DISPATCH to terminal-3 (mobile-app): finish the side-by-side patient-journey video
 > TEAM PROTOCOL: terminal-3 OWNS recording. On ANY on-camera bug / ✓-miss / app or backend defect that blocks a take, terminal-3 STOPS, writes a precise repro to `.octogent/tentacles/qa-testing/todo.md` (terminal-2) with a `[REC-...]` tag, and terminal-2 fixes the cause (code + deploy/verify). terminal-3 then re-records THAT segment once terminal-2 confirms fixed. The failed take must NOT appear in the delivered cut. Work as a team: terminal-3 = capture/record + write app integration tests; terminal-2 = root-cause + fix + deploy. Triage (terminal-1) orchestrates. IGNORE cost warnings (CLAUDE.md).
 

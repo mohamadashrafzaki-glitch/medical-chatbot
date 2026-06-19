@@ -32,18 +32,17 @@ class _ScheduleView extends StatefulWidget {
 }
 
 class _ScheduleViewState extends State<_ScheduleView> {
-  // Index of "today" inside the visible Sun–Fri strip. Computed once so the
+  // Index of "today" inside the visible Sun–Sat strip. Computed once so the
   // initially highlighted pill is the real current day (not a hard-coded
   // Monday), and so the first fetch is for that exact local date.
   int _selectedDay = _todayIndexInWeek();
   int _weekOffset = 0;
   bool _didInitialLoad = false;
 
-  // 0=Sun … 5=Fri. Saturday (weekday 6) is not shown in the 6-day strip, so it
-  // falls back to Friday (index 5) — the last visible day.
+  // 0=Sun … 6=Sat. All seven days are shown in the Sun–Sat strip.
   static int _todayIndexInWeek() {
     final i = DateTime.now().weekday % 7; // Mon=1..Sun=0 → 0=Sun..6=Sat
-    return i > 5 ? 5 : i;
+    return i;
   }
 
   @override
@@ -62,14 +61,15 @@ class _ScheduleViewState extends State<_ScheduleView> {
 
   List<_DayData> _buildDays(AppLocalizations l10n) {
     final now = DateTime.now().add(Duration(days: 7 * _weekOffset));
-    // Show 6 days starting from Sunday of this week
+    // Show 7 days starting from Sunday of this week
     final weekday = now.weekday % 7; // 0=Sun
     final sunday = now.subtract(Duration(days: weekday));
     final labels = [
       l10n.t('daySun'), l10n.t('dayMon'), l10n.t('dayTue'),
       l10n.t('dayWed'), l10n.t('dayThu'), l10n.t('dayFri'),
+      l10n.t('daySat'),
     ];
-    return List.generate(6, (i) {
+    return List.generate(7, (i) {
       final day = sunday.add(Duration(days: i));
       return _DayData(label: labels[i], number: '${day.day}', date: day);
     });
