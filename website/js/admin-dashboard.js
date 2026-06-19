@@ -252,7 +252,7 @@ async function loadSubscriptions() {
 
 async function upgradeSub(id, currentTier) {
   const newTier = currentTier === 'basic' ? 'premium' : 'basic';
-  const features = newTier === 'premium' ? { full_crm: true, inventory: true, revenue: true } : { receive_requests: true };
+  const features = newTier === 'premium' ? { full_crm: true, inventory: true, revenue: true } : { receive_requests: true, inventory: true };
   try {
     await api.put(`/admin/subscriptions/${id}`, { tier: newTier, features, monthlyPrice: newTier === 'premium' ? 49.99 : 0 });
     loadSubscriptions();

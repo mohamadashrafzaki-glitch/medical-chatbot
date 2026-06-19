@@ -178,14 +178,6 @@ async function loadProfile() {
 
 function renderInventorySection() {
   const el = document.getElementById('inventory-content');
-  if (subscriptionTier !== 'premium') {
-    el.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-secondary)">
-      <h3 style="color:var(--secondary)">🔒 Premium Feature</h3>
-      <p style="margin:12px 0">Manage your full medication inventory, track stock levels, and automate reorders.</p>
-      <button class="btn btn-secondary">Upgrade to Premium — $49.99/mo</button>
-    </div>`;
-    return;
-  }
   el.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding:24px 24px 0">
       <h3 style="margin:0">Stock Items</h3>

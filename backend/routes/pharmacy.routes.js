@@ -67,11 +67,6 @@ router.put('/inventory/:id',
       // 404 (not 403) on access denial to avoid leaking inventory IDs.
       if (!access) return res.status(404).json({ error: 'Inventory item not found' });
 
-      // Premium gate (admins bypass)
-      if (req.user.role !== 'admin' && access.subscriptionTier !== 'premium') {
-        return res.status(403).json({ error: 'Premium subscription required' });
-      }
-
       const {
         quantityInStock, unitPrice, reorderLevel, expiryDate,
         batchNumber, supplierNotes
@@ -280,8 +275,6 @@ router.get('/inventory', async (req, res, next) => {
   try {
     const pharmacy = await getPharmacyId(req.user.id);
     if (!pharmacy) return res.status(403).json({ error: 'Not a pharmacy' });
-    if (pharmacy.subscription_tier !== 'premium') return res.status(403).json({ error: 'Premium subscription required' });
-
     const result = await query('SELECT * FROM pharmacy_inventory WHERE pharmacy_id = $1 ORDER BY medication_name', [pharmacy.id]);
     const rows = result.rows.map(row => {
       const r = { ...row };
@@ -299,7 +292,7 @@ router.get('/inventory', async (req, res, next) => {
 router.post('/inventory', async (req, res, next) => {
   try {
     const pharmacy = await getPharmacyId(req.user.id);
-    if (!pharmacy || pharmacy.subscription_tier !== 'premium') return res.status(403).json({ error: 'Premium required' });
+    if (!pharmacy) return res.status(403).json({ error: 'Not a pharmacy' });
 
     const { medicationName, dosage, quantityInStock, unitPrice, reorderLevel, expiryDate } = req.body;
     const result = await query(
