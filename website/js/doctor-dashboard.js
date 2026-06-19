@@ -3,6 +3,7 @@ else { const _u = api.getUser(); if (!_u || _u.role !== 'doctor') api.logout(); 
 
 let allPatients = [];
 let labDirectory = [];
+let _apptTodayOnly = false;
 const _staffCache = new Map();
 
 async function loadSpecialties(currentSpec) {
@@ -171,6 +172,13 @@ function renderCRMSection(tier) {
   }
 }
 
+function toggleApptToday(btn) {
+  _apptTodayOnly = !_apptTodayOnly;
+  if (btn) btn.classList.toggle('active', _apptTodayOnly);
+  const status = document.querySelector('#tab-appointments .tab.active')?.dataset.status || '';
+  loadAppointments(status, true);
+}
+
 async function refreshAppointments(btn) {
   const status = document.querySelector('#tab-appointments .tab.active')?.dataset.status || '';
   const label = btn ? btn.textContent : null;
@@ -187,7 +195,14 @@ async function loadAppointments(status = '', bust = false) {
   document.getElementById('appts-tbody').innerHTML = _apptSkeleton();
   document.getElementById('patients-tbody').innerHTML = _patientSkeleton();
   try {
-    const q = status ? `?status=${status}` : '';
+    const params = [];
+    if (status) params.push(`status=${status}`);
+    if (_apptTodayOnly) {
+      const d = new Date();
+      const todayISO = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      params.push(`from=${todayISO}`, `to=${todayISO}`);
+    }
+    const q = params.length ? `?${params.join('&')}` : '';
     const data = await api.get(`/appointments${q}`, { bust });
     const today = new Date().toISOString().split('T')[0];
     const todayAppts = data.filter(a => a.appointment_date?.startsWith(today));
@@ -1254,6 +1269,7 @@ window.saveProfile = saveProfile;
 window.updateApptStatus = updateApptStatus;
 window.loadAppointments = loadAppointments;
 window.refreshAppointments = refreshAppointments;
+window.toggleApptToday = toggleApptToday;
 window.openCompleteVisitModal = openCompleteVisitModal;
 window.cancelAppt = cancelAppt;
 window.saveAllAvailability = saveAllAvailability;
