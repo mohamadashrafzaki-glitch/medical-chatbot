@@ -155,16 +155,27 @@ class _MedicationRefillPageState extends State<MedicationRefillPage> {
                 'price': _priceFor(m.name),
               })
           .toList();
-      await _repo.orderRefillBatch(
+      final result = await _repo.orderRefillBatch(
         pharmacyId: pharmacyId,
         items: items,
         notes: _notesController.text.trim(),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).t('orderSubmitted'))),
-      );
-      context.pop();
+      final pharmacyName = _pharmacies
+          .firstWhere(
+            (p) => p.id == pharmacyId,
+            orElse: () => const _PharmacyOption(id: '', name: '', area: ''),
+          )
+          .name;
+      // Postgres NUMERIC may arrive as a String — never `as num`.
+      final total = num.tryParse('${result['total'] ?? ''}')?.toDouble() ?? 0;
+      context.go('/order-confirmation', extra: {
+        'orderNumber': (result['orderNumber'] ?? '').toString(),
+        'pharmacyName': pharmacyName,
+        'total': total,
+        'items': items,
+        'orderId': result['orderId']?.toString(),
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() => _submitting = false);

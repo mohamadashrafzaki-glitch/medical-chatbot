@@ -123,12 +123,12 @@ class _OrderCard extends StatelessWidget {
     switch (raw) {
       case 'confirmed':
         return (l10n.t('orderStatusConfirmed'), BadgeType.info);
-      case 'preparing':
-        return (l10n.t('orderStatusPreparing'), BadgeType.warning);
+      case 'processing':
+        return (l10n.t('orderStatusProcessing'), BadgeType.warning);
       case 'ready':
         return (l10n.t('orderStatusReady'), BadgeType.success);
-      case 'completed':
-        return (l10n.t('orderStatusCompleted'), BadgeType.success);
+      case 'delivered':
+        return (l10n.t('orderStatusDelivered'), BadgeType.success);
       case 'cancelled':
         return (l10n.t('orderStatusCancelled'), BadgeType.danger);
       default:

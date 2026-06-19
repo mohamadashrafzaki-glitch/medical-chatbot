@@ -42,6 +42,7 @@ import '../../presentation/pages/pharmacy/pharmacy_order_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/medication/medication_refill_page.dart';
 import '../../presentation/pages/medication/my_orders_page.dart';
+import '../../presentation/pages/medication/order_confirmation_page.dart';
 import '../../presentation/pages/medication/add_medication_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/lifestyle/lifestyle_onboarding_page.dart';
@@ -230,6 +231,23 @@ class AppRouter {
           GoRoute(path: '/lab-results', builder: (_, __) => const LabResultsPage()),
           GoRoute(path: '/pharmacy-order', builder: (_, __) => const PharmacyOrderPage()),
           GoRoute(path: '/my-orders', builder: (_, __) => const MyOrdersPage()),
+          GoRoute(
+            path: '/order-confirmation',
+            builder: (_, state) {
+              final extra = (state.extra as Map<String, dynamic>?) ?? {};
+              final rawItems = (extra['items'] as List?) ?? const [];
+              return OrderConfirmationPage(
+                orderNumber: (extra['orderNumber'] as String?) ?? '',
+                pharmacyName: (extra['pharmacyName'] as String?) ?? '',
+                total: (extra['total'] as num?)?.toDouble() ?? 0,
+                items: rawItems
+                    .whereType<Map>()
+                    .map((e) => Map<String, dynamic>.from(e))
+                    .toList(),
+                orderId: extra['orderId'] as String?,
+              );
+            },
+          ),
           GoRoute(path: '/security-settings', builder: (_, __) => const SecuritySettingsPage()),
           GoRoute(path: '/personal-info', builder: (_, __) => const PersonalInfoPage()),
           GoRoute(path: '/mfa-setup', builder: (_, __) => const MfaSetupPage()),
